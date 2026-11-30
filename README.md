@@ -767,8 +767,9 @@ Cần cả hai, nếu không sẽ gặp `404` (sai host) hoặc `503` (analyzer 
 | [docs/ACTIVITY_DIAGRAMS.md](./docs/ACTIVITY_DIAGRAMS.md) | Activity diagram các luồng nghiệp vụ chính |
 | [docs/SYSTEM_OVERVIEW.md](./docs/SYSTEM_OVERVIEW.md) | Sơ đồ kiến trúc tổng quan |
 | [POSTMAN_TESTING.md](./POSTMAN_TESTING.md) | Hướng dẫn test API với Postman |
-| [docs/BUSINESS_FLOW_GUIDE.md](./docs/BUSINESS_FLOW_GUIDE.md) | Sơ đồ luồng nghiệp vụ |
-| [docs/CONTEXT_DIAGRAM.md](./docs/CONTEXT_DIAGRAM.md) | Context diagram hệ thống |
+| [context-diagram-v2.drawio](./context-diagram-v2.drawio) | Context diagram hệ thống (draw.io) |
+| [system-architecture-layered.drawio](./system-architecture-layered.drawio) · [package-diagram.drawio](./package-diagram.drawio) | Sơ đồ kiến trúc và package (draw.io) |
+| [docs/detailed-design/](./docs/detailed-design/) | Class + sequence diagram từng chức năng (draw.io) |
 | [docs/CART_BOOKING_PORT.md](./docs/CART_BOOKING_PORT.md) | Chi tiết giỏ hàng + job rà soát booking |
 | [docs/FINANCE_OPERATIONS_PORT.md](./docs/FINANCE_OPERATIONS_PORT.md) | Vận hành tài chính admin |
 
