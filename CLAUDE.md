@@ -324,7 +324,7 @@ Nguồn sự thật: `backend/src/constants/planCatalog.js`.
 
 ## Capstone FA26 (GFA26SE160) — kế hoạch và quy ước
 
-Công việc hiện tại bám theo đơn đăng ký capstone V3 (`docs/plan/REGISTRATION_V3.md`). Trước khi code một tính năng mới, đọc:
+Công việc hiện tại bám theo đơn đăng ký capstone V4 (`docs/plan/REGISTRATION_V4.md`, GVHD duyệt 30/11/2026). Trước khi code một tính năng mới, đọc:
 
 - **[docs/capstone/TASKS.md](docs/capstone/TASKS.md)**: 107 task, người phụ trách, phụ thuộc, điều kiện "Xong khi", cổng giai đoạn, Definition of Done.
 - **[docs/capstone/DECISIONS.md](docs/capstone/DECISIONS.md)**: 14 quyết định đã chốt, công thức chia tiền lộ trình, state machine mới, ánh xạ tên role.
@@ -410,7 +410,7 @@ Công việc hiện tại bám theo đơn đăng ký capstone V3 (`docs/plan/REG
 
 ## Kế hoạch capstone (docs/plan/)
 
-- Phạm vi đã đăng ký: docs/plan/REGISTRATION_V3.md (V3 ngày 23/11/2026 thay V2; V2 giữ để đối chiếu). Mã REQ: docs/plan/REQUIREMENTS.md.
+- Phạm vi đã đăng ký: docs/plan/REGISTRATION_V4.md (V4, GVHD duyệt 30/11/2026, thay V3; V3 và V2 giữ để đối chiếu). Mã REQ: docs/plan/REQUIREMENTS.md.
 - Tiến độ và task: docs/plan/TASKS.md (nguồn đúng duy nhất). Quyết định: docs/plan/DECISIONS.md. Thiết kế và bẫy: docs/plan/DESIGN.md.
 - Thứ tự đọc trước mỗi task: REQUIREMENTS.md → TASKS.md → DECISIONS.md → DESIGN.md.
 - Mỗi task gắn ít nhất một mã REQ. Task không có REQ: dừng và báo.

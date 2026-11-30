@@ -144,6 +144,19 @@ describe("CO-16 — danh sách câu doanh nghiệp chờ Platform Mod", () => {
     assert.equal((await mod("GET", "/company-questions?companyId=abc")).status, 400);
   });
 
+  it("tab Bị từ chối chỉ có câu Platform Mod từ chối, không lẫn câu công ty tự ngừng dùng", async () => {
+    const byMod = await seedQuestion("Câu Mod từ chối?", { status: "rejected" });
+    await QuestionBank.updateOne({ _id: byMod._id }, { $set: { "moderation.lastAction": "reject" } });
+    const stopped = await seedQuestion("Câu công ty ngừng dùng?", { status: "rejected" });
+    await QuestionBank.updateOne({ _id: stopped._id }, { $set: { "moderation.lastAction": "deprecate" } });
+    await seedQuestion("Câu công ty ngừng dùng bản cũ?", { status: "rejected" });
+
+    const res = await mod("GET", "/company-questions?status=rejected");
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.body.questions.map((q) => q.text), ["Câu Mod từ chối?"]);
+    assert.equal(res.body.counts.rejected, 1);
+  });
+
   it("chỉ Platform Moderator vào được; Company Mod và ứng viên → 403", async () => {
     assert.equal((await call(modA, "GET", "/moderator/company-questions")).status, 403);
     assert.equal((await call(candidate, "GET", "/moderator/company-questions")).status, 403);

@@ -104,7 +104,7 @@ const labelMuted = "text-xs font-medium text-slate-400";
 const textMuted = "text-sm text-slate-300";
 const pageShell =
   "pi-typography-shell app-user-shell commerce-theme relative min-h-svh w-full overflow-x-hidden bg-transparent text-white antialiased selection:bg-violet-100 selection:text-violet-900";
-const mainTopPad = "pt-24 sm:pt-28 md:pt-32";
+const mainTopPad = "pt-[4.8rem] sm:pt-[5.8rem] md:pt-[6.8rem]";
 
 function mentorIdsMatch(a, b) {
   const na = String(a || "").trim().toLowerCase();
@@ -517,7 +517,7 @@ function TransferMemoCard({ transferOrderNum, payAmount, fmt, large }) {
 }
 
 /* ─── Step indicator ─────────────────────────────────────── */
-const STEPS_BOOKING = ["THÔNG TIN", "THANH TOÁN"];
+const STEPS_BOOKING = ["XÁC NHẬN ĐƠN", "THANH TOÁN"];
 const STEPS_REBOOK = ["TÓM TẮT", "XÁC NHẬN"];
 
 function StepBar({ current, steps = STEPS_BOOKING }) {
@@ -530,6 +530,7 @@ function StepBar({ current, steps = STEPS_BOOKING }) {
           <div key={i} className="flex items-center">
             <div className="flex flex-col items-center gap-1">
               <div
+                data-checkout-step={active ? "active" : done ? "done" : "todo"}
                 className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-black transition-all ${
                   active
                     ? "bg-gradient-to-br from-violet-600 via-indigo-600 to-purple-600 text-white shadow-[0_0_16px_rgba(139,92,246,0.6)] border border-violet-400/50 scale-105"
@@ -792,7 +793,7 @@ function OrderLineItem({
         </p>
       </div>
       {Array.isArray(plan.features) && plan.features.length > 0 && (
-        <ul className="space-y-2 border-t border-slate-100 px-4 py-4 sm:px-5">
+        <ul data-plan-features className="space-y-2 border-t border-slate-100 px-4 py-4 sm:px-5">
           {plan.features.map((f, i) => (
             <li key={i} className="flex items-start gap-2 text-xs text-slate-600">
               <Check className="mt-0.5 h-3.5 w-3.5 shrink-0" style={{ color: plan.accentColor }} />
@@ -1864,6 +1865,25 @@ export function Checkout() {
   }
 
   /* ── Checkout UI ── */
+  /* Cuối đường dẫn: "Xác nhận đơn hàng" ở bước 1; "Xác nhận đơn hàng › Thanh toán" ở bước 2,
+     bấm "Xác nhận đơn hàng" để quay lại (bỏ đơn đang chờ như khi đơn hết hạn, mã CK mới sinh khi bấm Tiếp tục). */
+  const canBackToConfirm = preCheckoutConfirmed && !paymentConfirmed;
+  const hasCrumbParents = (isBooking && bookingMentor) || (isCourse && courseInfo);
+  const hideSoloCrumb = !hasCrumbParents && !preCheckoutConfirmed;
+  const breadcrumbTail = canBackToConfirm ? (
+    <>
+      <button type="button" data-button-surface="none" onClick={handleRetryTransferOrder} className="hover:text-white transition-colors">
+        Xác nhận đơn hàng
+      </button>
+      <span className="text-slate-500">›</span>
+      <span className="text-slate-100 font-semibold">Thanh toán</span>
+    </>
+  ) : (
+    <span className="text-slate-100 font-semibold">
+      {!preCheckoutConfirmed ? "Xác nhận đơn hàng" : "Thanh toán"}
+    </span>
+  );
+
   return (
     <div className={`${pageShell} flex min-h-svh flex-col`}>
       <style>{`
@@ -1886,10 +1906,15 @@ export function Checkout() {
       <main className={`fade-in relative z-[1] w-full flex-1 pb-12 ${mainTopPad} ${CUSTOMER_SHELL_GUTTER}`}>
         <div className={`cart-page !pt-0 ${CUSTOMER_SHELL_MAX}`}>
           {/* Breadcrumb navigation */}
-          <nav className="mb-4 flex flex-wrap items-center gap-2 text-sm sm:text-base font-medium text-slate-300">
+          {/* Mua gói ở bước 1: đường dẫn chỉ có tên trang (trùng tiêu đề) → ẩn nhưng giữ chỗ để sang bước 2 trang không nhảy. */}
+          <nav
+            aria-hidden={hideSoloCrumb || undefined}
+            className={`mb-4 flex flex-wrap items-center gap-2 text-sm sm:text-base font-medium text-slate-300 empty:hidden ${hideSoloCrumb ? "invisible" : ""}`}
+          >
           {isBooking && bookingMentor ? (
             <>
               <button
+                data-button-surface="none"
                 type="button"
                 onClick={() => navigate("/mentors")}
                 className="hover:text-white transition-colors"
@@ -1898,6 +1923,7 @@ export function Checkout() {
               </button>
               <span className="text-slate-500">›</span>
               <button
+                data-button-surface="none"
                 type="button"
                 onClick={() => navigate(`/mentors/${bookingMentor.id || bookingMentor._id}`)}
                 className="hover:text-white transition-colors truncate max-w-[200px]"
@@ -1906,6 +1932,7 @@ export function Checkout() {
               </button>
               <span className="text-slate-500">›</span>
               <button
+                data-button-surface="none"
                 type="button"
                 onClick={() => navigate(-1)}
                 className="hover:text-white transition-colors"
@@ -1913,13 +1940,12 @@ export function Checkout() {
                 Đặt lịch
               </button>
               <span className="text-slate-500">›</span>
-              <span className="text-slate-100 font-semibold">
-                {!preCheckoutConfirmed ? "Xác nhận đơn hàng" : "Thanh toán"}
-              </span>
+              {breadcrumbTail}
             </>
           ) : isCourse && courseInfo ? (
             <>
               <button
+                data-button-surface="none"
                 type="button"
                 onClick={() => navigate("/courses")}
                 className="hover:text-white transition-colors"
@@ -1928,6 +1954,7 @@ export function Checkout() {
               </button>
               <span className="text-slate-500">›</span>
               <button
+                data-button-surface="none"
                 type="button"
                 onClick={() => navigate(`/courses/${courseId}`)}
                 className="hover:text-white transition-colors truncate max-w-[200px]"
@@ -1935,14 +1962,10 @@ export function Checkout() {
                 {courseInfo.title}
               </button>
               <span className="text-slate-500">›</span>
-              <span className="text-slate-100 font-semibold">
-                {!preCheckoutConfirmed ? "Xác nhận đơn hàng" : "Thanh toán"}
-              </span>
+              {breadcrumbTail}
             </>
           ) : (
-            <span className="text-slate-100 font-semibold">
-              {!preCheckoutConfirmed ? "Xác nhận đơn hàng" : "Thanh toán"}
-            </span>
+            breadcrumbTail
           )}
         </nav>
 
@@ -1959,8 +1982,7 @@ export function Checkout() {
               <div className="w-full rounded-3xl border border-white/10 bg-white/[0.04] p-5 sm:p-6 backdrop-blur-xl shadow-2xl">
                 <header className="mb-4 shrink-0 border-b border-white/10 pb-3 sm:pb-3.5">
                   <StepBar current={0} steps={STEPS_BOOKING} />
-                  <h1 className="text-xl font-bold text-white sm:text-2xl">Xác nhận đơn hàng</h1>
-                  <p className="mt-0.5 text-xs text-slate-300 sm:text-sm">
+                  <p className="text-center text-xs text-slate-300 sm:text-sm">
                     Kiểm tra thông tin, áp mã giảm giá (nếu có) trước khi chuyển sang bước chuyển khoản.
                   </p>
                 </header>
@@ -2043,11 +2065,12 @@ export function Checkout() {
                 <div className="mt-4 flex items-center justify-between gap-4 border-t border-white/10 pt-3.5 sm:pt-4">
                   <div>
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Tổng cộng cần thanh toán</p>
-                    <p className="mt-0.5 text-xl font-black tabular-nums tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-300 sm:text-2xl">{fmt(payAmount)}</p>
+                    <p data-checkout-total className="mt-0.5 text-xl font-black tabular-nums tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-300 sm:text-2xl">{fmt(payAmount)}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setPreCheckoutConfirmed(true)}
+                    data-checkout-primary
                     className="relative group overflow-hidden inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 via-indigo-600 to-purple-600 px-7 text-sm sm:text-base font-bold text-white shadow-lg shadow-violet-600/30 transition-all duration-300 hover:scale-[1.02] hover:shadow-violet-600/50 active:scale-[0.98]"
                   >
                     <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-[200%] group-hover:translate-x-[200%] transition-transform duration-1000 ease-out" />
@@ -2211,9 +2234,8 @@ export function Checkout() {
           <>
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <h1 className="text-2xl font-bold text-white sm:text-3xl">Thanh toán</h1>
                 {orderCreated ? (
-                  <p className={`mt-1 ${textMuted}`}>
+                  <p className={textMuted}>
                     Mã CK: <span className="font-mono font-bold text-violet-300">{transferOrderNum}</span>
                   </p>
                 ) : null}
@@ -2311,7 +2333,7 @@ export function Checkout() {
                       </div>
                     )}
                     <p className={labelMuted}>Tổng cộng</p>
-                    <p className="mt-1 text-3xl font-black tabular-nums tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-300">{fmt(grandTotal)}</p>
+                    <p data-checkout-total className="mt-1 text-3xl font-black tabular-nums tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-300">{fmt(grandTotal)}</p>
                   </div>
 
                   <div className="border-t border-white/10 p-5 sm:p-6">
@@ -2320,6 +2342,7 @@ export function Checkout() {
                         type="button"
                         onClick={handlePay}
                         disabled={!isPaidCheckout || payMode === PAY_MODE.REBOOK_LOADING}
+                        data-checkout-primary
                         className="relative group overflow-hidden inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-violet-600 via-indigo-600 to-purple-600 text-base font-bold text-white shadow-xl shadow-violet-600/30 transition-all duration-300 hover:scale-[1.02] hover:shadow-violet-600/50 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40"
                       >
                         <Lock className="h-4 w-4" />

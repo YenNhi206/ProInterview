@@ -92,17 +92,15 @@
 }
 
 .mr-breadcrumb-link {
-  color: #c4b5fd;
-  font-weight: 600;
+  color: #cbd5e1;
+  font-weight: 500;
   text-decoration: none !important;
   cursor: pointer;
   transition: color .15s ease
 }
 
 .mr-breadcrumb-link:hover {
-  color: #93f72b !important;
-  text-decoration: underline !important;
-  text-underline-offset: 3px
+  color: #93f72b !important
 }
 
 .mr-page .mr-primary,

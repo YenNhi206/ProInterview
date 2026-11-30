@@ -228,6 +228,37 @@ describe("CO-05 — Company Mod duyệt xong thì chờ Platform Mod (quyết đ
     assert.equal((await call("POST", "/questions/batch-reject", { ids: ["abc"] })).status, 400);
   });
 
+  it("ngừng dùng câu đang dùng → rejected + lastAction deprecate (tách khỏi Platform Mod từ chối); gửi duyệt lại được", async () => {
+    const q = await seedQuestion("Câu đang dùng muốn ngừng?", { status: "approved" });
+    const res = await call("POST", `/questions/${q._id}/reject`, { reason: "" });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.message, "Đã ngừng dùng câu hỏi.");
+    assert.equal(res.body.question.status, "rejected");
+    assert.equal(res.body.question.moderation.lastAction, "deprecate");
+    assert.equal(res.body.question.moderation.reason, "Công ty ngừng dùng câu hỏi");
+    assert.equal(res.body.question.history.at(-1).action, "deprecate");
+
+    const again = await call("POST", `/questions/${q._id}/approve`, {});
+    assert.equal(again.body.question.status, "pending_platform_review");
+  });
+
+  it("ngừng dùng hàng loạt chỉ đổi câu của chính công ty, ghi lastAction deprecate", async () => {
+    const a1 = await seedQuestion("Ngừng 1?", { status: "approved" });
+    const a2 = await seedQuestion("Ngừng 2?");
+    const other = await seedQuestion("Câu công ty B khác?", { orgId: companyB._id, status: "approved" });
+    const res = await call("POST", "/questions/batch-reject", { ids: [a1._id, a2._id, other._id] });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.modifiedCount, 2);
+    assert.equal(res.body.message, "Đã ngừng dùng 2 câu hỏi.");
+    const docs = await QuestionBank.find({ _id: { $in: [a1._id, a2._id] } }).lean();
+    for (const d of docs) {
+      assert.equal(d.status, "rejected");
+      assert.equal(d.moderation.lastAction, "deprecate");
+      assert.equal(d.history.at(-1).action, "deprecate");
+    }
+    assert.equal((await QuestionBank.findById(other._id).lean()).status, "approved");
+  });
+
   it("dashboard đếm câu chờ Platform Mod", async () => {
     await seedQuestion("Chờ 1?", { status: "pending_platform_review" });
     await seedQuestion("Chờ 2?", { status: "pending_platform_review" });

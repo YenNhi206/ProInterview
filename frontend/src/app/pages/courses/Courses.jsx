@@ -577,7 +577,11 @@ export function Courses() {
             <button
               type="button"
               onClick={() => setFiltersOpen((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-violet-100 bg-violet-50 px-4 py-2 text-xs font-black uppercase tracking-wider text-[#8037f4] transition-all hover:bg-violet-100/80"
+              aria-expanded={filtersOpen}
+              data-button-surface="none"
+              className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-black uppercase tracking-wider transition-all hover:text-white ${
+                filtersOpen ? "border-[#93f72b]/60 text-[#93f72b]" : "border-white/15 text-slate-100"
+              } bg-white/[0.06] hover:bg-white/10 [html[data-workspace-theme=light]_&]:border-violet-200 [html[data-workspace-theme=light]_&]:bg-violet-50 [html[data-workspace-theme=light]_&]:text-[#6d28d9] [html[data-workspace-theme=light]_&]:hover:bg-violet-100`}
             >
               <Filter className="size-3.5" />
               Lọc kết quả

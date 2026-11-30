@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
-import { ArrowLeft, CalendarPlus, CheckCircle2, ExternalLink, Layers, MessageSquareWarning, PartyPopper, RefreshCw, Send, Wallet } from "lucide-react";
+import { CalendarPlus, CheckCircle2, ExternalLink, Layers, MessageSquareWarning, PartyPopper, RefreshCw, Send, Wallet } from "lucide-react";
 import { acceptLearningPath, getLearningPath, requestLearningPathRevision } from "../../api/learningPathsApi.js";
 import { competenciesApi } from "../../api/competenciesApi.js";
 import { CANDIDATE_NEXT_STEP, CANDIDATE_PATH_STATUS, pathProgress } from "../../utils/learningPath/candidateLearningPaths.js";
@@ -11,6 +11,7 @@ import { PathPaymentPanel } from "../../components/learningPath/PathPaymentPanel
 import { SessionSchedulePicker } from "../../components/learningPath/SessionSchedulePicker.jsx";
 import "../../../styles/mentorship-requests.css";
 import "../../../styles/learning-paths.css";
+import { PageBreadcrumb } from "../../components/shared/PageBreadcrumb.jsx";
 
 /**
  * LP-19: ứng viên xem lộ trình dạng timeline và đi hết luồng trên UI:
@@ -77,7 +78,7 @@ export function LearningPathDetail() {
   if (!path) {
     return (
       <div className="mr-page lp-page">
-        <Link to="/learning-paths" className="mr-back"><ArrowLeft size={15} /> Lộ trình học của tôi</Link>
+        <PageBreadcrumb className="mb-4" items={[{ label: "Lộ trình học của tôi", to: "/learning-paths" }]} current="Chi tiết lộ trình" />
         <div className="mr-error" role="alert">{error || "Không tìm thấy lộ trình."}</div>
       </div>
     );
@@ -114,7 +115,7 @@ export function LearningPathDetail() {
 
   return (
     <div className="mr-page lp-page lp-detail">
-      <Link to="/learning-paths" className="mr-back"><ArrowLeft size={15} /> Lộ trình học của tôi</Link>
+      <PageBreadcrumb className="mb-4" items={[{ label: "Lộ trình học của tôi", to: "/learning-paths" }]} current={path.goal || path.request?.title || "Chi tiết lộ trình"} />
 
       <header className="mr-panel mr-detail-overview">
         <div className="mr-meta">

@@ -1565,3 +1565,82 @@
   transform: translateY(-2px);
   box-shadow: 0 4px 15px rgba(244, 63, 94, 0.25);
 }
+
+/* ── Checkout chế độ tối: buttons.css đè background-image lên mọi nút nên nút gradient tím mất màu,
+   danh sách quyền lợi gói viết màu cho nền trắng. Lime là màu nhấn như các nút chính khác của site. ── */
+:root:not([data-workspace-theme="light"]) :is(button, a)[class*="bg-gradient"][data-checkout-primary].text-white {
+  border: 1px solid #bcff79;
+  background-color: #93f72b;
+  background-image: none;
+  color: #17210b;
+}
+
+:root:not([data-workspace-theme="light"]) :is(button, a)[class*="bg-gradient"][data-checkout-primary].text-white:not(:disabled):hover {
+  background-color: #a6ff4d;
+}
+
+:root:not([data-workspace-theme="light"]) :is(button, a)[class*="bg-gradient"][data-checkout-primary].text-white :is(span, svg) {
+  color: #17210b;
+}
+
+:root:not([data-workspace-theme="light"]) [data-checkout-step="active"] {
+  border-color: #bcff79;
+  background-color: #93f72b;
+  background-image: none;
+  color: #17210b;
+  box-shadow: 0 0 16px rgba(147, 247, 43, 0.45);
+}
+
+:root:not([data-workspace-theme="light"]) [data-checkout-total] {
+  background-image: none;
+  color: #93f72b;
+  -webkit-text-fill-color: #93f72b;
+}
+
+:root:not([data-workspace-theme="light"]) [data-plan-features] {
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+:root:not([data-workspace-theme="light"]) [data-plan-features] li {
+  color: #d6cfe6;
+}
+
+:root:not([data-workspace-theme="light"]) [data-plan-features] :is(svg, span[style]) {
+  color: #93f72b !important;
+}
+
+:root:not([data-workspace-theme="light"]) .cart-bank-field-card--memo {
+  border-color: rgba(147, 247, 43, 0.55);
+  background: linear-gradient(135deg, rgba(147, 247, 43, 0.12) 0%, rgba(147, 247, 43, 0.04) 100%);
+  animation: none;
+}
+
+:root:not([data-workspace-theme="light"]) .cart-bank-field-card--memo .cart-field-val {
+  color: #93f72b;
+}
+
+:root:not([data-workspace-theme="light"]) .cart-memo-badge {
+  border-color: rgba(147, 247, 43, 0.45);
+  background: rgba(147, 247, 43, 0.14);
+  color: #c7f36b;
+}
+
+:root:not([data-workspace-theme="light"]) :is(.cart-memo-beacon, .cart-radar-core) {
+  background: #93f72b;
+  box-shadow: 0 0 8px rgba(147, 247, 43, 0.8);
+}
+
+:root:not([data-workspace-theme="light"]) .cart-radar-ring {
+  background: rgba(147, 247, 43, 0.45);
+}
+
+:root:not([data-workspace-theme="light"]) .cart-copy-btn--memo:not(.copied) {
+  border-color: #bcff79;
+  background: #93f72b;
+  color: #17210b;
+}
+
+:root:not([data-workspace-theme="light"]) .cart-copy-btn--memo:not(.copied):hover {
+  background: #a6ff4d;
+  color: #17210b;
+}
