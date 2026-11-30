@@ -4,6 +4,7 @@ import { useNavigate } from "react-router";
 import { Trash2 as Trash } from "lucide-react";
 import { toastApiError, toastApiSuccess, tryApi } from "../../utils/shared/apiToast.js";
 import { deleteAccount, getUser } from "../../utils/auth/auth.js";
+import { confirmDialog } from "../shared/ConfirmDialog.jsx";
 
 export function AccountDangerZone({ SectionCard }) {
   const navigate = useNavigate();
@@ -27,7 +28,12 @@ export function AccountDangerZone({ SectionCard }) {
       toastApiError("Nhập đúng email tài khoản để xác nhận.");
       return;
     }
-    if (!window.confirm("Đóng vĩnh viễn tài khoản và ngừng quyền truy cập? Lịch sử tài chính được giữ để đối soát.")) {
+    if (!(await confirmDialog({
+      title: "Đóng tài khoản vĩnh viễn?",
+      message: "Bạn sẽ mất quyền truy cập ngay và không mở lại được. Lịch sử tài chính được giữ để đối soát.",
+      confirmLabel: "Đóng tài khoản",
+      tone: "danger",
+    }))) {
       return;
     }
     setDeleting(true);

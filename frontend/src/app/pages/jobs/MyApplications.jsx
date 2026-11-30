@@ -12,6 +12,7 @@ import {
 } from "../../utils/jobs/applications.js";
 import "../../../styles/mentorship-requests.css";
 import "../../../styles/cv-vault.css";
+import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 
 /** Lớp màu `mr-status` có sẵn: open (tím), selected (xanh lá), closed (xám). */
 const STATUS_CLASS = {
@@ -51,7 +52,12 @@ export function MyApplications() {
 
   const withdraw = async (app) => {
     const title = app.job?.title || "tin tuyển dụng này";
-    if (!window.confirm(`Rút đơn ứng tuyển "${title}"? Doanh nghiệp sẽ không còn xem được hồ sơ và CV bạn đã gửi, và bạn không nộp lại được tin này.`)) return;
+    if (!(await confirmDialog({
+      title: "Rút đơn ứng tuyển?",
+      message: `Rút đơn "${title}"? Doanh nghiệp sẽ không còn xem được hồ sơ và CV bạn đã gửi, và bạn không nộp lại được tin này.`,
+      confirmLabel: "Rút đơn",
+      tone: "danger",
+    }))) return;
     setBusyId(app.id);
     const res = await tryApi(() => withdrawApplication(app.id), { fallback: "Không rút được đơn.", successMessage: "Đã rút đơn ứng tuyển." });
     setBusyId("");

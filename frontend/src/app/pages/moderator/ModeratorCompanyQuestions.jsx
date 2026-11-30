@@ -3,6 +3,7 @@ import { CheckCircle2, XCircle, Building2, Briefcase, RefreshCw, Search, Tag, Pe
 import { companyApi } from "../../api/companyApi.js";
 import { tryApi, toastApiSuccess } from "../../utils/shared/apiToast.js";
 import { useRoleCategories } from "../../hooks/useRoleCategories.js";
+import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 
 /**
  * CO-16: Platform Moderator duyệt tầng hai câu hỏi doanh nghiệp (`pending_platform_review` → `approved` | `rejected`).
@@ -77,7 +78,11 @@ export function ModeratorCompanyQuestions() {
 
   const approve = async (ids) => {
     if (ids.length === 0) return;
-    if (ids.length > 1 && !window.confirm(`Duyệt ${ids.length} câu hỏi? Câu được duyệt sẽ dùng trong phỏng vấn.`)) return;
+    if (ids.length > 1 && !(await confirmDialog({
+      title: "Duyệt câu hỏi?",
+      message: `Duyệt ${ids.length} câu hỏi? Câu được duyệt sẽ dùng trong phỏng vấn.`,
+      confirmLabel: "Duyệt",
+    }))) return;
     setProcessing(true);
     const res =
       ids.length === 1
