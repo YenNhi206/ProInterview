@@ -19,6 +19,7 @@ import { companyApi } from "../../api/companyApi.js";
 import { competenciesApi } from "../../api/competenciesApi.js";
 import { toastApiError, toastApiSuccess } from "../../utils/shared/apiToast.js";
 import { flagLabel, groupReviewFlags, reviewBadgeText, reviewStatusText } from "../../utils/moderator/rubricReview.js";
+import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 
 const STATUS_TABS = [
   { id: "pending_review", label: "Chờ duyệt", dot: "bg-amber-500" },
@@ -92,7 +93,11 @@ export function ModeratorRubrics() {
   }, [fetchRubrics]);
 
   const handleApprove = async (rubric) => {
-    if (!window.confirm(`Xác nhận phê duyệt Rubric "${rubric.title}"?`)) return;
+    if (!(await confirmDialog({
+      title: "Phê duyệt rubric?",
+      message: `Rubric "${rubric.title}" sẽ được phê duyệt.`,
+      confirmLabel: "Phê duyệt",
+    }))) return;
     setProcessing(true);
     try {
       const res = await companyApi.approveModeratorRubric(rubric._id);

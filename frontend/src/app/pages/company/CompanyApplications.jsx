@@ -32,6 +32,7 @@ import {
   formatRubricScore,
 } from "../../utils/company/applicationReview.js";
 import { PageBreadcrumb } from "../../components/shared/PageBreadcrumb.jsx";
+import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 
 const PAGE_SIZE = 20;
 const STATUS_STYLE = {
@@ -501,7 +502,11 @@ export function CompanyApplicationDetail() {
   }, []);
 
   const decide = async (status, note = "") => {
-    if (status === "shortlisted" && !window.confirm(`Đưa ${app?.candidate?.name || "ứng viên"} vào danh sách chọn? Ứng viên sẽ nhận thông báo và không đổi lại được.`)) return;
+    if (status === "shortlisted" && !(await confirmDialog({
+      title: "Đưa vào danh sách chọn?",
+      message: `Đưa ${app?.candidate?.name || "ứng viên"} vào danh sách chọn? Ứng viên sẽ nhận thông báo và không đổi lại được.`,
+      confirmLabel: "Đưa vào danh sách",
+    }))) return;
     setBusy(true);
     const res = await tryApi(() => companyApi.changeApplicationStatus(id, status, note), {
       fallback: "Không cập nhật được đơn.",

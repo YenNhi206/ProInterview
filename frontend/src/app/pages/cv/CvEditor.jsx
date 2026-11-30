@@ -24,6 +24,7 @@ import {
 import "../../../styles/mentorship-requests.css";
 import "../../../styles/cv-vault.css";
 import { PageBreadcrumb } from "../../components/shared/PageBreadcrumb.jsx";
+import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 
 /**
  * PR-13: trình sửa CV `/cvs/:id/edit` — sửa theo mục, áp gợi ý AI vào bullet, lưu (mỗi lần lưu nội dung
@@ -453,7 +454,9 @@ function ItemToolbar({ label, index, count, ops }) {
           data-button-surface="none"
           className="cv-icon-button cv-danger"
           aria-label={`Xóa ${label}`}
-          onClick={() => window.confirm(`Xóa "${label}"?`) && ops.remove(index)}
+          onClick={async () => {
+            if (await confirmDialog({ title: `Xóa "${label}"?`, message: "Mục này sẽ bị xóa khỏi CV.", confirmLabel: "Xóa", tone: "danger" })) ops.remove(index);
+          }}
         >
           <Trash2 size={13} />
         </button>

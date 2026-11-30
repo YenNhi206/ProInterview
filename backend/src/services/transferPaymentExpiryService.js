@@ -51,6 +51,36 @@ export async function expireBookingTransferIfNeeded(booking, { session } = {}) {
   return { expired: true };
 }
 
+const SETTLED_PAYMENT_STATUSES = ["success", "refund_pending", "refunded", "partial_refund", "held_inactive_account"];
+
+/** Bỏ dở = chưa học bài nào và không có giao dịch đã nhận tiền (tránh xóa nhầm bản ghi cũ đã trả). */
+async function isAbandonedUnpaidEnrollment(enrollment) {
+  if ((enrollment.completedLessons || []).length > 0 || Number(enrollment.progressPercent) > 0) return false;
+  if (enrollment.isCompleted) return false;
+  const settled = await Payment.exists({ referenceId: enrollment._id, status: { $in: SETTLED_PAYMENT_STATUSES } });
+  return !settled;
+}
+
+/**
+ * Job định kỳ: dọn đơn khóa học CK quá hạn (ghi danh lẻ + đơn giỏ hàng). Trước đây chỉ dọn "lười" khi
+ * user mua lại, nên trang Khóa học của tôi / Lịch sử thanh toán hiện "Chờ thanh toán" mãi sau 15 phút.
+ */
+export async function sweepExpiredCourseTransfers(now = new Date()) {
+  const { CartOrder } = await import("../models/CartOrder.js");
+  const { expireCartOrder } = await import("./cartService.js");
+  let enrollments = 0;
+  let cartOrders = 0;
+  const orders = await CartOrder.find({ active: true, status: { $in: ["preparing", "pending"] },
+    paymentExpiresAt: { $lte: now } });
+  for (const order of orders) if (await expireCartOrder(order)) cartOrders++;
+  // Chỉ đơn CK thật; bản ghi cũ thiếu trạng thái chỉ dọn khi chính user bấm mua lại (checkout).
+  const rows = await Enrollment.find({ cartOrderId: null, paymentStatus: "pending", paymentMethod: "transfer" });
+  for (const row of rows) {
+    if (isTransferPaymentExpired(row, now) && (await expireEnrollmentTransferIfNeeded(row)).expired) enrollments++;
+  }
+  return { enrollments, cartOrders };
+}
+
 /** Xóa ghi danh CK pending quá hạn — cho phép ghi danh lại. */
 export async function expireEnrollmentTransferIfNeeded(enrollment, { session } = {}) {
   if (!enrollment) return { expired: false };
@@ -61,9 +91,15 @@ export async function expireEnrollmentTransferIfNeeded(enrollment, { session } =
     return { expired: await expireCartOrder(order) };
   }
   if (enrollmentAccessGranted(enrollment)) return { expired: false };
-  if (String(enrollment.paymentStatus || "").toLowerCase() !== "pending") return { expired: false };
-  if (String(enrollment.paymentMethod || "").toLowerCase() !== "transfer") return { expired: false };
-  if (!isTransferPaymentExpired(enrollment)) return { expired: false };
+  const isLiveTransfer = String(enrollment.paymentStatus || "").toLowerCase() === "pending"
+    && String(enrollment.paymentMethod || "").toLowerCase() === "transfer";
+  if (!isLiveTransfer) {
+    // Ghi danh chưa trả tiền nhưng không thuộc luồng CK nào (dữ liệu cũ: thiếu paymentStatus/paymentMethod)
+    // sẽ không bao giờ tự hết hạn → kẹt "Chờ thanh toán" mãi và chặn mua lại. Dọn nếu chắc chắn bỏ dở.
+    if (!(await isAbandonedUnpaidEnrollment(enrollment))) return { expired: false };
+  } else if (!isTransferPaymentExpired(enrollment)) {
+    return { expired: false };
+  }
 
   await cancelTransferLedger({
     type: "course",

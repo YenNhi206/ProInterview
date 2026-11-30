@@ -29,6 +29,7 @@ import { competenciesApi } from "../../api/competenciesApi.js";
 import { tryApi, toastApiSuccess as toastSuccess } from "../../utils/shared/apiToast.js";
 import { useRoleCategories } from "../../hooks/useRoleCategories.js";
 import { parseQuestionUploadText, QUESTION_UPLOAD_MAX } from "../../utils/company/questionUpload.js";
+import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 
 // Vòng đời câu doanh nghiệp (quyết định CO-16): nháp → công ty duyệt → chờ Platform Moderator → đang dùng.
 const STATUS_FILTERS = [
@@ -200,7 +201,11 @@ export function CompanyQuestions() {
 
   const handleBatchApprove = async () => {
     if (selectedIds.size === 0) return;
-    if (!window.confirm(`Duyệt ${selectedIds.size} câu hỏi đã chọn? Câu đã duyệt sẽ chờ Platform Moderator duyệt.`)) return;
+    if (!(await confirmDialog({
+      title: "Duyệt câu hỏi đã chọn?",
+      message: `Duyệt ${selectedIds.size} câu hỏi đã chọn? Câu đã duyệt sẽ chờ Platform Moderator duyệt.`,
+      confirmLabel: "Duyệt",
+    }))) return;
 
     setBatchActionLoading(true);
     const res = await tryApi(() => companyApi.batchApproveQuestions(Array.from(selectedIds)), {

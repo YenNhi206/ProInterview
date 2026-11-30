@@ -8,7 +8,7 @@ import { recordTransferPending, recordTransferSubmitted } from "../services/paym
 import { incrementCourseEnrollmentCount } from "../services/courseStatsService.js";
 import { resolveCoursePlatformFeeRate } from "../services/mentorCommissionService.js";
 import { serializeCourseForApi } from "../utils/resolveStoredUploadUrl.js";
-import { newPaymentExpiresAt } from "../utils/transferPaymentExpiry.js";
+import { isTransferPaymentExpired, newPaymentExpiresAt } from "../utils/transferPaymentExpiry.js";
 import { expireEnrollmentTransferIfNeeded } from "../services/transferPaymentExpiryService.js";
 import { enforceExpiry } from "../utils/planGuard.js";
 import { resolvePlanPerkDiscountRate } from "../constants/planCatalog.js";
@@ -307,6 +307,11 @@ export const EnrollmentController = {
 
   getMyEnrollments: async (req, res, next) => {
     try {
+      // Dọn đơn CK đã quá hạn trước khi trả về, để thẻ "Chờ thanh toán" không treo sau 15 phút.
+      const stale = await Enrollment.find({ userId: req.userId, paymentStatus: "pending" });
+      for (const row of stale) {
+        if (row.cartOrderId || isTransferPaymentExpired(row)) await expireEnrollmentTransferIfNeeded(row);
+      }
       const enrollments = await Enrollment.find({ userId: req.userId })
         .populate({
           path: "courseId",

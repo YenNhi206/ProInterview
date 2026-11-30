@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { companyApi } from "../../api/companyApi.js";
 import { toastApiError, toastApiSuccess } from "../../utils/shared/apiToast.js";
+import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 
 export function AdminCompanies() {
   const [companies, setCompanies] = useState([]);
@@ -95,7 +96,12 @@ export function AdminCompanies() {
   const handleToggleStatus = async (company) => {
     const nextStatus = company.status === "active" ? "suspended" : "active";
     const label = nextStatus === "suspended" ? "tạm khóa" : "mở khóa";
-    if (!window.confirm(`Bạn có chắc muốn ${label} công ty "${company.name}"?`)) return;
+    if (!(await confirmDialog({
+      title: nextStatus === "suspended" ? "Tạm khóa công ty?" : "Mở khóa công ty?",
+      message: `Bạn có chắc muốn ${label} công ty "${company.name}"?`,
+      confirmLabel: nextStatus === "suspended" ? "Tạm khóa" : "Mở khóa",
+      tone: nextStatus === "suspended" ? "danger" : "primary",
+    }))) return;
 
     try {
       const res = await companyApi.toggleCompanyStatus(company._id, nextStatus);

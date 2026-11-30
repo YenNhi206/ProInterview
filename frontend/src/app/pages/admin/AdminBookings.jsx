@@ -21,6 +21,7 @@ import { AdminBookingStatusStack } from "../../components/admin/AdminStatusPill.
 import { AdminFilterSelect, AdminListFilterBar } from "../../components/admin/AdminListFilters.jsx";
 
 import { formatVnd } from "../../utils/shared/formatVnd.js";
+import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 
 function vnd(n) {
   return formatVnd(n);
@@ -135,9 +136,11 @@ export function AdminBookings() {
     if (!bookingId) return;
     const amt = Number(booking.cancelRefundAmountVnd || 0);
     if (
-      !window.confirm(
-        `Xác nhận đã chuyển khoản hoàn ${formatVnd(amt)} cho học viên?\n\nChỉ bấm sau khi đã chuyển tiền thật vào số tài khoản trên đơn.`,
-      )
+      !(await confirmDialog({
+        title: "Xác nhận đã hoàn tiền?",
+        message: `Đã chuyển khoản hoàn ${formatVnd(amt)} cho học viên?\n\nChỉ bấm sau khi đã chuyển tiền thật vào số tài khoản trên đơn.`,
+        confirmLabel: "Đã chuyển khoản",
+      }))
     ) {
       return;
     }
