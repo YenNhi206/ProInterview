@@ -107,6 +107,9 @@ import { CompanyQuestions } from "./pages/company/CompanyQuestions.jsx";
 import { CompanyRubrics } from "./pages/company/CompanyRubrics.jsx";
 import { CompanyApplications, CompanyApplicationDetail } from "./pages/company/CompanyApplications.jsx";
 import { CompanyJobs } from "./pages/company/CompanyJobs.jsx";
+import { CompanyPracticeProgram } from "./pages/company/CompanyPracticeProgram.jsx";
+import { CompanyPractices, CompanyPracticeDetail } from "./pages/company/CompanyPractices.jsx";
+import { CompanyPracticeFinance } from "./pages/company/CompanyPracticeFinance.jsx";
 import { COMPANY_ROLES } from "./components/layout/CompanyWorkspaceNav.jsx";
 import { createRoleLoader } from "./utils/auth/roleLoader.js";
 
@@ -315,6 +318,11 @@ export const router = createBrowserRouter([
       { path: "questions", Component: CompanyQuestions },
       { path: "rubrics", Component: CompanyRubrics },
       { path: "jobs", Component: CompanyJobs },
+      // CP-12a / CP-12b: quy trình luyện của job, gói ứng viên đã mua, số dư và rút tiền.
+      { path: "jobs/:id/practice", Component: CompanyPracticeProgram },
+      { path: "practices", Component: CompanyPractices },
+      { path: "practices/:id", Component: CompanyPracticeDetail },
+      { path: "practice-finance", Component: CompanyPracticeFinance },
       { path: "applications", Component: CompanyApplications },
       { path: "applications/:id", Component: CompanyApplicationDetail },
     ],
