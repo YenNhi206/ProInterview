@@ -617,6 +617,15 @@ AI features depend on third-party provider quotas and uptime.
 | UC-109 | Review Applications | Company Moderator | Views applicants' CV, verified profile and answers scored against the company rubric, ranked by rubric score. | Extended by UC-110 |
 | UC-110 | Shortlist or Reject Applicant | Company Moderator | Sets the decision on an application; shortlisting notifies the candidate and shares contact details. | «extend» UC-109 |
 | UC-111 | View Review History | Company Moderator | Views past question decisions and rubric versions. |  |
+| UC-112 | Define Interview Process | Company Moderator | Describes every interview round of a job post, sets the package price and opens practice time slots (V4, CM-05). |  |
+| UC-113 | Buy Practice Package | Candidate | Buys a company's interview practice package for a job post with a chosen CV and data-sharing consent (V4, C-11). | Includes UC-114 |
+| UC-114 | Pay for Practice Package | Candidate, Admin | Pays the whole package by bank transfer; SePay or Admin confirms (V4, C-11, A-06). | «include» UC-113 |
+| UC-115 | Schedule Practice Round | Candidate | Books a time slot opened by the company for the next open round (V4, C-11). |  |
+| UC-116 | Attend Practice Round | Candidate, Company Moderator, Company Interviewer (guest link) | Joins the round's video room; internal interviewers join through a time-limited guest link (V4, C-11). |  |
+| UC-117 | View Practice Results | Candidate | Views the result, rubric scores and feedback of every round (V4, C-11). |  |
+| UC-118 | Record Practice Round Result | Company Moderator | Records the result, rubric scores, feedback and interviewer name, or marks an absence (V4, CM-06). |  |
+| UC-119 | Withdraw Practice Earnings | Company Moderator, Admin | Requests a payout of the company's practice earnings; Admin approves and pays (V4, CM-06, A-06). |  |
+| UC-120 | Manage Company Practice Payments | Admin | Confirms transfers, cancels packages with refunds, resolves overdue rounds and follows practice revenue (V4, A-06). |  |
 
 ### 3. Functional Requirements
 
@@ -1277,6 +1286,159 @@ Camera and microphone permission is requested; if denied, the user can still rea
 
 Requests to generate trial videos are limited to 20 per 5 minutes per client (BR-33).
 
+#### 3.30 Company Interview Practice
+
+Registration V4 (C-11, CM-05, CM-06, A-06). A partner company publishes the full interview process of a job post; any Candidate pays once for the whole package and practises every round live (1-1 video call on JaaS) with the company's own interviewers, receiving a result and feedback per round. This is practice, not a hiring round: results do not create an application. Detailed design: SDD 3.29.
+
+##### 3.30.1 Define Interview Process (CM-05)
+
+Function trigger: Company Moderator clicks "Quy trình luyện" on a job in Company > Tin tuyển dụng. Navigation path: /company/jobs/:id/practice.
+
+Function description:
+
+Actor: Company Moderator.
+
+Purpose: describe the interview rounds of a job post, set the package price and open practice time slots.
+
+Interface: editor with status, price, ordered round list, weekly schedule, dated slots, days off, "copy from another job".
+
+Data processing: saves `JobPost.practiceProgram`. Rounds are numbered in the order shown. A sold package keeps a snapshot of its rounds, so later edits do not affect it.
+
+Function details:
+
+| # | Field | Type | Required | Validation |
+| --- | --- | --- | --- | --- |
+| 1 | Package price | Number (VND) | When selling | Integer > 0 |
+| 2 | Round name | Text box | Yes | 1–120 characters |
+| 3 | Duration | Number (minutes) | Yes | Integer 15–240 |
+| 4 | Round description | Text area | No | ≤ 2000 characters |
+| 5 | Rubric | Drop-down | No | Approved rubric of the same company and the same role category as the job |
+| 6 | Weekly schedule | Time list per weekday (Monday–Sunday) | When selling | HH:mm |
+| 7 | Dated slots / days off | Date + time | No | dd/mm/yyyy, HH:mm |
+| 8 | Save draft / Save and sell | Button | | See normal flow |
+
+Normal flow: the Company Moderator adds up to 10 rounds, sets the price and opens time slots, then clicks "Lưu và mở bán". Candidates see the process on the job page.
+
+Abnormal cases: selling without a price, a round or any time slot → error message; job closed or hidden → cannot sell (BR-49); rubric not approved or of another role category → error; job of another company → not found; suspended company → access denied.
+
+Related rules: BR-46, BR-47, BR-49.
+
+##### 3.30.2 Buy Practice Package (C-11)
+
+Function trigger: Candidate clicks "Mua gói luyện" in the "Luyện quy trình phỏng vấn" block of a job page (/jobs/:id).
+
+Function description:
+
+Actor: Candidate.
+
+Purpose: buy the whole interview process of one job.
+
+Interface: dialog to choose a CV from the CV vault and tick the data-sharing consent.
+
+Data processing: creates a package `pending_payment` and one round per process step (`locked`); the price is split per round (last round takes the remainder) and the platform fee is computed per round from the company's fee rate.
+
+Function details:
+
+| # | Field | Type | Required | Validation |
+| --- | --- | --- | --- | --- |
+| 1 | CV | Radio list | Yes | Own CV, recognised as a CV |
+| 2 | Consent | Checkbox | Yes | Must be ticked (BR-50) |
+| 3 | Buy and pay | Button | | Opens the package page |
+
+Normal flow: the Candidate chooses a CV, ticks consent and confirms; the package page opens on the payment step.
+
+Abnormal cases: no consent or no CV → error; job closed, hidden, expired or company suspended → "job not found"; job not selling → error; a package of the same job is still pending payment or active → error (BR-51).
+
+Related rules: BR-48, BR-50, BR-51.
+
+##### 3.30.3 Pay for Practice Package (C-11, A-06)
+
+Function trigger: Candidate opens the package (/company-practices/:id) while it is waiting for payment and clicks "Lấy mã chuyển khoản".
+
+Function description:
+
+Actor: Candidate, Admin, SePay.
+
+Purpose: pay the whole package by bank transfer.
+
+Interface: VietQR code, account details, transfer content (PI code), 15-minute countdown, "Tôi đã chuyển khoản", "Bỏ gói chưa thanh toán".
+
+Data processing: one transfer Payment per package; SePay matching the PI code and the exact amount, or an Admin confirmation, activates the package and opens round 1.
+
+Normal flow: the Candidate transfers with the PI code; the page refreshes to "Đang luyện" and round 1 can be scheduled.
+
+Abnormal cases: code expired → "Lấy mã mới" issues a new code; wrong amount → not matched, Admin reconciles; money arrives after expiry → only an Admin exception confirmation with a reason (BR-52).
+
+Related rules: BR-52, BR-53.
+
+##### 3.30.4 Schedule and Attend Practice Round (C-11)
+
+Function trigger: Candidate clicks "Chọn giờ cho vòng này" on the open round of the package page.
+
+Function description:
+
+Actor: Candidate, Company Moderator, company interviewer (guest).
+
+Purpose: book a time slot opened by the company and join the round's video room.
+
+Interface: slot picker by day; "Vào phòng phỏng vấn" button; full-screen meeting room; for guests, a name prompt before joining.
+
+Data processing: the round becomes `scheduled`; the system prevents overlap with the Candidate's mentor bookings and other rounds, and prevents two candidates booking the same slot of a job. The meeting JWT only grants access to that round's room.
+
+Normal flow: the Candidate picks a slot; the Company Moderator is notified and may create a guest link for an internal interviewer; everyone joins from 15 minutes before the start; a reminder is sent about 1 hour before.
+
+Abnormal cases: previous round has no result yet → the round cannot be booked (BR-54); slot outside the company schedule or less than 60 minutes ahead → error; overlap with another appointment → error; slot just taken → error; joining outside the window → access denied; guest link wrong, expired or regenerated → access denied (BR-55).
+
+Related rules: BR-54, BR-55.
+
+##### 3.30.5 Conduct Practice Rounds and Earnings (CM-06)
+
+Function trigger: Company Moderator opens Company > Gói luyện phỏng vấn (/company/practices) and a package.
+
+Function description:
+
+Actor: Company Moderator.
+
+Purpose: run the rounds, record result, rubric scores and feedback, handle absences, and withdraw the company's earnings.
+
+Interface: package detail with candidate name, email and selected CV; per round: join room, create guest link, record result, mark absence; finance page (/company/practice-finance) with balances, payout account and payout history.
+
+Function details (record result):
+
+| # | Field | Type | Required | Validation |
+| --- | --- | --- | --- | --- |
+| 1 | Result | Radio (Đạt / Chưa đạt) | Yes | |
+| 2 | Interviewer name | Text box | Yes | ≤ 120 characters |
+| 3 | Overall feedback | Text area | Yes | ≥ 10 characters |
+| 4 | Strengths / improvements | Text area | No | One item per line |
+| 5 | Rubric scores | Number per criterion | When the round has a rubric | 0–5 for every criterion |
+
+Normal flow: after the start time, the Company Moderator records the result; the Candidate is notified; the next round opens or the package completes; the company's share (share − platform fee) is credited and becomes withdrawable after 3 days; the Company Moderator requests a payout of at least 100,000 VND.
+
+Abnormal cases: recording before the start time → error; company absent → the round reopens and the company earns nothing for it; candidate absent → the round ends "Chưa đạt" and the company is paid; no result 48 hours after the end → the round is flagged and Admin is notified (BR-56); payout above the available balance or without a payout account → error.
+
+Related rules: BR-53, BR-56, BR-57.
+
+##### 3.30.6 Manage Company Practice Payments (A-06)
+
+Function trigger: Admin opens Admin > Gói luyện công ty (/admin/company-practices) or Admin > Rút tiền.
+
+Function description:
+
+Actor: Admin.
+
+Purpose: confirm transfers, cancel packages with refunds, resolve flagged rounds, approve company payouts and follow revenue.
+
+Interface: tabs Chờ đối soát, Hết hạn, Đã nhận, Gói luyện (with a "flagged only" filter), Hoàn tiền; reason / transfer-reference dialogs.
+
+Data processing: cancelling an active package refunds T minus the shares of finished rounds minus earlier refunds; resolving a flagged round either reopens it (company absent) or cancels it and refunds its share; suspending a company cancels all its running packages; refunds are confirmed with the bank transfer reference. Revenue reports show the source "Gói luyện công ty" without double counting.
+
+Normal flow: Admin confirms a transfer → the package becomes active; Admin cancels a package → the refund appears in "Hoàn tiền" → Admin transfers and confirms.
+
+Abnormal cases: reason shorter than 5 characters → error; round not flagged → cannot be resolved; package already finished → cannot be cancelled.
+
+Related rules: BR-52, BR-53, BR-56, BR-57.
+
 ### 4. Non-Functional Requirements
 
 #### 4.1 External Interfaces
@@ -1414,6 +1576,18 @@ Sensitive request bodies (face, CV, authentication) are removed from error track
 | BR-43 | A Company Moderator can see only candidates who applied to the company's job posts; contact details are shown only after shortlisting. |
 | BR-44 | A candidate can withdraw an application only before a decision is made. |
 | BR-45 | AI prompt changes take effect only after Platform Moderator approval; each approved change creates a new prompt version. |
+| BR-46 | A job post has at most one interview practice process of up to 10 rounds; every round is a live 1-1 video interview with the company, lasting 15–240 minutes. |
+| BR-47 | A process can be put on sale only with a price above 0, at least one round and declared time slots; without declared slots no time is bookable. |
+| BR-48 | The package price is paid once; it is split equally per round (the last round takes the remainder) and the platform keeps round(share × company fee rate, default 30%) per round. No Pro/Elite discount applies. |
+| BR-49 | Closed or hidden job posts and suspended companies sell no new packages; when a company is suspended, all its running packages are cancelled and refunded. |
+| BR-50 | Buying a package requires consent to share the candidate's name, email, selected CV and round results with the company; the results reach an application only when the candidate applies with consent. |
+| BR-51 | A candidate can have at most one unpaid or active package per job post; an unpaid package can be abandoned by the candidate. |
+| BR-52 | A package transfer code is valid for 15 minutes; money received after expiry is confirmed only by Admin with a reconciliation reason. |
+| BR-53 | Cancelling an active package refunds the price minus the shares of finished rounds and minus earlier refunds; the company keeps the earnings of finished rounds. |
+| BR-54 | Rounds open one by one: the next round opens when the previous round has a result (passed or not passed); there is no retake. |
+| BR-55 | A guest link is valid until 2 hours after the round ends; creating a new link invalidates the old one. Meeting access is granted only to the round's own room. |
+| BR-56 | Company absent: the round reopens for rebooking and the company earns nothing for it. Candidate absent: the round ends as not passed and the company is paid. A round without a result 48 hours after its end is flagged; Admin either reopens it or cancels it and refunds its share. |
+| BR-57 | The company's share of a finished round becomes withdrawable after 3 days; a payout request is at least 100,000 VND and a rejected request returns to the available balance. |
 
 #### 5.2 Common Requirements
 
