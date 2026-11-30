@@ -4,6 +4,7 @@ import { Company } from "../models/Company.js";
 import { CompanyInvite } from "../models/CompanyInvite.js";
 import { User } from "../models/User.js";
 import { RUBRIC_SHARING_TERMS } from "../config/rubricSharingTerms.js";
+import { passwordLengthError } from "../utils/passwordRules.js";
 
 function hashToken(rawToken) {
   return crypto.createHash("sha256").update(rawToken).digest("hex");
@@ -268,8 +269,11 @@ export async function acceptInvite({ rawToken, name, password, acceptRubricTerms
     throw err;
   }
 
-  if (!password || password.length < 6) {
-    const err = new Error("Mật khẩu phải có ít nhất 6 ký tự.");
+  // Trim giống loginUser (quy tắc chung ở utils/passwordRules.js).
+  const cleanPassword = typeof password === "string" ? password.trim() : "";
+  const pwError = passwordLengthError(cleanPassword);
+  if (pwError) {
+    const err = new Error(pwError);
     err.status = 400;
     throw err;
   }
@@ -283,7 +287,7 @@ export async function acceptInvite({ rawToken, name, password, acceptRubricTerms
   }
 
   let user = existingUser;
-  const passwordHash = await bcrypt.hash(password, 10);
+  const passwordHash = await bcrypt.hash(cleanPassword, 10);
 
   // Token dùng 1 lần: giành lời mời bằng một lệnh nguyên tử trước khi tạo tài khoản, để hai lần
   // bấm "nhận" cùng lúc không tạo ra hai lần nhận. Lỗi sau bước này thì trả lời mời về `pending`.

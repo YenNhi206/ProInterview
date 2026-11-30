@@ -26,4 +26,9 @@ describe("mentorNetFromBooking", () => {
     const net = mentorNetFromBooking({ price: 100000, platformFee: 30000 });
     assert.equal(net, 70000);
   });
+
+  it("số tiền không đọc được thì trả 0, không trả NaN (Report5 DF-04)", () => {
+    assert.equal(mentorNetFromBooking({ totalAmount: "abc", platformFee: 0 }), 0);
+    assert.equal(mentorNetFromBooking({ totalAmount: 100000, platformFee: "x" }), 0);
+  });
 });

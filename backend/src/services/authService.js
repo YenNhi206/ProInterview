@@ -15,9 +15,10 @@ import {
   shouldEnforceSessionFingerprint,
 } from "../utils/securityGuards.js";
 import { isAccessTokenJtiRevoked, revokeAccessTokenJti } from "./accessTokenBlacklist.js";
+import { passwordLengthError } from "../utils/passwordRules.js";
 
 const SALT_ROUNDS = 10;
-const MIN_PASSWORD = 6;
+const EMAIL_FORMAT_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_AUTH_SESSIONS = 10;
 const MAX_FAILED_LOGINS = 5;
 const LOCKOUT_MINUTES = 15;
@@ -412,9 +413,8 @@ export async function resetPasswordWithToken(body) {
 
   if (!token) return { ok: false, status: 400, error: "Thiếu token đặt lại mật khẩu." };
   if (!password) return { ok: false, status: 400, error: "Vui lòng nhập mật khẩu mới." };
-  if (password.length < MIN_PASSWORD) {
-    return { ok: false, status: 400, error: `Mật khẩu cần ít nhất ${MIN_PASSWORD} ký tự.` };
-  }
+  const resetPwError = passwordLengthError(password);
+  if (resetPwError) return { ok: false, status: 400, error: resetPwError };
 
   const tokenHash = sha256Hex(token);
   const user = await User.findOne({
@@ -439,21 +439,23 @@ export async function resetPasswordWithToken(body) {
 }
 
 export async function registerUser(body) {
-  const { name, email, password, role, adminInviteCode } = body ?? {};
+  const { name, email, password: rawPassword, role, adminInviteCode } = body ?? {};
   const trimmedName = typeof name === "string" ? name.trim() : "";
   const trimmedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
 
-  if (!trimmedName || !trimmedEmail || !password) {
+  if (!trimmedName || !trimmedEmail || !rawPassword) {
     return { ok: false, status: 400, error: "Vui lòng nhập đủ họ tên, email và mật khẩu." };
   }
 
-  if (typeof password !== "string" || password.length < MIN_PASSWORD) {
-    return {
-      ok: false,
-      status: 400,
-      error: `Mật khẩu cần ít nhất ${MIN_PASSWORD} ký tự.`,
-    };
+  if (!EMAIL_FORMAT_RE.test(trimmedEmail)) {
+    return { ok: false, status: 400, error: "Email không đúng định dạng." };
   }
+
+  // Trim giống loginUser / resetPasswordWithToken / patchMeUser, nếu không mật khẩu có khoảng trắng
+  // đầu/cuối sẽ không bao giờ đăng nhập được.
+  const password = typeof rawPassword === "string" ? rawPassword.trim() : "";
+  const pwError = passwordLengthError(typeof rawPassword === "string" ? password : null);
+  if (pwError) return { ok: false, status: 400, error: pwError };
 
   const adminSecret = typeof process.env.ADMIN_INVITE_CODE === "string" ? process.env.ADMIN_INVITE_CODE.trim() : "";
   const invite =
@@ -787,13 +789,8 @@ export async function patchMeUser(userId, body, req, options = {}) {
   const newPassRaw = body.newPassword ?? body.password;
   if (typeof newPassRaw === "string" && newPassRaw.trim().length > 0) {
     const trimmedNew = newPassRaw.trim();
-    if (trimmedNew.length < MIN_PASSWORD) {
-      return {
-        ok: false,
-        status: 400,
-        error: `Mật khẩu mới cần ít nhất ${MIN_PASSWORD} ký tự.`,
-      };
-    }
+    const newPwError = passwordLengthError(trimmedNew, "Mật khẩu mới");
+    if (newPwError) return { ok: false, status: 400, error: newPwError };
     const linkedGoogle = Boolean(user.googleId || user.googleSub);
     if (!linkedGoogle) {
       const cur = body.currentPassword;
