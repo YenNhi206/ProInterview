@@ -345,14 +345,16 @@ function CustomerNavbar() {
             <>
               <Link
                 to={loginHref}
-                className="hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium text-white/80 transition-all hover:text-white"
+                data-button-surface="none"
+                className="hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium text-white/80 transition-all hover:text-white [html[data-workspace-theme=light]_&]:!text-[#4b4763] [html[data-workspace-theme=light]_&]:hover:!bg-[#f3f0ff] [html[data-workspace-theme=light]_&]:hover:!text-[#6d28d9]"
               >
                 <LogIn className="size-3.5 shrink-0" aria-hidden />
                 Đăng nhập
               </Link>
               <Link
                 to={registerHref}
-                className="hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/20 px-5 py-2 text-sm font-medium text-white transition-all hover:border-[#93f72b] hover:text-[#93f72b]"
+                data-button-surface="none"
+                className="hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/20 px-5 py-2 text-sm font-medium text-white transition-all hover:border-[#93f72b] hover:text-[#93f72b] [html[data-workspace-theme=light]_&]:!border-[#d8c8f8] [html[data-workspace-theme=light]_&]:!text-[#23252f] [html[data-workspace-theme=light]_&]:hover:!border-[#8037f4] [html[data-workspace-theme=light]_&]:hover:!bg-[#f3f0ff] [html[data-workspace-theme=light]_&]:hover:!text-[#6d28d9]"
               >
                 <UserPlus className="size-3.5 shrink-0" aria-hidden />
                 Đăng ký

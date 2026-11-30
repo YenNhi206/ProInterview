@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router";
-import { ArrowLeft } from "lucide-react";
+import { useParams } from "react-router";
 import { moderatorApi } from "../../api/moderatorApi.js";
 import { tryApi } from "../../utils/shared/apiToast.js";
 import { getUser } from "../../utils/auth/auth.js";
@@ -18,6 +17,7 @@ import {
   formatDateTime,
   formatWaiting,
 } from "../../utils/moderator/moderationLabels.js";
+import { PageBreadcrumb } from "../../components/shared/PageBreadcrumb.jsx";
 
 const card = "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm";
 const label = "text-[11px] font-black uppercase tracking-widest text-slate-500";
@@ -196,9 +196,7 @@ export function ModeratorQueueItem() {
 
   return (
     <div className="space-y-4">
-      <Link to="/moderator/queue" className="inline-flex items-center gap-1 text-sm font-semibold text-violet-300 hover:underline">
-        <ArrowLeft className="size-4" /> Hàng đợi
-      </Link>
+      <PageBreadcrumb items={[{ label: "Hàng đợi kiểm định", to: "/moderator/queue" }]} current={QUEUE_TYPE[item.type] ?? "Chi tiết mục kiểm định"} />
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-xl font-extrabold text-white">{QUEUE_TYPE[item.type] ?? item.type}</h2>
         <span className="text-sm text-slate-300">

@@ -348,7 +348,7 @@ export function MentorshipRequests() {
           {!isListView && backTarget ? (
             <nav
               aria-label="Đường dẫn điều hướng"
-              className="mb-3.5 flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-400"
+              className="mb-3.5 flex flex-wrap items-center gap-2 text-sm sm:text-base font-medium text-slate-300"
             >
               <Link
                 to={backTarget.to}
@@ -360,10 +360,10 @@ export function MentorshipRequests() {
               {requestId && requestTitle ? (
                 <>
                   <span className="text-slate-500" aria-hidden>
-                    /
+                    ›
                   </span>
                   <span
-                    className="max-w-[260px] truncate font-medium text-slate-200 sm:max-w-md"
+                    className="max-w-[260px] truncate font-semibold text-slate-100 sm:max-w-md"
                     title={requestTitle}
                   >
                     {requestTitle}

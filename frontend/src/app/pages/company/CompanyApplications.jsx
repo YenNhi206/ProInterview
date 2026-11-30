@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import {
-  ArrowLeft,
   BadgeCheck,
   ChevronLeft,
   ChevronRight,
@@ -32,6 +31,7 @@ import {
   formatApplicationDate,
   formatRubricScore,
 } from "../../utils/company/applicationReview.js";
+import { PageBreadcrumb } from "../../components/shared/PageBreadcrumb.jsx";
 
 const PAGE_SIZE = 20;
 const STATUS_STYLE = {
@@ -514,9 +514,10 @@ export function CompanyApplicationDetail() {
   };
 
   const back = (
-    <Link to="/company/applications" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-white">
-      <ArrowLeft className="size-3.5" /> Danh sách đơn
-    </Link>
+    <PageBreadcrumb
+      items={[{ label: "Đơn ứng tuyển", to: "/company/applications" }]}
+      current={app ? app.candidate?.name || app.snapshot?.candidate?.name || app.candidateName || "Chi tiết đơn" : "Chi tiết đơn"}
+    />
   );
 
   if (loading && !app) {

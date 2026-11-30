@@ -372,6 +372,16 @@
   outline-offset: 3px;
 }
 
+/* Ô nhập / ô chọn: viền tím mảnh sát ô khi đang nhập, không dùng vòng lime cách ô 3px như nút. */
+.mentor-workspace :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select):focus-visible {
+  outline: 2px solid rgba(167, 139, 250, 0.55);
+  outline-offset: 0;
+}
+
+:root[data-workspace-theme="light"] .mentor-workspace :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select):focus-visible {
+  outline-color: rgba(128, 55, 244, 0.45);
+}
+
 /* Màu nhấn tím của khu Moderator (#6E35E8) quá tối trên nền workspace: chữ sáng lên, viền chuyển lime như mục đang chọn. */
 .mentor-workspace [class~="text-[#6E35E8]"] {
   color: #c9a8f5;
@@ -381,7 +391,7 @@
   border-color: var(--mw-lime);
 }
 
-.mentor-workspace button:is(.bg-violet-600, .bg-purple-600, .bg-slate-900),
+.mentor-workspace button:is(.bg-violet-600, .bg-purple-600, .bg-indigo-600, .bg-slate-900),
 .mentor-workspace [data-mentor-primary],
 .mentor-workspace button[class~="bg-[#6E35E8]"],
 .mentor-workspace button[class~="bg-[#8037f4]"] {
@@ -391,12 +401,12 @@
   background-image: none;
 }
 
-.mentor-workspace button:is(.bg-violet-600, .bg-purple-600, .bg-slate-900):hover,
+.mentor-workspace button:is(.bg-violet-600, .bg-purple-600, .bg-indigo-600, .bg-slate-900):hover,
 .mentor-workspace [data-mentor-primary]:hover {
   background-color: #a8ff4e;
 }
 
-.mentor-workspace button:is(.bg-violet-600, .bg-purple-600, .bg-slate-900) *,
+.mentor-workspace button:is(.bg-violet-600, .bg-purple-600, .bg-indigo-600, .bg-slate-900) *,
 .mentor-workspace [data-mentor-primary] * {
   color: inherit;
 }
@@ -925,11 +935,13 @@
   padding: 0 !important;
 }
 
+/* Logo co lại khi nhãn vai trò dài ("PLATFORM MOD", "COMPANY MOD") để nhãn không bị cắt ở sidebar 230px. */
 .mentor-workspace .mentor-workspace-brand-row .mentor-workspace-brand img {
   width: 124px;
   max-width: 128px;
+  min-width: 0;
   height: auto;
-  flex-shrink: 0;
+  flex-shrink: 1;
   display: block;
 }
 

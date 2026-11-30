@@ -48,8 +48,7 @@ export function CompanyDashboard() {
   return (
     <div className="space-y-8">
       {/* Top Welcome Banner */}
-      <div className="glass-card relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] p-6 sm:p-8 backdrop-blur-md">
-        <div className="pointer-events-none absolute -right-10 -top-10 h-64 w-64 rounded-full bg-violet-600/10 blur-3xl" />
+      <div className="relative">
         
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="max-w-xl">

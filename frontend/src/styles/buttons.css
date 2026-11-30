@@ -88,3 +88,9 @@
   box-shadow: inset 0 1px 1px #ffffff30 !important;
 }
 @media (prefers-reduced-motion: reduce) { .cv-analyze-cta { transition: none; } }
+
+/* Chế độ tối: liên kết / nút chữ "trỏ vào thành trắng" → trỏ vào thành lime (màu nhấn của site).
+   Nút có nền đặc khi trỏ (đỏ, xanh, tím đặc…) giữ chữ trắng. Chế độ sáng: mentor-workspace-light.css (tím). */
+:root:not([data-workspace-theme="light"]) :is(a, button, [role="button"], [role="tab"])[class*="hover:text-white"]:not([class*="hover:bg-red-6"], [class*="hover:bg-rose-6"], [class*="hover:bg-emerald-6"], [class*="hover:bg-slate-8"], [class*="hover:bg-slate-9"], [class*="hover:bg-[#8037f4]"], [class*="hover:bg-[#6d28d9]"], .bg-violet-600, .bg-red-600, .bg-emerald-600, [class*="bg-[#8037f4]"]):hover {
+  color: #93f72b;
+}
