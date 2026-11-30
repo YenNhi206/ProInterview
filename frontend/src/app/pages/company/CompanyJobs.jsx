@@ -49,6 +49,7 @@ import {
   toJobPayload,
   workModeLabel,
 } from "../../utils/company/jobPostEditor.js";
+import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 
 const STATUS_STYLE = {
   draft: "bg-slate-700/50 text-slate-300",
@@ -132,7 +133,12 @@ export function CompanyJobs() {
     const confirmText = next === "closed"
       ? `Đóng tin "${job.title}"? Tin sẽ ngừng nhận hồ sơ và không mở lại được.`
       : `Đăng tin "${job.title}"? Ứng viên sẽ thấy tin ngay trên trang việc làm.`;
-    if (!window.confirm(confirmText)) return;
+    if (!(await confirmDialog({
+      title: next === "closed" ? "Đóng tin tuyển dụng?" : "Đăng tin tuyển dụng?",
+      message: confirmText,
+      confirmLabel: next === "closed" ? "Đóng tin" : "Đăng tin",
+      tone: next === "closed" ? "danger" : "primary",
+    }))) return;
     setBusyId(job.id);
     const res = await tryApi(() => companyApi.changeJobStatus(job.id, next), {
       fallback: next === "closed" ? "Không đóng được tin." : "Không đăng được tin.",

@@ -38,6 +38,7 @@ import { mediaSrc, DEFAULT_COURSE_THUMB, avatarSrc } from "../../utils/shared/me
 import { getInitials } from "../../utils/auth/auth.js";
 import { PrescreenBadge, PrescreenFlagList, PrescreenPanel } from "../../components/courses/PrescreenFlags.jsx";
 import { sortFlags } from "../../utils/course/prescreenFlags.js";
+import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 
 const LEVEL_LABELS = {
   basic: "Cơ bản",
@@ -901,7 +902,11 @@ export function AdminContentCourses() {
   }, [loadAll]);
 
   const handleApprove = async (id) => {
-    if (!window.confirm("Duyệt khóa học này và xuất bản (hoặc áp dụng bản cập nhật)?")) return;
+    if (!(await confirmDialog({
+      title: "Duyệt khóa học?",
+      message: "Khóa học sẽ được xuất bản (hoặc áp dụng bản cập nhật) ngay.",
+      confirmLabel: "Duyệt",
+    }))) return;
     setBusyId(id);
     const res = await tryApi(() => moderatorApi.approveCourse(id), {
       fallback: "Không duyệt được khóa học.",
