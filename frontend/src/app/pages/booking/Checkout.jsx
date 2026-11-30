@@ -793,7 +793,7 @@ function OrderLineItem({
         </p>
       </div>
       {Array.isArray(plan.features) && plan.features.length > 0 && (
-        <ul className="space-y-2 border-t border-slate-100 px-4 py-4 sm:px-5">
+        <ul data-plan-features className="space-y-2 border-t border-slate-100 px-4 py-4 sm:px-5">
           {plan.features.map((f, i) => (
             <li key={i} className="flex items-start gap-2 text-xs text-slate-600">
               <Check className="mt-0.5 h-3.5 w-3.5 shrink-0" style={{ color: plan.accentColor }} />
@@ -2044,7 +2044,7 @@ export function Checkout() {
                 <div className="mt-4 flex items-center justify-between gap-4 border-t border-white/10 pt-3.5 sm:pt-4">
                   <div>
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Tổng cộng cần thanh toán</p>
-                    <p className="mt-0.5 text-xl font-black tabular-nums tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-300 sm:text-2xl">{fmt(payAmount)}</p>
+                    <p data-checkout-total className="mt-0.5 text-xl font-black tabular-nums tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-300 sm:text-2xl">{fmt(payAmount)}</p>
                   </div>
                   <button
                     type="button"
@@ -2313,7 +2313,7 @@ export function Checkout() {
                       </div>
                     )}
                     <p className={labelMuted}>Tổng cộng</p>
-                    <p className="mt-1 text-3xl font-black tabular-nums tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-300">{fmt(grandTotal)}</p>
+                    <p data-checkout-total className="mt-1 text-3xl font-black tabular-nums tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-300">{fmt(grandTotal)}</p>
                   </div>
 
                   <div className="border-t border-white/10 p-5 sm:p-6">
