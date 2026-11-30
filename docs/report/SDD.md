@@ -881,7 +881,7 @@ sequenceDiagram
 
 #### 3.24 Job Posts & Applications (Tin tuyển dụng và Ứng tuyển)
 
-> DOC-02. Sequence khớp code nhánh `main` ngày 24/11/2026: `routes/company.js`, `routes/jobs.js`, `services/jobPostsService.js`, `services/publicJobsService.js`, `services/recentJobsService.js`, `services/jobPostModerationService.js`, `services/moderationQueueService.js`, `jobs/bookingStaleSweepJob.js`. File `docs/detailed-design/3.24_Job_Posts_Applications.drawio` vẽ theo thiết kế cũ (`/api/job-posts`, `PartnerCompany`, `CompanyRole`) không còn đúng; dùng các sequence dưới đây.
+> DOC-02. Sequence khớp code nhánh `main` ngày 24/11/2026: `routes/company.js`, `routes/jobs.js`, `services/jobPostsService.js`, `services/publicJobsService.js`, `services/recentJobsService.js`, `services/jobPostModerationService.js`, `services/moderationQueueService.js`, `jobs/bookingStaleSweepJob.js`. File drawio cũ của mục này (vẽ theo `/api/job-posts`, `PartnerCompany`, `CompanyRole`) đã xóa ngày 30/11/2026; dùng các sequence dưới đây.
 
 State machine `JobPost.status`: `draft → published → closed`; `published ⇄ hidden` (Platform Moderator); `published | hidden → closed` (Company Moderator đóng, hoặc quá `closesAt`). Tin `hidden` và `closed` không hiện ở API công khai.
 
