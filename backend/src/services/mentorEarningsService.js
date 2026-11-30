@@ -21,6 +21,8 @@ function parseFeeRate(envVal, fallback) {
 export function mentorNetFromBooking(booking) {
   const gross = Math.round(Number(booking?.totalAmount ?? booking?.price ?? 0));
   const platformFee = Math.round(Number(booking?.platformFee || 0));
+  // Số tiền không đọc được (NaN) thì coi là 0, tránh ghi NaN vào ví mentor.
+  if (!Number.isFinite(gross) || !Number.isFinite(platformFee)) return 0;
   return Math.max(0, gross - platformFee);
 }
 
