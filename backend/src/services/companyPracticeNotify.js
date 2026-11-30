@@ -30,7 +30,7 @@ const candidateUrl = (practice) => `/company-practices/${practice._id}`;
 const companyUrl = (practice) => `/company/practices/${practice._id}`;
 
 /**
- * @param {"purchased"|"paid"|"scheduled"|"result"|"flagged"|"cancelled"|"round_cancelled"|"payout_requested"|"payout_paid"|"payout_rejected"} event
+* @param {"purchased"|"paid"|"scheduled"|"reminder"|"result"|"flagged"|"cancelled"|"round_cancelled"|"payout_requested"|"payout_paid"|"payout_rejected"} event
  * @param {{ practice?: object, round?: object, payout?: object, companyId?: unknown, note?: string }} ctx
  */
 export async function notifyCompanyPractice(event, ctx = {}) {
@@ -73,6 +73,23 @@ export async function notifyCompanyPractice(event, ctx = {}) {
         metadata: { ...meta, actionUrl: companyUrl(practice) },
       }, logCtx);
       return;
+    case "reminder": {
+      const body = `${roundLabel} của gói "${practice.jobTitle}" bắt đầu lúc ${round.timeSlot} ngày ${round.date} (khoảng 1 giờ nữa).`;
+      await sendAll([practice.candidateId], {
+        type: "company_practice_round_reminder",
+        title: "Vòng luyện sắp bắt đầu",
+        body,
+        customerPrefKey: "interview_reminder",
+        metadata: { ...meta, actionUrl: candidateUrl(practice) },
+      }, logCtx);
+      await sendAll(mods, {
+        type: "company_practice_round_reminder",
+        title: "Vòng luyện sắp bắt đầu",
+        body: `${body} Gửi link khách cho người phỏng vấn nếu cần.`,
+        metadata: { ...meta, actionUrl: companyUrl(practice) },
+      }, logCtx);
+      return;
+    }
     case "result":
       await sendAll([practice.candidateId], {
         type: "company_practice_round_result",

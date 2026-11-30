@@ -12,6 +12,8 @@ import {
   changeCompanyApplicationStatus,
 } from "../services/applicationsService.js";
 import * as practiceCompany from "../services/companyPracticeCompanyService.js";
+import * as practiceRounds from "../services/companyPracticeRoundsService.js";
+import { User } from "../models/User.js";
 
 export const companyRouter = Router();
 
@@ -57,6 +59,16 @@ companyRouter.put("/jobs/:id/practice-program", asyncHandler(async (req, res) =>
 }));
 companyRouter.post("/jobs/:id/practice-program/copy", asyncHandler(async (req, res) => {
   res.json({ success: true, program: await practiceCompany.copyPracticeProgram(req.companyId, req.userId, req.params.id, req.body) });
+}));
+
+// CP-07 (Q19): Company Moderator vào phòng vòng luyện với vai `company` (moderator phòng); tạo / tạo lại link khách.
+companyRouter.get("/practices/:id/rounds/:rid/meeting", asyncHandler(async (req, res) => {
+  const user = await User.findById(req.userId).select("name email avatar").lean();
+  const { round, meeting } = await practiceRounds.companyRoundMeeting(req.companyId, { _id: req.userId, ...user }, req.params.id, req.params.rid);
+  res.json({ success: true, round, meeting });
+}));
+companyRouter.post("/practices/:id/rounds/:rid/guest-link", asyncHandler(async (req, res) => {
+  res.json({ success: true, guestLink: await practiceRounds.issueGuestLink(req.companyId, req.userId, req.params.id, req.params.rid) });
 }));
 
 // JB-09: đơn ứng tuyển vào job của công ty. Chỉ đơn có đồng ý; đơn công ty khác → 404; đơn đã rút chỉ còn tên.
