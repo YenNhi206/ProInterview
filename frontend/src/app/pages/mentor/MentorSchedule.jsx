@@ -235,13 +235,7 @@ function AvailabilityModal({ onClose, availability, onSaved }) {
         {/* Header */}
         <div className="px-6 py-5 border-b border-white/[0.08] flex items-center justify-between">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-[#93f72b] shadow-[0_0_8px_rgba(147,247,43,0.8)]" />
-              <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#93f72b]">
-                CẤU HÌNH KHUNG GIỜ CỐ ĐỊNH
-              </span>
-            </div>
-            <h2 className="mt-1 text-lg font-bold text-white">Cài đặt lịch rảnh hàng tuần</h2>
+            <h2 className="text-lg font-bold text-white">Cài đặt lịch rảnh hàng tuần</h2>
             <p className="text-xs text-slate-400">Khung giờ mở để mentee có thể chủ động đặt lịch 1:1</p>
           </div>
           <button
@@ -504,7 +498,7 @@ export function MentorSchedule() {
               <button
                 type="button"
                 onClick={() => setShowAvailability(true)}
-                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-[0_0_20px_rgba(124,58,237,0.35)] transition hover:from-violet-500 hover:to-indigo-500"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#8037f4] border border-[#c4b5fd]/30 px-4 py-2 text-xs font-bold text-white transition hover:bg-[#6d28d9]"
               >
                 <Clock size={14} />
                 Cài đặt giờ rảnh

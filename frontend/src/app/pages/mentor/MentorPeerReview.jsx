@@ -57,7 +57,7 @@ const THUMB_GRADIENTS = [
   "from-violet-500 to-[#8037f4]",
   "from-slate-700 to-slate-900",
   "from-[#93f72b]/80 to-emerald-700",
-  "from-indigo-600 to-violet-800",
+  "from-[#6d28d9] to-[#8037f4]",
 ];
 
 const PEER_ROW_STYLES = `
@@ -207,7 +207,7 @@ function PriorityPeerReviewSpotlight({ course, onReview }) {
             <button
               type="button"
               onClick={() => onReview(course)}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-md shadow-violet-600/35 border border-violet-400/35 transition hover:from-violet-500 hover:to-indigo-500 hover:border-violet-300 active:scale-[0.98]"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#8037f4] px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-white border border-[#c4b5fd]/30 transition hover:bg-[#6d28d9] hover:border-[#c4b5fd]/60 active:scale-[0.98]"
             >
               <ClipboardList size={15} />
               Đánh giá ngay
@@ -295,7 +295,7 @@ const PeerReviewListRow = forwardRef(function PeerReviewListRow({ course, index,
     <button
       type="button"
       onClick={() => onReview(course)}
-      className="peer-review-cta inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-5 py-2 text-xs font-bold uppercase tracking-wider text-white shadow-md shadow-violet-600/30 border border-violet-400/30 transition hover:from-violet-500 hover:to-indigo-500 lg:w-auto lg:min-h-0"
+      className="peer-review-cta inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#8037f4] px-5 py-2 text-xs font-bold uppercase tracking-wider text-white border border-[#c4b5fd]/30 transition hover:bg-[#6d28d9] lg:w-auto lg:min-h-0"
     >
       <ClipboardList size={15} />
       Đánh giá ngay
@@ -604,7 +604,7 @@ export function MentorPeerReview() {
                       data-button-surface={active ? undefined : "none"}
                       onClick={() => setCategory(cat)}
                       className={`rounded-full px-4 py-1.5 text-xs font-bold uppercase tracking-wider transition ${active
-                          ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-md shadow-violet-600/30 border border-violet-400/30"
+                          ? "bg-[#8037f4] text-white border border-[#c4b5fd]/30"
                           : "mw-chip border border-white/10 bg-white/5 text-slate-300 hover:border-white/20 hover:bg-white/10 hover:text-white"
                         }`}
                     >

@@ -606,7 +606,7 @@ export function MentorMeetingDetail() {
                           <Target className="text-violet-700" size={24} /> Kết quả STAR Framework
                        </h4>
                        <div className="flex items-center gap-3 px-6 py-3 rounded-2xl bg-slate-50 border border-slate-200">
-                          <Star className="text-[#FFD600] fill-current" size={18} />
+                          <Star className="text-amber-400 fill-current" size={18} />
                           <span className="text-lg font-black text-slate-900">{meeting.overallScore?.toFixed(1)}</span>
                           <span className="text-[10px] font-normal text-zinc-500 uppercase tracking-widest">/ 5.0</span>
                        </div>
@@ -615,7 +615,7 @@ export function MentorMeetingDetail() {
                     <div className="space-y-10">
                        {[
                          { label: "Situation", key: "situation", color: "#8037f4", desc: "Xác định hoàn cảnh và bối cảnh cụ thể" },
-                         { label: "Task", key: "task", color: "#a66ff8", desc: "Nhiệm vụ và mục tiêu cần đạt được" },
+                         { label: "Task", key: "task", color: "#6d28d9", desc: "Nhiệm vụ và mục tiêu cần đạt được" },
                          { label: "Action", key: "action", color: "#93f72b", desc: "Hành động thực tế đã triển khai" },
                          { label: "Result", key: "result", color: "#FF8C42", desc: "Kết quả cuối cùng và giá trị đạt được" }
                        ].map((item) => {
@@ -652,10 +652,10 @@ export function MentorMeetingDetail() {
               <div className="space-y-10">
                 <div className="relative overflow-hidden bg-white rounded-[2.5rem] p-12 shadow-[0_20px_50px_rgba(0,0,0,0.04)] border border-slate-100">
                   {/* Subtle Gradient Accent */}
-                  <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-indigo-50/50 to-violet-50/30 blur-3xl -z-10" />
+                  <div className="absolute top-0 right-0 w-64 h-64 bg-[#efe9fc]/60 blur-3xl -z-10" />
                   
                   <div className="mb-12">
-                    <h5 className="mb-3 text-xs font-normal text-indigo-500">Báo cáo phân tích</h5>
+                    <h5 className="mb-3 text-xs font-normal text-[#6d28d9]">Báo cáo phân tích</h5>
                     <h2 className="text-xl font-black sm:text-2xl text-slate-900 tracking-tight">Đánh giá từ chuyên gia</h2>
                   </div>
                   
@@ -677,7 +677,7 @@ export function MentorMeetingDetail() {
                            return (
                              <div key={idx} className="group py-8 first:pt-0 last:pb-0 border-b border-slate-50 last:border-0">
                                <div className="flex items-baseline gap-6">
-                                  <div className="w-1.5 h-1.5 rounded-full bg-indigo-400 group-hover:scale-150 transition-transform" />
+                                  <div className="w-1.5 h-1.5 rounded-full bg-[#8037f4] group-hover:scale-150 transition-transform" />
                                   <div className="flex-1">
                                     <p className="text-[10px] font-normal text-slate-400 uppercase tracking-widest mb-3">{title}</p>
                                     <p className="text-lg font-semibold text-slate-800 leading-relaxed tracking-tight">{content}</p>
@@ -712,7 +712,7 @@ export function MentorMeetingDetail() {
                           href={url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#a3e635] px-3.5 py-2 text-xs font-semibold text-slate-900 hover:bg-[#84cc16]"
+                          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#93f72b] border border-[#7fd925] px-3.5 py-2 text-xs font-semibold text-[#131f00] hover:bg-[#a8ff4e]"
                         >
                           Mở file <ExternalLink size={14} />
                         </a>
@@ -864,7 +864,7 @@ export function MentorMeetingDetail() {
               role="dialog"
               aria-labelledby="reschedule-modal-title"
             >
-              <div className="reschedule-modal-header bg-gradient-to-r from-[#630ed4] to-[#8037f4] px-5 py-5 text-white sm:px-6">
+              <div className="reschedule-modal-header bg-[#8037f4] px-5 py-5 text-white sm:px-6">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/15">
@@ -1025,7 +1025,7 @@ export function MentorMeetingDetail() {
               role="dialog"
               aria-labelledby="cancel-modal-title"
             >
-              <div className="cancel-modal-header bg-gradient-to-r from-[#630ed4] to-[#8037f4] px-5 py-5 text-white sm:px-6">
+              <div className="cancel-modal-header bg-[#8037f4] px-5 py-5 text-white sm:px-6">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/15">

@@ -15,6 +15,12 @@
   max-width: 100% !important
 }
 
+.mr-page.mr-page-customer {
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important
+}
+
 .mr-page * {
   box-sizing: border-box
 }
@@ -244,10 +250,10 @@
   color: #e4d7f2
 }
 
-.mr-page :is(input, select, textarea) {
+.mr-page :is(input:not([type="file"]):not([type="hidden"]), select, textarea) {
   font: inherit;
   line-height: 1.6;
-  background: #120a20;
+  background: rgba(16, 10, 40, 0.88);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 12px;
   padding: 11px 14px;
@@ -257,10 +263,10 @@
   transition: border-color .2s, box-shadow .2s
 }
 
-.mr-page :is(input, select, textarea):focus {
-  border-color: #93f72b;
+.mr-page :is(input:not([type="file"]):not([type="hidden"]), select, textarea):focus {
+  border-color: #8037f4;
   outline: none;
-  box-shadow: 0 0 12px rgba(147, 247, 43, 0.2)
+  box-shadow: 0 0 0 3px rgba(128, 55, 244, 0.22)
 }
 
 .mr-page input::placeholder,
@@ -994,8 +1000,11 @@
   width: 100%;
   gap: 20px;
   padding: 28px;
-  border-color: #ffffff12;
-  background: #1e182c
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(24, 17, 60, 0.78);
+  backdrop-filter: blur(24px);
+  box-shadow: 0 20px 50px rgba(4, 2, 18, 0.45)
 }
 
 .mr-page-new .mr-form h2 {
@@ -1012,15 +1021,15 @@
 }
 
 .mr-page-new .mr-form label {
-  font-size: 12px;
-  gap: 7px
+  font-size: 13px;
+  gap: 8px
 }
 
-.mr-page-new .mr-form :is(input, select, textarea) {
-  font-size: 13px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  border-color: #ffffff1c
+.mr-page-new .mr-form :is(input:not([type="file"]):not([type="hidden"]), select, textarea) {
+  font-size: 14px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border-color: rgba(255, 255, 255, 0.12)
 }
 
 .mr-page-new .mr-form textarea {
@@ -1039,9 +1048,10 @@
 }
 
 .mr-page-new .mr-upload {
-  padding: 16px;
-  background: #181222;
-  border-style: solid
+  padding: 20px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(14, 9, 34, 0.65)
 }
 
 .mr-page-new .mr-document-heading {
@@ -1109,11 +1119,11 @@
 }
 
 .mr-page-new .mr-form {
-  gap: 17px
+  gap: 20px
 }
 
 .mr-page-new .mr-form textarea {
-  min-height: 86px
+  min-height: 96px
 }
 
 .mr-optional {
@@ -1174,22 +1184,22 @@
 .mr-document-section-heading>span {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 10px;
+  gap: 6px;
+  font-size: 12px;
   color: #b39dc7
 }
 
 .mr-page-new .mr-document-section-heading h2 {
   margin: 0;
-  font-size: 15px
+  font-size: 16px
 }
 
 .mr-page-new .mr-document-heading {
-  margin-bottom: 10px
+  margin-bottom: 12px
 }
 
 .mr-page-new .mr-upload {
-  padding: 14px
+  padding: 18px
 }
 
 .mr-page-new .mr-form-bottom {
