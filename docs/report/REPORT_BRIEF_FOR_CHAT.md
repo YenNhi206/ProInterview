@@ -57,7 +57,7 @@ Send a `FACT CHECK:` line followed by the question, e.g. "FACT CHECK: what happe
 | Võ Yến Nhi (SE181985) | Frontend | Candidate and mentor flows (learning path, profile, CV, jobs, applications), invite page, rubric editor, interview feedback HITL UI, manual testing |
 
 **Size at `main` (26/11/2026):**
-- 40 MongoDB collections.
+- 41 MongoDB collections (V4 thêm `CompanyPractice`, `CompanyPracticeRound`).
 - 36 route files, about 357 REST endpoints.
 - 107 frontend pages.
 - Activity since capstone planning (09/11): 447 commits and 103 merged pull requests.
@@ -397,7 +397,7 @@ Collections: `LearningPath` and `LearningPathSession`.
 
 ---
 
-## 6. Data model (40 collections)
+## 6. Data model (41 collections)
 
 The tables group collections by module. Capstone collections are marked ★.
 
@@ -408,7 +408,7 @@ The tables group collections by module. Capstone collections are marked ★.
 | Mentor | `Mentor`, `MentorKnowledge`, `MentorPeerReview`, `PayoutRequest`, `Review` |
 | Mentoring | `MentorshipRequest`, `Booking`, `LearningPath`★, `LearningPathSession`★ |
 | Commerce | `Payment`, `Subscription`, `Course`, `Enrollment`, `Cart`, `CartOrder`, `Coupon`, `CourseQA`, `SepayWebhookEvent` |
-| Company | `Company`★, `CompanyInvite`★, `CompanyRubric`★, `JobPost`★, `Application`★ |
+| Company | `Company`★, `CompanyInvite`★, `CompanyRubric`★, `JobPost`★, `Application`★, `CompanyPractice`★ (V4), `CompanyPracticeRound`★ (V4) |
 | AI and quality | `QuestionBank`, `ModerationItem`, `PromptVersion`★, `AIImprovementProposal`★, `CostEvent`, `Report`, `Notification` |
 
 **Key relations:**
@@ -572,7 +572,7 @@ Earlier draft numbers for NFR-01, 02 and 04 were simulated and have been removed
 | I.6.2 | "khi làm xong rồi mới viết" | Use section 11 |
 | V, VI | Template text | Use sections 9 and 10 |
 | Cover page | "October 2026" | Update to the submission month |
-| Model count | Any mention of 28 models | 40 collections |
+| Model count | Any mention of 28 or 40 models | 41 collections |
 
 ---
 

@@ -1395,3 +1395,233 @@ sequenceDiagram
     X->>N: Ứng viên: "learning_path_cancelled" (đã chuyển khoản hoàn)
     X-->>A: 200 { payment }
 ```
+
+#### 3.29 Company Interview Practice (Luyện quy trình phỏng vấn trực tiếp với doanh nghiệp)
+
+> CP-18. Đơn V4: C-11, CM-05, CM-06, A-06. Sequence khớp code nhánh `main` ngày 30/11/2026: `routes/company.js`, `routes/jobs.js`, `routes/companyPractices.js`, `routes/admin.js`, `services/companyPracticeCompanyService.js`, `companyPracticeService.js`, `companyPracticePaymentService.js`, `companyPracticeRoundsService.js`, `companyPracticeOutcomeService.js`, `companyPracticeEarningsService.js`, `companyPayoutService.js`, `companyPracticeAdminService.js`, `companyPracticeNotify.js`, `bookingConflictService.js`, `jaasService.js`, `utils/availability.js`, `utils/learningPathMoney.js`. Đặc tả và quyết định: `docs/plan/SPEC_COMPANY_PRACTICE.md`, `DECISIONS.md` (CP-01, Q1–Q20).
+
+Doanh nghiệp đối tác khai báo đủ các vòng phỏng vấn của một job; mọi ứng viên trả phí trọn gói để luyện lần lượt từng vòng, mỗi vòng là buổi gặp live 1-1 qua JaaS với người của doanh nghiệp. Buổi gặp nằm trên model riêng `CompanyPracticeRound`, **không dùng `Booking`** (quyết định F1).
+
+State machine (chi tiết: `docs/STATE_MACHINES.md` mục 19, 20):
+- `CompanyPractice.status`: `pending_payment → active → completed`; `pending_payment | active → cancelled`.
+- `CompanyPracticeRound.status`: `locked → open → scheduled → done`; `scheduled → open` (công ty vắng, Q13 / Admin mở lại, Q17); `locked | open | scheduled → cancelled`. `outcome`: `passed | not_passed`.
+
+**Chia tiền.** Giá trọn gói `T`, `n` vòng, phí nền tảng `r = Company.practiceFeeRate` (mặc định 0,3) chụp vào gói lúc mua:
+
+| Đại lượng | Công thức | Ghi ở |
+| --- | --- | --- |
+| Phần tiền vòng `i` | `floor(T / n)`, vòng cuối nhận phần dư | `CompanyPracticeRound.shareAmount` (`planLearningPathMoney`) |
+| Phí nền tảng vòng `i` | `round(shareAmount × r)` | `CompanyPracticeRound.platformFee` |
+| Công ty nhận vòng `i` | `shareAmount − platformFee`, ghi có khi vòng `done` (kể cả ứng viên vắng) | `Company.finance.clearingBalance` → sau 3 ngày `availableBalance` |
+| Hoàn khi Admin huỷ gói | `T − tổng shareAmount vòng done − phần đã hoàn` | `Payment.refundAmount` (`computePracticeRefund`) |
+| Hoàn khi Admin huỷ một vòng (Q17) | `shareAmount` của vòng đó; công ty không nhận tiền vòng này | `Payment.refundAmount` |
+
+##### 3.29.1 Sequence Diagram: Company Moderator khai báo quy trình, giá và lịch (CM-05, CP-04)
+```mermaid
+sequenceDiagram
+    autonumber
+    actor H as Company Moderator
+    participant R as companyRouter (/api/company, authJwt + requireCompanyModerator)
+    participant S as companyPracticeCompanyService
+    participant DB as MongoDB (JobPost, CompanyRubric)
+
+    H->>R: GET /jobs/:id/practice-program
+    R->>S: getPracticeProgram(companyId, jobId)
+    S->>DB: JobPost.findOne({ _id, companyId }) — job công ty khác → 404
+    S-->>H: 200 { program: enabled, price, rounds[], availableSlots, recurringSchedule, blockedDates, canEnable }
+
+    H->>R: PUT /jobs/:id/practice-program { enabled, price, rounds[], lịch }
+    R->>S: savePracticeProgram(companyId, userId, jobId, body)
+    Note over S: Joi: ≤ 10 vòng, thời lượng 15–240 phút, giá số nguyên;<br/>ngày dd/mm/yyyy, giờ HH:mm, bỏ trùng; vòng đánh số theo thứ tự gửi
+    alt enabled = true
+        Note over S: bắt buộc price > 0, ≥ 1 vòng, đã khai báo lịch,<br/>job draft | published (closed / hidden → 400, Q7, Q20)
+    end
+    S->>DB: CompanyRubric.find(rubricId) — chỉ approved, cùng công ty, cùng roleCategory
+    S->>DB: JobPost.findOneAndUpdate({ _id, companyId }, { practiceProgram })
+    S-->>H: 200 { program }
+
+    opt Chép từ job khác (Q1)
+        H->>R: POST /jobs/:id/practice-program/copy { fromJobId }
+        R->>S: copyPracticeProgram(...) — bản chép luôn enabled = false
+        S-->>H: 200 { program }
+    end
+    Note over H,DB: Công ty suspended bị middleware chặn 403. Gói đã bán giữ roundsSnapshot, không đổi khi sửa quy trình.
+```
+
+##### 3.29.2 Sequence Diagram: Ứng viên xem quy trình và mua gói (C-11, CP-05)
+```mermaid
+sequenceDiagram
+    autonumber
+    actor C as Ứng viên
+    participant J as jobsRouter (/api/jobs)
+    participant P as publicJobsService
+    participant S as companyPracticeService
+    participant DB as MongoDB (JobPost, Company, CVDocument, CompanyPractice, CompanyPracticeRound)
+    participant N as companyPracticeNotify
+
+    C->>J: GET /:id
+    J->>P: getPublicJob(id) — chỉ job published, chưa quá hạn, công ty không bị khoá
+    P-->>C: 200 { job.practice: { enabled, price, roundCount, rounds[] } } (không trả lịch, rubric)
+
+    C->>J: POST /:id/practice { cvId, consent: true } (authJwt + requireRole customer)
+    J->>S: purchaseCompanyPractice(userId, jobId, body)
+    Note over S: consent !== true → 400; job không mở → 404;<br/>chưa bán gói (tắt / giá 0 / không vòng) → 400; CV người khác → 404, CV không hợp lệ → 400
+    S->>DB: CompanyPractice.exists({ candidateId, jobPostId, status ∈ pending_payment | active }) → 409
+    S->>S: planLearningPathMoney(T, n, Company.practiceFeeRate)
+    S->>DB: transaction: CompanyPractice.create(pending_payment, roundsSnapshot, consent)<br/>+ CompanyPracticeRound.insertMany(locked, shareAmount, platformFee)
+    Note over DB: index candidate_job_open_unique chặn 2 request cùng lúc (E11000 → 409)
+    S->>N: Company Moderator: "company_practice_purchased"
+    S-->>C: 201 { practice }
+```
+
+##### 3.29.3 Sequence Diagram: Thanh toán trọn gói bằng chuyển khoản, SePay hoặc Admin xác nhận (C-11, A-06, CP-06)
+```mermaid
+sequenceDiagram
+    autonumber
+    actor C as Ứng viên
+    actor A as Admin
+    participant R as companyPracticesRouter (/api/company-practices)
+    participant S as companyPracticePaymentService
+    participant W as sepayWebhookService
+    participant DB as MongoDB (CompanyPractice, CompanyPracticeRound, Payment)
+    participant N as companyPracticeNotify
+
+    C->>R: POST /:id/checkout
+    R->>S: checkoutCompanyPractice(userId, id)
+    alt Đã có giao dịch còn hạn
+        S-->>C: 200 { payment } (đúng mã PI cũ, không gia hạn)
+    else Chưa có / đã hết hạn 15 phút
+        S->>DB: CompanyPractice.updateOne({ paymentRef: cũ }, { paymentRef: generatePiOrderRef() }) (compare-and-set)
+        S->>DB: Payment type company_practice pending (recordTransferPending / mở lại bản ghi cũ)
+        S-->>C: 200 { practice, payment { orderRef, amount, paymentExpiresAt } }
+    end
+    opt Ứng viên báo đã chuyển
+        C->>R: PATCH /:id/submit-transfer
+    end
+
+    alt SePay tự khớp
+        W->>W: findPendingTargets(mã PI) → findPendingCompanyPracticeTargets (đúng tiền, còn hạn, gói còn pending)
+        W->>S: confirmCompanyPracticeTransfer(practiceId, { force, amount })
+    else Admin đối soát tay
+        A->>S: PATCH /api/admin/payments/:id/confirm-company-practice-transfer { amount, force?, forceNote? }
+        Note over S: chưa báo chuyển và không force → 400; mã đã hết hạn → chỉ force + lý do
+    end
+    S->>DB: transaction: Payment → success; CompanyPractice pending_payment → active, paidAt;<br/>vòng 1 locked → open
+    S->>N: Ứng viên + Company Moderator: "company_practice_paid"
+    Note over C,DB: Gói chưa trả: ứng viên bỏ gói POST /:id/cancel → cancelled, giao dịch CK huỷ, nhả index Q14.
+```
+
+##### 3.29.4 Sequence Diagram: Đặt lịch vòng, vào phòng và link khách (C-11, CP-07)
+```mermaid
+sequenceDiagram
+    autonumber
+    actor C as Ứng viên
+    actor H as Company Moderator
+    actor G as Người phỏng vấn nội bộ (khách)
+    participant R as Routers (/api/company-practices, /api/company)
+    participant S as companyPracticeRoundsService
+    participant K as bookingConflictService
+    participant J as jaasService
+    participant DB as MongoDB (CompanyPractice, CompanyPracticeRound, JobPost, Booking)
+
+    C->>R: GET /:id/rounds/:rid/slots?days=
+    R->>S: listRoundSlots — lịch công ty (utils/availability, chưa khai báo → không giờ nào mở),<br/>bỏ giờ đã có người đặt và giờ < 60 phút nữa
+    C->>R: POST /:id/rounds/:rid/schedule { date, timeSlot }
+    R->>S: scheduleRound
+    Note over S: gói active; vòng locked → 409 (vòng trước chưa có kết quả, Q8);<br/>giờ ngoài lịch / quá gần → 400
+    S->>K: findCandidateBookingConflict(userId, slot, excludeRoundId) — xét Booking và vòng khác
+    S->>DB: findOneAndUpdate({ status: open }, { status: scheduled, date, timeSlot })<br/>index slot_scheduled_unique {jobPostId, date, timeSlot} → 409 khi ứng viên khác vừa đặt
+    S-->>C: 200 { round } (Company Moderator nhận "company_practice_round_scheduled")
+
+    H->>R: POST /api/company/practices/:id/rounds/:rid/guest-link
+    R->>S: issueGuestLink — token ngẫu nhiên, lưu sha256, hết hạn = giờ kết thúc + 2 giờ; tạo lại ghi đè hash
+    S-->>H: 200 { url /practice-meeting/guest?token=..., expiresAt }
+
+    par Vào phòng (15 phút trước giờ bắt đầu → 60 phút sau giờ kết thúc)
+        C->>R: GET /:id/rounds/:rid/meeting
+        R->>J: buildJaasMeetingLaunch("practice-<roundId>", moderator: false)
+    and
+        H->>R: GET /api/company/practices/:id/rounds/:rid/meeting
+        R->>J: buildJaasMeetingLaunch(..., moderator: true) (vai company, Q19)
+    and
+        G->>R: GET /api/company-practices/guest-meeting?token=&name= (công khai, rate limit)
+        R->>S: guestRoundMeeting — hash khớp, chưa hết hạn, vòng scheduled; sai / tạo lại / hết hạn → 403
+        S->>J: buildJaasMeetingLaunch(..., moderator: true)
+    end
+    J-->>R: JWT claim room = ProInterview-practice-<roundId> (SEC-01: không còn room "*")
+    Note over S,DB: bookingReminderJob → runPracticeRoundReminders: nhắc ~1 giờ trước, reminderSentAt chống nhắc trùng
+```
+
+##### 3.29.5 Sequence Diagram: Ghi kết quả vòng, vắng mặt, ghi có công ty, gắn cờ Q17 (CM-06, CP-08)
+```mermaid
+sequenceDiagram
+    autonumber
+    actor H as Company Moderator
+    participant R as companyRouter (/api/company/practices)
+    participant S as companyPracticeOutcomeService
+    participant E as companyPracticeEarningsService
+    participant P as competencyProfileService
+    participant DB as MongoDB (CompanyPracticeRound, CompanyPractice, Company, CompanyRubric)
+    participant N as companyPracticeNotify
+    participant JOB as bookingStaleSweepJob
+
+    H->>R: PATCH /:id/rounds/:rid/outcome { outcome, interviewerName, feedback, rubricScores[] }
+    R->>S: recordRoundOutcome(companyId, userId, ...)
+    Note over S: gói của công ty (khác → 404); vòng scheduled và đã tới giờ bắt đầu (khác → 409);<br/>nhận xét ≥ 10 ký tự; vòng có rubric phải chấm đủ tiêu chí 0–5 (chụp tên, shrmKey, trọng số)
+    S->>DB: findOneAndUpdate({ status: scheduled }, { status: done, outcome, ... })
+    S->>E: tryCreditCompanyForRound(roundId)
+    E->>DB: transaction: đánh dấu companyEarningsCreditedAt (modifiedCount = 1)<br/>+ Company.finance.clearingBalance += share − fee (modifiedCount = 1, không thì hoàn tác)
+    S->>DB: vòng kế locked → open; hết vòng → CompanyPractice completed
+    S->>P: scheduleCompetencyRecompute(candidateId) — nguồn company_practice, level null (Q10)
+    S->>N: Ứng viên: "company_practice_round_result"
+
+    alt Công ty vắng (Q13)
+        H->>R: POST /:id/rounds/:rid/no-show { party: company }
+        R->>S: reopenRoundAsCompanyNoShow — scheduled → open, xoá giờ và link khách, companyNoShowCount + 1, không ghi có
+    else Ứng viên vắng (sau giờ bắt đầu)
+        H->>R: POST /:id/rounds/:rid/no-show { party: candidate }
+        R->>S: done + not_passed, noShowBy candidate → ghi có công ty, mở vòng kế
+    end
+
+    JOB->>S: flagStalePracticeRounds() mỗi 20 phút
+    S->>DB: vòng scheduled quá 48 giờ sau giờ kết thúc → staleFlaggedAt (có điều kiện, một lần)
+    S->>N: Company Moderator + Admin: "company_practice_round_flagged"
+```
+
+##### 3.29.6 Sequence Diagram: Rút tiền công ty, Admin huỷ gói / hoàn tiền, xử lý Q17 và Q20 (CM-06, A-06, CP-09a, CP-09b)
+```mermaid
+sequenceDiagram
+    autonumber
+    actor H as Company Moderator
+    actor A as Admin
+    participant JOB as earningsClearanceJob
+    participant E as companyPracticeEarningsService
+    participant PO as companyPayoutService / payoutService
+    participant AD as companyPracticeAdminService
+    participant DB as MongoDB (Company, CompanyPracticeRound, PayoutRequest, CompanyPractice, Payment)
+    participant N as companyPracticeNotify
+
+    JOB->>E: releaseEligibleCompanyEarnings() mỗi giờ
+    E->>DB: vòng earningsClearAt ≤ now (3 ngày): claim earningsClearedAt rồi<br/>clearingBalance → availableBalance
+
+    H->>PO: PUT /api/company/practice-finance/payout-account; POST /payouts { amount ≥ 100.000 }
+    PO->>DB: transaction: availableBalance −amount, pendingBalance +amount; PayoutRequest { companyId } pending
+    PO->>N: Admin: "company_practice_payout"
+    A->>PO: PATCH /api/admin/payouts/:id/approve → mark-paid { transferRef } | reject { reason }
+    PO->>DB: transitionPayout nhánh công ty: pendingBalance −amount (từ chối: trả lại availableBalance)
+    PO->>N: Company Moderator: đã chi / bị từ chối
+
+    A->>AD: POST /api/admin/company-practices/:id/cancel { reason }
+    AD->>DB: gói → cancelled; vòng chưa xong → cancelled;<br/>Payment.refundAmount += T − share vòng done − đã hoàn, status refund_pending
+    A->>AD: POST /api/admin/company-practices/:id/rounds/:rid/resolve { action, reason } (vòng đang gắn cờ)
+    alt action = reopen (Q17 phương án 1)
+        AD->>DB: reopenRoundAsCompanyNoShow — vòng về open, không hoàn, công ty không nhận thêm
+    else action = cancel_round (Q17 phương án 2)
+        AD->>DB: vòng cancelled; Payment.refundAmount += shareAmount; vòng kế open
+    end
+    A->>AD: PATCH /api/admin/companies/:id/status { suspended } (Q20)
+    AD->>DB: huỷ mọi gói pending_payment | active của công ty, hoàn như huỷ gói
+    A->>AD: PATCH /api/admin/payments/:id/confirm-company-practice-refund { transferRef }
+    AD->>DB: Payment refund_pending → refunded | partial_refund
+    AD->>N: Ứng viên + Company Moderator: "company_practice_cancelled"
+```
