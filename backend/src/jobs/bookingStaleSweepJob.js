@@ -6,6 +6,7 @@ import { User } from "../models/User.js";
 import { deliverNotification } from "../services/notificationDeliveryService.js";
 import { parseBookingStartMs } from "../utils/bookingSchedule.js";
 import { closeExpiredJobPosts } from "../services/jobPostsService.js";
+import { flagStalePracticeRounds } from "../services/companyPracticeOutcomeService.js";
 import { markAbandonedInterviewSessions } from "../services/interviewSessionCleanupService.js";
 import { sweepExpiredCourseTransfers } from "../services/transferPaymentExpiryService.js";
 
@@ -78,6 +79,13 @@ export function startBookingStaleSweepJob() {
         if (closed) console.log(`[bookingStaleSweepJob] Đã đóng ${closed} tin tuyển dụng quá hạn.`);
       }
     } catch (error) { console.error("[bookingStaleSweepJob] job posts:", error.message); }
+    // CP-08 (Q17): cùng nhịp, gắn cờ vòng luyện công ty quá 48 giờ sau giờ kết thúc chưa có kết quả.
+    try {
+      if (mongoose.connection.readyState === 1) {
+        const { flagged } = await flagStalePracticeRounds();
+        if (flagged) console.log(`[bookingStaleSweepJob] Đã gắn cờ ${flagged} vòng luyện công ty quá hạn ghi kết quả.`);
+      }
+    } catch (error) { console.error("[bookingStaleSweepJob] practice rounds:", error.message); }
     // N-07: cùng nhịp, đánh `abandoned` buổi phỏng vấn AI `in_progress` quá 24 giờ.
     try {
       if (mongoose.connection.readyState === 1) {

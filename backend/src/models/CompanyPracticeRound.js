@@ -89,6 +89,13 @@ const companyPracticeRoundSchema = new Schema(
     interviewerName: { type: String, trim: true, default: "", maxlength: 120 },
     outcomeRecordedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
     doneAt: { type: Date },
+    /**
+     * CP-08 (Q13, đề xuất (ak)): bên vắng mặt gần nhất. `company`: vòng mở lại để đặt lịch lại (không tính);
+     * `candidate`: vòng `done` + `not_passed`. `companyNoShowCount` đếm số lần công ty vắng của vòng này.
+     */
+    noShowBy: { type: String, enum: [null, "company", "candidate"], default: null },
+    noShowAt: { type: Date, default: null },
+    companyNoShowCount: { type: Number, default: 0, min: 0 },
 
     /** Phần tiền của vòng theo LP-09 (`splitLearningPathShares`) và phí nền tảng (`learningPathSessionFee`). */
     shareAmount: { type: Number, default: 0, min: 0, validate: isInt("shareAmount phải là số nguyên (VND)") },

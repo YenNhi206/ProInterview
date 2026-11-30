@@ -98,6 +98,22 @@ export async function notifyCompanyPractice(event, ctx = {}) {
         metadata: { ...meta, actionUrl: candidateUrl(practice) },
       }, logCtx);
       return;
+    case "company_no_show":
+      await sendAll([practice.candidateId], {
+        type: "company_practice_round_result",
+        title: "Doanh nghiệp vắng mặt ở vòng luyện",
+        body: `${roundLabel} của gói "${practice.jobTitle}" chưa diễn ra do doanh nghiệp vắng mặt. Vòng đã mở lại, bạn đặt lịch lại miễn phí.`,
+        metadata: { ...meta, actionUrl: candidateUrl(practice) },
+      }, logCtx);
+      if (ctx.by === "admin") {
+        await sendAll(mods, {
+          type: "company_practice_round_result",
+          title: "Admin ghi nhận công ty vắng mặt",
+          body: `${roundLabel} của gói "${practice.jobTitle}" được Admin mở lại để ứng viên đặt lịch lại (công ty không nhận thêm tiền).`,
+          metadata: { ...meta, actionUrl: companyUrl(practice) },
+        }, logCtx);
+      }
+      return;
     case "flagged": {
       const body = `${roundLabel} của gói "${practice.jobTitle}" (${round.timeSlot} ngày ${round.date}) đã quá 48 giờ mà chưa có kết quả.`;
       await sendAll(mods, {

@@ -13,6 +13,7 @@ import {
 } from "../services/applicationsService.js";
 import * as practiceCompany from "../services/companyPracticeCompanyService.js";
 import * as practiceRounds from "../services/companyPracticeRoundsService.js";
+import * as practiceOutcome from "../services/companyPracticeOutcomeService.js";
 import { User } from "../models/User.js";
 
 export const companyRouter = Router();
@@ -59,6 +60,21 @@ companyRouter.put("/jobs/:id/practice-program", asyncHandler(async (req, res) =>
 }));
 companyRouter.post("/jobs/:id/practice-program/copy", asyncHandler(async (req, res) => {
   res.json({ success: true, program: await practiceCompany.copyPracticeProgram(req.companyId, req.userId, req.params.id, req.body) });
+}));
+
+// CP-08 (CM-06): gói luyện của công ty, ghi kết quả vòng, ghi vắng mặt (Q13).
+companyRouter.get("/practices", asyncHandler(async (req, res) => {
+  const { practices, pagination, counts } = await practiceOutcome.listCompanyPractices(req.companyId, req.query);
+  res.json({ success: true, practices, pagination, counts });
+}));
+companyRouter.get("/practices/:id", asyncHandler(async (req, res) => {
+  res.json({ success: true, practice: await practiceOutcome.getCompanyPractice(req.companyId, req.params.id) });
+}));
+companyRouter.patch("/practices/:id/rounds/:rid/outcome", asyncHandler(async (req, res) => {
+  res.json({ success: true, practice: await practiceOutcome.recordRoundOutcome(req.companyId, req.userId, req.params.id, req.params.rid, req.body) });
+}));
+companyRouter.post("/practices/:id/rounds/:rid/no-show", asyncHandler(async (req, res) => {
+  res.json({ success: true, practice: await practiceOutcome.recordRoundNoShow(req.companyId, req.userId, req.params.id, req.params.rid, req.body) });
 }));
 
 // CP-07 (Q19): Company Moderator vào phòng vòng luyện với vai `company` (moderator phòng); tạo / tạo lại link khách.
