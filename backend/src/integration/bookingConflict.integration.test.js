@@ -259,3 +259,56 @@ describe("Các tình huống dễ bị hỏi vặn", () => {
     assert.equal((await book(otherUser, mentorB, date, "18:00")).ok, true, "slot của mentor B vẫn trống cho người khác");
   });
 });
+
+describe("CP-03: vòng luyện công ty giữ giờ của ứng viên", () => {
+  const oid = () => new models.User.base.Types.ObjectId();
+  /** Vòng luyện `scheduled` của `user` (không phải Booking — quyết định F1). */
+  function practiceRound(user, date, timeSlot, extra = {}) {
+    return models.CompanyPracticeRound.create({
+      practiceId: oid(), candidateId: user._id, companyId: oid(), jobPostId: oid(),
+      order: 1, name: "Kỹ thuật", durationMinutes: 60, status: "scheduled", date, timeSlot, ...extra,
+    });
+  }
+
+  it("có vòng công ty 19:00–20:00: đặt mentor 19:30 bị chặn (candidateConflictMessage), 20:00 được", async () => {
+    const date = day(30);
+    await practiceRound(mentee, date, "19:00");
+    const res = await book(mentee, mentorB, date, "19:30");
+    assert.equal(res.ok, false);
+    assert.equal(res.status, 409);
+    assert.match(res.error, /lúc 19:00 ngày .* \(60 phút\) trùng khung giờ/);
+    assert.equal((await book(mentee, mentorB, date, "20:00")).ok, true);
+  });
+
+  it("mentor dời lịch vào giờ mentee có vòng công ty: MENTEE_BUSY_MESSAGE, không lộ lịch", async () => {
+    const date = day(31);
+    const mine = await paidBooking(mentee, mentorA, date, "10:00");
+    await practiceRound(mentee, date, "14:00", { durationMinutes: 90 });
+    const blocked = await bookings.rescheduleMentorBooking(String(mentorA.user._id), String(mine._id), { newDate: date, newTimeSlot: "15:00", reason: "Bận họp" });
+    assert.equal(blocked.status, 409);
+    assert.equal(blocked.error, conflict.MENTEE_BUSY_MESSAGE);
+    assert.equal((await bookings.rescheduleMentorBooking(String(mentorA.user._id), String(mine._id), { newDate: date, newTimeSlot: "15:30", reason: "Sau vòng công ty" })).ok, true);
+  });
+
+  it("vòng chưa đặt / đã xong / đã huỷ, vòng của người khác: không chặn", async () => {
+    const date = day(32);
+    await practiceRound(mentee, date, "08:00", { status: "done", outcome: "passed" });
+    await practiceRound(mentee, date, "09:00", { status: "cancelled" });
+    await practiceRound(mentee, date, "10:00", { status: "open" });
+    await practiceRound(otherUser, date, "11:00");
+    for (const time of ["08:00", "09:00", "10:00", "11:00"]) {
+      assert.equal(await conflict.findCandidateBookingConflict(mentee._id, { date, timeSlot: time }), null, time);
+    }
+  });
+
+  it("đặt lịch vòng công ty (CP-07) cũng thấy Booking và vòng khác; excludeRoundId bỏ qua chính vòng đang dời", async () => {
+    const date = day(33);
+    await paidBooking(mentee, mentorA, date, "09:00");
+    const round = await practiceRound(mentee, date, "14:00");
+    const vsBooking = await conflict.findCandidateBookingConflict(mentee._id, { date, timeSlot: "09:30", durationMinutes: 45 });
+    assert.equal(vsBooking.kind, "booking");
+    const vsRound = await conflict.findCandidateBookingConflict(mentee._id, { date, timeSlot: "14:30" });
+    assert.equal(vsRound.kind, "company_practice_round");
+    assert.equal(await conflict.findCandidateBookingConflict(mentee._id, { date, timeSlot: "14:30", excludeRoundId: round._id }), null);
+  });
+});
