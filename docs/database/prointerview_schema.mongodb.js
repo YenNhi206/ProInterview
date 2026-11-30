@@ -222,6 +222,7 @@ ensureCollection("job_posts", {
     status: en("draft", "published", "closed", "hidden"),
     closesAt: { bsonType: ["date", "null"] },
     closedReason: en("", "company", "expired"),
+    practiceProgram: { bsonType: "object" }, // CP-02: enabled, price, rounds[], lịch cùng dạng Mentor
   },
 }, [
   [{ companyId: 1, status: 1, updatedAt: -1 }],
@@ -248,6 +249,64 @@ ensureCollection("applications", {
   [{ candidateId: 1, submittedAt: -1 }],
   [{ companyId: 1, status: 1, submittedAt: -1 }],
   [{ companyId: 1, jobPostId: 1, submittedAt: -1 }],
+]);
+
+// CP-02: gói luyện quy trình phỏng vấn công ty (mỗi ứng viên 1 gói đang chạy mỗi job)
+ensureCollection("company_practices", {
+  required: ["candidateId", "companyId", "jobPostId", "cvId", "consent", "roundsSnapshot", "totalAmount", "status"],
+  properties: {
+    candidateId: oid,
+    companyId: oid,
+    jobPostId: oid,
+    cvId: oid,
+    consent: { bsonType: "object" },
+    roundsSnapshot: { bsonType: "array", minItems: 1, maxItems: 10 },
+    totalAmount: num,
+    platformFeeRate: num,
+    paymentRef: str,
+    status: en("pending_payment", "active", "completed", "cancelled"),
+  },
+}, [
+  [{ candidateId: 1, jobPostId: 1 }, {
+    name: "candidate_job_open_unique",
+    unique: true,
+    partialFilterExpression: { status: { $in: ["pending_payment", "active"] } },
+  }],
+  [{ companyId: 1, status: 1, createdAt: -1 }],
+  [{ candidateId: 1, createdAt: -1 }],
+  [{ paymentRef: 1 }, { unique: true, partialFilterExpression: { paymentRef: { $gt: "" }, status: "pending_payment" } }],
+]);
+
+// CP-02: một vòng của gói (không dùng Booking, quyết định F1)
+ensureCollection("company_practice_rounds", {
+  required: ["practiceId", "candidateId", "companyId", "jobPostId", "order", "name", "durationMinutes", "status"],
+  properties: {
+    practiceId: oid,
+    candidateId: oid,
+    companyId: oid,
+    jobPostId: oid,
+    order: num,
+    name: str,
+    durationMinutes: num,
+    rubricId: oidOrNull,
+    status: en("locked", "open", "scheduled", "done", "cancelled"),
+    date: str,
+    timeSlot: str,
+    outcome: { enum: ["passed", "not_passed", null] },
+    shareAmount: num,
+    platformFee: num,
+    staleFlaggedAt: { bsonType: ["date", "null"] },
+  },
+}, [
+  [{ practiceId: 1, order: 1 }, { unique: true }],
+  [{ jobPostId: 1, date: 1, timeSlot: 1 }, {
+    name: "slot_scheduled_unique",
+    unique: true,
+    partialFilterExpression: { status: "scheduled" },
+  }],
+  [{ candidateId: 1, status: 1, date: 1 }],
+  [{ status: 1, date: 1 }],
+  [{ "guestLink.tokenHash": 1 }, { unique: true, partialFilterExpression: { "guestLink.tokenHash": { $gt: "" } } }],
 ]);
 
 // PR-01 / PR-06: hồ sơ ứng viên, năng lực gộp bằng competencyProfileService.
@@ -675,4 +734,4 @@ ensureCollection("achievements", {
   [{ isPublished: 1, date: -1 }],
 ]);
 
-print(`Xong: 28 collection · validationAction=${VALIDATION_ACTION}`);
+print(`Xong: 30 collection · validationAction=${VALIDATION_ACTION}`);
