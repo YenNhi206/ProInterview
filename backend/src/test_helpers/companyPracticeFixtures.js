@@ -56,7 +56,7 @@ export const THREE_ROUNDS = [
   { order: 3, name: "Quản lý trực tiếp", durationMinutes: 45 },
 ];
 
-/** Job đang đăng; mặc định bán gói 3 vòng giá 1.000.000đ, mở 19:00 và 20:00 mọi thứ Bảy. */
+/** Job đang đăng; mặc định bán gói 3 vòng giá 1.000.000đ, mở 19:00 và 20:00 mọi thứ Bảy (dayOfWeek 5, 0 = Thứ Hai như Mentor). */
 export async function newPracticeJob(company, { practiceProgram, ...overrides } = {}) {
   const n = nextSeq();
   return M.JobPost.create({
@@ -71,7 +71,7 @@ export async function newPracticeJob(company, { practiceProgram, ...overrides } 
         enabled: true,
         price: 1_000_000,
         rounds: THREE_ROUNDS,
-        recurringSchedule: [{ dayOfWeek: 6, slots: ["19:00", "20:00"] }],
+        recurringSchedule: [{ dayOfWeek: 5, slots: ["19:00", "20:00"] }],
       }
       : practiceProgram,
     ...overrides,

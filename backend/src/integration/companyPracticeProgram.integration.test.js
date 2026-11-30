@@ -148,7 +148,7 @@ describe("CP-04 khai báo quy trình", () => {
     assert.equal(res.body.program.enabled, false);
     assert.equal(res.body.program.price, 1_000_000);
     assert.equal(res.body.program.rounds.length, 3);
-    assert.deepEqual(res.body.program.recurringSchedule, [{ dayOfWeek: 6, slots: ["19:00", "20:00"] }]);
+    assert.deepEqual(res.body.program.recurringSchedule, [{ dayOfWeek: 5, slots: ["19:00", "20:00"] }]);
     const empty = await newPracticeJob(companyA, { practiceProgram: {} });
     assert.equal((await call(modA, `${path(target._id)}/copy`, "POST", { fromJobId: String(empty._id) })).status, 400);
     assert.equal((await call(modA, `${path(target._id)}/copy`, "POST", { fromJobId: String(target._id) })).status, 400);
