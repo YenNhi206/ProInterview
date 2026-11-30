@@ -391,7 +391,7 @@
   border-color: var(--mw-lime);
 }
 
-.mentor-workspace button:is(.bg-violet-600, .bg-purple-600, .bg-slate-900),
+.mentor-workspace button:is(.bg-violet-600, .bg-purple-600, .bg-indigo-600, .bg-slate-900),
 .mentor-workspace [data-mentor-primary],
 .mentor-workspace button[class~="bg-[#6E35E8]"],
 .mentor-workspace button[class~="bg-[#8037f4]"] {
@@ -401,12 +401,12 @@
   background-image: none;
 }
 
-.mentor-workspace button:is(.bg-violet-600, .bg-purple-600, .bg-slate-900):hover,
+.mentor-workspace button:is(.bg-violet-600, .bg-purple-600, .bg-indigo-600, .bg-slate-900):hover,
 .mentor-workspace [data-mentor-primary]:hover {
   background-color: #a8ff4e;
 }
 
-.mentor-workspace button:is(.bg-violet-600, .bg-purple-600, .bg-slate-900) *,
+.mentor-workspace button:is(.bg-violet-600, .bg-purple-600, .bg-indigo-600, .bg-slate-900) *,
 .mentor-workspace [data-mentor-primary] * {
   color: inherit;
 }

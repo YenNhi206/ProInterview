@@ -465,7 +465,7 @@
 
  /* Nút chính trong workspace đã đổi sang nền lime (mentor-workspace.css: `.mentor-workspace button:is(.bg-violet-600…)`)
    nên giữ chữ tối như chế độ tối; quy tắc chữ trắng ở trên chỉ đúng cho nút còn nền tím (phát hiện ở JB-15). */
- :root[data-workspace-theme="light"] .mentor-workspace :is(button:is(.bg-violet-600, .bg-purple-600, .bg-slate-900), [data-mentor-primary], button[class~="bg-[#6E35E8]"], button[class~="bg-[#8037f4]"]):is(.text-white, [class~="text-white/80"], [class~="text-white/90"]) {
+ :root[data-workspace-theme="light"] .mentor-workspace :is(button:is(.bg-violet-600, .bg-purple-600, .bg-indigo-600, .bg-slate-900), [data-mentor-primary], button[class~="bg-[#6E35E8]"], button[class~="bg-[#8037f4]"]):is(.text-white, [class~="text-white/80"], [class~="text-white/90"]) {
    color: #17210b;
  }
 
