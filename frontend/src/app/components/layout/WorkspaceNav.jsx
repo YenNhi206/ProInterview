@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useLayoutEffect, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router";
-import { Check, ChevronDown, LogOut, Menu, Monitor, Moon, Sun, User, Settings, ChevronsUpDown } from "lucide-react";
+import { Check, ChevronDown, LogOut, Menu, Moon, Sun, User, Settings, ChevronsUpDown } from "lucide-react";
 import { NotificationCenter } from "./NotificationCenter.jsx";
 import { navCountLabel } from "../../utils/admin/adminNavCounts.js";
 import { NavUserAvatar } from "./NavUserAvatar.jsx";
@@ -21,36 +21,6 @@ import "../../../styles/mentor-workspace-light.css";
 
 /** `null` = khu này chưa cho đổi sáng/tối. */
 export const WorkspaceThemeContext = createContext(null);
-
-const THEME_OPTIONS = [
-  { value: "light", label: "Sáng", title: "Giao diện sáng", Icon: Sun },
-  { value: "dark", label: "Tối", title: "Giao diện tối", Icon: Moon },
-  { value: "system", label: "Hệ thống", title: "Theo cài đặt sáng/tối của máy", Icon: Monitor },
-];
-
-/** Nút chọn Sáng / Tối / Hệ thống ở cuối sidebar; ẩn ở khu chưa hỗ trợ. */
-export function WorkspaceThemeSwitch() {
-  const theme = useContext(WorkspaceThemeContext);
-  if (!theme) return null;
-  return (
-    <div className="mentor-workspace-theme" role="radiogroup" aria-label="Giao diện">
-      {THEME_OPTIONS.map(({ value, label, title, Icon }) => (
-        <button
-          key={value}
-          type="button"
-          role="radio"
-          aria-checked={theme.mode === value}
-          title={title}
-          className={theme.mode === value ? "is-active" : ""}
-          onClick={() => theme.setMode(value)}
-        >
-          <Icon size={14} strokeWidth={1.8} aria-hidden />
-          <span>{label}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
 
 /**
  * Sidebar workspace dùng chung (Mentor, Company, Moderator, Admin).
@@ -145,9 +115,8 @@ function WorkspaceMenu({ config, onClose, active }) {
         )}
       </div>
 
-      {/* Bottom Footer: Theme Switch + Single Sleek User Profile Card (Cố định ở đáy) */}
+      {/* Đáy sidebar: thẻ tài khoản. Đổi sáng/tối bằng nút trên thanh trên cùng (WorkspaceHeader). */}
       <div className="mt-auto shrink-0 flex flex-col gap-2.5 px-1 pt-3">
-        <WorkspaceThemeSwitch />
         <div className="border-t border-white/10 pt-2.5">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

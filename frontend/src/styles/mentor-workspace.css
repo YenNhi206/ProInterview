@@ -372,6 +372,16 @@
   outline-offset: 3px;
 }
 
+/* Ô nhập / ô chọn: viền tím mảnh sát ô khi đang nhập, không dùng vòng lime cách ô 3px như nút. */
+.mentor-workspace :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select):focus-visible {
+  outline: 2px solid rgba(167, 139, 250, 0.55);
+  outline-offset: 0;
+}
+
+:root[data-workspace-theme="light"] .mentor-workspace :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select):focus-visible {
+  outline-color: rgba(128, 55, 244, 0.45);
+}
+
 /* Màu nhấn tím của khu Moderator (#6E35E8) quá tối trên nền workspace: chữ sáng lên, viền chuyển lime như mục đang chọn. */
 .mentor-workspace [class~="text-[#6E35E8]"] {
   color: #c9a8f5;

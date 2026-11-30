@@ -43,7 +43,7 @@ import {
 } from "../ui/dropdown-menu";
 import { getUser, logout, getInitials, getDisplayName } from "../../utils/auth/auth.js";
 import { SidebarBrandButton } from "./SidebarBrandButton";
-import { WorkspaceThemeSwitch, WorkspaceThemeContext } from "./WorkspaceNav.jsx";
+import { WorkspaceThemeContext } from "./WorkspaceNav.jsx";
 
 /** Thứ tự nhóm & mục: ưu tiên vận hành hàng ngày → tiền → người dùng → nội dung → báo cáo */
 const MAIN_GROUPS = [
@@ -330,9 +330,6 @@ export function AdminSidebar() {
 
       <div className={`mx-2 h-px ${light ? "bg-[#ddd3f5]" : "bg-white/10"}`} />
 
-      <div className="px-2 pt-2 group-data-[collapsible=icon]:hidden">
-        <WorkspaceThemeSwitch />
-      </div>
 
       <SidebarFooter className="p-2">
         <SidebarMenu>
