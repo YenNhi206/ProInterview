@@ -22,6 +22,7 @@ import {
   Briefcase,
   Route,
   CreditCard,
+  Presentation,
 } from "lucide-react";
 import {
   Sidebar,
@@ -451,6 +452,12 @@ export function AppSidebar() {
                       <Link to="/my-applications" className="flex items-center gap-2.5 cursor-pointer">
                         <Briefcase className="size-4 text-violet-400" />
                         Đơn ứng tuyển của tôi
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link to="/company-practices" className="flex items-center gap-2.5 cursor-pointer">
+                        <Presentation className="size-4 text-violet-400" />
+                        Gói luyện với doanh nghiệp
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
