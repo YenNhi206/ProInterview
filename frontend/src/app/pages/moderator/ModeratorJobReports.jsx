@@ -3,6 +3,7 @@ import { Briefcase, Building2, ChevronDown, ChevronUp, EyeOff, Eye, Flag, Refres
 import { moderatorApi } from "../../api/moderatorApi.js";
 import { tryApi } from "../../utils/shared/apiToast.js";
 import { hideReasonError, isSafeEvidenceUrl, jobReportReasonLabel, JOB_VISIBILITY_LABEL } from "../../utils/moderator/jobReports.js";
+import { ConfirmActionModal } from "../../components/modals/ConfirmActionModal.jsx";
 
 /**
  * JB-17: Platform Moderator xử lý báo cáo tin tuyển dụng, tách khỏi hàng đợi phỏng vấn `/moderator/queue`.
@@ -118,15 +119,24 @@ function ReportsTab({ reloadKey, onHide, onChanged }) {
     }
   };
 
-  const keepJob = async (item) => {
-    if (!window.confirm(`Giữ tin "${item.snapshot?.jobTitle || "này"}" và đóng báo cáo?`)) return;
-    setBusyId(String(item._id));
-    const res = await tryApi(() => moderatorApi.resolveQueueItem(item._id, { action: "dismiss", note: "Tin không vi phạm" }), {
+  const [confirmKeepItem, setConfirmKeepItem] = useState(null);
+
+  const keepJob = (item) => {
+    setConfirmKeepItem(item);
+  };
+
+  const executeKeepJob = async () => {
+    if (!confirmKeepItem) return;
+    setBusyId(String(confirmKeepItem._id));
+    const res = await tryApi(() => moderatorApi.resolveQueueItem(confirmKeepItem._id, { action: "dismiss", note: "Tin không vi phạm" }), {
       fallback: "Không xử lý được báo cáo.",
       successMessage: "Đã giữ tin và đóng báo cáo.",
     });
     setBusyId("");
-    if (res.success) onChanged();
+    if (res.success) {
+      setConfirmKeepItem(null);
+      onChanged();
+    }
   };
 
   return (
@@ -178,6 +188,17 @@ function ReportsTab({ reloadKey, onHide, onChanged }) {
         </table>
       </div>
       <Pager page={page} totalPages={totalPages} loading={loading} onPage={setPage} />
+
+      <ConfirmActionModal
+        open={Boolean(confirmKeepItem)}
+        onClose={() => !busyId && setConfirmKeepItem(null)}
+        onConfirm={executeKeepJob}
+        title="Giữ tin và đóng báo cáo?"
+        description={`Xác nhận giữ tin "${confirmKeepItem?.snapshot?.jobTitle || "này"}"? Báo cáo sẽ được đóng với kết luận tin không vi phạm.`}
+        confirmText="Giữ tin & Đóng báo cáo"
+        variant="success"
+        loading={Boolean(busyId)}
+      />
     </div>
   );
 }
@@ -300,15 +321,24 @@ function JobsTab({ reloadKey, onHide, onChanged }) {
     load();
   }, [load, reloadKey]);
 
-  const unhide = async (job) => {
-    if (!window.confirm(`Bỏ ẩn tin "${job.title}"? Tin sẽ hiện lại ở trang việc làm.`)) return;
-    setBusyId(job.id);
-    const res = await tryApi(() => moderatorApi.setJobVisibility(job.id, { hidden: false }), {
+  const [unhideTarget, setUnhideTarget] = useState(null);
+
+  const unhide = (job) => {
+    setUnhideTarget(job);
+  };
+
+  const executeUnhide = async () => {
+    if (!unhideTarget) return;
+    setBusyId(unhideTarget.id);
+    const res = await tryApi(() => moderatorApi.setJobVisibility(unhideTarget.id, { hidden: false }), {
       fallback: "Không bỏ ẩn được tin.",
       successMessage: "Đã bỏ ẩn tin.",
     });
     setBusyId("");
-    if (res.success) onChanged();
+    if (res.success) {
+      setUnhideTarget(null);
+      onChanged();
+    }
   };
 
   return (
@@ -428,6 +458,17 @@ function JobsTab({ reloadKey, onHide, onChanged }) {
         </div>
         <Pager page={page} totalPages={totalPages} loading={loading} onPage={setPage} />
       </div>
+
+      <ConfirmActionModal
+        open={Boolean(unhideTarget)}
+        onClose={() => !busyId && setUnhideTarget(null)}
+        onConfirm={executeUnhide}
+        title="Bỏ ẩn tin tuyển dụng?"
+        description={`Xác nhận bỏ ẩn tin "${unhideTarget?.title}"? Tin sẽ xuất hiện trở lại trên trang việc làm cho các ứng viên ứng tuyển.`}
+        confirmText="Bỏ ẩn tin"
+        variant="info"
+        loading={Boolean(busyId)}
+      />
     </div>
   );
 }

@@ -29,6 +29,7 @@ import { competenciesApi } from "../../api/competenciesApi.js";
 import { tryApi, toastApiSuccess as toastSuccess } from "../../utils/shared/apiToast.js";
 import { useRoleCategories } from "../../hooks/useRoleCategories.js";
 import { parseQuestionUploadText, QUESTION_UPLOAD_MAX } from "../../utils/company/questionUpload.js";
+import { ConfirmActionModal } from "../../components/modals/ConfirmActionModal.jsx";
 
 // Vòng đời câu doanh nghiệp (quyết định CO-16): nháp → công ty duyệt → chờ Platform Moderator → đang dùng.
 const STATUS_FILTERS = [
@@ -87,6 +88,11 @@ export function CompanyQuestions() {
   // Batch Selection
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [batchActionLoading, setBatchActionLoading] = useState(false);
+
+  // Confirm & Prompt Modals (thay thế window.confirm & window.prompt)
+  const [rejectDialog, setRejectDialog] = useState({ open: false, id: null, isBatch: false, count: 0 });
+  const [batchApproveDialog, setBatchApproveDialog] = useState(false);
+  const [actionLoading, setActionLoading] = useState(false);
 
   // Modals
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -185,51 +191,59 @@ export function CompanyQuestions() {
     }
   };
 
-  const handleReject = async (id) => {
-    const reason = window.prompt(
-      "Ngừng dùng câu hỏi này? Ứng viên sẽ không được hỏi câu này nữa. Muốn dùng lại thì bấm duyệt để gửi Platform Moderator.\n\nLý do (tùy chọn):",
-      "",
-    );
-    if (reason === null) return;
-    const res = await tryApi(() => companyApi.rejectQuestion(id, reason), {
-      fallback: "Không thể ngừng dùng câu hỏi.",
-      successMessage: "Đã ngừng dùng câu hỏi.",
-    });
-    if (res.success) fetchQuestions();
+  const handleReject = (id) => {
+    setRejectDialog({ open: true, id, isBatch: false, count: 1 });
   };
 
-  const handleBatchApprove = async () => {
-    if (selectedIds.size === 0) return;
-    if (!window.confirm(`Duyệt ${selectedIds.size} câu hỏi đã chọn? Câu đã duyệt sẽ chờ Platform Moderator duyệt.`)) return;
+  const handleConfirmReject = async (reason = "") => {
+    setActionLoading(true);
+    if (rejectDialog.isBatch) {
+      const res = await tryApi(() => companyApi.batchRejectQuestions(Array.from(selectedIds), reason), {
+        fallback: "Có lỗi xảy ra khi ngừng dùng câu hỏi.",
+      });
+      setActionLoading(false);
+      if (res.success) {
+        toastSuccess(res.message || "Đã ngừng dùng các câu hỏi đã chọn.");
+        setRejectDialog({ open: false, id: null, isBatch: false, count: 0 });
+        setSelectedIds(new Set());
+        fetchQuestions();
+      }
+    } else {
+      const res = await tryApi(() => companyApi.rejectQuestion(rejectDialog.id, reason), {
+        fallback: "Không thể ngừng dùng câu hỏi.",
+        successMessage: "Đã ngừng dùng câu hỏi.",
+      });
+      setActionLoading(false);
+      if (res.success) {
+        setRejectDialog({ open: false, id: null, isBatch: false, count: 0 });
+        fetchQuestions();
+      }
+    }
+  };
 
-    setBatchActionLoading(true);
+  const handleBatchApprove = () => {
+    if (selectedIds.size === 0) return;
+    setBatchApproveDialog(true);
+  };
+
+  const handleConfirmBatchApprove = async () => {
+    if (selectedIds.size === 0) return;
+    setActionLoading(true);
     const res = await tryApi(() => companyApi.batchApproveQuestions(Array.from(selectedIds)), {
       fallback: "Có lỗi xảy ra khi duyệt hàng loạt.",
     });
-    setBatchActionLoading(false);
+    setActionLoading(false);
     if (res.success) {
       toastSuccess(res.message || "Duyệt hàng loạt thành công.");
+      setBatchApproveDialog(false);
+      setSelectedIds(new Set());
       fetchQuestions();
     }
   };
 
-  const handleBatchReject = async () => {
+  const handleBatchReject = () => {
     if (selectedIds.size === 0) return;
-    const reason = window.prompt(
-      `Ngừng dùng ${selectedIds.size} câu hỏi đã chọn? Ứng viên sẽ không được hỏi các câu này nữa.\n\nLý do (tùy chọn):`,
-      "",
-    );
-    if (reason === null) return;
-
-    setBatchActionLoading(true);
-    const res = await tryApi(() => companyApi.batchRejectQuestions(Array.from(selectedIds), reason), {
-      fallback: "Có lỗi xảy ra khi ngừng dùng câu hỏi.",
-    });
-    setBatchActionLoading(false);
-    if (res.success) {
-      toastSuccess(res.message || "Đã ngừng dùng các câu hỏi đã chọn.");
-      fetchQuestions();
-    }
+    setRejectDialog({ open: true, id: null, isBatch: true, count: selectedIds.size });
   };
 
   const handleCreateQuestion = async (e) => {
@@ -439,16 +453,16 @@ export function CompanyQuestions() {
           <div className="flex items-center gap-2">
             <button
               onClick={handleBatchApprove}
-              disabled={batchActionLoading}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white shadow-sm hover:bg-emerald-500 transition disabled:opacity-50"
+              disabled={batchActionLoading || actionLoading}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white shadow-sm hover:bg-emerald-500 transition disabled:opacity-50 cursor-pointer"
             >
               <CheckCircle2 className="size-3.5" />
               Duyệt đã chọn
             </button>
             <button
               onClick={handleBatchReject}
-              disabled={batchActionLoading}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 font-semibold text-rose-300 hover:bg-rose-500/20 transition disabled:opacity-50"
+              disabled={batchActionLoading || actionLoading}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 font-semibold text-rose-300 hover:bg-rose-500/20 transition disabled:opacity-50 cursor-pointer"
             >
               <XCircle className="size-3.5" />
               Ngừng dùng đã chọn
@@ -1120,6 +1134,42 @@ export function CompanyQuestions() {
           </div>
         </div>
       )}
+
+      {/* Modal: Ngừng dùng câu hỏi (thay thế window.prompt) */}
+      <ConfirmActionModal
+        open={rejectDialog.open}
+        onClose={() => !actionLoading && setRejectDialog({ open: false, id: null, isBatch: false, count: 0 })}
+        onConfirm={handleConfirmReject}
+        title={
+          rejectDialog.isBatch
+            ? `Ngừng dùng ${rejectDialog.count} câu hỏi đã chọn?`
+            : "Ngừng dùng câu hỏi này?"
+        }
+        description={
+          rejectDialog.isBatch
+            ? "Ứng viên sẽ không được hỏi các câu này nữa. Muốn dùng lại thì bấm duyệt để gửi Platform Moderator thẩm định."
+            : "Ứng viên sẽ không được hỏi câu này nữa. Muốn dùng lại thì bấm duyệt để gửi Platform Moderator thẩm định."
+        }
+        confirmText="Xác nhận ngừng dùng"
+        variant="danger"
+        hasInput={true}
+        inputLabel="Lý do (tùy chọn):"
+        inputPlaceholder="Nhập lý do ngừng dùng (nếu có)..."
+        loading={actionLoading}
+      />
+
+      {/* Modal: Duyệt câu hỏi hàng loạt (thay thế window.confirm) */}
+      <ConfirmActionModal
+        open={batchApproveDialog}
+        onClose={() => !actionLoading && setBatchApproveDialog(false)}
+        onConfirm={handleConfirmBatchApprove}
+        title={`Duyệt ${selectedIds.size} câu hỏi đã chọn?`}
+        description="Các câu đã duyệt sẽ được chuyển tới hàng đợi Platform Moderator để thẩm định trước khi dùng trong phỏng vấn."
+        confirmText="Duyệt các câu đã chọn"
+        variant="success"
+        hasInput={false}
+        loading={actionLoading}
+      />
     </div>
   );
 }

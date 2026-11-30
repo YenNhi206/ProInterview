@@ -19,6 +19,7 @@ import { companyApi } from "../../api/companyApi.js";
 import { competenciesApi } from "../../api/competenciesApi.js";
 import { tryApi } from "../../utils/shared/apiToast.js";
 import { useRoleCategories } from "../../hooks/useRoleCategories.js";
+import { ConfirmActionModal } from "../../components/modals/ConfirmActionModal.jsx";
 import { competencyOptions, shrmLabel } from "../../utils/learningPath/learningPathEditor.js";
 import {
   ROLE_CATEGORIES,
@@ -97,13 +98,25 @@ export function CompanyRubrics() {
     competenciesApi.getFramework().then((res) => res.success && setFramework(res.framework));
   }, []);
 
-  const submit = async (id) => {
-    if (!window.confirm("Gửi rubric này cho Platform Moderator thẩm định? Trong lúc chờ duyệt bạn sẽ không sửa được.")) return;
-    const res = await tryApi(() => companyApi.submitRubric(id), {
+  const [submitDialog, setSubmitDialog] = useState({ open: false, id: null });
+  const [submitting, setSubmitting] = useState(false);
+
+  const submit = (id) => {
+    setSubmitDialog({ open: true, id });
+  };
+
+  const handleConfirmSubmit = async () => {
+    if (!submitDialog.id) return;
+    setSubmitting(true);
+    const res = await tryApi(() => companyApi.submitRubric(submitDialog.id), {
       fallback: "Không thể gửi duyệt rubric.",
       successMessage: "Đã gửi rubric. Vui lòng chờ Platform Moderator duyệt.",
     });
-    if (res.success) fetchRubrics();
+    setSubmitting(false);
+    if (res.success) {
+      setSubmitDialog({ open: false, id: null });
+      fetchRubrics();
+    }
   };
 
   return (
@@ -220,6 +233,17 @@ export function CompanyRubrics() {
         />
       )}
       {viewRubric && <RubricDetailModal rubric={viewRubric} framework={framework} onClose={() => setViewRubric(null)} />}
+
+      <ConfirmActionModal
+        open={submitDialog.open}
+        onClose={() => !submitting && setSubmitDialog({ open: false, id: null })}
+        onConfirm={handleConfirmSubmit}
+        title="Gửi rubric thẩm định?"
+        description="Rubric sẽ được gửi cho Platform Moderator thẩm định. Trong lúc chờ duyệt, bạn sẽ tạm thời không thể chỉnh sửa."
+        confirmText="Gửi thẩm định"
+        variant="info"
+        loading={submitting}
+      />
     </div>
   );
 }

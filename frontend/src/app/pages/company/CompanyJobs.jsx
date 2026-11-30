@@ -21,6 +21,7 @@ import { companyApi } from "../../api/companyApi.js";
 import { competenciesApi } from "../../api/competenciesApi.js";
 import { tryApi } from "../../utils/shared/apiToast.js";
 import { useRoleCategories } from "../../hooks/useRoleCategories.js";
+import { ConfirmActionModal } from "../../components/modals/ConfirmActionModal.jsx";
 import { competencyOptions, shrmLabel } from "../../utils/learningPath/learningPathEditor.js";
 import { ROLE_CATEGORIES, roleLabel } from "../../utils/company/rubricEditor.js";
 import {
@@ -128,18 +129,25 @@ export function CompanyJobs() {
   const totalAll = Object.values(counts).reduce((s, n) => s + (Number(n) || 0), 0);
   const changeTab = (next) => { setStatus(next); setPage(1); };
 
-  const changeStatus = async (job, next) => {
-    const confirmText = next === "closed"
-      ? `Đóng tin "${job.title}"? Tin sẽ ngừng nhận hồ sơ và không mở lại được.`
-      : `Đăng tin "${job.title}"? Ứng viên sẽ thấy tin ngay trên trang việc làm.`;
-    if (!window.confirm(confirmText)) return;
+  const [statusDialog, setStatusDialog] = useState({ open: false, job: null, next: "" });
+
+  const changeStatus = (job, next) => {
+    setStatusDialog({ open: true, job, next });
+  };
+
+  const handleConfirmChangeStatus = async () => {
+    const { job, next } = statusDialog;
+    if (!job || !next) return;
     setBusyId(job.id);
     const res = await tryApi(() => companyApi.changeJobStatus(job.id, next), {
       fallback: next === "closed" ? "Không đóng được tin." : "Không đăng được tin.",
       successMessage: next === "closed" ? "Đã đóng tin tuyển dụng." : "Đã đăng tin tuyển dụng.",
     });
     setBusyId("");
-    if (res.success) fetchJobs();
+    if (res.success) {
+      setStatusDialog({ open: false, job: null, next: "" });
+      fetchJobs();
+    }
   };
 
   return (
@@ -296,6 +304,21 @@ export function CompanyJobs() {
         />
       )}
       {viewing && <JobDetailModal job={viewing} framework={framework} onClose={() => setViewing(null)} />}
+
+      <ConfirmActionModal
+        open={statusDialog.open}
+        onClose={() => !busyId && setStatusDialog({ open: false, job: null, next: "" })}
+        onConfirm={handleConfirmChangeStatus}
+        title={statusDialog.next === "closed" ? "Đóng tin tuyển dụng?" : "Đăng tin tuyển dụng?"}
+        description={
+          statusDialog.next === "closed"
+            ? `Đóng tin "${statusDialog.job?.title}"? Tin sẽ ngừng nhận hồ sơ và không mở lại được.`
+            : `Đăng tin "${statusDialog.job?.title}"? Ứng viên sẽ thấy tin ngay trên trang việc làm.`
+        }
+        confirmText={statusDialog.next === "closed" ? "Đóng tin" : "Đăng tin"}
+        variant={statusDialog.next === "closed" ? "danger" : "success"}
+        loading={Boolean(busyId)}
+      />
     </div>
   );
 }
