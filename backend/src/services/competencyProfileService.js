@@ -23,6 +23,8 @@ import { InterviewSession } from "../models/InterviewSession.js";
 import { LearningPath } from "../models/LearningPath.js";
 import { LearningPathSession } from "../models/LearningPathSession.js";
 import { Enrollment } from "../models/Enrollment.js";
+import { CompanyPracticeRound } from "../models/CompanyPracticeRound.js";
+import { CompanyPractice } from "../models/CompanyPractice.js";
 import { baselineQuestionByText } from "../config/baselineQuestions.js";
 import {
   aiAnswerToLevel, getCompetency, isValidCompetencyKey, matchCompetencyKeysInText,
@@ -119,6 +121,34 @@ async function courseEvidence(userId) {
   return out;
 }
 
+/**
+ * CP-10 (Q10): vòng luyện công ty đã có kết quả, chấm theo rubric có `shrmKey` thuộc bộ tiêu chí LP-01.
+ * Chỉ là nguồn tham khảo (`level: null`, giống khoá học): không đổi mức năng lực, không tính `evidenceCount`.
+ */
+async function practiceEvidence(userId) {
+  const rounds = await CompanyPracticeRound.find({ candidateId: userId, status: "done", "rubricScores.0": { $exists: true } })
+    .select("practiceId order name rubricScores doneAt updatedAt")
+    .lean();
+  if (!rounds.length) return [];
+  const practices = await CompanyPractice.find({ _id: { $in: rounds.map((r) => r.practiceId) } }).select("jobTitle").lean();
+  const titleOf = new Map(practices.map((p) => [String(p._id), p.jobTitle || ""]));
+  const out = [];
+  for (const r of rounds) {
+    const keys = new Set(r.rubricScores.map((s) => s.shrmKey).filter((k) => k && isValidCompetencyKey(k)));
+    for (const key of keys) {
+      out.push({
+        key,
+        type: "company_practice",
+        refId: r._id,
+        title: `Luyện phỏng vấn ${titleOf.get(String(r.practiceId)) || "công ty"} — vòng ${r.order}: ${r.name}`,
+        level: null,
+        at: atOf(r.doneAt, r.updatedAt),
+      });
+    }
+  }
+  return out;
+}
+
 // ── Tính mức ─────────────────────────────────────────────────────────────────────────────────
 
 /**
@@ -177,8 +207,10 @@ export function buildCompetencies(evidence) {
 }
 
 export async function collectCompetencyEvidence(userId) {
-  const [ai, mentor, course] = await Promise.all([interviewEvidence(userId), mentorEvidence(userId), courseEvidence(userId)]);
-  return [...ai, ...mentor, ...course];
+  const [ai, mentor, course, practice] = await Promise.all([
+    interviewEvidence(userId), mentorEvidence(userId), courseEvidence(userId), practiceEvidence(userId),
+  ]);
+  return [...ai, ...mentor, ...course, ...practice];
 }
 
 /**

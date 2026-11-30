@@ -814,6 +814,7 @@ Job `aiImprovementMinerJob` tự backtest đề xuất mới (`backtest: null`).
 | POST | `/api/admin/company-practices/:id/rounds/:rid/resolve` | `[ADMIN]` **CP-09b (Q17).** Vòng `scheduled` đang gắn cờ (khác → 409). `{ action: reopen, reason }`: coi là công ty vắng, vòng về `open`. `{ action: cancel_round, reason }`: vòng `cancelled`, hoàn `shareAmount` vòng đó, mở vòng sau (hết vòng → gói `completed`); công ty không nhận tiền vòng huỷ |
 | PATCH | `/api/admin/payments/:id/confirm-company-practice-refund` | `[ADMIN]` **CP-09b.** `{ transferRef ≥ 3 ký tự }`: `refund_pending` → `refunded` (hoàn đủ) / `partial_refund` |
 | PATCH | `/api/admin/companies/:id/status` | **CP-09b (Q20):** `{ status: suspended }` huỷ mọi gói `pending_payment` / `active` của công ty (hoàn như huỷ gói); trả thêm `cancelledPractices { cancelled, refundTotal }` |
+| GET | `/api/profile/me/company-metrics` · `/:companyId` | **CP-10:** thêm `practice { roundCount, passedCount, rubricScoreAvg, lastDoneAt, rounds[] { jobTitle, order, name, outcome, noShow, rubricScoreAvg, rubricScores, feedbackSummary, doneAt } }` — chỉ vòng luyện với đúng công ty đó; danh sách có `practiceRoundCount` và gồm cả công ty chỉ có vòng luyện. Snapshot đơn ứng tuyển (JB-08) chụp thêm `practice`, rút đơn thì xoá như phần còn lại |
 <!-- /A.25 -->
 
 ---
