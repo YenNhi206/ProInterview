@@ -9,7 +9,7 @@ import { enforceExpiry } from "../utils/planGuard.js";
 import { resolvePlanPerkDiscountRate } from "../constants/planCatalog.js";
 import { resolveCoursePlatformFeeRate } from "./mentorCommissionService.js";
 import { validateCoupon } from "./couponService.js";
-import { newPaymentExpiresAt } from "../utils/transferPaymentExpiry.js";
+import { newPaymentExpiresAt, remainingTransferPaymentMs } from "../utils/transferPaymentExpiry.js";
 import { generatePiOrderRef } from "../utils/orderRef.js";
 import { expireEnrollmentTransferIfNeeded } from "./transferPaymentExpiryService.js";
 import { confirmEnrollmentTransferByAdmin, recordTransferPending } from "./paymentsService.js";
@@ -171,7 +171,9 @@ export async function checkoutCart(userId, { couponCode = "" } = {}) {
   for (const item of cart.items) {
     const existing = await Enrollment.findOne({ userId, courseId: item.courseId });
     if (existing && !(await expireEnrollmentTransferIfNeeded(existing)).expired) {
-      fail("Có khóa học đang chờ thanh toán riêng. Vui lòng hoàn tất hoặc chờ đơn đó hết hạn trước khi thanh toán giỏ hàng.", 409);
+      const minutes = Math.ceil(remainingTransferPaymentMs(existing) / 60000);
+      fail(`Khóa "${item.title}" đang chờ thanh toán riêng${minutes > 0 ? ` (hết hạn sau ${minutes} phút)` : ""}. `
+        + "Vui lòng hoàn tất hoặc chờ đơn đó hết hạn trước khi thanh toán giỏ hàng.", 409);
     }
     const course = await Course.findById(item.courseId).populate("mentorId", "pricing").lean();
     if (!course || course.status !== "published") fail("Khóa học đã thay đổi. Vui lòng tải lại giỏ hàng.", 409);
