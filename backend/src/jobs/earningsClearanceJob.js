@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { releaseEligibleEarnings, reconcileMentorClearingBalances } from "../services/mentorEarningsService.js";
+import { releaseEligibleCompanyEarnings } from "../services/companyPracticeEarningsService.js";
 
 let timer;
 let running = false;
@@ -10,6 +11,8 @@ export function startEarningsClearanceJob() {
     try {
       if (mongoose.connection.readyState === 1) {
         await releaseEligibleEarnings();
+        // CP-09a: tiền vòng luyện công ty clearing → available sau 3 ngày.
+        await releaseEligibleCompanyEarnings();
         const report = await reconcileMentorClearingBalances();
         if (report.mismatches.length) console.error("[earnings reconciliation]", JSON.stringify(report.mismatches));
       }
