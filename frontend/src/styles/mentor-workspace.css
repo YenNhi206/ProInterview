@@ -925,11 +925,13 @@
   padding: 0 !important;
 }
 
+/* Logo co lại khi nhãn vai trò dài ("PLATFORM MOD", "COMPANY MOD") để nhãn không bị cắt ở sidebar 230px. */
 .mentor-workspace .mentor-workspace-brand-row .mentor-workspace-brand img {
   width: 124px;
   max-width: 128px;
+  min-width: 0;
   height: auto;
-  flex-shrink: 0;
+  flex-shrink: 1;
   display: block;
 }
 

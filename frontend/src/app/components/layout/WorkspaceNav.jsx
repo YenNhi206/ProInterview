@@ -112,7 +112,7 @@ function WorkspaceMenu({ config, onClose, active }) {
           <img
             src="/Logo.png"
             alt="ProInterview"
-            className="h-8 w-auto max-w-[126px] shrink-0 object-contain object-left contrast-[1.12] brightness-[0.94]"
+            className="h-8 w-auto min-w-0 max-w-[126px] shrink object-contain object-left contrast-[1.12] brightness-[0.94]"
           />
           <span className="mentor-workspace-badge shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[8px] font-black tracking-wider shadow-[0_0_10px_rgba(139,92,246,0.25)]">
             {badgeText}
