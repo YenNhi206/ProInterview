@@ -554,7 +554,7 @@ stateDiagram-v2
 | `active` → `completed` | ghi kết quả vòng cuối | CP-08 |
 | `pending_payment` / `active` → `cancelled` | Admin huỷ gói và hoàn tiền; huỷ hàng loạt khi công ty `suspended` | CP-09b |
 
-**Đã code (CP-02):** chỉ model và index. Partial unique `candidate_job_open_unique` trên `{candidateId, jobPostId}` khi `status ∈ {pending_payment, active}`: mỗi ứng viên 1 gói đang chạy mỗi job (Q14); gói `completed` / `cancelled` thì mua lại được. Chưa có hàm nào ghi `status`.
+**Đã code (CP-02):** chỉ model và index. Partial unique `candidate_job_open_unique` trên `{candidateId, jobPostId}` khi `status ∈ {pending_payment, active}`: mỗi ứng viên 1 gói đang chạy mỗi job (Q14); gói `completed` / `cancelled` thì mua lại được. **CP-05:** `purchaseCompanyPractice` (`services/companyPracticeService.js`) tạo gói `pending_payment` cùng các vòng `locked` (mục 20) trong một transaction (MongoDB standalone: tạo vòng lỗi thì xoá gói vừa tạo).
 
 ---
 

@@ -13,6 +13,7 @@ import { getJobGap } from "../services/jobGapService.js";
 import { optionalAuth } from "../middleware/optionalAuth.js";
 import { listRecentJobs, recordJobView } from "../services/recentJobsService.js";
 import { applyToJob } from "../services/applicationsService.js";
+import { purchaseCompanyPractice } from "../services/companyPracticeService.js";
 import { logger } from "../config/logger.js";
 
 export const jobsRouter = Router();
@@ -41,6 +42,14 @@ jobsRouter.get("/:id", optionalAuth, asyncHandler(async (req, res) => {
 /** JB-05: khoảng thiếu năng lực và kỹ năng của ứng viên đang đăng nhập so với job. */
 jobsRouter.get("/:id/gap", authJwt, requireRole("customer"), asyncHandler(async (req, res) => {
   res.json({ success: true, gap: await getJobGap(req.params.id, req.userId) });
+}));
+
+/**
+ * CP-05: ứng viên mua gói luyện quy trình phỏng vấn { cvId, consent: true } → gói `pending_payment`.
+ * Không đồng ý / job chưa bán gói → 400; job không mở → 404; đang có gói chưa hoàn tất → 409.
+ */
+jobsRouter.post("/:id/practice", authJwt, requireRole("customer"), asyncHandler(async (req, res) => {
+  res.status(201).json({ success: true, practice: await purchaseCompanyPractice(req.userId, req.params.id, req.body) });
 }));
 
 /** JB-08: ứng viên nộp đơn { cvId, consent: true }. Không đồng ý → 400; đã nộp → 409; job không mở → 404. */
