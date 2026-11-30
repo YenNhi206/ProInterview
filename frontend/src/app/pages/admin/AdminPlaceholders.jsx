@@ -979,7 +979,7 @@ export function AdminPayouts() {
     return rows.filter((r) => {
       if (filter !== "all" && r.status !== filter) return false;
       if (!q) return true;
-      const mentor = String(r?.mentorId?.name || r?.mentorId?.userId?.name || "").toLowerCase();
+      const mentor = String(r?.companyId?.name || r?.mentorId?.name || r?.mentorId?.userId?.name || "").toLowerCase();
       const bank = String(r.payoutAccount?.bankName || "").toLowerCase();
       const acct = String(r.payoutAccount?.accountNumber || "").toLowerCase();
       const ref = String(r.transferRef || "").toLowerCase();
@@ -1109,7 +1109,8 @@ export function AdminPayouts() {
                 </tr>
               ) : (
                 filteredRows.map((row) => {
-                  const mentorName = row?.mentorId?.name || row?.mentorId?.userId?.name || "Cố vấn";
+                  // CP-09a: yêu cầu rút của công ty (gói luyện) có `companyId`, không có mentor.
+                  const mentorName = row?.recipientType === "company" ? `Công ty: ${row?.companyId?.name || "—"}` : row?.mentorId?.name || row?.mentorId?.userId?.name || "Cố vấn";
                   const isPending = row.status === "pending";
                   const isApproved = row.status === "approved";
                   const busy = busyId === row._id;
