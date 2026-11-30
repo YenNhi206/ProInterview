@@ -2781,3 +2781,58 @@
    background: #fff1f2;
    color: #be123c;
  }
+
+ /* ── Checkout chế độ sáng: điểm nhấn lime của thương hiệu (nút chính, bước đang làm, nội dung CK) ── */
+ :root[data-workspace-theme="light"] :is(button, a)[class*="bg-gradient"][data-checkout-primary].text-white {
+   border: 1px solid #7fd925;
+   background-color: #93f72b;
+   background-image: none;
+   color: #17210b;
+ }
+
+ :root[data-workspace-theme="light"] :is(button, a)[class*="bg-gradient"][data-checkout-primary].text-white:not(:disabled):hover {
+   background-color: #a6ff4d;
+ }
+
+ :root[data-workspace-theme="light"] :is(button, a)[class*="bg-gradient"][data-checkout-primary].text-white :is(span, svg) {
+   color: #17210b;
+ }
+
+ :root[data-workspace-theme="light"] [data-checkout-step="active"] {
+   border-color: #7fd925;
+   background-color: #93f72b;
+   background-image: none;
+   color: #17210b;
+   box-shadow: 0 0 0 4px rgba(147, 247, 43, 0.25);
+ }
+
+ :root[data-workspace-theme="light"] .cart-bank-field-card--memo {
+   border-color: #a3e635;
+   background: #f7fee7;
+ }
+
+ :root[data-workspace-theme="light"] .cart-memo-badge {
+   border-color: #bef264;
+   background: #ecfccb;
+   color: #3f6212;
+ }
+
+ :root[data-workspace-theme="light"] :is(.cart-memo-beacon, .cart-radar-core) {
+   background: #65c41a;
+   box-shadow: 0 0 8px rgba(147, 247, 43, 0.8);
+ }
+
+ :root[data-workspace-theme="light"] .cart-radar-ring {
+   background: rgba(147, 247, 43, 0.5);
+ }
+
+ :root[data-workspace-theme="light"] .cart-copy-btn--memo:not(.copied) {
+   border-color: #7fd925;
+   background: #93f72b;
+   color: #17210b;
+ }
+
+ :root[data-workspace-theme="light"] .cart-copy-btn--memo:not(.copied):hover {
+   background: #a6ff4d;
+   color: #17210b;
+ }

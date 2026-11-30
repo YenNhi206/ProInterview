@@ -530,6 +530,7 @@ function StepBar({ current, steps = STEPS_BOOKING }) {
           <div key={i} className="flex items-center">
             <div className="flex flex-col items-center gap-1">
               <div
+                data-checkout-step={active ? "active" : done ? "done" : "todo"}
                 className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-black transition-all ${
                   active
                     ? "bg-gradient-to-br from-violet-600 via-indigo-600 to-purple-600 text-white shadow-[0_0_16px_rgba(139,92,246,0.6)] border border-violet-400/50 scale-105"
@@ -2048,6 +2049,7 @@ export function Checkout() {
                   <button
                     type="button"
                     onClick={() => setPreCheckoutConfirmed(true)}
+                    data-checkout-primary
                     className="relative group overflow-hidden inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 via-indigo-600 to-purple-600 px-7 text-sm sm:text-base font-bold text-white shadow-lg shadow-violet-600/30 transition-all duration-300 hover:scale-[1.02] hover:shadow-violet-600/50 active:scale-[0.98]"
                   >
                     <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-[200%] group-hover:translate-x-[200%] transition-transform duration-1000 ease-out" />
@@ -2320,6 +2322,7 @@ export function Checkout() {
                         type="button"
                         onClick={handlePay}
                         disabled={!isPaidCheckout || payMode === PAY_MODE.REBOOK_LOADING}
+                        data-checkout-primary
                         className="relative group overflow-hidden inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-violet-600 via-indigo-600 to-purple-600 text-base font-bold text-white shadow-xl shadow-violet-600/30 transition-all duration-300 hover:scale-[1.02] hover:shadow-violet-600/50 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40"
                       >
                         <Lock className="h-4 w-4" />
