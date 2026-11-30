@@ -2842,3 +2842,37 @@
  :root[data-workspace-theme="light"] :is(a, button, [role="button"], [role="tab"])[class*="hover:text-white"]:not([class*="hover:bg-red-6"], [class*="hover:bg-rose-6"], [class*="hover:bg-emerald-6"], [class*="hover:bg-slate-8"], [class*="hover:bg-slate-9"], [class*="hover:bg-[#8037f4]"], [class*="hover:bg-[#6d28d9]"], .bg-violet-600, .bg-red-600, .bg-emerald-600, [class*="bg-[#8037f4]"]):hover {
    color: #6d28d9;
  }
+
+ /* ── Khu làm việc (công ty, moderator, mentor): trang viết bảng màu slate tối (bg-slate-950/80, bg-slate-900/60,
+   border-slate-800…) — luật chung ở trên chỉ bắt nền hex (#0…, #1…), nên bản có độ trong thành ô xám. ──
+   Khớp token đầu class (`^=` hoặc có dấu cách đứng trước) để không bắt nhầm `hover:bg-slate-900`. */
+ :root[data-workspace-theme="light"] .mentor-workspace :is([class^="bg-slate-950"], [class*=" bg-slate-950"], [class^="bg-slate-900"], [class*=" bg-slate-900"]) {
+   background-color: var(--mw-surface);
+ }
+
+ /* Chip / nhãn nền slate-800 (vị trí, phiên bản…) → chip tím nhạt. */
+ :root[data-workspace-theme="light"] .mentor-workspace :is([class^="bg-slate-800"], [class*=" bg-slate-800"], [class^="bg-slate-700"], [class*=" bg-slate-700"]) {
+   background-color: #efe9fc;
+ }
+
+ :root[data-workspace-theme="light"] .mentor-workspace :is([class^="bg-slate-9"], [class*=" bg-slate-9"], [class^="bg-slate-8"], [class*=" bg-slate-8"], [class^="bg-slate-7"], [class*=" bg-slate-7"]):is(.text-white, [class~="text-white/80"], [class~="text-white/90"]) {
+   color: var(--mw-text);
+ }
+
+ :root[data-workspace-theme="light"] .mentor-workspace :is([class*="hover:bg-slate-7"], [class*="hover:bg-slate-8"], [class*="hover:bg-slate-9"]):hover {
+   background-color: #efe9fc;
+ }
+
+ :root[data-workspace-theme="light"] .mentor-workspace :is([class*="border-slate-7"], [class*="border-slate-8"], [class*="border-slate-9"]) {
+   border-color: var(--mw-border);
+ }
+
+ :root[data-workspace-theme="light"] .mentor-workspace :is([class*="divide-slate-7"], [class*="divide-slate-8"])> :not(:last-child) {
+   border-color: var(--mw-border);
+ }
+
+ /* Luật "giữ chữ trắng trong khối .bg-slate-900" ở trên viết cho khối còn tối; khối slate đã đổi sáng thì chữ bên trong cũng tối.
+   Phần tử có nền riêng (nút tím, đỏ…) giữ màu của nó. */
+ :root[data-workspace-theme="light"] .mentor-workspace :is([class^="bg-slate-9"], [class*=" bg-slate-9"], [class^="bg-slate-8"], [class*=" bg-slate-8"]) :is(.text-white, [class~="text-white/80"], [class~="text-white/90"]):not([class*="bg-"]) {
+   color: var(--mw-text);
+ }
