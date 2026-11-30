@@ -38,6 +38,14 @@ const STATUS_FILTERS = [
   { id: "approved", label: "Đang dùng (đã duyệt)" },
   { id: "rejected", label: "Ngừng dùng / bị từ chối" },
 ];
+/**
+ * Câu `rejected` do Platform Moderator từ chối (luôn ghi `moderation.lastAction: "reject"`, kể cả từ chối hàng loạt).
+ * Còn lại là công ty tự ngừng dùng: bản mới ghi `"deprecate"`, câu ngừng dùng trước bản sửa để trống.
+ */
+function rejectedByPlatform(q) {
+  return q?.moderation?.lastAction === "reject";
+}
+
 /** Công ty bấm duyệt được: câu nháp hoặc câu đã từ chối muốn gửi lại. */
 const APPROVABLE = new Set(["draft", "rejected"]);
 const UPLOAD_MAX = QUESTION_UPLOAD_MAX;
@@ -580,7 +588,7 @@ export function CompanyQuestions() {
                             Bản nháp
                           </span>
                         )}
-                        {isRejected && (q.moderation?.lastAction === "deprecate" ? (
+                        {isRejected && (!rejectedByPlatform(q) ? (
                           <span className="inline-flex items-center gap-1 text-slate-400 font-medium">
                             <XCircle className="size-3.5" /> Ngừng dùng
                           </span>
@@ -591,7 +599,7 @@ export function CompanyQuestions() {
                         ))}
                         {/* Lý do từ chối (Platform Mod bắt buộc ghi, CO-16) để công ty biết sửa gì */}
                         {isRejected && q.moderation?.reason && (
-                          <p className={`mt-1 max-w-[200px] whitespace-normal text-[10px] leading-snug ${q.moderation?.lastAction === "deprecate" ? "text-slate-400" : "text-rose-300/80"}`}>
+                          <p className={`mt-1 max-w-[200px] whitespace-normal text-[10px] leading-snug ${!rejectedByPlatform(q) ? "text-slate-400" : "text-rose-300/80"}`}>
                             {q.moderation.reason}
                           </p>
                         )}
