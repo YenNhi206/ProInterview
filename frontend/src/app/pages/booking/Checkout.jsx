@@ -1865,6 +1865,23 @@ export function Checkout() {
   }
 
   /* ── Checkout UI ── */
+  /* Cuối đường dẫn: "Xác nhận đơn hàng" ở bước 1; "Xác nhận đơn hàng › Thanh toán" ở bước 2,
+     bấm "Xác nhận đơn hàng" để quay lại (bỏ đơn đang chờ như khi đơn hết hạn, mã CK mới sinh khi bấm Tiếp tục). */
+  const canBackToConfirm = preCheckoutConfirmed && !paymentConfirmed;
+  const breadcrumbTail = canBackToConfirm ? (
+    <>
+      <button type="button" data-button-surface="none" onClick={handleRetryTransferOrder} className="hover:text-[#b794ff] [html[data-workspace-theme=light]_&]:hover:text-[#6d28d9] transition-colors">
+        Xác nhận đơn hàng
+      </button>
+      <span className="text-slate-500">›</span>
+      <span className="text-slate-100 font-semibold">Thanh toán</span>
+    </>
+  ) : (
+    <span className="text-slate-100 font-semibold">
+      {!preCheckoutConfirmed ? "Xác nhận đơn hàng" : "Thanh toán"}
+    </span>
+  );
+
   return (
     <div className={`${pageShell} flex min-h-svh flex-col`}>
       <style>{`
@@ -1891,56 +1908,59 @@ export function Checkout() {
           {isBooking && bookingMentor ? (
             <>
               <button
+                data-button-surface="none"
                 type="button"
                 onClick={() => navigate("/mentors")}
-                className="hover:text-white transition-colors"
+                className="hover:text-[#b794ff] [html[data-workspace-theme=light]_&]:hover:text-[#6d28d9] transition-colors"
               >
                 Chuyên gia
               </button>
               <span className="text-slate-500">›</span>
               <button
+                data-button-surface="none"
                 type="button"
                 onClick={() => navigate(`/mentors/${bookingMentor.id || bookingMentor._id}`)}
-                className="hover:text-white transition-colors truncate max-w-[200px]"
+                className="hover:text-[#b794ff] [html[data-workspace-theme=light]_&]:hover:text-[#6d28d9] transition-colors truncate max-w-[200px]"
               >
                 {bookingMentor.name}
               </button>
               <span className="text-slate-500">›</span>
               <button
+                data-button-surface="none"
                 type="button"
                 onClick={() => navigate(-1)}
-                className="hover:text-white transition-colors"
+                className="hover:text-[#b794ff] [html[data-workspace-theme=light]_&]:hover:text-[#6d28d9] transition-colors"
               >
                 Đặt lịch
               </button>
               <span className="text-slate-500">›</span>
-              <span className="text-slate-100 font-semibold">
-                {!preCheckoutConfirmed ? "Xác nhận đơn hàng" : "Thanh toán"}
-              </span>
+              {breadcrumbTail}
             </>
           ) : isCourse && courseInfo ? (
             <>
               <button
+                data-button-surface="none"
                 type="button"
                 onClick={() => navigate("/courses")}
-                className="hover:text-white transition-colors"
+                className="hover:text-[#b794ff] [html[data-workspace-theme=light]_&]:hover:text-[#6d28d9] transition-colors"
               >
                 Khóa học
               </button>
               <span className="text-slate-500">›</span>
               <button
+                data-button-surface="none"
                 type="button"
                 onClick={() => navigate(`/courses/${courseId}`)}
-                className="hover:text-white transition-colors truncate max-w-[200px]"
+                className="hover:text-[#b794ff] [html[data-workspace-theme=light]_&]:hover:text-[#6d28d9] transition-colors truncate max-w-[200px]"
               >
                 {courseInfo.title}
               </button>
               <span className="text-slate-500">›</span>
-              <span className="text-slate-100 font-semibold">
-                {!preCheckoutConfirmed ? "Xác nhận đơn hàng" : "Thanh toán"}
-              </span>
+              {breadcrumbTail}
             </>
-          ) : null}
+          ) : (
+            breadcrumbTail
+          )}
         </nav>
 
           {/* Page Header (Đồng bộ chuẩn Cart.jsx) */}
