@@ -11,6 +11,7 @@ import {
   getCompanyApplication,
   changeCompanyApplicationStatus,
 } from "../services/applicationsService.js";
+import * as practiceCompany from "../services/companyPracticeCompanyService.js";
 
 export const companyRouter = Router();
 
@@ -46,6 +47,17 @@ companyRouter.post("/jobs", asyncHandler(CompanyJobsController.create));
 companyRouter.get("/jobs/:id", asyncHandler(CompanyJobsController.get));
 companyRouter.patch("/jobs/:id", asyncHandler(CompanyJobsController.update));
 companyRouter.patch("/jobs/:id/status", asyncHandler(CompanyJobsController.changeStatus));
+
+// CP-04 (CM-05): quy trình luyện phỏng vấn của job (vòng, giá, lịch). Bật bán cần giá > 0, ≥ 1 vòng, đã khai báo lịch.
+companyRouter.get("/jobs/:id/practice-program", asyncHandler(async (req, res) => {
+  res.json({ success: true, program: await practiceCompany.getPracticeProgram(req.companyId, req.params.id) });
+}));
+companyRouter.put("/jobs/:id/practice-program", asyncHandler(async (req, res) => {
+  res.json({ success: true, program: await practiceCompany.savePracticeProgram(req.companyId, req.userId, req.params.id, req.body) });
+}));
+companyRouter.post("/jobs/:id/practice-program/copy", asyncHandler(async (req, res) => {
+  res.json({ success: true, program: await practiceCompany.copyPracticeProgram(req.companyId, req.userId, req.params.id, req.body) });
+}));
 
 // JB-09: đơn ứng tuyển vào job của công ty. Chỉ đơn có đồng ý; đơn công ty khác → 404; đơn đã rút chỉ còn tên.
 companyRouter.get("/applications", asyncHandler(async (req, res) => {
