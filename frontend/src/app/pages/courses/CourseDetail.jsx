@@ -314,7 +314,7 @@ export function CourseDetail() {
                 <nav className="mb-4 flex flex-wrap items-center gap-2 text-sm sm:text-base font-medium text-slate-300 [html[data-workspace-theme=light]_&]:text-[#5b5772]">
                   <Link
                     to="/courses"
-                    className="font-bold text-[#8037f4] [html[data-workspace-theme=dark]_&]:text-violet-300 hover:text-[#6d28d9] [html[data-workspace-theme=dark]_&]:hover:text-[#93f72b] transition-colors"
+                    className="hover:text-white transition-colors"
                   >
                     Khóa học
                   </Link>

@@ -498,13 +498,11 @@
  }
 
  :root[data-workspace-theme="light"] .mr-breadcrumb-link {
-   color: #6b21a8;
+   color: #4b4763;
  }
 
  :root[data-workspace-theme="light"] .mr-breadcrumb-link:hover {
-   color: #4c1d95 !important;
-   text-decoration: underline !important;
-   text-underline-offset: 3px;
+   color: #6d28d9 !important;
  }
 
  :root[data-workspace-theme="light"] .mr-page .mr-secondary {

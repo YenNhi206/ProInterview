@@ -21,7 +21,6 @@ import {
   X,
   Briefcase,
   Target,
-  ArrowLeft,
   Star,
 } from "lucide-react";
 import { fetchMentor, fetchMentorAvailability } from "../../api/mentorApi.js";
@@ -468,31 +467,31 @@ export function Booking() {
 
       <div className={`relative z-10 ${CUSTOMER_SHELL_MAX} mx-auto w-full antialiased`}>
         {/* Breadcrumbs & Navigation */}
-        <nav className="mb-6 flex flex-wrap items-center gap-2 text-xs sm:text-sm font-medium text-slate-400">
-          <Link to="/mentors" className="hover:text-white transition-colors flex items-center gap-1.5">
-            <ArrowLeft className="size-3.5 text-violet-400" />
-            <span>Chuyên gia</span>
+        <nav className="mb-6 flex flex-wrap items-center gap-2 text-sm sm:text-base font-medium text-slate-300">
+          <Link to="/mentors" className="hover:text-white transition-colors">
+            Chuyên gia
           </Link>
-          <span className="text-slate-600">/</span>
-          <Link to={`/mentors/${mentor.id || mentor._id || id}`} className="hover:text-white transition-colors truncate max-w-xs text-slate-300">
+          <span className="text-slate-500">›</span>
+          <Link to={`/mentors/${mentor.id || mentor._id || id}`} className="hover:text-white transition-colors truncate max-w-xs">
             {mentor.name}
           </Link>
-          <span className="text-slate-600">/</span>
+          <span className="text-slate-500">›</span>
           {step === 2 ? (
             <>
               <button
                 type="button"
+                data-button-surface="none"
                 onClick={() => setStep(1)}
-                className="text-slate-400 hover:text-white transition-colors cursor-pointer"
+                className="hover:text-white transition-colors cursor-pointer"
                 title="Bấm để quay lại bước chọn lịch"
               >
                 Đặt lịch
               </button>
-              <span className="text-slate-600">/</span>
-              <span className="text-white font-bold px-2 py-0.5 rounded-lg bg-violet-500/15 border border-violet-400/25">Thông tin & xác nhận</span>
+              <span className="text-slate-500">›</span>
+              <span className="text-slate-100 font-semibold">Thông tin & xác nhận</span>
             </>
           ) : (
-            <span className="text-white font-bold px-2 py-0.5 rounded-lg bg-violet-500/15 border border-violet-400/25">Đặt lịch</span>
+            <span className="text-slate-100 font-semibold">Đặt lịch</span>
           )}
         </nav>
 
