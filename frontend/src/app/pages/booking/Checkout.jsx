@@ -517,7 +517,7 @@ function TransferMemoCard({ transferOrderNum, payAmount, fmt, large }) {
 }
 
 /* ─── Step indicator ─────────────────────────────────────── */
-const STEPS_BOOKING = ["THÔNG TIN", "THANH TOÁN"];
+const STEPS_BOOKING = ["XÁC NHẬN ĐƠN", "THANH TOÁN"];
 const STEPS_REBOOK = ["TÓM TẮT", "XÁC NHẬN"];
 
 function StepBar({ current, steps = STEPS_BOOKING }) {
@@ -1887,7 +1887,7 @@ export function Checkout() {
       <main className={`fade-in relative z-[1] w-full flex-1 pb-12 ${mainTopPad} ${CUSTOMER_SHELL_GUTTER}`}>
         <div className={`cart-page !pt-0 ${CUSTOMER_SHELL_MAX}`}>
           {/* Breadcrumb navigation */}
-          <nav className="mb-4 flex flex-wrap items-center gap-2 text-sm sm:text-base font-medium text-slate-300">
+          <nav className="mb-4 flex flex-wrap items-center gap-2 text-sm sm:text-base font-medium text-slate-300 empty:hidden">
           {isBooking && bookingMentor ? (
             <>
               <button
@@ -1940,11 +1940,7 @@ export function Checkout() {
                 {!preCheckoutConfirmed ? "Xác nhận đơn hàng" : "Thanh toán"}
               </span>
             </>
-          ) : (
-            <span className="text-slate-100 font-semibold">
-              {!preCheckoutConfirmed ? "Xác nhận đơn hàng" : "Thanh toán"}
-            </span>
-          )}
+          ) : null}
         </nav>
 
           {/* Page Header (Đồng bộ chuẩn Cart.jsx) */}
@@ -1960,8 +1956,7 @@ export function Checkout() {
               <div className="w-full rounded-3xl border border-white/10 bg-white/[0.04] p-5 sm:p-6 backdrop-blur-xl shadow-2xl">
                 <header className="mb-4 shrink-0 border-b border-white/10 pb-3 sm:pb-3.5">
                   <StepBar current={0} steps={STEPS_BOOKING} />
-                  <h1 className="text-xl font-bold text-white sm:text-2xl">Xác nhận đơn hàng</h1>
-                  <p className="mt-0.5 text-xs text-slate-300 sm:text-sm">
+                  <p className="text-center text-xs text-slate-300 sm:text-sm">
                     Kiểm tra thông tin, áp mã giảm giá (nếu có) trước khi chuyển sang bước chuyển khoản.
                   </p>
                 </header>
@@ -2213,9 +2208,8 @@ export function Checkout() {
           <>
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <h1 className="text-2xl font-bold text-white sm:text-3xl">Thanh toán</h1>
                 {orderCreated ? (
-                  <p className={`mt-1 ${textMuted}`}>
+                  <p className={textMuted}>
                     Mã CK: <span className="font-mono font-bold text-violet-300">{transferOrderNum}</span>
                   </p>
                 ) : null}
