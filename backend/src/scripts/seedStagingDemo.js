@@ -20,6 +20,12 @@ import { ModerationItem } from "../models/ModerationItem.js";
 import { recomputeCompetencyProfile } from "../services/competencyProfileService.js";
 import { RUBRIC_SHARING_TERMS } from "../config/rubricSharingTerms.js";
 import { BASELINE_QUESTIONS } from "../config/baselineQuestions.js";
+import { CompanyPractice } from "../models/CompanyPractice.js";
+import { CompanyPracticeRound } from "../models/CompanyPracticeRound.js";
+import { Payment } from "../models/Payment.js";
+import { planLearningPathMoney } from "../utils/learningPathMoney.js";
+import { generatePiOrderRef } from "../utils/orderRef.js";
+import { tryCreditCompanyForRound } from "../services/companyPracticeEarningsService.js";
 
 const SALT_ROUNDS = 10;
 const DEMO_PASSWORD = "Password123!";
@@ -284,6 +290,97 @@ async function ensureOverrideEvidence({ candidate, platformMod }) {
     });
   }
   return ModerationItem.countDocuments({ "refs.sessionId": session._id, "resolution.action": "override_score" });
+}
+
+/** Quy trình luyện 3 vòng mẫu (CP-16), lịch Thứ Hai–Thứ Sáu 19:00, 20:00 (dayOfWeek 0 = Thứ Hai). */
+export const DEMO_PRACTICE_ROUNDS = [
+  { order: 1, name: "Vòng HR — văn hoá & động lực", durationMinutes: 30, description: "Giới thiệu bản thân, lý do chọn công ty, mong muốn phát triển." },
+  { order: 2, name: "Vòng kỹ thuật", durationMinutes: 60, description: "Live coding và thảo luận kiến trúc theo rubric của công ty." },
+  { order: 3, name: "Vòng quản lý trực tiếp", durationMinutes: 45, description: "Tình huống làm việc nhóm, ưu tiên công việc." },
+];
+export const DEMO_PRACTICE_PRICE = 900_000;
+
+async function ensurePracticeProgram(job, rubricId) {
+  if (!job || job.practiceProgram?.enabled) return;
+  job.practiceProgram = {
+    enabled: true,
+    price: DEMO_PRACTICE_PRICE,
+    rounds: DEMO_PRACTICE_ROUNDS.map((r) => ({ ...r, rubricId: r.order === 2 ? rubricId ?? null : null })),
+    recurringSchedule: [0, 1, 2, 3, 4].map((dayOfWeek) => ({ dayOfWeek, slots: ["19:00", "20:00"] })),
+    updatedAt: new Date(),
+  };
+  await job.save();
+}
+
+/**
+ * CP-16 (bước B8 kịch bản demo): gói luyện của ứng viên demo với FPT đã thanh toán, vòng 1 đã có kết quả
+ * (công ty đã được ghi có), vòng 2 đang mở để demo đặt lịch. Chạy lại không tạo trùng.
+ */
+async function ensureDemoPractice({ candidate, cv, company, job }) {
+  if (!candidate || !cv || !job) return null;
+  const existing = await CompanyPractice.findOne({ candidateId: candidate._id, jobPostId: job._id }).lean();
+  if (existing) return existing;
+  const rate = typeof company.practiceFeeRate === "number" ? company.practiceFeeRate : 0.3;
+  const rounds = [...job.practiceProgram.rounds].sort((a, b) => a.order - b.order);
+  const money = planLearningPathMoney(DEMO_PRACTICE_PRICE, rounds.length, rate);
+  const paidAt = new Date(Date.now() - 5 * 86_400_000);
+  const practice = await CompanyPractice.create({
+    candidateId: candidate._id,
+    companyId: company._id,
+    jobPostId: job._id,
+    cvId: cv._id,
+    consent: { given: true, at: paidAt },
+    jobTitle: job.title,
+    roundsSnapshot: rounds.map((r) => ({ order: r.order, name: r.name, durationMinutes: r.durationMinutes, description: r.description || "", rubricId: r.rubricId ?? null })),
+    totalAmount: DEMO_PRACTICE_PRICE,
+    platformFeeRate: rate,
+    paymentRef: generatePiOrderRef(),
+    status: "active",
+    paidAt,
+  });
+  await Payment.create({
+    userId: candidate._id,
+    type: "company_practice",
+    referenceModel: "CompanyPractice",
+    referenceId: practice._id,
+    amount: DEMO_PRACTICE_PRICE,
+    provider: "transfer",
+    providerRef: practice.paymentRef,
+    status: "success",
+    paidAt,
+    providerResponse: { channel: "bank_transfer", forceConfirm: true, forceNote: "Seed demo staging (CP-16)" },
+  });
+  const doneAt = new Date(Date.now() - 2 * 86_400_000);
+  const created = await CompanyPracticeRound.insertMany(rounds.map((r, i) => ({
+    practiceId: practice._id,
+    candidateId: candidate._id,
+    companyId: company._id,
+    jobPostId: job._id,
+    order: r.order,
+    name: r.name,
+    durationMinutes: r.durationMinutes,
+    description: r.description || "",
+    rubricId: r.rubricId ?? null,
+    shareAmount: money[i].shareAmount,
+    platformFee: money[i].platformFee,
+    ...(i === 0
+      ? {
+        status: "done",
+        outcome: "passed",
+        date: `${String(doneAt.getDate()).padStart(2, "0")}/${String(doneAt.getMonth() + 1).padStart(2, "0")}/${doneAt.getFullYear()}`,
+        timeSlot: "19:00",
+        doneAt,
+        interviewerName: "Chị Mai — HR FPT Software",
+        feedback: {
+          summary: "Trình bày động lực rõ ràng, hiểu văn hoá công ty. Nên chuẩn bị ví dụ cụ thể hơn về làm việc nhóm.",
+          strengths: ["Giới thiệu bản thân mạch lạc", "Tìm hiểu kỹ sản phẩm của FPT"],
+          improvements: ["Thêm số liệu khi kể thành tích"],
+        },
+      }
+      : { status: i === 1 ? "open" : "locked" }),
+  })));
+  await tryCreditCompanyForRound(created[0]._id);
+  return practice;
 }
 
 export async function seedStagingDemo({ shouldDisconnect = false } = {}) {
@@ -847,6 +944,12 @@ export async function seedStagingDemo({ shouldDisconnect = false } = {}) {
   // ── 8. 5 lượt chấm lại CÓ điểm moderator trên câu trả lời → miner AI-03 đủ ngưỡng tạo đề xuất ──
   const overrides = await ensureOverrideEvidence({ candidate, platformMod });
   console.log(`  ✓ ${overrides} lượt chấm lại (override_score) có điểm moderator cho aiImprovementMinerJob`);
+
+  // ── 9. CP-16 (B8): gói luyện quy trình phỏng vấn công ty ──
+  await ensurePracticeProgram(jobFe, rubricFpt?._id);
+  await ensurePracticeProgram(jobVng, rubricVng?._id);
+  const demoPractice = await ensureDemoPractice({ candidate, cv: cv1, company: fpt, job: jobFe });
+  if (demoPractice) console.log("  ✓ Gói luyện 3 vòng cho job FPT (vòng 1 đã có kết quả, vòng 2 đang mở) + bật bán gói cho job VNG");
 
   // PR-06: gộp hồ sơ năng lực từ dữ liệu nguồn vừa tạo (không ghi tay).
   await recomputeCompetencyProfile(candidate._id);

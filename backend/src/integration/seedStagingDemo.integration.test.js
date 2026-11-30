@@ -39,6 +39,8 @@ const counts = async () => ({
   sessions: await InterviewSession.countDocuments(),
   paths: await LearningPath.countDocuments(),
   moderation: await ModerationItem.countDocuments(),
+  practices: await mongoose.model("CompanyPractice").countDocuments(),
+  practiceRounds: await mongoose.model("CompanyPracticeRound").countDocuments(),
 });
 
 describe("QA-05: Seed dữ liệu demo kịch bản 7 bước cho staging", () => {
@@ -134,5 +136,21 @@ describe("QA-05: Seed dữ liệu demo kịch bản 7 bước cho staging", () =
     const { created } = await mineImprovementProposals({ notify: false });
     assert.ok(created.length >= 1, "miner không tạo được đề xuất nào từ dữ liệu seed");
     assert.ok(await AIImprovementProposal.exists({ target: "evaluation" }));
+  });
+
+  it("CP-16 (B8): job FPT, VNG bán gói luyện 3 vòng; ứng viên có gói đã trả, vòng 1 có kết quả, vòng 2 đang mở; công ty đã được ghi có", async () => {
+    const CompanyPractice = mongoose.model("CompanyPractice");
+    const Round = mongoose.model("CompanyPracticeRound");
+    const selling = await JobPost.find({ "practiceProgram.enabled": true }).lean();
+    assert.equal(selling.length, 2);
+    for (const j of selling) assert.equal(j.practiceProgram.rounds.length, 3);
+    const practice = await CompanyPractice.findOne({}).lean();
+    assert.equal(practice.status, "active");
+    const rounds = await Round.find({ practiceId: practice._id }).sort({ order: 1 }).lean();
+    assert.deepEqual(rounds.map((r) => r.status), ["done", "open", "locked"]);
+    assert.equal(rounds.reduce((s, r) => s + r.shareAmount, 0), practice.totalAmount);
+    const fpt = await Company.findOne({ slug: "fpt-software" }).lean();
+    assert.equal(fpt.finance.clearingBalance, rounds[0].shareAmount - rounds[0].platformFee);
+    assert.ok(await mongoose.model("Payment").exists({ type: "company_practice", referenceId: practice._id, status: "success" }));
   });
 });
