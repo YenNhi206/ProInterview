@@ -2,7 +2,7 @@
 
 > Cập nhật: 2026-11-18 · nguồn: `backend/src/models/*.js` (30 model).
 > Script tạo DB tương ứng: [database/prointerview_schema.mongodb.js](database/prointerview_schema.mongodb.js).
-> Mức khái niệm (chỉ tên thực thể): [CONCEPTUAL_DIAGRAM_GUIDE.md](CONCEPTUAL_DIAGRAM_GUIDE.md).
+> Mức khái niệm (chỉ tên thực thể): [SDD Figure 4.2.1](report/figures/image61.png).
 
 ## Quy ước
 
@@ -768,7 +768,7 @@ erDiagram
 
 ## Thay đổi so với Conceptual ERD cũ
 
-Conceptual ERD (`PROINTERVIEW_CONCEPTUAL.drawio`) có 17 thực thể và ghi "chưa có role kiểm duyệt viên". Từ đó đến nay đã thêm:
+Conceptual ERD bản đầu (file `PROINTERVIEW_CONCEPTUAL.drawio`, đã xóa ngày 30/11/2026 vì lỗi thời) có 17 thực thể và ghi "chưa có role kiểm duyệt viên". Từ đó đến nay đã thêm:
 
 - `User.role` có thêm `moderator`, `enterprise`.
 - Collection mới: `QuestionBank`, `ModerationItem`, `MentorshipRequest`, `MentorKnowledge`, `Coupon`, `LearningPath`, `LearningPathSession` (capstone FA26, LP-03), `PromptVersion` (AI-02), `AIImprovementProposal` (AI-03).

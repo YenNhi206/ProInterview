@@ -2,7 +2,7 @@
 
 > Cập nhật: 2026-11-01 · nhánh `feat/moderator-hitl` (commit `b9c309c`).
 > Bộ tài liệu thiết kế cùng đợt: [Logical ERD](LOGICAL_ERD.md) · [Database script](database/prointerview_schema.mongodb.js) · [State machine](STATE_MACHINES.md) · [Activity diagram](ACTIVITY_DIAGRAMS.md).
-> Tài liệu cũ vẫn dùng được: [Context diagram](CONTEXT_DIAGRAM.md), [Conceptual ERD](CONCEPTUAL_DIAGRAM_GUIDE.md), [Business flow](BUSINESS_FLOW_GUIDE.md).
+> Sơ đồ draw.io: [Context diagram](../context-diagram-v2.drawio) · [Kiến trúc hệ thống](../system-architecture-layered.drawio) · [Package diagram](../package-diagram.drawio). Conceptual ERD và luồng nghiệp vụ theo role: hình trong [SRS](report/SRS.md) / [SDD](report/SDD.md).
 
 Mọi thông tin dưới đây lấy từ code hiện tại (`backend/src/app.js`, `routes/`, `services/`, `jobs/`, `models/`), không phải từ roadmap.
 
