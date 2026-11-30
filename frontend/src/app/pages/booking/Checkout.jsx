@@ -1868,6 +1868,8 @@ export function Checkout() {
   /* Cuối đường dẫn: "Xác nhận đơn hàng" ở bước 1; "Xác nhận đơn hàng › Thanh toán" ở bước 2,
      bấm "Xác nhận đơn hàng" để quay lại (bỏ đơn đang chờ như khi đơn hết hạn, mã CK mới sinh khi bấm Tiếp tục). */
   const canBackToConfirm = preCheckoutConfirmed && !paymentConfirmed;
+  const hasCrumbParents = (isBooking && bookingMentor) || (isCourse && courseInfo);
+  const hideSoloCrumb = !hasCrumbParents && !preCheckoutConfirmed;
   const breadcrumbTail = canBackToConfirm ? (
     <>
       <button type="button" data-button-surface="none" onClick={handleRetryTransferOrder} className="hover:text-[#b794ff] [html[data-workspace-theme=light]_&]:hover:text-[#6d28d9] transition-colors">
@@ -1904,7 +1906,11 @@ export function Checkout() {
       <main className={`fade-in relative z-[1] w-full flex-1 pb-12 ${mainTopPad} ${CUSTOMER_SHELL_GUTTER}`}>
         <div className={`cart-page !pt-0 ${CUSTOMER_SHELL_MAX}`}>
           {/* Breadcrumb navigation */}
-          <nav className="mb-4 flex flex-wrap items-center gap-2 text-sm sm:text-base font-medium text-slate-300 empty:hidden">
+          {/* Mua gói ở bước 1: đường dẫn chỉ có tên trang (trùng tiêu đề) → ẩn nhưng giữ chỗ để sang bước 2 trang không nhảy. */}
+          <nav
+            aria-hidden={hideSoloCrumb || undefined}
+            className={`mb-4 flex flex-wrap items-center gap-2 text-sm sm:text-base font-medium text-slate-300 empty:hidden ${hideSoloCrumb ? "invisible" : ""}`}
+          >
           {isBooking && bookingMentor ? (
             <>
               <button
