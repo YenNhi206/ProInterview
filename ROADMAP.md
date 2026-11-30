@@ -312,6 +312,8 @@ Các endpoint triển khai sau Phase 1–4 gốc. Chi tiết contract: [`API_IND
 | ✅ | GET · POST | `/api/company-practices/:id/rounds/:rid/slots` · `/schedule` | `[AUTH][CUSTOMER]` khung giờ trống, đặt lịch vòng đang mở, tuần tự (CP-07) |
 | ✅ | GET | `/api/company-practices/:id/rounds/:rid/meeting` · `/api/company/practices/:id/rounds/:rid/meeting` | Vào phòng JaaS của vòng (ứng viên / Company Moderator) (CP-07) |
 | ✅ | POST · GET | `/api/company/practices/:id/rounds/:rid/guest-link` · `/api/company-practices/guest-meeting` | Link khách có token theo vòng, hết hạn 2 giờ sau giờ kết thúc (CP-07, Q19) |
+| ✅ | GET | `/api/company/practices` · `/:id` | `[AUTH][COMPANY_MOD]` gói luyện của công ty, ứng viên + CV đã chọn (CP-08) |
+| ✅ | PATCH · POST | `/api/company/practices/:id/rounds/:rid/outcome` · `/no-show` | `[AUTH][COMPANY_MOD]` ghi kết quả vòng / vắng mặt; ghi có công ty, mở vòng kế (CP-08) |
 <!-- /company-practice -->
 
 ### Câu hỏi công ty — AI sinh bộ câu nháp (CO-04)
