@@ -297,6 +297,14 @@ Các endpoint triển khai sau Phase 1–4 gốc. Chi tiết contract: [`API_IND
 | ✅ | GET | `/api/company/applications` · `/api/company/applications/:id` · PATCH `/:id/status` | `[AUTH][COMPANY_MOD]` xem đơn có đồng ý của công ty mình, `viewed` / `shortlisted` / `rejected`, thông báo ứng viên (JB-09) |
 | ✅ | GET | `/api/profile/me/company-metrics` · `/api/profile/me/company-metrics/:companyId` | `[AUTH][CUSTOMER]` chỉ số của ứng viên với từng doanh nghiệp: số câu đã trả lời, điểm trung bình từng tiêu chí rubric, ngày gần nhất, danh sách buổi (JB-19) |
 
+### Company Interview Practice (GĐ 7, đơn V4: C-11, CM-05, CM-06, A-06)
+
+| | Method | Path | Mô tả |
+|:--|:-------|:-----|:------|
+| ✅ | POST | `/api/jobs/:id/practice` | `[AUTH][CUSTOMER]` mua gói luyện `{ cvId, consent: true }` → gói `pending_payment` + vòng `locked` (CP-05) |
+| ✅ | GET | `/api/jobs/:id` (khối `practice`) | Công khai — giá, số vòng, các vòng của gói luyện (CP-05) |
+<!-- /company-practice -->
+
 ### Câu hỏi công ty — AI sinh bộ câu nháp (CO-04)
 
 | BE | Method | Endpoint | Auth |

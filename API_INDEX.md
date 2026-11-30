@@ -777,6 +777,18 @@ Job `aiImprovementMinerJob` tự backtest đề xuất mới (`backtest: null`).
 
 ---
 
+### A.25. Company Interview Practice — `/api/jobs/:id/practice`, `/api/company-practices`, `/api/company/practice*`, `/api/admin/company-practices` (GĐ 7, đơn V4)
+
+**Service:** `companyPracticeService.js` (ứng viên), `companyPracticeCompanyService.js` (Company Moderator), `companyPracticeAdminService.js` (Admin). Model `CompanyPractice`, `CompanyPracticeRound` (CP-02), không dùng `Booking` (quyết định F1). Đặc tả: `docs/plan/SPEC_COMPANY_PRACTICE.md`.
+
+| Method | Path | Ghi chú |
+|:-------|:-----|:--------|
+| POST | `/api/jobs/:id/practice` | `[CUSTOMER]` **CP-05.** Body `{ cvId, consent: true }` → `201 { practice }` (gói `pending_payment`, các vòng `locked` kèm `shareAmount` chia theo LP-09, phí `Company.practiceFeeRate`). `consent` phải đúng `true` → 400; thiếu CV → 400; CV không phải của mình → 404; CV `isValidCv: false` → 400. Job không mở (`closed`, `hidden`, quá hạn, công ty `suspended`) → 404; job chưa bán gói (`practiceProgram.enabled` false, không vòng, giá 0) → 400; đang có gói `pending_payment` / `active` cho job → 409 (index `candidate_job_open_unique`, kể cả 2 request cùng lúc) |
+| GET | `/api/jobs` · `/api/jobs/:id` | **CP-05:** mỗi job có `practice`: `{ enabled: false }` hoặc `{ enabled: true, price, roundCount }`; trang chi tiết thêm `rounds[] { order, name, durationMinutes, description }`. Không trả lịch hay rubric |
+<!-- /A.25 -->
+
+---
+
 ## Phần B — Tích hợp ngoài (FE gọi trực tiếp)
 
 ### B.1. Supabase Edge — CV (fallback, không bắt buộc)

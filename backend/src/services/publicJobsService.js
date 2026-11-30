@@ -75,6 +75,20 @@ function publicCompanyDTO(company) {
 }
 
 /**
+ * CP-05: gói luyện quy trình phỏng vấn (CM-05 "ứng viên thấy trên trang job"). Không trả lịch hay rubric.
+ * Danh sách chỉ cần giá và số vòng; trang chi tiết có thêm các vòng.
+ */
+function publicPracticeDTO(job, full) {
+  const p = job.practiceProgram;
+  const onSale = Boolean(p?.enabled && Array.isArray(p.rounds) && p.rounds.length > 0 && Number(p.price) > 0);
+  if (!onSale) return { enabled: false };
+  const rounds = [...p.rounds]
+    .sort((a, b) => a.order - b.order)
+    .map((r) => ({ order: r.order, name: r.name, durationMinutes: r.durationMinutes, description: r.description || "" }));
+  return { enabled: true, price: p.price, roundCount: rounds.length, ...(full ? { rounds } : {}) };
+}
+
+/**
  * DTO công khai: không lộ người tạo, nội dung rubric hay mốc nội bộ.
  * `hasRubric` cho FE biết buổi luyện theo job có chấm thêm theo rubric công ty (JB-07).
  */
@@ -94,6 +108,7 @@ export function publicJobDTO(job, company, { full = false } = {}) {
     requiredCompetencies: requiredCompetencyRows(job),
     requiredSkills: job.requiredSkills || [],
     hasRubric: Boolean(job.rubricId),
+    practice: publicPracticeDTO(job, full),
     closesAt: job.closesAt ?? null,
     publishedAt: job.publishedAt ?? null,
     company: publicCompanyDTO(company),
