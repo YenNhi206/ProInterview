@@ -1872,7 +1872,7 @@ export function Checkout() {
   const hideSoloCrumb = !hasCrumbParents && !preCheckoutConfirmed;
   const breadcrumbTail = canBackToConfirm ? (
     <>
-      <button type="button" data-button-surface="none" onClick={handleRetryTransferOrder} className="hover:text-[#b794ff] [html[data-workspace-theme=light]_&]:hover:text-[#6d28d9] transition-colors">
+      <button type="button" data-button-surface="none" onClick={handleRetryTransferOrder} className="hover:text-white transition-colors">
         Xác nhận đơn hàng
       </button>
       <span className="text-slate-500">›</span>
@@ -1917,7 +1917,7 @@ export function Checkout() {
                 data-button-surface="none"
                 type="button"
                 onClick={() => navigate("/mentors")}
-                className="hover:text-[#b794ff] [html[data-workspace-theme=light]_&]:hover:text-[#6d28d9] transition-colors"
+                className="hover:text-white transition-colors"
               >
                 Chuyên gia
               </button>
@@ -1926,7 +1926,7 @@ export function Checkout() {
                 data-button-surface="none"
                 type="button"
                 onClick={() => navigate(`/mentors/${bookingMentor.id || bookingMentor._id}`)}
-                className="hover:text-[#b794ff] [html[data-workspace-theme=light]_&]:hover:text-[#6d28d9] transition-colors truncate max-w-[200px]"
+                className="hover:text-white transition-colors truncate max-w-[200px]"
               >
                 {bookingMentor.name}
               </button>
@@ -1935,7 +1935,7 @@ export function Checkout() {
                 data-button-surface="none"
                 type="button"
                 onClick={() => navigate(-1)}
-                className="hover:text-[#b794ff] [html[data-workspace-theme=light]_&]:hover:text-[#6d28d9] transition-colors"
+                className="hover:text-white transition-colors"
               >
                 Đặt lịch
               </button>
@@ -1948,7 +1948,7 @@ export function Checkout() {
                 data-button-surface="none"
                 type="button"
                 onClick={() => navigate("/courses")}
-                className="hover:text-[#b794ff] [html[data-workspace-theme=light]_&]:hover:text-[#6d28d9] transition-colors"
+                className="hover:text-white transition-colors"
               >
                 Khóa học
               </button>
@@ -1957,7 +1957,7 @@ export function Checkout() {
                 data-button-surface="none"
                 type="button"
                 onClick={() => navigate(`/courses/${courseId}`)}
-                className="hover:text-[#b794ff] [html[data-workspace-theme=light]_&]:hover:text-[#6d28d9] transition-colors truncate max-w-[200px]"
+                className="hover:text-white transition-colors truncate max-w-[200px]"
               >
                 {courseInfo.title}
               </button>

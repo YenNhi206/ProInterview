@@ -2838,3 +2838,9 @@
    background: #a6ff4d;
    color: #17210b;
  }
+
+ /* Liên kết / nút chữ "trỏ vào thành trắng" (hover:text-white, viết cho nền tối) → trỏ vào thành tím.
+   Nút có nền đặc khi trỏ (đỏ, xanh, tím đặc…) giữ chữ trắng. */
+ :root[data-workspace-theme="light"] :is(a, button, [role="button"], [role="tab"])[class*="hover:text-white"]:not([class*="hover:bg-red-6"], [class*="hover:bg-rose-6"], [class*="hover:bg-emerald-6"], [class*="hover:bg-slate-8"], [class*="hover:bg-slate-9"], [class*="hover:bg-[#8037f4]"], [class*="hover:bg-[#6d28d9]"], .bg-violet-600, .bg-red-600, .bg-emerald-600, [class*="bg-[#8037f4]"]):hover {
+   color: #6d28d9;
+ }
