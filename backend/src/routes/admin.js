@@ -12,6 +12,7 @@ import { AdminCompanyController } from "../controllers/adminCompanyController.js
 import { upload } from "../middleware/upload.js";
 import { adminConfirmLearningPathTransfer, listLearningPathTransfersForAdmin } from "../services/learningPathPaymentService.js";
 import { adminConfirmCompanyPracticeTransfer, listCompanyPracticeTransfersForAdmin } from "../services/companyPracticePaymentService.js";
+import * as practiceAdmin from "../services/companyPracticeAdminService.js";
 import { cancelLearningPathByAdmin, confirmLearningPathRefund, previewLearningPathCancel } from "../services/learningPathCancelService.js";
 import { getRevenueBySource, resolveRevenuePeriod } from "../services/revenueAnalyticsService.js";
 
@@ -96,6 +97,27 @@ adminRouter.patch("/payments/:id/confirm-company-practice-transfer", asyncHandle
   });
   if (!result.ok) return res.status(result.status || 400).json({ success: false, error: result.error });
   res.json({ success: true, payment: result.payment, practice: result.practice, idempotent: Boolean(result.idempotent) });
+}));
+// CP-09b: gói luyện công ty — danh sách, huỷ và hoàn tiền, xử lý vòng gắn cờ Q17, xác nhận đã chuyển khoản hoàn.
+adminRouter.get("/company-practices", asyncHandler(async (req, res) => {
+  const { practices, stats } = await practiceAdmin.listPracticesForAdmin(req.query);
+  res.json({ success: true, practices, stats });
+}));
+adminRouter.get("/company-practices/:id", asyncHandler(async (req, res) => {
+  res.json({ success: true, practice: await practiceAdmin.getPracticeForAdmin(req.params.id) });
+}));
+adminRouter.post("/company-practices/:id/cancel", asyncHandler(async (req, res) => {
+  const { practice, refundAmount } = await practiceAdmin.cancelPracticeByAdmin(req.params.id, { adminUserId: req.userId, reason: req.body?.reason });
+  res.json({ success: true, practice, refundAmount });
+}));
+adminRouter.post("/company-practices/:id/rounds/:rid/resolve", asyncHandler(async (req, res) => {
+  const { practice, refundAmount } = await practiceAdmin.resolveFlaggedRound(req.params.id, req.params.rid, {
+    action: req.body?.action, reason: req.body?.reason, adminUserId: req.userId,
+  });
+  res.json({ success: true, practice, refundAmount });
+}));
+adminRouter.patch("/payments/:id/confirm-company-practice-refund", asyncHandler(async (req, res) => {
+  res.json({ success: true, payment: await practiceAdmin.confirmCompanyPracticeRefund(req.params.id, { adminUserId: req.userId, transferRef: req.body?.transferRef }) });
 }));
 // LP-11: đối soát tay chuyển khoản lộ trình (trọn gói, Payment type learning_path).
 adminRouter.get("/payments/learning-path-transfers", asyncHandler(async (req, res) => {

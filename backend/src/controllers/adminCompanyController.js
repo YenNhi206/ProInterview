@@ -1,4 +1,5 @@
 import * as companyService from "../services/companyService.js";
+import { cancelPracticesOfSuspendedCompany } from "../services/companyPracticeAdminService.js";
 import { CompanyInvite } from "../models/CompanyInvite.js";
 import { User } from "../models/User.js";
 
@@ -39,10 +40,17 @@ export const AdminCompanyController = {
   async toggleStatus(req, res) {
     const { status } = req.body;
     const company = await companyService.setCompanyStatus(req.params.id, status);
+    // CP-09b (Q20): khoá công ty thì huỷ mọi gói luyện đang chạy, hoàn phần các vòng chưa xong.
+    const practices = status === "suspended"
+      ? await cancelPracticesOfSuspendedCompany(company._id, { adminUserId: req.userId })
+      : { cancelled: 0, refundTotal: 0 };
     return res.json({
       success: true,
-      message: status === "suspended" ? "Đã tạm khóa công ty." : "Đã mở khóa công ty.",
+      message: status === "suspended"
+        ? `Đã tạm khóa công ty.${practices.cancelled ? ` Đã huỷ ${practices.cancelled} gói luyện đang chạy.` : ""}`
+        : "Đã mở khóa công ty.",
       company,
+      cancelledPractices: practices,
     });
   },
 
