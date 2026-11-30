@@ -126,6 +126,9 @@ function roleHomeLoader() {
 import { Jobs } from "./pages/jobs/Jobs.jsx";
 import { JobDetail } from "./pages/jobs/JobDetail.jsx";
 import { MyApplications } from "./pages/jobs/MyApplications.jsx";
+import { MyPractices } from "./pages/practice/MyPractices.jsx";
+import { PracticeDetail } from "./pages/practice/PracticeDetail.jsx";
+import { PracticeMeetingCandidate, PracticeMeetingCompany, PracticeMeetingGuest } from "./pages/practice/PracticeMeeting.jsx";
 import { CvBestFit } from "./pages/cv/CvBestFit.jsx";
 export const router = createBrowserRouter([
   {
@@ -187,6 +190,9 @@ export const router = createBrowserRouter([
           // PR-11: kho CV (tải lên, nhân bản, đặt mặc định, xóa).
           { path: "cvs", loader: requireCustomerAuthLoader, Component: CvVault },
           { path: "my-applications", loader: requireCustomerAuthLoader, Component: MyApplications },
+          // CP-13b: gói luyện quy trình phỏng vấn công ty (đơn V4, C-11).
+          { path: "company-practices", loader: requireCustomerAuthLoader, Component: MyPractices },
+          { path: "company-practices/:id", loader: requireCustomerAuthLoader, Component: PracticeDetail },
           { path: "cv-analysis/best-fit", loader: requireCustomerAuthLoader, Component: CvBestFit },
           { path: "cvs/:id/edit", loader: requireCustomerAuthLoader, Component: CvEditor },
           { path: "my-courses", Component: MyCourses },
@@ -238,6 +244,10 @@ export const router = createBrowserRouter([
   { path: "/avatar-demo", Component: AvatarDemo },
   { path: "/courses/:id/learn", loader: requireAuthLoader, Component: CourseLearning },
   { path: "/meeting/:sessionId", loader: requireAuthLoader, Component: MeetingRoom },
+  // CP-07: phòng vòng luyện công ty. Link khách công khai (token theo vòng, Q19).
+  { path: "/practice-meeting/guest", Component: PracticeMeetingGuest },
+  { path: "/practice-meeting/:practiceId/:roundId", loader: requireCustomerAuthLoader, Component: PracticeMeetingCandidate },
+  { path: "/company/practices/:practiceId/rounds/:roundId/meeting", loader: companyLoader, Component: PracticeMeetingCompany },
   {
     path: "/admin",
     Component: AdminLayout,

@@ -1,4 +1,4 @@
-import { Banknote, Bell, BookOpen, Briefcase, Building2, CalendarDays, CalendarX2, CreditCard, EyeOff, MessageSquare, Route, ShieldCheck, Sparkles, UserPlus } from "lucide-react";
+import { Banknote, Bell, BookOpen, Briefcase, Building2, CalendarDays, CalendarX2, CreditCard, EyeOff, MessageSquare, Presentation, Route, ShieldCheck, Sparkles, UserPlus } from "lucide-react";
 
 /**
  * Icon, nhãn và tông màu cho một loại thông báo (`Notification.type` ở backend).
@@ -10,6 +10,10 @@ export function notificationKind(type = "") {
   if (type.startsWith("learning_path")) return { icon: Route, label: "Lộ trình", tone: "violet" };
   if (type === "job_post_hidden") return { icon: EyeOff, label: "Việc làm", tone: "coral" };
   if (type.startsWith("application") || type.startsWith("job_post")) return { icon: Briefcase, label: "Việc làm", tone: "blue" };
+  // CP-11: gói luyện quy trình phỏng vấn công ty (đặt trước nhánh `company`).
+  if (type === "company_practice_cancelled" || type === "company_practice_round_flagged") return { icon: Presentation, label: "Luyện với doanh nghiệp", tone: "coral" };
+  if (type === "company_practice_payout") return { icon: Banknote, label: "Rút tiền", tone: "amber" };
+  if (type.startsWith("company_practice")) return { icon: Presentation, label: "Luyện với doanh nghiệp", tone: "teal" };
   if (type.startsWith("company")) return { icon: Building2, label: "Công ty", tone: "teal" };
   if (type === "rubric_rejected") return { icon: ShieldCheck, label: "Rubric", tone: "coral" };
   if (type.startsWith("rubric")) return { icon: ShieldCheck, label: "Rubric", tone: "green" };
