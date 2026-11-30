@@ -2625,9 +2625,11 @@
    color: #ffffff;
  }
 
- /* Số tiền chữ gradient xanh ngọc (from-emerald-400 …) quá nhạt trên nền sáng → xanh đậm. */
+ /* Số tiền chữ gradient xanh ngọc (from-emerald-400 …) quá nhạt trên nền sáng → tím đậm trơn, cùng màu tổng tiền khung "Đơn hàng". */
  :root[data-workspace-theme="light"] .bg-clip-text:is([class*="from-emerald-3"], [class*="from-emerald-4"], [class*="from-teal-3"], [class*="from-teal-4"]) {
-   background-image: linear-gradient(90deg, #047857 0%, #0f766e 100%);
+   background-image: none;
+   color: #5b21b6;
+   -webkit-text-fill-color: #5b21b6;
  }
 
  /* ── Khung chuyển khoản (Checkout bước Thanh toán, Giỏ hàng): cart.css chỉ có bản kính tối ── */

@@ -104,7 +104,7 @@ const labelMuted = "text-xs font-medium text-slate-400";
 const textMuted = "text-sm text-slate-300";
 const pageShell =
   "pi-typography-shell app-user-shell commerce-theme relative min-h-svh w-full overflow-x-hidden bg-transparent text-white antialiased selection:bg-violet-100 selection:text-violet-900";
-const mainTopPad = "pt-24 sm:pt-28 md:pt-32";
+const mainTopPad = "pt-[5.3rem] sm:pt-[6.3rem] md:pt-[7.3rem]";
 
 function mentorIdsMatch(a, b) {
   const na = String(a || "").trim().toLowerCase();
