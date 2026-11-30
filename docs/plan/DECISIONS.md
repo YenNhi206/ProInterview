@@ -66,3 +66,4 @@
 | 30/11/2026 | CP-01 | Q17: vòng quá 48 giờ sau giờ kết thúc chưa có kết quả thì `bookingStaleSweepJob` gắn `staleFlaggedAt`, nhắc Company Moderator và báo Admin. Admin chọn (1) coi là công ty vắng, mở lại vòng để ứng viên đặt lịch lại; hoặc (2) huỷ vòng, hoàn `shareAmount` của vòng đó cho ứng viên, mở vòng sau; công ty không nhận tiền vòng huỷ | Nhóm |
 | 30/11/2026 | CP-01 | Q19: Company Moderator vào phòng bằng tài khoản (vai thứ ba `company` trong MeetingRoom, là moderator phòng). Người nội bộ của công ty vào bằng link khách có token ký theo từng vòng, hết hạn 2 giờ sau giờ kết thúc; Company Moderator tạo lại được (link cũ mất hiệu lực) | Nhóm |
 | 30/11/2026 | CP-01 | Q20: job `closed` hoặc công ty `suspended` thì ngừng bán gói mới. Job `closed`: gói đang chạy tiếp tục. Công ty `suspended`: Admin huỷ các gói đang chạy, hoàn T − tổng share các vòng đã xong | Nhóm |
+| 30/11/2026 | CP-17 | Phạm vi chính thức chuyển sang đơn V4 (43 chức năng + 6 NFR) | Janet |

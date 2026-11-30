@@ -1,14 +1,15 @@
 # Bắt đầu: cách làm việc với code agent (bản 2, 22/11/2026)
 
-> Bản 2 thêm **neo phạm vi**: mọi task phải bám vào một dòng trong đơn đăng ký V2 qua mã REQ. Thay đổi so với bản 1: thêm Prompt 0 và Prompt F; sửa Prompt A, B, E; thêm mục "Luật task phát sinh".
+> Bản 2 thêm **neo phạm vi**: mọi task phải bám vào một dòng trong đơn đăng ký (bản hiện hành: V4, `REGISTRATION_V4.md`) qua mã REQ. Thay đổi so với bản 1: thêm Prompt 0 và Prompt F; sửa Prompt A, B, E; thêm mục "Luật task phát sinh".
 
 Thư mục `docs/plan/` gồm:
 
 | File | Dùng để | Ai sửa |
 | --- | --- | --- |
-| `REGISTRATION_V3.md` | Đơn đăng ký V3 dạng Markdown (23/11/2026). **Phạm vi đã cam kết với hội đồng** | Không ai sửa; đơn đổi thì chép lại |
+| `REGISTRATION_V4.md` | Đơn đăng ký V4 dạng Markdown (GVHD duyệt 30/11/2026). **Phạm vi đã cam kết với hội đồng** | Không ai sửa; đơn đổi thì chép lại |
+| `REGISTRATION_V3.md` | Đơn V3 (23/11/2026), bản cũ giữ để đối chiếu | Không sửa, không dùng làm phạm vi |
 | `REGISTRATION_V2.md` | Đơn V2, bản cũ giữ để đối chiếu | Không sửa, không dùng làm phạm vi |
-| `REQUIREMENTS.md` | Mã REQ cho 39 chức năng + 6 NFR, ánh xạ REQ ↔ task, trạng thái phủ | Agent cập nhật cột Task và Phủ; Janet duyệt REQ mới |
+| `REQUIREMENTS.md` | Mã REQ cho 43 chức năng + 6 NFR, ánh xạ REQ ↔ task, trạng thái phủ | Agent cập nhật cột Task và Phủ; Janet duyệt REQ mới |
 | `TASKS.md` | Task, trạng thái, phụ thuộc, điều kiện xong, cột REQ. Nguồn đúng duy nhất về tiến độ | Agent cập nhật trạng thái; Janet duyệt đề xuất thay đổi |
 | `DECISIONS.md` | Quyết định đã chốt + nhật ký quyết định mới | Agent ghi quyết định mới sau khi bạn trả lời |
 | `DESIGN.md` | Model, state machine, chia tiền, API, bẫy trong code | Janet (khi thiết kế đổi) |
@@ -18,7 +19,7 @@ Thư mục `docs/plan/` gồm:
 
 ## Cài đặt một lần
 
-1. Chép thư mục `docs/plan/` vào repo ProInterview, gồm cả `REGISTRATION_V3.md`.
+1. Chép thư mục `docs/plan/` vào repo ProInterview, gồm cả `REGISTRATION_V4.md`.
 2. Dán mục "Đoạn cho CLAUDE.md" ở cuối file này vào cuối `CLAUDE.md` ở gốc repo.
 3. Chạy **Prompt 0** ở một phiên riêng để tạo `REQUIREMENTS.md` và gắn REQ cho mọi task.
 4. Commit lên nhánh chính: `docs: add scope anchor (REQUIREMENTS, REQ column)`.
@@ -61,13 +62,13 @@ Chạy ở **phiên mới**, trước mọi task khác của bản 2.
 ```
 Cài neo phạm vi cho kế hoạch capstone. Chỉ sửa tài liệu trong docs/plan/, không sửa code.
 
-Bước 1. Đọc docs/plan/REGISTRATION_V2.md, docs/plan/TASKS.md, docs/plan/DECISIONS.md.
+Bước 1. Đọc docs/plan/REGISTRATION_V4.md, docs/plan/TASKS.md, docs/plan/DECISIONS.md.
 
 Bước 2. Tạo docs/plan/REQUIREMENTS.md:
-- Đặt mã REQ cho từng dòng chức năng trong REGISTRATION_V3.md, ĐÚNG thứ tự trong đơn:
-  C-01..C-10 (Candidate), M-01..M-06 (Mentor), A-01..A-05 (Admin),
-  PM-01..PM-06 (Platform Moderator), CM-01..CM-04 (Company Moderator),
-  AIS-01..AIS-08 (AI System), NFR-01..NFR-06. Tổng 39 chức năng + 6 NFR.
+- Đặt mã REQ cho từng dòng chức năng trong REGISTRATION_V4.md, ĐÚNG thứ tự trong đơn:
+  C-01..C-11 (Candidate), M-01..M-06 (Mentor), A-01..A-06 (Admin),
+  PM-01..PM-06 (Platform Moderator), CM-01..CM-06 (Company Moderator),
+  AIS-01..AIS-08 (AI System), NFR-01..NFR-06. Tổng 43 chức năng + 6 NFR.
 - Một bảng duy nhất, cột: Mã REQ | Dòng trong đơn (tên ngắn tiếng Anh như trong đơn) |
   Diễn giải tiếng Việt (1 câu, theo DECISIONS.md nếu có quyết định liên quan) |
   Đạt khi | Phủ | Task | Ghi chú.
@@ -102,9 +103,9 @@ Bước 4. Sau khi tôi duyệt:
 - Với mỗi REQ "Thiếu" tôi đã đồng ý bổ sung: ghi vào "Đề xuất thay đổi kế hoạch" loại chi-tiet, chưa tạo task.
 - Sửa dòng đầu TASKS.md: thêm "Mọi task gắn mã REQ trong REQUIREMENTS.md".
 - Ghi vào DECISIONS.md mục "Nhật ký quyết định mới":
-  | <hôm nay> | DOC-01 | Mọi task gắn mã REQ; task phát sinh chỉ vào bảng chính qua "Đề xuất thay đổi kế hoạch" do Janet duyệt; việc ngoài đơn V2 chuyển "Hướng phát triển" | Janet |
+  | <hôm nay> | DOC-01 | Mọi task gắn mã REQ; task phát sinh chỉ vào bảng chính qua "Đề xuất thay đổi kế hoạch" do Janet duyệt; việc ngoài đơn chuyển "Hướng phát triển" | Janet |
 
-Bước 5. Kiểm tra lại: đếm số REQ (phải là 45), số task có ít nhất một REQ (phải bằng tổng số task), số REQ "Thiếu", số ô "Đạt khi" ghi "CẦN CHỐT". Báo 4 con số này.
+Bước 5. Kiểm tra lại: đếm số REQ (phải là 49), số task có ít nhất một REQ (phải bằng tổng số task), số REQ "Thiếu", số ô "Đạt khi" ghi "CẦN CHỐT". Báo 4 con số này.
 ```
 
 ## Prompt A: làm một task
@@ -113,7 +114,7 @@ Bước 5. Kiểm tra lại: đếm số REQ (phải là 45), số task có ít 
 Làm task <MÃ TASK> trong docs/plan/TASKS.md.
 
 1. Đọc theo thứ tự:
-   - docs/plan/REQUIREMENTS.md: dòng REQ của task này (cột REQ trong TASKS.md) và dòng tương ứng trong docs/plan/REGISTRATION_V2.md.
+   - docs/plan/REQUIREMENTS.md: dòng REQ của task này (cột REQ trong TASKS.md) và dòng tương ứng trong docs/plan/REGISTRATION_V4.md.
    - docs/plan/TASKS.md: dòng của task, các task ở cột "Cần xong trước", Definition of Done, mục "Luật task phát sinh" trong START_HERE.md.
    - docs/plan/DECISIONS.md, docs/plan/DESIGN.md (mục liên quan, nhất là mục 7 "Bẫy trong code"), CLAUDE.md.
 2. Kiểm tra:
@@ -121,7 +122,7 @@ Làm task <MÃ TASK> trong docs/plan/TASKS.md.
    - Các task phụ thuộc đã Done chưa. Chưa thì dừng và báo tôi.
 3. Đổi trạng thái task sang Doing. Tạo nhánh feat/<mã>-<tên-ngắn>.
 4. Đọc code liên quan, rồi gửi tôi, gom trong một lần, chưa code:
-   - Một câu: task này giúp đáp ứng dòng nào của đơn V3 và đóng góp phần nào cho REQ đó.
+   - Một câu: task này giúp đáp ứng dòng nào của đơn V4 và đóng góp phần nào cho REQ đó.
    - Kế hoạch thay đổi (file nào, làm gì).
    - Việc phát sinh đã thấy khi đọc code, mỗi việc kèm REQ và loại (bat-buoc / chi-tiet / ngoai-don / no-ky-thuat).
    - Mọi câu hỏi còn mở.
@@ -132,7 +133,7 @@ Làm task <MÃ TASK> trong docs/plan/TASKS.md.
      Chỉ làm luôn nếu là bat-buoc VÀ là "sửa nhỏ" (không thêm model/route/
      collection mới, không đổi API đã có, sửa ≤ 3 file không tính test).
      Còn lại ghi vào "Đề xuất thay đổi kế hoạch" và làm tiếp phần chính.
-   - Thấy yêu cầu trong đơn V3 chưa có task: ghi đề xuất loại chi-tiet, không tự làm.
+   - Thấy yêu cầu trong đơn V4 chưa có task: ghi đề xuất loại chi-tiet, không tự làm.
 6. Đối chiếu từng ý trong cột "Xong khi" và Definition of Done, báo ý nào đạt, ý nào chưa.
 7. Cập nhật:
    - TASKS.md: trạng thái Review.
@@ -152,7 +153,7 @@ Chạy ở **phiên mới**, khi mọi task của giai đoạn đã `Done`.
 Kiểm tra giai đoạn <N> trong docs/plan/TASKS.md. Không sửa code.
 
 1. Với từng task của giai đoạn: đối chiếu code hiện tại với cột "Xong khi" và Definition of Done. Liệt kê task nào chưa đạt và vì sao (kèm file, dòng).
-2. Với từng REQ mà giai đoạn này chạm tới (theo cột REQ): đọc dòng đó trong docs/plan/REGISTRATION_V2.md và trả lời "người dùng đã làm được đúng điều đơn viết chưa?". Ghi rõ phần nào của câu trong đơn chưa làm được, kể cả khi mọi task đã Done.
+2. Với từng REQ mà giai đoạn này chạm tới (theo cột REQ): đọc dòng đó trong docs/plan/REGISTRATION_V4.md và trả lời "người dùng đã làm được đúng điều đơn viết chưa?". Ghi rõ phần nào của câu trong đơn chưa làm được, kể cả khi mọi task đã Done.
 3. Kiểm tra các bẫy liên quan trong docs/plan/DESIGN.md mục 7 đã được xử lý chưa.
 4. Viết hướng dẫn từng bước để tôi chạy thử câu "Cổng" của giai đoạn trên staging (tài khoản, thao tác, kết quả mong đợi).
 5. Nếu có task chưa đạt: đổi trạng thái về Doing và ghi lý do vào "Ghi chú Blocked".
@@ -177,7 +178,7 @@ PR của task <MÃ TASK> đã merge. Đổi trạng thái task này sang Done tr
 Đọc mục "Đề xuất thay đổi kế hoạch" trong docs/plan/TASKS.md. Với mỗi đề xuất ở trạng thái chờ:
 
 1. Kiểm tra lại với code.
-2. Kiểm tra REQ: mở dòng REQ trong docs/plan/REQUIREMENTS.md và câu tương ứng trong docs/plan/REGISTRATION_V2.md. Nếu không chỉ ra được câu nào trong đơn mà đề xuất phục vụ, đổi loại thành ngoai-don.
+2. Kiểm tra REQ: mở dòng REQ trong docs/plan/REQUIREMENTS.md và câu tương ứng trong docs/plan/REGISTRATION_V4.md. Nếu không chỉ ra được câu nào trong đơn mà đề xuất phục vụ, đổi loại thành ngoai-don.
 3. Đề xuất xử lý theo loại:
    - bat-buoc / chi-tiet: sửa mô tả task, hoặc thêm task mới với mã số tiếp theo, cùng REQ, ghi phụ thuộc và cột "Xong khi" đo được. Đề xuất mức (P0/P1/P2) và lý do.
    - ngoai-don: chuyển sang "Hướng phát triển", không tạo task.
@@ -194,7 +195,7 @@ Chạy ở **phiên mới** trước mỗi mốc trong bảng "Mốc kích hoạ
 ```
 Kiểm tra độ phủ của kế hoạch so với đơn đăng ký. Không sửa code.
 
-1. Đọc docs/plan/REGISTRATION_V2.md, docs/plan/REQUIREMENTS.md, docs/plan/TASKS.md.
+1. Đọc docs/plan/REGISTRATION_V4.md, docs/plan/REQUIREMENTS.md, docs/plan/TASKS.md.
 2. Xuất 4 danh sách:
    (a) REQ có Phủ "Thiếu": thiếu so với đơn, hội đồng sẽ hỏi.
    (b) Task không có REQ hoặc REQ không tồn tại: có thể đang lệch hướng.
@@ -235,7 +236,7 @@ Dán vào cuối `CLAUDE.md` ở gốc repo:
 ```
 ## Kế hoạch capstone (docs/plan/)
 
-- Phạm vi đã đăng ký: docs/plan/REGISTRATION_V2.md. Mã REQ: docs/plan/REQUIREMENTS.md.
+- Phạm vi đã đăng ký: docs/plan/REGISTRATION_V4.md (V4, GVHD duyệt 30/11/2026, thay V3; V3 và V2 giữ để đối chiếu). Mã REQ: docs/plan/REQUIREMENTS.md.
 - Tiến độ và task: docs/plan/TASKS.md (nguồn đúng duy nhất). Quyết định: docs/plan/DECISIONS.md. Thiết kế và bẫy: docs/plan/DESIGN.md.
 - Thứ tự đọc trước mỗi task: REQUIREMENTS.md → TASKS.md → DECISIONS.md → DESIGN.md.
 - Mỗi task gắn ít nhất một mã REQ. Task không có REQ: dừng và báo.
