@@ -809,6 +809,11 @@ Job `aiImprovementMinerJob` tự backtest đề xuất mới (`backtest: null`).
 | PUT | `/api/company/practice-finance/payout-account` | `[COMPANY_MOD]` **CP-09a.** `{ bankName, accountNumber (6–20 chữ số, bỏ khoảng trắng), accountName }` |
 | POST | `/api/company/practice-finance/payouts` | `[COMPANY_MOD]` **CP-09a.** `{ amount ≥ 100.000 }` → PayoutRequest `pending` có `companyId` (trừ khả dụng, cộng chờ rút). Chưa có tài khoản nhận / dưới tối thiểu → 400; vượt số dư → 409. Admin nhận `company_practice_payout` |
 | GET | `/api/admin/payouts` | **CP-09a:** mỗi dòng có `recipientType` `mentor` / `company` và `companyId { name, slug }`. Duyệt / chi / từ chối dùng chung `/api/admin/payouts/:id/approve · mark-paid · reject` (`transitionPayout` có nhánh công ty; từ chối trả lại `Company.finance.availableBalance`; công ty được báo khi chi / từ chối) |
+| GET | `/api/admin/company-practices` · `/api/admin/company-practices/:id` | `[ADMIN]` **CP-09b.** `?status=&flagged=1&companyId=&limit=` → `{ practices[], stats { flaggedRoundCount } }`; mỗi gói có ứng viên, công ty, Payment (`refundAmount`), `cancelPreview { consumedAmount, refundAmount }` (gói `active`), `flaggedRounds`, từng vòng |
+| POST | `/api/admin/company-practices/:id/cancel` | `[ADMIN]` **CP-09b.** `{ reason ≥ 5 ký tự }`. Gói `active`: hoàn = T − tổng share vòng `done` − phần đã hoàn; vòng chưa xong → `cancelled`; Payment cộng dồn `refundAmount`, → `refund_pending`. Gói `pending_payment`: huỷ, giao dịch CK chờ bị huỷ, không hoàn. Gói đã kết thúc → 409. Thông báo `company_practice_cancelled` |
+| POST | `/api/admin/company-practices/:id/rounds/:rid/resolve` | `[ADMIN]` **CP-09b (Q17).** Vòng `scheduled` đang gắn cờ (khác → 409). `{ action: reopen, reason }`: coi là công ty vắng, vòng về `open`. `{ action: cancel_round, reason }`: vòng `cancelled`, hoàn `shareAmount` vòng đó, mở vòng sau (hết vòng → gói `completed`); công ty không nhận tiền vòng huỷ |
+| PATCH | `/api/admin/payments/:id/confirm-company-practice-refund` | `[ADMIN]` **CP-09b.** `{ transferRef ≥ 3 ký tự }`: `refund_pending` → `refunded` (hoàn đủ) / `partial_refund` |
+| PATCH | `/api/admin/companies/:id/status` | **CP-09b (Q20):** `{ status: suspended }` huỷ mọi gói `pending_payment` / `active` của công ty (hoàn như huỷ gói); trả thêm `cancelledPractices { cancelled, refundTotal }` |
 <!-- /A.25 -->
 
 ---

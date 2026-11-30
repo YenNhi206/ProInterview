@@ -315,6 +315,8 @@ Các endpoint triển khai sau Phase 1–4 gốc. Chi tiết contract: [`API_IND
 | ✅ | GET | `/api/company/practices` · `/:id` | `[AUTH][COMPANY_MOD]` gói luyện của công ty, ứng viên + CV đã chọn (CP-08) |
 | ✅ | PATCH · POST | `/api/company/practices/:id/rounds/:rid/outcome` · `/no-show` | `[AUTH][COMPANY_MOD]` ghi kết quả vòng / vắng mặt; ghi có công ty, mở vòng kế (CP-08) |
 | ✅ | GET · PUT · POST | `/api/company/practice-finance` · `/payout-account` · `/payouts` | `[AUTH][COMPANY_MOD]` số dư gói luyện, tài khoản nhận, yêu cầu rút (CP-09a) |
+| ✅ | GET · POST | `/api/admin/company-practices` · `/:id/cancel` · `/:id/rounds/:rid/resolve` | `[AUTH][ADMIN]` gói luyện công ty: huỷ + hoàn, xử lý vòng gắn cờ Q17 (CP-09b) |
+| ✅ | PATCH | `/api/admin/payments/:id/confirm-company-practice-refund` | `[AUTH][ADMIN]` xác nhận đã chuyển khoản hoàn gói luyện (CP-09b) |
 <!-- /company-practice -->
 
 ### Câu hỏi công ty — AI sinh bộ câu nháp (CO-04)
