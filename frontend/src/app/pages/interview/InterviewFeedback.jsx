@@ -641,7 +641,7 @@ export function InterviewFeedback() {
           </header>
 
       {/* ── Overall Score Banner ─────────────────────────── */}
-      <div className="rounded-[20px] mb-6 overflow-hidden" style={{ background: "#8037f4" }}>
+      <div data-on-brand className="rounded-[20px] mb-6 overflow-hidden" style={{ background: "#8037f4" }}>
         {/* Top: big score + STAR */}
         <div className="p-6 text-white">
           <div className="flex flex-col sm:flex-row items-center gap-6">

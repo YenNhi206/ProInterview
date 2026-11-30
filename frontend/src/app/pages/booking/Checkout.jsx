@@ -37,6 +37,7 @@ import {
 } from "../../constants/planCatalog.js";
 import { formatVnd, formatVndParts } from "../../utils/shared/formatVnd.js";
 import { sessionTypeLabel } from "../../utils/booking/sessionTypeLabels.js";
+import { useWorkspaceTheme } from "../../hooks/useWorkspaceTheme.js";
 
 /* ─── Plan meta (UI) — giá lấy từ planCatalog ───────────── */
 
@@ -774,6 +775,7 @@ function OrderLineItem({
   return (
     <div className="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04] backdrop-blur-xl p-0 shadow-xl">
       <div
+        data-on-brand
         className="flex items-start justify-between gap-4 p-5 sm:p-6"
         style={{ background: plan.accentColor }}
       >
@@ -1057,6 +1059,7 @@ function BankTransferBlock({
 /* ─── Main component ─────────────────────────────────────── */
 
 export function Checkout() {
+  const lightTheme = useWorkspaceTheme(true).resolved === "light";
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   usePageAnalytics();
@@ -1868,12 +1871,16 @@ export function Checkout() {
         .fade-in { animation: fadeIn 0.35s ease-out both; }
       `}</style>
 
-      <div className="app-shell-ambient app-shell-ambient--commerce commerce-theme" aria-hidden>
-        <span className="commerce-glow commerce-glow--top-left" />
-        <span className="commerce-glow commerce-glow--top-right" />
-        <span className="commerce-glow commerce-glow--bottom-left" />
-        <span className="commerce-glow commerce-glow--bottom-right" />
-      </div>
+      {lightTheme ? (
+        <div className="app-shell-ambient mw-light-ambient" aria-hidden />
+      ) : (
+        <div className="app-shell-ambient app-shell-ambient--commerce commerce-theme" aria-hidden>
+          <span className="commerce-glow commerce-glow--top-left" />
+          <span className="commerce-glow commerce-glow--top-right" />
+          <span className="commerce-glow commerce-glow--bottom-left" />
+          <span className="commerce-glow commerce-glow--bottom-right" />
+        </div>
+      )}
       <Navbar variant="customer" />
 
       <main className={`fade-in relative z-[1] w-full flex-1 pb-12 ${mainTopPad} ${CUSTOMER_SHELL_GUTTER}`}>
