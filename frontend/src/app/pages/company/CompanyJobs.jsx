@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router";
 import {
   AlertTriangle,
   Briefcase,
@@ -11,6 +12,7 @@ import {
   Lock,
   Pencil,
   Plus,
+  Presentation,
   RefreshCw,
   Send,
   Sparkles,
@@ -257,6 +259,10 @@ export function CompanyJobs() {
                           <button onClick={() => setViewing(job)} title="Xem" aria-label={`Xem ${job.title}`} className="rounded-lg border border-slate-700 p-1.5 text-slate-300 hover:bg-slate-800">
                             <Eye className="size-3.5" />
                           </button>
+                          {/* CP-12a: quy trình luyện phỏng vấn (vòng, giá, lịch) của job. */}
+                          <Link to={`/company/jobs/${job.id}/practice`} title="Quy trình luyện phỏng vấn" className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-1.5 font-semibold text-slate-200 hover:bg-slate-800">
+                            <Presentation className="size-3" /> Quy trình luyện
+                          </Link>
                           {actions.edit && (
                             <button onClick={() => setEditing({ job })} className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-1.5 font-semibold text-slate-200 hover:bg-slate-800">
                               <Pencil className="size-3" /> Sửa
