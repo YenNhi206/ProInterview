@@ -483,21 +483,25 @@ export const CompanyWorkspaceController = {
 
     assertSameCompany(req, question.orgId);
 
+    // Công ty "ngừng dùng câu hỏi này": status vẫn `rejected` (gửi duyệt lại được như CO-16), nhưng `lastAction: "deprecate"`
+    // để giao diện tách khỏi câu bị Platform Moderator từ chối (`lastAction: "reject"`).
+    const reason = req.body?.reason || "Công ty ngừng dùng câu hỏi";
     question.status = "rejected";
     question.moderation = {
       reviewedBy: req.userId,
       reviewedAt: new Date(),
-      reason: req.body?.reason || "Từ chối bởi Company Moderator",
+      reason,
+      lastAction: "deprecate",
     };
     question.history.push({
-      action: "reject",
+      action: "deprecate",
       actorId: req.userId,
-      reason: req.body?.reason || "Từ chối bởi Company Moderator",
+      reason,
       at: new Date(),
     });
 
     await question.save();
-    return res.json({ success: true, message: "Đã từ chối câu hỏi.", question });
+    return res.json({ success: true, message: "Đã ngừng dùng câu hỏi.", question });
   },
 
   // CO-04: AI sinh bộ 8–12 câu nháp theo roleCategory (quyết định 11)
@@ -577,7 +581,8 @@ export const CompanyWorkspaceController = {
   // Từ chối hàng loạt câu hỏi
   async batchRejectQuestions(req, res) {
     const companyId = req.companyId;
-    const { ids = [], reason = "Từ chối hàng loạt bởi Company Moderator" } = req.body;
+    const ids = req.body?.ids ?? [];
+    const reason = req.body?.reason || "Công ty ngừng dùng câu hỏi";
     if (!Array.isArray(ids) || ids.length === 0) {
       return res.status(400).json({ success: false, error: "Vui lòng chọn ít nhất một câu hỏi." });
     }
@@ -593,10 +598,11 @@ export const CompanyWorkspaceController = {
           "moderation.reviewedBy": req.userId,
           "moderation.reviewedAt": new Date(),
           "moderation.reason": reason,
+          "moderation.lastAction": "deprecate",
         },
         $push: {
           history: {
-            action: "reject",
+            action: "deprecate",
             actorId: req.userId,
             reason,
             at: new Date(),
@@ -607,7 +613,7 @@ export const CompanyWorkspaceController = {
 
     return res.json({
       success: true,
-      message: `Đã từ chối ${result.modifiedCount} câu hỏi.`,
+      message: `Đã ngừng dùng ${result.modifiedCount} câu hỏi.`,
       modifiedCount: result.modifiedCount,
     });
   },

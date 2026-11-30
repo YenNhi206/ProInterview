@@ -36,7 +36,7 @@ const STATUS_FILTERS = [
   { id: "draft", label: "Bản nháp" },
   { id: "pending_platform_review", label: "Chờ Platform Mod duyệt" },
   { id: "approved", label: "Đang dùng (đã duyệt)" },
-  { id: "rejected", label: "Đã từ chối" },
+  { id: "rejected", label: "Ngừng dùng / bị từ chối" },
 ];
 /** Công ty bấm duyệt được: câu nháp hoặc câu đã từ chối muốn gửi lại. */
 const APPROVABLE = new Set(["draft", "rejected"]);
@@ -178,11 +178,14 @@ export function CompanyQuestions() {
   };
 
   const handleReject = async (id) => {
-    const reason = window.prompt("Nhập lý do từ chối câu hỏi (tùy chọn):", "");
+    const reason = window.prompt(
+      "Ngừng dùng câu hỏi này? Ứng viên sẽ không được hỏi câu này nữa. Muốn dùng lại thì bấm duyệt để gửi Platform Moderator.\n\nLý do (tùy chọn):",
+      "",
+    );
     if (reason === null) return;
     const res = await tryApi(() => companyApi.rejectQuestion(id, reason), {
-      fallback: "Không thể từ chối câu hỏi.",
-      successMessage: "Đã từ chối câu hỏi.",
+      fallback: "Không thể ngừng dùng câu hỏi.",
+      successMessage: "Đã ngừng dùng câu hỏi.",
     });
     if (res.success) fetchQuestions();
   };
@@ -204,16 +207,19 @@ export function CompanyQuestions() {
 
   const handleBatchReject = async () => {
     if (selectedIds.size === 0) return;
-    const reason = window.prompt("Nhập lý do từ chối hàng loạt (tùy chọn):", "");
+    const reason = window.prompt(
+      `Ngừng dùng ${selectedIds.size} câu hỏi đã chọn? Ứng viên sẽ không được hỏi các câu này nữa.\n\nLý do (tùy chọn):`,
+      "",
+    );
     if (reason === null) return;
 
     setBatchActionLoading(true);
     const res = await tryApi(() => companyApi.batchRejectQuestions(Array.from(selectedIds), reason), {
-      fallback: "Có lỗi xảy ra khi từ chối hàng loạt.",
+      fallback: "Có lỗi xảy ra khi ngừng dùng câu hỏi.",
     });
     setBatchActionLoading(false);
     if (res.success) {
-      toastSuccess(res.message || "Từ chối hàng loạt thành công.");
+      toastSuccess(res.message || "Đã ngừng dùng các câu hỏi đã chọn.");
       fetchQuestions();
     }
   };
@@ -437,7 +443,7 @@ export function CompanyQuestions() {
               className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 font-semibold text-rose-300 hover:bg-rose-500/20 transition disabled:opacity-50"
             >
               <XCircle className="size-3.5" />
-              Từ chối đã chọn
+              Ngừng dùng đã chọn
             </button>
             <button
               onClick={() => setSelectedIds(new Set())}
@@ -574,14 +580,18 @@ export function CompanyQuestions() {
                             Bản nháp
                           </span>
                         )}
-                        {isRejected && (
-                          <span className="inline-flex items-center gap-1 text-rose-400 font-medium">
-                            <XCircle className="size-3.5" /> Từ chối
+                        {isRejected && (q.moderation?.lastAction === "deprecate" ? (
+                          <span className="inline-flex items-center gap-1 text-slate-400 font-medium">
+                            <XCircle className="size-3.5" /> Ngừng dùng
                           </span>
-                        )}
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-rose-400 font-medium" title="Platform Moderator từ chối">
+                            <XCircle className="size-3.5" /> Bị từ chối
+                          </span>
+                        ))}
                         {/* Lý do từ chối (Platform Mod bắt buộc ghi, CO-16) để công ty biết sửa gì */}
                         {isRejected && q.moderation?.reason && (
-                          <p className="mt-1 max-w-[200px] whitespace-normal text-[10px] leading-snug text-rose-300/80">
+                          <p className={`mt-1 max-w-[200px] whitespace-normal text-[10px] leading-snug ${q.moderation?.lastAction === "deprecate" ? "text-slate-400" : "text-rose-300/80"}`}>
                             {q.moderation.reason}
                           </p>
                         )}
@@ -603,7 +613,8 @@ export function CompanyQuestions() {
                           {!isRejected && (
                             <button
                               onClick={() => handleReject(q._id)}
-                              title="Từ chối câu hỏi"
+                              title="Ngừng dùng câu hỏi này"
+                              aria-label="Ngừng dùng câu hỏi này"
                               className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-500/10 hover:text-rose-400 transition"
                             >
                               <XCircle className="size-4" />

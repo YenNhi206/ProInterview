@@ -644,9 +644,9 @@ Vòng đời câu doanh nghiệp (quyết định CO-16, 23/11/2026): `draft` �
 | POST | `/api/company/questions/upload` | Tải lên hàng loạt cho một job. Body `{ jobPostId, questions: [string \| { text, competencyId?, layer?, seniority? }], status? }`, tối đa **50** câu, mỗi câu ≤ 1000 ký tự. `roleCategory` lấy của job; `seniority` lấy cấp độ job nếu thuộc thang `intern/junior/middle/senior`, không thì `middle`; `competencyId` mặc định `technical_learning`. Một dòng sai → **400** `{ errors: [{ line, error }] }`, không lưu câu nào. Câu trùng `textHash` với câu đã có của công ty (mọi trạng thái) hoặc trùng nhau trong lượt bị bỏ qua. Mặc định `pending_platform_review`; `status: "draft"` để lưu nháp. **201** `{ success, message, count, skippedDuplicates, questions }` |
 | PATCH | `/api/company/questions/:id` | Sửa `text`, `roleCategory`, `competencyId`, `jobPostId` (null/"" = bỏ gắn job), kèm `reason?`. Mỗi lần sửa ghi `history` (`action: "edit"`, `previousQuestion`). Đổi chữ câu `approved` → quay về `pending_platform_review`. Đổi chữ trùng câu khác của công ty → **409** |
 | POST | `/api/company/questions/:id/approve` | Chỉ từ `draft` hoặc `rejected` → `pending_platform_review`. Câu đã ở `pending_platform_review` / `approved` → **409** |
-| POST | `/api/company/questions/:id/reject` | → `rejected`, ghi `history` |
+| POST | `/api/company/questions/:id/reject` | Giao diện gọi là "Ngừng dùng câu hỏi này". → `rejected`, `moderation.lastAction: "deprecate"`, `history.action: "deprecate"` (tách khỏi Platform Mod từ chối `lastAction: "reject"`); gửi duyệt lại được |
 | POST | `/api/company/questions/batch-approve` | Body `{ ids, reason? }`. Chỉ chuyển câu `draft` / `rejected` của chính công ty sang `pending_platform_review`; câu khác giữ nguyên. Trả `modifiedCount`. Id sai → **400** |
-| POST | `/api/company/questions/batch-reject` | Body `{ ids, reason? }` → `rejected`. Id sai → **400** |
+| POST | `/api/company/questions/batch-reject` | Body `{ ids, reason? }` → `rejected`, `lastAction: "deprecate"` (ngừng dùng hàng loạt). Id sai → **400** |
 
 `GET /api/company/dashboard` trả thêm `stats.questions.pendingPlatformReview`. Rubric công ty gắn được câu `pending_platform_review` hoặc `approved` của chính công ty.
 
