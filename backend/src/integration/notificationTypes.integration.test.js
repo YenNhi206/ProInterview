@@ -37,6 +37,7 @@ const NEW_TYPES = [
   "company_practice_purchased",
   "company_practice_paid",
   "company_practice_round_scheduled",
+  "company_practice_round_reminder",
   "company_practice_round_result",
   "company_practice_round_flagged",
   "company_practice_cancelled",

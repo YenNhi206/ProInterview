@@ -79,6 +79,8 @@ const companyPracticeRoundSchema = new Schema(
     date: { type: String, trim: true, default: "" },
     timeSlot: { type: String, trim: true, default: "" },
     scheduledAt: { type: Date },
+    /** CP-07: đã nhắc lịch (~1 giờ trước giờ bắt đầu); đặt có điều kiện để không nhắc trùng. */
+    reminderSentAt: { type: Date, default: null },
 
     outcome: { type: String, enum: [...COMPANY_PRACTICE_ROUND_OUTCOMES, null], default: null },
     rubricScores: { type: [rubricScoreSchema], default: [] },
