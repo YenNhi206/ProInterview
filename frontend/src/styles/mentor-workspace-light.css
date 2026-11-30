@@ -465,7 +465,7 @@
 
  /* Nút chính trong workspace đã đổi sang nền lime (mentor-workspace.css: `.mentor-workspace button:is(.bg-violet-600…)`)
    nên giữ chữ tối như chế độ tối; quy tắc chữ trắng ở trên chỉ đúng cho nút còn nền tím (phát hiện ở JB-15). */
- :root[data-workspace-theme="light"] .mentor-workspace :is(button:is(.bg-violet-600, .bg-purple-600, .bg-slate-900), [data-mentor-primary], button[class~="bg-[#6E35E8]"], button[class~="bg-[#8037f4]"]):is(.text-white, [class~="text-white/80"], [class~="text-white/90"]) {
+ :root[data-workspace-theme="light"] .mentor-workspace :is(button:is(.bg-violet-600, .bg-purple-600, .bg-indigo-600, .bg-slate-900), [data-mentor-primary], button[class~="bg-[#6E35E8]"], button[class~="bg-[#8037f4]"]):is(.text-white, [class~="text-white/80"], [class~="text-white/90"]) {
    color: #17210b;
  }
 
@@ -498,13 +498,11 @@
  }
 
  :root[data-workspace-theme="light"] .mr-breadcrumb-link {
-   color: #6b21a8;
+   color: #4b4763;
  }
 
  :root[data-workspace-theme="light"] .mr-breadcrumb-link:hover {
-   color: #4c1d95 !important;
-   text-decoration: underline !important;
-   text-underline-offset: 3px;
+   color: #6d28d9 !important;
  }
 
  :root[data-workspace-theme="light"] .mr-page .mr-secondary {
@@ -2625,9 +2623,11 @@
    color: #ffffff;
  }
 
- /* Số tiền chữ gradient xanh ngọc (from-emerald-400 …) quá nhạt trên nền sáng → xanh đậm. */
+ /* Số tiền chữ gradient xanh ngọc (from-emerald-400 …) quá nhạt trên nền sáng → tím đậm trơn, cùng màu tổng tiền khung "Đơn hàng". */
  :root[data-workspace-theme="light"] .bg-clip-text:is([class*="from-emerald-3"], [class*="from-emerald-4"], [class*="from-teal-3"], [class*="from-teal-4"]) {
-   background-image: linear-gradient(90deg, #047857 0%, #0f766e 100%);
+   background-image: none;
+   color: #5b21b6;
+   -webkit-text-fill-color: #5b21b6;
  }
 
  /* ── Khung chuyển khoản (Checkout bước Thanh toán, Giỏ hàng): cart.css chỉ có bản kính tối ── */
@@ -2780,4 +2780,119 @@
    border-color: #fecdd3;
    background: #fff1f2;
    color: #be123c;
+ }
+
+ /* ── Checkout chế độ sáng: điểm nhấn lime của thương hiệu (nút chính, bước đang làm, nội dung CK) ── */
+ :root[data-workspace-theme="light"] :is(button, a)[class*="bg-gradient"][data-checkout-primary].text-white {
+   border: 1px solid #7fd925;
+   background-color: #93f72b;
+   background-image: none;
+   color: #17210b;
+ }
+
+ :root[data-workspace-theme="light"] :is(button, a)[class*="bg-gradient"][data-checkout-primary].text-white:not(:disabled):hover {
+   background-color: #a6ff4d;
+ }
+
+ :root[data-workspace-theme="light"] :is(button, a)[class*="bg-gradient"][data-checkout-primary].text-white :is(span, svg) {
+   color: #17210b;
+ }
+
+ :root[data-workspace-theme="light"] [data-checkout-step="active"] {
+   border-color: #7fd925;
+   background-color: #93f72b;
+   background-image: none;
+   color: #17210b;
+   box-shadow: 0 0 0 4px rgba(147, 247, 43, 0.25);
+ }
+
+ :root[data-workspace-theme="light"] .cart-bank-field-card--memo {
+   border-color: #a3e635;
+   background: #f7fee7;
+ }
+
+ :root[data-workspace-theme="light"] .cart-memo-badge {
+   border-color: #bef264;
+   background: #ecfccb;
+   color: #3f6212;
+ }
+
+ :root[data-workspace-theme="light"] :is(.cart-memo-beacon, .cart-radar-core) {
+   background: #65c41a;
+   box-shadow: 0 0 8px rgba(147, 247, 43, 0.8);
+ }
+
+ :root[data-workspace-theme="light"] .cart-radar-ring {
+   background: rgba(147, 247, 43, 0.5);
+ }
+
+ :root[data-workspace-theme="light"] .cart-copy-btn--memo:not(.copied) {
+   border-color: #7fd925;
+   background: #93f72b;
+   color: #17210b;
+ }
+
+ :root[data-workspace-theme="light"] .cart-copy-btn--memo:not(.copied):hover {
+   background: #a6ff4d;
+   color: #17210b;
+ }
+
+ /* Liên kết / nút chữ "trỏ vào thành trắng" (hover:text-white, viết cho nền tối) → trỏ vào thành tím.
+   Nút có nền đặc khi trỏ (đỏ, xanh, tím đặc…) giữ chữ trắng. */
+ :root[data-workspace-theme="light"] :is(a, button, [role="button"], [role="tab"])[class*="hover:text-white"]:not([class*="hover:bg-red-6"], [class*="hover:bg-rose-6"], [class*="hover:bg-emerald-6"], [class*="hover:bg-slate-8"], [class*="hover:bg-slate-9"], [class*="hover:bg-[#8037f4]"], [class*="hover:bg-[#6d28d9]"], .bg-violet-600, .bg-red-600, .bg-emerald-600, [class*="bg-[#8037f4]"]):hover {
+   color: #6d28d9;
+ }
+
+ /* ── Khu làm việc (công ty, moderator, mentor): trang viết bảng màu slate tối (bg-slate-950/80, bg-slate-900/60,
+   border-slate-800…) — luật chung ở trên chỉ bắt nền hex (#0…, #1…), nên bản có độ trong thành ô xám. ──
+   Khớp token đầu class (`^=` hoặc có dấu cách đứng trước) để không bắt nhầm `hover:bg-slate-900`. */
+ :root[data-workspace-theme="light"] .mentor-workspace :is([class^="bg-slate-950"], [class*=" bg-slate-950"], [class^="bg-slate-900"], [class*=" bg-slate-900"]) {
+   background-color: var(--mw-surface);
+ }
+
+ /* Chip / nhãn nền slate-800 (vị trí, phiên bản…) → chip tím nhạt. */
+ :root[data-workspace-theme="light"] .mentor-workspace :is([class^="bg-slate-800"], [class*=" bg-slate-800"], [class^="bg-slate-700"], [class*=" bg-slate-700"]) {
+   background-color: #efe9fc;
+ }
+
+ :root[data-workspace-theme="light"] .mentor-workspace :is([class^="bg-slate-9"], [class*=" bg-slate-9"], [class^="bg-slate-8"], [class*=" bg-slate-8"], [class^="bg-slate-7"], [class*=" bg-slate-7"]):is(.text-white, [class~="text-white/80"], [class~="text-white/90"]) {
+   color: var(--mw-text);
+ }
+
+ :root[data-workspace-theme="light"] .mentor-workspace :is([class*="hover:bg-slate-7"], [class*="hover:bg-slate-8"], [class*="hover:bg-slate-9"]):hover {
+   background-color: #efe9fc;
+ }
+
+ :root[data-workspace-theme="light"] .mentor-workspace :is([class*="border-slate-7"], [class*="border-slate-8"], [class*="border-slate-9"]) {
+   border-color: var(--mw-border);
+ }
+
+ :root[data-workspace-theme="light"] .mentor-workspace :is([class*="divide-slate-7"], [class*="divide-slate-8"])> :not(:last-child) {
+   border-color: var(--mw-border);
+ }
+
+ /* Luật "giữ chữ trắng trong khối .bg-slate-900" ở trên viết cho khối còn tối; khối slate đã đổi sáng thì chữ bên trong cũng tối.
+   Phần tử có nền riêng (nút tím, đỏ…) giữ màu của nó. */
+ :root[data-workspace-theme="light"] .mentor-workspace :is([class^="bg-slate-9"], [class*=" bg-slate-9"], [class^="bg-slate-8"], [class*=" bg-slate-8"]) :is(.text-white, [class~="text-white/80"], [class~="text-white/90"]):not([class*="bg-"]) {
+   color: var(--mw-text);
+ }
+
+
+ /* Ô ghi chú / lỗi / cảnh báo tô nền màu-950 (hoặc -900/xx) trong suốt — viết cho nền tối, trên nền sáng thành ô đục xám.
+   Đổi sang bản nhạt cùng màu (giữ nghĩa: tím thông tin, đỏ lỗi, vàng cảnh báo, xanh thành công).
+   Khớp token đầu class để không bắt `hover:bg-…`. */
+ :root[data-workspace-theme="light"] :is([class^="bg-violet-950"], [class*=" bg-violet-950"], [class^="bg-violet-900/"], [class*=" bg-violet-900/"], [class^="bg-indigo-950"], [class*=" bg-indigo-950"], [class^="bg-indigo-900/"], [class*=" bg-indigo-900/"], [class^="bg-purple-950"], [class*=" bg-purple-950"], [class^="bg-purple-900/"], [class*=" bg-purple-900/"], [class^="bg-fuchsia-950"], [class*=" bg-fuchsia-950"], [class^="bg-fuchsia-900/"], [class*=" bg-fuchsia-900/"]) {
+   background-color: #f3f0ff;
+ }
+ :root[data-workspace-theme="light"] :is([class^="bg-rose-950"], [class*=" bg-rose-950"], [class^="bg-rose-900/"], [class*=" bg-rose-900/"], [class^="bg-red-950"], [class*=" bg-red-950"], [class^="bg-red-900/"], [class*=" bg-red-900/"], [class^="bg-pink-950"], [class*=" bg-pink-950"], [class^="bg-pink-900/"], [class*=" bg-pink-900/"]) {
+   background-color: #fff1f2;
+ }
+ :root[data-workspace-theme="light"] :is([class^="bg-amber-950"], [class*=" bg-amber-950"], [class^="bg-amber-900/"], [class*=" bg-amber-900/"], [class^="bg-yellow-950"], [class*=" bg-yellow-950"], [class^="bg-yellow-900/"], [class*=" bg-yellow-900/"], [class^="bg-orange-950"], [class*=" bg-orange-950"], [class^="bg-orange-900/"], [class*=" bg-orange-900/"]) {
+   background-color: #fffbeb;
+ }
+ :root[data-workspace-theme="light"] :is([class^="bg-emerald-950"], [class*=" bg-emerald-950"], [class^="bg-emerald-900/"], [class*=" bg-emerald-900/"], [class^="bg-green-950"], [class*=" bg-green-950"], [class^="bg-green-900/"], [class*=" bg-green-900/"], [class^="bg-teal-950"], [class*=" bg-teal-950"], [class^="bg-teal-900/"], [class*=" bg-teal-900/"]) {
+   background-color: #ecfdf5;
+ }
+ :root[data-workspace-theme="light"] :is([class^="bg-sky-950"], [class*=" bg-sky-950"], [class^="bg-sky-900/"], [class*=" bg-sky-900/"], [class^="bg-blue-950"], [class*=" bg-blue-950"], [class^="bg-blue-900/"], [class*=" bg-blue-900/"], [class^="bg-cyan-950"], [class*=" bg-cyan-950"], [class^="bg-cyan-900/"], [class*=" bg-cyan-900/"]) {
+   background-color: #f0f9ff;
  }

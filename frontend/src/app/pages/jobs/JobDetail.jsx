@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
 import {
   AlertCircle,
-  ArrowLeft,
   Building2,
   CheckCircle2,
   CircleDashed,
@@ -48,6 +47,7 @@ import {
   mentorRequestUrl,
   safeInternalPath,
 } from "../../utils/jobs/jobDetail.js";
+import { PageBreadcrumb } from "../../components/shared/PageBreadcrumb.jsx";
 
 const PANEL = "rounded-3xl border border-white/10 bg-[#18113c]/80 p-5 backdrop-blur-xl sm:p-6";
 const CHIP = "rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-[11px] font-semibold text-slate-300";
@@ -507,9 +507,7 @@ export function JobDetail() {
     <MentorPageShell bottomPad="pb-20">
       <div className={`relative z-10 flex flex-col pt-6 ${CUSTOMER_SHELL_GUTTER}`}>
         <div className={`${CUSTOMER_SHELL_MAX} w-full space-y-5`}>
-          <Link to="/jobs" className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-300 hover:text-white">
-            <ArrowLeft className="size-4" aria-hidden /> Việc làm
-          </Link>
+          <PageBreadcrumb items={[{ label: "Việc làm", to: "/jobs" }]} current={job?.title || "Chi tiết việc làm"} />
 
           {loading ? (
             <div className={`${PANEL} animate-pulse`} role="status" aria-label="Đang tải tin tuyển dụng">

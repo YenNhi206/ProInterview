@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
-import { ArrowDown, ArrowLeft, ArrowUp, Download, FileText, Loader2, Plus, RefreshCw, Save, Sparkles, Trash2, Wand2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Download, FileText, Loader2, Plus, RefreshCw, Save, Sparkles, Trash2, Wand2 } from "lucide-react";
 import { cvsApi } from "../../api/cvsApi.js";
 import { tryApi, toastApiError, toastApiSuccess } from "../../utils/shared/apiToast.js";
 import {
@@ -23,6 +23,7 @@ import {
 } from "../../utils/cv/cvEditor.js";
 import "../../../styles/mentorship-requests.css";
 import "../../../styles/cv-vault.css";
+import { PageBreadcrumb } from "../../components/shared/PageBreadcrumb.jsx";
 
 /**
  * PR-13: trình sửa CV `/cvs/:id/edit` — sửa theo mục, áp gợi ý AI vào bullet, lưu (mỗi lần lưu nội dung
@@ -191,7 +192,7 @@ export function CvEditor() {
   if (error || !draft) {
     return (
       <div className="mr-page cv-vault">
-        <Link to="/cvs" className="mr-back"><ArrowLeft size={15} /> Kho CV</Link>
+        <PageBreadcrumb className="mb-4" items={[{ label: "Kho CV", to: "/cvs" }]} current="Sửa CV" />
         <div className="mr-error" role="alert">
           {error || "Không tải được CV."}
           <button type="button" data-button-surface="none" onClick={load}><RefreshCw size={14} /> Tải lại</button>
@@ -202,7 +203,7 @@ export function CvEditor() {
 
   return (
     <div className="mr-page cv-vault cv-editor">
-      <Link to="/cvs" className="mr-back"><ArrowLeft size={15} /> Kho CV</Link>
+      <PageBreadcrumb className="mb-4" items={[{ label: "Kho CV", to: "/cvs" }]} current={cv?.title ? `Sửa ${cv.title}` : "Sửa CV"} />
 
       <header className="mr-heading">
         <div>

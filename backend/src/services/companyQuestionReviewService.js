@@ -18,6 +18,8 @@ import {
 export const PLATFORM_REVIEW_STATUS = "pending_platform_review";
 /** Tab của trang `/moderator/company-questions`. */
 export const COMPANY_QUESTION_REVIEW_TABS = [PLATFORM_REVIEW_STATUS, "approved", "rejected"];
+/** Câu Platform Mod đã từ chối (phân biệt với câu công ty tự ngừng dùng, cũng ở status `rejected`). */
+const PLATFORM_REJECTED_FILTER = { "moderation.lastAction": "reject" };
 export const COMPANY_QUESTION_BATCH_MAX = 100;
 const REASON_MAX_LENGTH = 500;
 
@@ -60,7 +62,9 @@ export async function listCompanyQuestionsForReview({
 
   const p = Math.max(1, Number(page) || 1);
   const l = Math.min(100, Math.max(1, Number(limit) || 20));
-  const filter = { ...scope, status };
+  // Tab "Bị từ chối" chỉ lấy câu Platform Mod từ chối (`lastAction: "reject"`); câu công ty tự ngừng dùng cũng ở
+  // status `rejected` (lastAction "deprecate" hoặc trống ở dữ liệu cũ) nhưng không phải quyết định của Platform Mod.
+  const filter = { ...scope, status, ...(status === "rejected" ? PLATFORM_REJECTED_FILTER : {}) };
 
   const [questions, total, countRows] = await Promise.all([
     QuestionBank.find(filter)
@@ -74,7 +78,15 @@ export async function listCompanyQuestionsForReview({
       .lean(),
     QuestionBank.countDocuments(filter),
     QuestionBank.aggregate([
-      { $match: { ...scope, status: { $in: COMPANY_QUESTION_REVIEW_TABS } } },
+      {
+        $match: {
+          ...scope,
+          $or: [
+            { status: { $in: COMPANY_QUESTION_REVIEW_TABS.filter((s) => s !== "rejected") } },
+            { status: "rejected", ...PLATFORM_REJECTED_FILTER },
+          ],
+        },
+      },
       { $group: { _id: "$status", n: { $sum: 1 } } },
     ]),
   ]);
