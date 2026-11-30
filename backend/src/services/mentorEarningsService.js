@@ -359,7 +359,8 @@ export async function reconcileMentorClearingBalances() {
   }
 
   const pendingSums = await PayoutRequest.aggregate([
-    { $match: { status: { $in: ["pending", "approved", "processing"] } } },
+    // CP-09a: bỏ yêu cầu rút của công ty (không có mentorId).
+    { $match: { status: { $in: ["pending", "approved", "processing"] }, mentorId: { $ne: null } } },
     { $group: { _id: "$mentorId", total: { $sum: "$amount" } } },
   ]);
   const pendingExpected = new Map(pendingSums.map((row) => [String(row._id), row.total]));

@@ -1590,10 +1590,12 @@ export const AdminController = {
           select: "name userId",
           populate: { path: "userId", select: "name email" },
         })
+        .populate({ path: "companyId", select: "name slug" })
         .sort({ createdAt: -1 })
         .limit(200)
         .lean();
-      res.json({ success: true, payouts });
+      // CP-09a: `recipientType` để FE phân biệt rút tiền của mentor và của công ty (gói luyện).
+      res.json({ success: true, payouts: payouts.map((p) => ({ ...p, recipientType: p.companyId ? "company" : "mentor" })) });
     } catch (error) {
       next(error);
     }

@@ -314,6 +314,7 @@ Các endpoint triển khai sau Phase 1–4 gốc. Chi tiết contract: [`API_IND
 | ✅ | POST · GET | `/api/company/practices/:id/rounds/:rid/guest-link` · `/api/company-practices/guest-meeting` | Link khách có token theo vòng, hết hạn 2 giờ sau giờ kết thúc (CP-07, Q19) |
 | ✅ | GET | `/api/company/practices` · `/:id` | `[AUTH][COMPANY_MOD]` gói luyện của công ty, ứng viên + CV đã chọn (CP-08) |
 | ✅ | PATCH · POST | `/api/company/practices/:id/rounds/:rid/outcome` · `/no-show` | `[AUTH][COMPANY_MOD]` ghi kết quả vòng / vắng mặt; ghi có công ty, mở vòng kế (CP-08) |
+| ✅ | GET · PUT · POST | `/api/company/practice-finance` · `/payout-account` · `/payouts` | `[AUTH][COMPANY_MOD]` số dư gói luyện, tài khoản nhận, yêu cầu rút (CP-09a) |
 <!-- /company-practice -->
 
 ### Câu hỏi công ty — AI sinh bộ câu nháp (CO-04)

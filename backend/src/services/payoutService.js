@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
 import { Mentor } from "../models/Mentor.js";
 import { PayoutRequest } from "../models/PayoutRequest.js";
+import { Company } from "../models/Company.js";
+import { notifyCompanyPractice } from "./companyPracticeNotify.js";
 import { runInTransaction } from "../helpers/dbHelper.js";
 
 function fail(message, status = 409) { throw Object.assign(new Error(message), { statusCode: status }); }
@@ -30,6 +32,16 @@ export async function createMentorPayout(mentorId, amount, { adminId, reason = "
 }
 
 export async function transitionPayout(id, action, adminId, body = {}) {
+  const payout = await transitionPayoutInner(id, action, adminId, body);
+  if (payout?.companyId && action !== "approve") {
+    await notifyCompanyPractice(action === "paid" ? "payout_paid" : "payout_rejected", {
+      companyId: payout.companyId, payout, note: String(body.reason || ""),
+    }).catch(() => {});
+  }
+  return payout;
+}
+
+async function transitionPayoutInner(id, action, adminId, body = {}) {
   if (!mongoose.isObjectIdOrHexString(id)) fail("Mã rút tiền không hợp lệ.", 400);
   const nextStatus = { approve: "approved", reject: "rejected", paid: "paid" }[action];
   if (!nextStatus) fail("Thao tác không hợp lệ.", 400);
@@ -47,7 +59,10 @@ export async function transitionPayout(id, action, adminId, body = {}) {
     if (!payout) fail("Yêu cầu không ở trạng thái cho phép thao tác.");
     if (action === "approve") return payout;
     try {
-      const settled = await Mentor.updateOne({ _id: payout.mentorId, "finance.pendingBalance": { $gte: payout.amount } },
+      // CP-09a: yêu cầu của công ty trả / trừ số dư trên `Company.finance`, của mentor trên `Mentor.finance`.
+      const Owner = payout.companyId ? Company : Mentor;
+      const ownerId = payout.companyId ?? payout.mentorId;
+      const settled = await Owner.updateOne({ _id: ownerId, "finance.pendingBalance": { $gte: payout.amount } },
         { $inc: { "finance.pendingBalance": -payout.amount, ...(action === "reject" ? { "finance.availableBalance": payout.amount } : {}) } }, { session });
       if (!settled.modifiedCount) fail("Số dư chờ rút không khớp. Cần đối soát trước khi xử lý.");
       return payout;

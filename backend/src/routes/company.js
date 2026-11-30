@@ -14,6 +14,7 @@ import {
 import * as practiceCompany from "../services/companyPracticeCompanyService.js";
 import * as practiceRounds from "../services/companyPracticeRoundsService.js";
 import * as practiceOutcome from "../services/companyPracticeOutcomeService.js";
+import * as practiceFinance from "../services/companyPayoutService.js";
 import { User } from "../models/User.js";
 
 export const companyRouter = Router();
@@ -75,6 +76,17 @@ companyRouter.patch("/practices/:id/rounds/:rid/outcome", asyncHandler(async (re
 }));
 companyRouter.post("/practices/:id/rounds/:rid/no-show", asyncHandler(async (req, res) => {
   res.json({ success: true, practice: await practiceOutcome.recordRoundNoShow(req.companyId, req.userId, req.params.id, req.params.rid, req.body) });
+}));
+
+// CP-09a (CM-06): số dư gói luyện, tài khoản nhận, yêu cầu rút tiền.
+companyRouter.get("/practice-finance", asyncHandler(async (req, res) => {
+  res.json({ success: true, finance: await practiceFinance.getCompanyPracticeFinance(req.companyId) });
+}));
+companyRouter.put("/practice-finance/payout-account", asyncHandler(async (req, res) => {
+  res.json({ success: true, finance: await practiceFinance.updateCompanyPayoutAccount(req.companyId, req.body) });
+}));
+companyRouter.post("/practice-finance/payouts", asyncHandler(async (req, res) => {
+  res.status(201).json({ success: true, payout: await practiceFinance.requestCompanyPayout(req.companyId, req.userId, req.body) });
 }));
 
 // CP-07 (Q19): Company Moderator vào phòng vòng luyện với vai `company` (moderator phòng); tạo / tạo lại link khách.
