@@ -19,6 +19,8 @@
 import mongoose from "mongoose";
 import { InterviewSession } from "../models/InterviewSession.js";
 import { Company } from "../models/Company.js";
+import { CompanyPractice } from "../models/CompanyPractice.js";
+import { CompanyPracticeRound } from "../models/CompanyPracticeRound.js";
 import { httpError } from "../utils/apiErrors.js";
 
 /** Số buổi tối đa đưa vào danh sách buổi của DTO / snapshot. */
@@ -199,22 +201,72 @@ export async function candidateCompanyMetrics(userId, companyId) {
   assertCompanyId(companyId);
   const company = await Company.findById(companyId).select("name slug").lean();
   if (!company) throw httpError(404, "Không tìm thấy doanh nghiệp.");
-  const sessions = await completedSessionsWithCompany(userId, [companyId]);
-  return { company: companyDTO(company), ...buildCompanyMetrics(sessions, companyId), computedAt: new Date() };
+  const [sessions, practice] = await Promise.all([
+    completedSessionsWithCompany(userId, [companyId]),
+    practiceMetrics(userId, companyId),
+  ]);
+  return { company: companyDTO(company), ...buildCompanyMetrics(sessions, companyId), practice, computedAt: new Date() };
+}
+
+/**
+ * CP-10: kết quả các vòng luyện của ứng viên với **chính** doanh nghiệp này (công ty khác không thấy).
+ * Vòng `done` (gồm ứng viên vắng = not_passed); mới nhất trước.
+ */
+export async function practiceMetrics(userId, companyId) {
+  const rounds = await CompanyPracticeRound.find({ candidateId: userId, companyId, status: "done" })
+    .sort({ doneAt: -1 })
+    .limit(COMPANY_METRICS_MAX_ANSWERS)
+    .select("practiceId order name outcome rubricScores interviewerName feedback noShowBy doneAt")
+    .lean();
+  const practices = rounds.length
+    ? await CompanyPractice.find({ _id: { $in: rounds.map((r) => r.practiceId) } }).select("jobTitle status").lean()
+    : [];
+  const byId = new Map(practices.map((p) => [String(p._id), p]));
+  const rows = rounds.map((r) => ({
+    practiceId: String(r.practiceId),
+    jobTitle: byId.get(String(r.practiceId))?.jobTitle || "",
+    order: r.order,
+    name: r.name,
+    outcome: r.outcome,
+    noShow: r.noShowBy === "candidate",
+    rubricScoreAvg: weightedRubricScore(r.rubricScores),
+    rubricScores: (r.rubricScores ?? []).map((s) => ({ criterionName: s.criterionName, shrmKey: s.shrmKey, weight: s.weight, score: s.score })),
+    feedbackSummary: r.feedback?.summary || "",
+    doneAt: r.doneAt ?? null,
+  }));
+  const scored = rows.map((r) => r.rubricScoreAvg).filter((x) => x !== null);
+  return {
+    roundCount: rows.length,
+    passedCount: rows.filter((r) => r.outcome === "passed").length,
+    rubricScoreAvg: avg(scored),
+    lastDoneAt: rows[0]?.doneAt ?? null,
+    rounds: rows,
+  };
 }
 
 /** Mọi doanh nghiệp ứng viên đã gặp câu hỏi trong phỏng vấn AI, mới nhất trước (bản tóm tắt). */
 export async function listCandidateCompanyMetrics(userId) {
-  const companyIds = await InterviewSession.distinct("companyQuestions.companyId", { userId, status: "completed" });
+  const [fromSessions, fromPractice] = await Promise.all([
+    InterviewSession.distinct("companyQuestions.companyId", { userId, status: "completed" }),
+    CompanyPracticeRound.distinct("companyId", { candidateId: userId, status: "done" }),
+  ]);
+  const companyIds = [...new Map([...fromSessions, ...fromPractice].map((id) => [String(id), id])).values()];
   if (!companyIds.length) return [];
-  const [sessions, companies] = await Promise.all([
+  const [sessions, companies, practiceAgg] = await Promise.all([
     completedSessionsWithCompany(userId, companyIds),
     Company.find({ _id: { $in: companyIds } }).select("name slug").lean(),
+    CompanyPracticeRound.aggregate([
+      { $match: { candidateId: new mongoose.Types.ObjectId(String(userId)), status: "done" } },
+      { $group: { _id: "$companyId", n: { $sum: 1 } } },
+    ]),
   ]);
+  const practiceCounts = new Map(practiceAgg.map((r) => [String(r._id), r.n]));
   return companies
     .map((c) => {
       const m = buildCompanyMetrics(sessions, c._id);
+      const practiceRounds = practiceCounts.get(String(c._id)) ?? 0;
       return {
+        practiceRoundCount: practiceRounds,
         company: companyDTO(c),
         questionCount: m.questionCount,
         answeredCount: m.answeredCount,
@@ -224,7 +276,7 @@ export async function listCandidateCompanyMetrics(userId) {
         sessionCount: m.sessionCount,
       };
     })
-    .filter((r) => r.questionCount > 0)
+    .filter((r) => r.questionCount > 0 || r.practiceRoundCount > 0)
     .sort((a, b) => new Date(b.lastAnsweredAt ?? 0) - new Date(a.lastAnsweredAt ?? 0));
 }
 
@@ -246,6 +298,8 @@ export async function companyMetricsSnapshot(userId, companyId) {
     sessionCount: m.sessionCount,
     sessions: m.sessions,
     answers: m.answers,
+    // CP-10: kết quả vòng luyện với công ty này; chỉ đi vào đơn ứng tuyển khi ứng viên đồng ý (NFR-06).
+    practice: m.practice,
     capturedAt: m.computedAt,
   };
 }

@@ -26,6 +26,7 @@ import { companyNetFromRound, tryCreditCompanyForRound } from "./companyPractice
 import { notifyCompanyPractice } from "./companyPracticeNotify.js";
 import { PRACTICE_STATUS_LABEL, roundDTO } from "./companyPracticeService.js";
 import { logger } from "../config/logger.js";
+import { scheduleCompetencyRecompute } from "./competencyProfileService.js";
 
 /** Q17: quá 48 giờ sau giờ kết thúc mà chưa có kết quả. */
 export const PRACTICE_STALE_HOURS = 48;
@@ -198,6 +199,8 @@ async function validateRubricScores(round, raw) {
  * Chạy lại an toàn (mọi bước có điều kiện).
  */
 export async function afterRoundDone(practice, round) {
+  // CP-10: vòng có kết quả là nguồn tham khảo mới trong hồ sơ năng lực (không đổi mức).
+  scheduleCompetencyRecompute(practice.candidateId);
   const credit = await tryCreditCompanyForRound(round._id);
   if (!credit.ok) logger.error("company_practice_round_credit_failed", { roundId: String(round._id), reason: credit.reason });
   const next = await CompanyPracticeRound.findOneAndUpdate(

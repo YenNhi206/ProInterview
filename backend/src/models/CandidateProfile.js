@@ -6,7 +6,8 @@ const competencySourceSchema = new Schema(
   {
     type: {
       type: String,
-      enum: ["ai_interview", "mentor_session", "course"],
+      /** `company_practice` (CP-10): vòng luyện công ty, nguồn tham khảo `level: null` (Q10, không đổi mức). */
+      enum: ["ai_interview", "mentor_session", "course", "company_practice"],
       required: true,
     },
     refId: { type: Schema.Types.ObjectId, default: null },
