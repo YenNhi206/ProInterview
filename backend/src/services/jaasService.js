@@ -98,6 +98,8 @@ function resolveJaasAvatarUrl(avatar) {
 
 /**
  * Ký JWT JaaS cho participant — mentor là moderator.
+ * Claim `room` = đúng `roomSlug` của buổi (SEC-01), không ký `room: "*"`:
+ * JWT của buổi A không vào được phòng buổi B.
  * @see https://developer.8x8.com/jaas/docs/api-keys-jwt/
  */
 export function signJaasMeetingJwt({
@@ -114,13 +116,17 @@ export function signJaasMeetingJwt({
   if (!privateKey) {
     throw new Error("Thiếu JAAS private key.");
   }
+  const room = String(roomSlug || "").trim();
+  if (!room || room.includes("*")) {
+    throw new Error("Thiếu tên phòng JaaS hợp lệ để ký JWT.");
+  }
 
   const nowSec = Math.floor(Date.now() / 1000);
   const payload = {
     aud: "jitsi",
     iss: "chat",
     sub: appId,
-    room: "*",
+    room,
     exp: nowSec + getJwtTtlSec(),
     nbf: nowSec - 10,
     context: {
