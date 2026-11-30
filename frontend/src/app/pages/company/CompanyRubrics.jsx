@@ -36,6 +36,7 @@ import {
   toPayload,
   totalWeight,
 } from "../../utils/company/rubricEditor.js";
+import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 
 const STATUS_STYLE = {
   approved: "bg-emerald-500/10 text-emerald-400",
@@ -98,7 +99,11 @@ export function CompanyRubrics() {
   }, []);
 
   const submit = async (id) => {
-    if (!window.confirm("Gửi rubric này cho Platform Moderator thẩm định? Trong lúc chờ duyệt bạn sẽ không sửa được.")) return;
+    if (!(await confirmDialog({
+      title: "Gửi rubric thẩm định?",
+      message: "Rubric sẽ được gửi cho Platform Moderator. Trong lúc chờ duyệt bạn sẽ không sửa được.",
+      confirmLabel: "Gửi duyệt",
+    }))) return;
     const res = await tryApi(() => companyApi.submitRubric(id), {
       fallback: "Không thể gửi duyệt rubric.",
       successMessage: "Đã gửi rubric. Vui lòng chờ Platform Moderator duyệt.",

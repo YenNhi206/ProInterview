@@ -8,6 +8,7 @@ import { parseBookingStartMs } from "../utils/bookingSchedule.js";
 import { closeExpiredJobPosts } from "../services/jobPostsService.js";
 import { flagStalePracticeRounds } from "../services/companyPracticeOutcomeService.js";
 import { markAbandonedInterviewSessions } from "../services/interviewSessionCleanupService.js";
+import { sweepExpiredCourseTransfers } from "../services/transferPaymentExpiryService.js";
 
 export const STALE_GRACE_MS = 60 * 60 * 1000;
 const INTERVAL_MS = 20 * 60 * 1000;
@@ -92,6 +93,13 @@ export function startBookingStaleSweepJob() {
         if (abandoned) console.log(`[bookingStaleSweepJob] Đã đánh dấu ${abandoned} buổi phỏng vấn AI bỏ dở.`);
       }
     } catch (error) { console.error("[bookingStaleSweepJob] interview sessions:", error.message); }
+    // Cùng nhịp, hủy đơn khóa học CK quá hạn (ghi danh lẻ + đơn giỏ hàng) để không treo "Chờ thanh toán".
+    try {
+      if (mongoose.connection.readyState === 1) {
+        const { enrollments, cartOrders } = await sweepExpiredCourseTransfers();
+        if (enrollments || cartOrders) console.log(`[bookingStaleSweepJob] Đã hủy ${enrollments} ghi danh + ${cartOrders} đơn giỏ hàng CK quá hạn.`);
+      }
+    } catch (error) { console.error("[bookingStaleSweepJob] course transfers:", error.message); }
     if (!stopped) {
       timer = setTimeout(tick, INTERVAL_MS);
       timer.unref?.();

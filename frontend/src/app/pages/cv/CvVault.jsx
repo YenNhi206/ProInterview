@@ -6,6 +6,7 @@ import { tryApi } from "../../utils/shared/apiToast.js";
 import { CV_ACCEPT_ATTR, cvFileError, defaultCvTitle, formatFileSize, sortCvs } from "../../utils/cv/cvVault.js";
 import "../../../styles/mentorship-requests.css";
 import "../../../styles/cv-vault.css";
+import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 
 const date = (value) => (value ? new Date(value).toLocaleDateString("vi-VN") : "");
 
@@ -41,9 +42,14 @@ export function CvVault() {
     return res;
   };
 
-  const remove = (cv) => {
+  const remove = async (cv) => {
     const extra = cv.isDefault && cvs.length > 1 ? " CV mới cập nhật gần nhất sẽ thành CV mặc định." : "";
-    if (!window.confirm(`Xóa "${cv.title}" khỏi kho CV?${extra}`)) return;
+    if (!(await confirmDialog({
+      title: "Xóa CV?",
+      message: `"${cv.title}" sẽ bị xóa khỏi kho CV, không khôi phục được.${extra}`,
+      confirmLabel: "Xóa CV",
+      tone: "danger",
+    }))) return;
     run(cv.id, () => cvsApi.remove(cv.id), "Đã xóa CV.");
   };
 

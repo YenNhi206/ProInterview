@@ -171,6 +171,7 @@ export function CourseDetail() {
         }
       } catch (err) {
         console.error("Cart checkout error:", err);
+        toastApiError(err?.message, "Không tạo được đơn thanh toán.");
         navigate("/cart");
         return;
       }
@@ -251,7 +252,8 @@ export function CourseDetail() {
             navigate(`/cart?order=${res.order._id || res.order.id}`);
             return;
           }
-        } catch {
+        } catch (err) {
+          toastApiError(err?.message, "Không tạo được đơn thanh toán.");
           navigate("/cart");
         }
       }}

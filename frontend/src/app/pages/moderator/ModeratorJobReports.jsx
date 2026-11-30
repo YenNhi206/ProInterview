@@ -3,6 +3,7 @@ import { Briefcase, Building2, ChevronDown, ChevronUp, EyeOff, Eye, Flag, Refres
 import { moderatorApi } from "../../api/moderatorApi.js";
 import { tryApi } from "../../utils/shared/apiToast.js";
 import { hideReasonError, isSafeEvidenceUrl, jobReportReasonLabel, JOB_VISIBILITY_LABEL } from "../../utils/moderator/jobReports.js";
+import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 
 /**
  * JB-17: Platform Moderator xử lý báo cáo tin tuyển dụng, tách khỏi hàng đợi phỏng vấn `/moderator/queue`.
@@ -119,7 +120,11 @@ function ReportsTab({ reloadKey, onHide, onChanged }) {
   };
 
   const keepJob = async (item) => {
-    if (!window.confirm(`Giữ tin "${item.snapshot?.jobTitle || "này"}" và đóng báo cáo?`)) return;
+    if (!(await confirmDialog({
+      title: "Giữ tin và đóng báo cáo?",
+      message: `Tin "${item.snapshot?.jobTitle || "này"}" vẫn hiển thị, báo cáo sẽ được đóng.`,
+      confirmLabel: "Giữ tin",
+    }))) return;
     setBusyId(String(item._id));
     const res = await tryApi(() => moderatorApi.resolveQueueItem(item._id, { action: "dismiss", note: "Tin không vi phạm" }), {
       fallback: "Không xử lý được báo cáo.",
@@ -301,7 +306,11 @@ function JobsTab({ reloadKey, onHide, onChanged }) {
   }, [load, reloadKey]);
 
   const unhide = async (job) => {
-    if (!window.confirm(`Bỏ ẩn tin "${job.title}"? Tin sẽ hiện lại ở trang việc làm.`)) return;
+    if (!(await confirmDialog({
+      title: "Bỏ ẩn tin?",
+      message: `Tin "${job.title}" sẽ hiện lại ở trang việc làm.`,
+      confirmLabel: "Bỏ ẩn",
+    }))) return;
     setBusyId(job.id);
     const res = await tryApi(() => moderatorApi.setJobVisibility(job.id, { hidden: false }), {
       fallback: "Không bỏ ẩn được tin.",
