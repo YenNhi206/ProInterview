@@ -72,6 +72,7 @@ import { AdminBookings } from "./pages/admin/AdminBookings.jsx";
 import { AdminCoursePayments } from "./pages/admin/AdminCoursePayments.jsx";
 import { AdminSubscriptionPayments } from "./pages/admin/AdminSubscriptionPayments.jsx";
 import { AdminLearningPathPayments } from "./pages/admin/AdminLearningPathPayments.jsx";
+import { AdminCompanyPractices } from "./pages/admin/AdminCompanyPractices.jsx";
 import { AdminMentorsPending } from "./pages/admin/AdminMentorsPending.jsx";
 import { ProtectedOutlet } from "./components/auth/ProtectedOutlet.jsx";
 import { requireAuthLoader, requireCustomerAuthLoader } from "./utils/auth/requireAuthLoader.js";
@@ -276,6 +277,8 @@ export const router = createBrowserRouter([
       { path: "course-payments", Component: AdminCoursePayments },
       { path: "subscription-payments", Component: AdminSubscriptionPayments },
       { path: "learning-path-payments", Component: AdminLearningPathPayments },
+      // CP-14: gói luyện công ty — đối soát CK, huỷ và hoàn, vòng gắn cờ Q17.
+      { path: "company-practices", Component: AdminCompanyPractices },
       { path: "content/questions", Component: AdminContentQuestions },
       // Duyệt khóa học đã chuyển sang khu vực kiểm duyệt viên — admin không còn quyền.
       {
