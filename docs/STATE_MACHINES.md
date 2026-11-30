@@ -552,9 +552,10 @@ stateDiagram-v2
 | → `pending_payment` | `POST /api/jobs/:id/practice` | CP-05 |
 | `pending_payment` → `active` | SePay webhook / xác nhận tay của Admin (đường ray `company_practice`) | CP-06 |
 | `active` → `completed` | ghi kết quả vòng cuối | CP-08 |
+| `pending_payment` → `cancelled` | ứng viên bỏ gói chưa thanh toán `POST /api/company-practices/:id/cancel` | CP-06 |
 | `pending_payment` / `active` → `cancelled` | Admin huỷ gói và hoàn tiền; huỷ hàng loạt khi công ty `suspended` | CP-09b |
 
-**Đã code (CP-02):** chỉ model và index. Partial unique `candidate_job_open_unique` trên `{candidateId, jobPostId}` khi `status ∈ {pending_payment, active}`: mỗi ứng viên 1 gói đang chạy mỗi job (Q14); gói `completed` / `cancelled` thì mua lại được. **CP-05:** `purchaseCompanyPractice` (`services/companyPracticeService.js`) tạo gói `pending_payment` cùng các vòng `locked` (mục 20) trong một transaction (MongoDB standalone: tạo vòng lỗi thì xoá gói vừa tạo).
+**Đã code (CP-02):** chỉ model và index. Partial unique `candidate_job_open_unique` trên `{candidateId, jobPostId}` khi `status ∈ {pending_payment, active}`: mỗi ứng viên 1 gói đang chạy mỗi job (Q14); gói `completed` / `cancelled` thì mua lại được. **CP-06:** `pending_payment → active` qua `confirmCompanyPracticeTransfer` (`companyPracticePaymentService.js`, SePay hoặc admin), cùng lúc vòng 1 `locked → open`; giao dịch CK hết hạn 15 phút thì gói vẫn `pending_payment`, checkout lại cấp mã mới; ứng viên bỏ gói chưa thanh toán (`POST /api/company-practices/:id/cancel`) → `cancelled`. **CP-05:** `purchaseCompanyPractice` (`services/companyPracticeService.js`) tạo gói `pending_payment` cùng các vòng `locked` (mục 20) trong một transaction (MongoDB standalone: tạo vòng lỗi thì xoá gói vừa tạo).
 
 ---
 

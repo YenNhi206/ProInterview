@@ -305,6 +305,10 @@ Các endpoint triển khai sau Phase 1–4 gốc. Chi tiết contract: [`API_IND
 | ✅ | GET | `/api/jobs/:id` (khối `practice`) | Công khai — giá, số vòng, các vòng của gói luyện (CP-05) |
 | ✅ | GET · PUT | `/api/company/jobs/:id/practice-program` | `[AUTH][COMPANY_MOD]` đọc / lưu quy trình luyện (vòng, giá, lịch); bật bán cần giá > 0, ≥ 1 vòng, có lịch (CP-04) |
 | ✅ | POST | `/api/company/jobs/:id/practice-program/copy` | `[AUTH][COMPANY_MOD]` chép quy trình từ job khác cùng công ty (CP-04) |
+| ✅ | GET | `/api/company-practices/me` · `/:id` | `[AUTH][CUSTOMER]` gói luyện của tôi, chi tiết từng vòng (CP-06) |
+| ✅ | POST · PATCH | `/api/company-practices/:id/checkout` · `/submit-transfer` | `[AUTH][CUSTOMER]` thanh toán trọn gói qua CK + SePay (CP-06) |
+| ✅ | POST | `/api/company-practices/:id/cancel` | `[AUTH][CUSTOMER]` bỏ gói chưa thanh toán (CP-06) |
+| ✅ | GET · PATCH | `/api/admin/payments/company-practice-transfers` · `/:id/confirm-company-practice-transfer` | `[AUTH][ADMIN]` đối soát tay CK gói luyện (CP-06) |
 <!-- /company-practice -->
 
 ### Câu hỏi công ty — AI sinh bộ câu nháp (CO-04)

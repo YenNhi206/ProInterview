@@ -25,6 +25,7 @@ import { findPublicJob } from "./publicJobsService.js";
 import { planLearningPathMoney } from "../utils/learningPathMoney.js";
 import { runInTransaction } from "../helpers/dbHelper.js";
 import { httpError } from "../utils/apiErrors.js";
+import { notifyCompanyPractice } from "./companyPracticeNotify.js";
 
 export const PRACTICE_STATUS_LABEL = {
   pending_payment: "Chờ thanh toán",
@@ -192,5 +193,73 @@ export async function purchaseCompanyPractice(userId, jobId, body = {}) {
     if (err?.code === 11000) throw httpError(409, DUPLICATE_MESSAGE);
     throw err;
   }
+  await notifyCompanyPractice("purchased", { practice: created.practice.toObject() }).catch(() => {});
   return candidatePracticeDTO(created.practice.toObject(), created.rounds.map((r) => r.toObject()), { company });
+}
+
+/** Gói của chính ứng viên (gói người khác → 404, không lộ id). */
+export async function loadPracticeForCandidate(userId, practiceId) {
+  assertId(practiceId, "Mã gói luyện");
+  const practice = await CompanyPractice.findOne({ _id: practiceId, candidateId: userId }).lean();
+  if (!practice) throw httpError(404, "Không tìm thấy gói luyện.");
+  return practice;
+}
+
+async function withCompany(practices) {
+  const companies = await Company.find({ _id: { $in: practices.map((p) => p.companyId) } }).select("name slug").lean();
+  return new Map(companies.map((c) => [String(c._id), c]));
+}
+
+/** `GET /api/company-practices/me`: mọi gói của ứng viên, mới trước. */
+export async function listMyPractices(userId) {
+  const practices = await CompanyPractice.find({ candidateId: userId }).sort({ createdAt: -1 }).limit(100).lean();
+  const rounds = await CompanyPracticeRound.find({ practiceId: { $in: practices.map((p) => p._id) } }).lean();
+  const byPractice = new Map();
+  for (const r of rounds) {
+    const key = String(r.practiceId);
+    if (!byPractice.has(key)) byPractice.set(key, []);
+    byPractice.get(key).push(r);
+  }
+  const companies = await withCompany(practices);
+  return practices.map((p) =>
+    candidatePracticeDTO(p, byPractice.get(String(p._id)) ?? [], { company: companies.get(String(p.companyId)) ?? null }),
+  );
+}
+
+/** `GET /api/company-practices/:id`: chi tiết gói (kèm từng vòng và kết quả). */
+export async function getMyPractice(userId, practiceId) {
+  const practice = await loadPracticeForCandidate(userId, practiceId);
+  const [rounds, companies] = await Promise.all([
+    CompanyPracticeRound.find({ practiceId: practice._id }).lean(),
+    withCompany([practice]),
+  ]);
+  return candidatePracticeDTO(practice, rounds, { company: companies.get(String(practice.companyId)) ?? null });
+}
+
+/**
+ * `POST /api/company-practices/:id/cancel`: ứng viên bỏ gói **chưa thanh toán** (gói `pending_payment` giữ
+ * index Q14 nên không bỏ được thì không mua lại được). Giao dịch CK đang chờ bị huỷ; gói đã trả tiền chỉ Admin huỷ.
+ */
+export async function cancelUnpaidPractice(userId, practiceId) {
+  const practice = await loadPracticeForCandidate(userId, practiceId);
+  if (practice.status !== "pending_payment") {
+    throw httpError(409, "Chỉ bỏ được gói chưa thanh toán. Gói đã thanh toán cần liên hệ hỗ trợ để huỷ.");
+  }
+  const Payment = mongoose.model("Payment");
+  const paid = await Payment.exists({ type: "company_practice", provider: "transfer", referenceId: practice._id, status: "success" });
+  if (paid) throw httpError(409, "Gói đã được ghi nhận thanh toán, đang kích hoạt. Vui lòng tải lại trang.");
+  const now = new Date();
+  const res = await CompanyPractice.updateOne(
+    { _id: practice._id, status: "pending_payment" },
+    { $set: { status: "cancelled", cancelledAt: now, cancelReason: "Ứng viên bỏ gói chưa thanh toán." } },
+  );
+  if (res.modifiedCount !== 1) throw httpError(409, "Gói luyện vừa đổi trạng thái. Vui lòng tải lại trang.");
+  await Promise.all([
+    CompanyPracticeRound.updateMany({ practiceId: practice._id, status: "locked" }, { $set: { status: "cancelled", cancelledAt: now } }),
+    Payment.updateMany(
+      { type: "company_practice", provider: "transfer", referenceId: practice._id, status: "pending" },
+      { $set: { status: "cancelled", failureReason: "candidate_cancelled" } },
+    ),
+  ]);
+  return getMyPractice(userId, practice._id);
 }

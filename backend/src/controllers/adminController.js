@@ -28,6 +28,8 @@ import {
   courseRevenueRow,
   learningPathRevenueRows,
   LEARNING_PATH_PAID_FILTER,
+  companyPracticeRevenueRows,
+  COMPANY_PRACTICE_PAID_FILTER,
 } from "../services/revenueAnalyticsService.js";
 const User = mongoose.model("User");
 const Mentor = mongoose.model("Mentor");
@@ -904,16 +906,38 @@ export const AdminController = {
         { grossCollected: 0, platformRevenue: 0, mentorNet: 0, count: 0 },
       );
 
+      // CP-06: gói luyện công ty thu trọn gói qua Payment `company_practice`; phần `mentorNet` ở đây là phần của công ty.
+      const practicePaymentRows = await Payment.find(COMPANY_PRACTICE_PAID_FILTER)
+        .select("userId amount refundAmount referenceId paidAt createdAt")
+        .lean();
+      const practicePaymentRowsFiltered = monthRange
+        ? practicePaymentRows.filter((row) => {
+            const ms = (row.paidAt ? new Date(row.paidAt) : new Date(row.createdAt)).getTime();
+            return ms >= monthRange.start.getTime() && ms < monthRange.end.getTime();
+          })
+        : practicePaymentRows;
+      const companyPractice = (await companyPracticeRevenueRows(practicePaymentRowsFiltered)).reduce(
+        (acc, { gross, fee }) => {
+          acc.grossCollected += gross;
+          acc.platformRevenue += fee;
+          acc.mentorNet += gross - fee;
+          acc.count += 1;
+          return acc;
+        },
+        { grossCollected: 0, platformRevenue: 0, mentorNet: 0, count: 0 },
+      );
+
       const paidCustomerIds = new Set();
       for (const row of bookingRowsFiltered) if (row.userId) paidCustomerIds.add(String(row.userId));
       for (const row of enrollmentRowsFiltered) if (row.userId) paidCustomerIds.add(String(row.userId));
       for (const row of subscriptionRowsFiltered) if (row.userId) paidCustomerIds.add(String(row.userId));
       for (const row of lpPaymentRowsFiltered) if (row.userId) paidCustomerIds.add(String(row.userId));
+      for (const row of practicePaymentRowsFiltered) if (row.userId) paidCustomerIds.add(String(row.userId));
 
       const totals = {
-        grossCollected: booking.grossCollected + course.grossCollected + subscription.grossCollected + learningPath.grossCollected,
-        platformRevenue: booking.platformRevenue + course.platformRevenue + subscription.platformRevenue + learningPath.platformRevenue,
-        mentorNet: booking.mentorNet + course.mentorNet + subscription.mentorNet + learningPath.mentorNet,
+        grossCollected: booking.grossCollected + course.grossCollected + subscription.grossCollected + learningPath.grossCollected + companyPractice.grossCollected,
+        platformRevenue: booking.platformRevenue + course.platformRevenue + subscription.platformRevenue + learningPath.platformRevenue + companyPractice.platformRevenue,
+        mentorNet: booking.mentorNet + course.mentorNet + subscription.mentorNet + learningPath.mentorNet + companyPractice.mentorNet,
         paidCustomerCount: paidCustomerIds.size,
       };
 
@@ -932,6 +956,7 @@ export const AdminController = {
           course,
           subscription,
           learningPath,
+          companyPractice,
         },
       });
     } catch (error) {

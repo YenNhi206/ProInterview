@@ -9,6 +9,7 @@
  * | `course`        | Enrollment | `paymentStatus: paid`, `pricePaid > 0`                                     | `paidAt` ?? `createdAt`  |
  * | `subscription`  | Payment    | `type: subscription`, `status: success`                                    | `paidAt` ?? `createdAt`  |
  * | `learning_path` | Payment    | `type: learning_path`, `status ∈ {success, partial_refund}`                 | `paidAt` ?? `createdAt`  |
+ * | `company_practice` | Payment | `type: company_practice`, cùng điều kiện lộ trình (CP-06); phí = tổng `platformFee` các vòng chưa huỷ | `paidAt` ?? `createdAt` |
  *
  * - Booking lộ trình (`paymentMethod: learning_path`) và buổi 0đ không cộng vào `booking`: tiền lộ trình
  *   đã nằm trong Payment trọn gói, cộng nữa là trùng (LP-04, `EXCLUDE_LEARNING_PATH_BOOKINGS`).
@@ -26,6 +27,7 @@ export const REVENUE_SOURCES = Object.freeze([
   { key: "course", label: "Khóa học" },
   { key: "subscription", label: "Gói Pro/Elite" },
   { key: "learning_path", label: "Lộ trình" },
+  { key: "company_practice", label: "Gói luyện công ty" },
 ]);
 
 const DEFAULT_DAYS = 30;
@@ -195,6 +197,36 @@ export async function learningPathRevenueRows(lpPayments) {
   });
 }
 
+/** CP-06: Payment gói luyện công ty đã thu (cùng điều kiện với lộ trình). */
+export const COMPANY_PRACTICE_PAID_FILTER = Object.freeze({
+  type: "company_practice",
+  status: { $in: ["success", "partial_refund", "refund_pending"] },
+  ...NOT_DEMO_PAYMENT,
+});
+
+/**
+ * CP-06: tiền từng Payment gói luyện. `gross` = số tiền trừ phần hoàn; `fee` = tổng `platformFee` các vòng chưa huỷ
+ * (vòng huỷ đã hoàn cho ứng viên, CP-09b), kẹp trong [0, gross]. Phần còn lại (`gross − fee`) là của công ty.
+ * @returns {Promise<Array<{ payment: object, gross: number, fee: number }>>}
+ */
+export async function companyPracticeRevenueRows(payments) {
+  const Round = mongoose.model("CompanyPracticeRound");
+  const ids = (payments ?? []).map((p) => p.referenceId);
+  const rounds = ids.length
+    ? await Round.find({ practiceId: { $in: ids }, status: { $ne: "cancelled" } }).select("practiceId platformFee").lean()
+    : [];
+  const feeByPractice = new Map();
+  for (const r of rounds) {
+    const key = String(r.practiceId);
+    feeByPractice.set(key, (feeByPractice.get(key) ?? 0) + vndInt(r.platformFee));
+  }
+  return (payments ?? []).map((payment) => {
+    const gross = Math.max(0, vndInt(payment.amount) - vndInt(payment.refundAmount));
+    const fee = feeByPractice.get(String(payment.referenceId)) ?? 0;
+    return { payment, gross, fee: Math.max(0, Math.min(gross, fee)) };
+  });
+}
+
 /**
  * Doanh thu theo nguồn trong `period` (từ `resolveRevenuePeriod`).
  * Trả `{ period, totals, sources[], series[] }`; `series` có một dòng cho mỗi ngày (giờ Việt Nam),
@@ -206,7 +238,7 @@ export async function getRevenueBySource(period) {
   const Payment = mongoose.model("Payment");
   const { start, end } = period;
 
-  const [bookings, enrollments, subscriptions, lpPayments] = await Promise.all([
+  const [bookings, enrollments, subscriptions, lpPayments, practicePayments] = await Promise.all([
     Booking.find({
       paymentStatus: { $in: ["paid", "partial_refund"] },
       ...EXCLUDE_LEARNING_PATH_BOOKINGS,
@@ -223,9 +255,13 @@ export async function getRevenueBySource(period) {
     Payment.find({ ...LEARNING_PATH_PAID_FILTER, ...paidInRange(start, end) })
       .select("amount refundAmount referenceId paidAt createdAt")
       .lean(),
+    Payment.find({ ...COMPANY_PRACTICE_PAID_FILTER, ...paidInRange(start, end) })
+      .select("amount refundAmount referenceId paidAt createdAt")
+      .lean(),
   ]);
 
   const lpRows = await learningPathRevenueRows(lpPayments);
+  const practiceRows = await companyPracticeRevenueRows(practicePayments);
 
   const buckets = Object.fromEntries(REVENUE_SOURCES.map((s) => [s.key, emptyBucket()]));
   const seriesByDay = new Map();
@@ -247,6 +283,9 @@ export async function getRevenueBySource(period) {
   }
   for (const { payment: p, gross, fee } of lpRows) {
     record("learning_path", p.paidAt ?? p.createdAt, { gross, fee });
+  }
+  for (const { payment: p, gross, fee } of practiceRows) {
+    record("company_practice", p.paidAt ?? p.createdAt, { gross, fee });
   }
 
   const totals = emptyBucket();

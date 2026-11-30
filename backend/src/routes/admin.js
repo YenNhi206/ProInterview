@@ -11,6 +11,7 @@ import { AdminCostDashboardController } from "../controllers/adminCostDashboardC
 import { AdminCompanyController } from "../controllers/adminCompanyController.js";
 import { upload } from "../middleware/upload.js";
 import { adminConfirmLearningPathTransfer, listLearningPathTransfersForAdmin } from "../services/learningPathPaymentService.js";
+import { adminConfirmCompanyPracticeTransfer, listCompanyPracticeTransfersForAdmin } from "../services/companyPracticePaymentService.js";
 import { cancelLearningPathByAdmin, confirmLearningPathRefund, previewLearningPathCancel } from "../services/learningPathCancelService.js";
 import { getRevenueBySource, resolveRevenuePeriod } from "../services/revenueAnalyticsService.js";
 
@@ -81,6 +82,21 @@ adminRouter.patch(
   "/payments/:id/confirm-subscription-transfer",
   asyncHandler(AdminController.confirmSubscriptionTransferPayment),
 );
+// CP-06: đối soát tay chuyển khoản gói luyện công ty (trọn gói, Payment type company_practice).
+adminRouter.get("/payments/company-practice-transfers", asyncHandler(async (req, res) => {
+  const { payments, stats } = await listCompanyPracticeTransfersForAdmin({ status: req.query.status, limit: req.query.limit });
+  res.json({ success: true, payments, stats });
+}));
+adminRouter.patch("/payments/:id/confirm-company-practice-transfer", asyncHandler(async (req, res) => {
+  const result = await adminConfirmCompanyPracticeTransfer(req.params.id, {
+    adminUserId: req.userId,
+    force: Boolean(req.body?.force),
+    forceNote: String(req.body?.forceNote || "").trim(),
+    amount: req.body?.amount,
+  });
+  if (!result.ok) return res.status(result.status || 400).json({ success: false, error: result.error });
+  res.json({ success: true, payment: result.payment, practice: result.practice, idempotent: Boolean(result.idempotent) });
+}));
 // LP-11: đối soát tay chuyển khoản lộ trình (trọn gói, Payment type learning_path).
 adminRouter.get("/payments/learning-path-transfers", asyncHandler(async (req, res) => {
   const { payments, stats } = await listLearningPathTransfersForAdmin({ status: req.query.status, limit: req.query.limit });

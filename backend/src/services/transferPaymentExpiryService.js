@@ -101,9 +101,18 @@ export async function expireSubscriptionTransferIfNeeded(payment, { session } = 
  * ứng viên bấm thanh toán lại thì nhận mã PI mới (`checkoutLearningPath`).
  * Điều kiện `status: "pending"` trong bộ lọc để không đè giao dịch vừa được xác nhận.
  */
-export async function expireLearningPathTransferIfNeeded(payment, { session } = {}) {
+export async function expireLearningPathTransferIfNeeded(payment, opts = {}) {
+  return expireTrayTransferIfNeeded(payment, "learning_path", opts);
+}
+
+/** CP-06: giống lộ trình — gói luyện vẫn `pending_payment`, thanh toán lại thì nhận mã PI mới. */
+export async function expireCompanyPracticeTransferIfNeeded(payment, opts = {}) {
+  return expireTrayTransferIfNeeded(payment, "company_practice", opts);
+}
+
+async function expireTrayTransferIfNeeded(payment, type, { session } = {}) {
   if (!payment) return { expired: false };
-  if (String(payment.type || "").toLowerCase() !== "learning_path") return { expired: false };
+  if (String(payment.type || "").toLowerCase() !== type) return { expired: false };
   if (String(payment.provider || "").toLowerCase() !== "transfer") return { expired: false };
   if (String(payment.status || "").toLowerCase() !== "pending") return { expired: false };
   if (!isTransferPaymentExpired(payment)) return { expired: false };
