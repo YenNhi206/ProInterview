@@ -677,6 +677,7 @@ export function Dashboard() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.05 }}
           onClick={() => navigate("/interview")}
+          data-on-brand
           className="group relative flex w-full flex-col items-center gap-4 overflow-hidden rounded-2xl bg-[#8037f4] p-5 text-left shadow-xl shadow-[#8037f4]/25 transition-transform hover:scale-[1.005] sm:p-6 md:flex-row md:gap-6"
         >
           <div className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-white/10 blur-3xl" />

@@ -247,6 +247,14 @@
    color-scheme: light;
  }
 
+ /* Khung trang khách (AppLayout) cũng bị theme.css ép #120b2e !important: lộ ra thành dải tối phía trên footer
+   và làm chữ không có class kế thừa màu trắng. */
+ html[data-workspace-theme="light"] .app-user-shell {
+   background-color: transparent !important;
+   color: #23252f !important;
+   color-scheme: light;
+ }
+
  /* Bắt chung theo chuỗi con trong class: viền / nền trắng mờ (border-white/10, bg-white/[0.04]…). */
  :root[data-workspace-theme="light"] :is([class*="border-white/"], .border-white) {
    border-color: var(--mw-border);
@@ -2478,4 +2486,130 @@
  /* LP-23: năng lực gợi ý trong trình soạn lộ trình. */
  :root[data-workspace-theme="light"] .lp-hint-text strong {
    color: var(--mw-text);
+ }
+ /* Nút "+ CV + JD" / "+ Theo ngành" ở lịch sử phân tích CV: màu chữ cyan / tím nhạt viết cho nền tối. */
+ :root[data-workspace-theme="light"] .cv-history-page .cv-history-button {
+   border-color: #ddd3f5;
+   background: #ffffff;
+   color: #4b4763;
+ }
+
+ :root[data-workspace-theme="light"] .cv-history-page .cv-history-button:hover {
+   border-color: #8037f4;
+   background: #f3f0ff;
+   color: #6d28d9;
+ }
+
+ :root[data-workspace-theme="light"] .cv-history-page .cv-history-button--primary {
+   border-color: #8037f4;
+   background: #8037f4;
+   color: #ffffff;
+ }
+
+ :root[data-workspace-theme="light"] .cv-history-page .cv-history-button--primary:hover {
+   border-color: #6d28d9;
+   background: #6d28d9;
+   color: #ffffff;
+ }
+
+ /* Màu nhấn #6E35E8 (khu Moderator) bị mentor-workspace.css làm sáng cho nền tối → về tím đậm khi nền sáng. */
+ :root[data-workspace-theme="light"] .mentor-workspace [class~="text-[#6E35E8]"] {
+   color: #6d28d9;
+ }
+
+ /* Khối nền màu thương hiệu (tím đậm…) giữ chữ trắng, lớp trắng mờ và viền trắng như bản tối:
+   các luật chuyển sáng chung ở trên không áp vào bên trong. Đánh dấu bằng `data-on-brand` trên khối. */
+ :root[data-workspace-theme="light"] [data-on-brand] :is(.text-white, [class~="text-white"]) {
+   color: #ffffff;
+ }
+
+ :root[data-workspace-theme="light"] [data-on-brand] [class*="text-white/"] {
+   color: rgb(255 255 255 / 0.8);
+ }
+
+ :root[data-workspace-theme="light"] [data-on-brand] .bg-white\/10 {
+   background-color: rgb(255 255 255 / 0.1);
+ }
+
+ :root[data-workspace-theme="light"] [data-on-brand] .bg-white\/20 {
+   background-color: rgb(255 255 255 / 0.2);
+ }
+
+ :root[data-workspace-theme="light"] [data-on-brand] [class*="border-white/"] {
+   border-color: rgb(255 255 255 / 0.2);
+ }
+
+ /* Nút / khối tô tím bằng style inline (`style={{ background: "#8037f4" }}`): giữ chữ trắng. */
+ :root[data-workspace-theme="light"] :is([style*="rgb(128, 55, 244)"], [style*="rgb(109, 40, 217)"], [style*="rgb(110, 53, 232)"]):is(.text-white, [class*="text-white/"]),
+ :root[data-workspace-theme="light"] :is([style*="rgb(128, 55, 244)"], [style*="rgb(109, 40, 217)"], [style*="rgb(110, 53, 232)"]) .text-white {
+   color: #ffffff;
+ }
+
+ /* ── Phân tích CV (/cv-analysis/jd, /cv-analysis/field): thẻ chính và ô tải lên viết màu tối trực tiếp ── */
+ :root[data-workspace-theme="light"] .cv-jd-frame {
+   border-color: var(--mw-border);
+   background-color: var(--mw-surface);
+   color: var(--mw-text);
+   box-shadow: 0 20px 50px -24px rgba(91, 33, 182, 0.22);
+ }
+
+ :root[data-workspace-theme="light"] :is([class~="text-[#f5f2ff]"], [class~="text-[#e2d5ff]"]) {
+   color: var(--mw-text);
+ }
+
+ :root[data-workspace-theme="light"] :is([class~="text-[#c7bfdc]"], [class~="text-[#b8a8d0]"]) {
+   color: var(--mw-muted);
+ }
+
+ :root[data-workspace-theme="light"] :is([class~="text-[#b99aff]"], [class~="text-[#c7adff]"]) {
+   color: #7c3aed;
+ }
+
+ :root[data-workspace-theme="light"] .cv-jd-frame :is([class*="border-[#b99aff]"], [class*="border-[#786293]"]) {
+   border-color: #c4b0f0;
+ }
+
+ /* Nút "Chọn CV / Chọn JD" */
+ :root[data-workspace-theme="light"] .cv-jd-frame [class~="bg-[#332747]"] {
+   border-color: #c4b0f0;
+   background-color: #ffffff;
+   color: #6d28d9;
+ }
+
+ :root[data-workspace-theme="light"] .cv-jd-frame [class~="bg-[#332747]"]:hover {
+   background-color: #f3f0ff;
+ }
+
+ /* Huy hiệu "3/3 lượt" */
+ :root[data-workspace-theme="light"] .cv-jd-frame [class~="bg-[#40305d]"] {
+   background-color: #efe9fc;
+   color: #6d28d9;
+   --tw-ring-color: #ddd3f5;
+ }
+
+ /* Nút "Tải CV để tiếp tục" khi chưa bấm được */
+ :root[data-workspace-theme="light"] .cv-analyze-cta:disabled {
+   border-color: #ddd3f5;
+   background-color: #ece6f8;
+   background-image: none;
+   color: #8a85a3;
+   box-shadow: none !important;
+ }
+
+ /* Kho CV (/cvs): tên tệp và biểu tượng tệp. */
+ :root[data-workspace-theme="light"] .cv-file {
+   color: var(--mw-muted);
+ }
+
+ :root[data-workspace-theme="light"] .cv-file svg {
+   color: #7c3aed;
+ }
+
+ :root[data-workspace-theme="light"] .cv-file small {
+   color: #8a85a3;
+ }
+
+ /* Chữ lime trên khối tím (trang Giới thiệu: "năng lực thực sự") giữ lime như bản tối. */
+ :root[data-workspace-theme="light"] [class~="bg-[#6d2fd6]"]:is([class*="text-[#93f72b]"]) {
+   color: #93f72b;
  }

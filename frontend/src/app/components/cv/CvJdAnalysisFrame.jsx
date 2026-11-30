@@ -12,11 +12,11 @@ import {
 } from "../layout/CustomerPageHeader";
 
 export const CV_JD_CARD_CLASS =
-  "w-full overflow-hidden rounded-[1.75rem] border border-white/15 bg-[#211a36] text-[#f5f2ff] shadow-[0_20px_60px_rgba(5,3,18,0.3)]";
+  "cv-jd-frame w-full overflow-hidden rounded-[1.75rem] border border-white/15 bg-[#211a36] text-[#f5f2ff] shadow-[0_20px_60px_rgba(5,3,18,0.3)]";
 
 /** Field upload + dropdown ngành, cần overflow visible để list không bị cắt */
 export const CV_JD_CARD_FIELD_CLASS =
-  "w-full overflow-visible rounded-[1.75rem] border border-white/15 bg-[#211a36] text-[#f5f2ff] shadow-[0_20px_60px_rgba(5,3,18,0.3)]";
+  "cv-jd-frame w-full overflow-visible rounded-[1.75rem] border border-white/15 bg-[#211a36] text-[#f5f2ff] shadow-[0_20px_60px_rgba(5,3,18,0.3)]";
 
 const JD_SUBTITLE =
   "Tải CV và Job Description, phân tích khớp từ khóa, chấm điểm và gợi ý chỉnh sửa theo đúng vị trí tuyển dụng.";

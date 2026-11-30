@@ -774,6 +774,7 @@ function OrderLineItem({
   return (
     <div className="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04] backdrop-blur-xl p-0 shadow-xl">
       <div
+        data-on-brand
         className="flex items-start justify-between gap-4 p-5 sm:p-6"
         style={{ background: plan.accentColor }}
       >

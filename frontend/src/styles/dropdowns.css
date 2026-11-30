@@ -35,6 +35,21 @@
   color-scheme: dark;
 }
 
+/* Nhiều chỗ gắn cứng `theme="dark"` (bộ lọc admin/moderator, trang việc làm…): ở chế độ sáng vẫn hiện bản sáng. */
+:root[data-workspace-theme="light"] :is(.pi-select-trigger[data-ui-theme="dark"], .pi-dropdown-surface[data-ui-theme="dark"]:not(.nav-user-dropdown-menu)) {
+  --menu-bg: #ffffff;
+  --menu-text: #292433;
+  --menu-muted: #797182;
+  --menu-border: #e5dfed;
+  --menu-hover: #f5f0fc;
+  --menu-selected: #eee5fc;
+  --menu-accent: #7132cf;
+  --menu-ring: rgb(128 55 244 / 15%);
+  --menu-danger: #c03d50;
+  --menu-danger-bg: #fff0f2;
+  color-scheme: light;
+}
+
 .pi-select-trigger {
   border-radius: 10px;
   cursor: pointer;
