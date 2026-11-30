@@ -291,6 +291,7 @@ erDiagram
         enum closedReason "''|company|expired"
         ObjectId createdBy FK "→ USER"
         ObjectId updatedBy FK "→ USER"
+        object practiceProgram "CP-02: enabled, price, rounds[] {order, name, durationMinutes, description, rubricId}, availableSlots, blockedDates, recurringSchedule"
     }
     JOB_POST ||--o{ APPLICATION : "nhận đơn (JB-08)"
     USER ||--o{ APPLICATION : "ứng viên nộp"
@@ -343,6 +344,69 @@ erDiagram
 Rubric chỉ được gắn khi `approved`, cùng `companyId` và cùng `roleCategory` với job (kiểm ở service, không có ràng buộc DB). `MentorshipRequest.jobPostId`, `LearningPath.jobPostId` đã có từ LP-05/LP-03 và trỏ tới model này.
 
 ---
+
+## A4. Company Interview Practice (capstone FA26, CP-02)
+
+Gói luyện quy trình phỏng vấn của công ty (đơn V4: C-11, CM-05, CM-06, A-06). Quy trình khai báo trên `JOB_POST.practiceProgram`; ứng viên mua trọn gói thì tạo `COMPANY_PRACTICE` và một `COMPANY_PRACTICE_ROUND` cho mỗi vòng. Không dùng `BOOKING` (quyết định F1). Chỉ liệt kê field mới của `COMPANY`.
+
+```mermaid
+erDiagram
+    COMPANY ||--o{ COMPANY_PRACTICE : "bán gói"
+    JOB_POST ||--o{ COMPANY_PRACTICE : "quy trình của job"
+    USER ||--o{ COMPANY_PRACTICE : "ứng viên mua"
+    CV_DOCUMENT ||--o{ COMPANY_PRACTICE : "CV gửi công ty (Q11)"
+    COMPANY_PRACTICE ||--|{ COMPANY_PRACTICE_ROUND : "các vòng"
+    COMPANY_RUBRIC |o--o{ COMPANY_PRACTICE_ROUND : "chấm vòng (Q9)"
+    COMPANY {
+        number practiceFeeRate "CP-02, mặc định 0.3 (Q6)"
+        object payoutAccount "bankName, accountNumber, accountName"
+        object finance "availableBalance, clearingBalance, pendingBalance, totalEarned"
+    }
+    COMPANY_PRACTICE {
+        ObjectId _id PK
+        ObjectId candidateId FK "→ USER"
+        ObjectId companyId FK "→ COMPANY"
+        ObjectId jobPostId FK "→ JOB_POST"
+        ObjectId cvId FK "→ CV_DOCUMENT, bắt buộc"
+        object consent "given, at, scope, version"
+        string jobTitle
+        array roundsSnapshot "{order, name, durationMinutes, description, rubricId}, ≥ 1 vòng"
+        int totalAmount "VND"
+        number platformFeeRate "chụp Company.practiceFeeRate lúc mua"
+        string paymentRef "mã PI… (CP-06)"
+        enum status "pending_payment|active|completed|cancelled"
+        date paidAt
+        date completedAt
+        date cancelledAt
+        string cancelReason
+        ObjectId cancelledBy FK "→ USER"
+    }
+    COMPANY_PRACTICE_ROUND {
+        ObjectId _id PK
+        ObjectId practiceId FK "→ COMPANY_PRACTICE"
+        ObjectId candidateId FK "→ USER (chép từ gói)"
+        ObjectId companyId FK "→ COMPANY (chép từ gói)"
+        ObjectId jobPostId FK "→ JOB_POST (chép từ gói)"
+        int order
+        string name
+        int durationMinutes "15–240"
+        ObjectId rubricId FK "→ COMPANY_RUBRIC"
+        enum status "locked|open|scheduled|done|cancelled"
+        string date "cùng định dạng Booking"
+        string timeSlot
+        enum outcome "passed|not_passed|null"
+        array rubricScores "{criterionKey, criterionName, shrmKey, weight, score 0–5, note}"
+        object feedback "summary, strengths[], improvements[]"
+        string interviewerName "chữ, không phải tài khoản"
+        int shareAmount "LP-09"
+        int platformFee
+        date staleFlaggedAt "Q17"
+        object guestLink "tokenHash, expiresAt, issuedAt, issuedBy (Q19)"
+        date companyEarningsCreditedAt
+        date earningsClearAt
+        date earningsClearedAt
+    }
+```
 
 ## B. Khóa học · Giỏ hàng · Đánh giá
 
@@ -765,6 +829,11 @@ erDiagram
 | PROMPT_VERSION bản active | — | Partial unique `{key}` khi `active: true` (`key_single_active`) → mỗi key tối đa 1 bản active (AI-02) |
 | MODERATION_ITEM – AI_IMPROVEMENT_PROPOSAL | n – 0..1 | Unique `evidence.moderationItemIds` (multikey, `evidence_item_unique`) → mỗi item làm bằng chứng cho tối đa 1 đề xuất (AI-03) |
 | AI_IMPROVEMENT_PROPOSAL chờ duyệt | — | Partial unique `{target, kind, groupKey}` khi `status: proposed` (`group_single_proposed`) → mỗi nhóm tối đa 1 đề xuất chờ duyệt |
+| USER + JOB_POST – COMPANY_PRACTICE | 1 – 0..1 đang chạy | Partial unique `{candidateId, jobPostId}` khi `status ∈ {pending_payment, active}` (`candidate_job_open_unique`) → mỗi ứng viên 1 gói đang chạy mỗi job (Q14); gói `completed` / `cancelled` thì mua lại được (CP-02) |
+| COMPANY_PRACTICE mã CK đang chờ | — | Partial unique `paymentRef` khi `paymentRef > ""` và `status: pending_payment` (CP-02) |
+| COMPANY_PRACTICE – COMPANY_PRACTICE_ROUND | 1 – 1..10 | Unique `{practiceId, order}`; công ty vắng thì mở lại chính vòng đó (CP-02) |
+| JOB_POST khung giờ – COMPANY_PRACTICE_ROUND | 1 – 0..1 đã đặt | Partial unique `{jobPostId, date, timeSlot}` khi `status: scheduled` (`slot_scheduled_unique`) → mỗi khung giờ của job 1 vòng (CP-02) |
+| COMPANY_PRACTICE_ROUND link khách | — | Partial unique `guestLink.tokenHash` khi khác rỗng; chỉ lưu hash (Q19, CP-02) |
 
 ## Thay đổi so với Conceptual ERD cũ
 
