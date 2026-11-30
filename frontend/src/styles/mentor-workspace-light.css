@@ -2876,3 +2876,23 @@
  :root[data-workspace-theme="light"] .mentor-workspace :is([class^="bg-slate-9"], [class*=" bg-slate-9"], [class^="bg-slate-8"], [class*=" bg-slate-8"]) :is(.text-white, [class~="text-white/80"], [class~="text-white/90"]):not([class*="bg-"]) {
    color: var(--mw-text);
  }
+
+
+ /* Ô ghi chú / lỗi / cảnh báo tô nền màu-950 (hoặc -900/xx) trong suốt — viết cho nền tối, trên nền sáng thành ô đục xám.
+   Đổi sang bản nhạt cùng màu (giữ nghĩa: tím thông tin, đỏ lỗi, vàng cảnh báo, xanh thành công).
+   Khớp token đầu class để không bắt `hover:bg-…`. */
+ :root[data-workspace-theme="light"] :is([class^="bg-violet-950"], [class*=" bg-violet-950"], [class^="bg-violet-900/"], [class*=" bg-violet-900/"], [class^="bg-indigo-950"], [class*=" bg-indigo-950"], [class^="bg-indigo-900/"], [class*=" bg-indigo-900/"], [class^="bg-purple-950"], [class*=" bg-purple-950"], [class^="bg-purple-900/"], [class*=" bg-purple-900/"], [class^="bg-fuchsia-950"], [class*=" bg-fuchsia-950"], [class^="bg-fuchsia-900/"], [class*=" bg-fuchsia-900/"]) {
+   background-color: #f3f0ff;
+ }
+ :root[data-workspace-theme="light"] :is([class^="bg-rose-950"], [class*=" bg-rose-950"], [class^="bg-rose-900/"], [class*=" bg-rose-900/"], [class^="bg-red-950"], [class*=" bg-red-950"], [class^="bg-red-900/"], [class*=" bg-red-900/"], [class^="bg-pink-950"], [class*=" bg-pink-950"], [class^="bg-pink-900/"], [class*=" bg-pink-900/"]) {
+   background-color: #fff1f2;
+ }
+ :root[data-workspace-theme="light"] :is([class^="bg-amber-950"], [class*=" bg-amber-950"], [class^="bg-amber-900/"], [class*=" bg-amber-900/"], [class^="bg-yellow-950"], [class*=" bg-yellow-950"], [class^="bg-yellow-900/"], [class*=" bg-yellow-900/"], [class^="bg-orange-950"], [class*=" bg-orange-950"], [class^="bg-orange-900/"], [class*=" bg-orange-900/"]) {
+   background-color: #fffbeb;
+ }
+ :root[data-workspace-theme="light"] :is([class^="bg-emerald-950"], [class*=" bg-emerald-950"], [class^="bg-emerald-900/"], [class*=" bg-emerald-900/"], [class^="bg-green-950"], [class*=" bg-green-950"], [class^="bg-green-900/"], [class*=" bg-green-900/"], [class^="bg-teal-950"], [class*=" bg-teal-950"], [class^="bg-teal-900/"], [class*=" bg-teal-900/"]) {
+   background-color: #ecfdf5;
+ }
+ :root[data-workspace-theme="light"] :is([class^="bg-sky-950"], [class*=" bg-sky-950"], [class^="bg-sky-900/"], [class*=" bg-sky-900/"], [class^="bg-blue-950"], [class*=" bg-blue-950"], [class^="bg-blue-900/"], [class*=" bg-blue-900/"], [class^="bg-cyan-950"], [class*=" bg-cyan-950"], [class^="bg-cyan-900/"], [class*=" bg-cyan-900/"]) {
+   background-color: #f0f9ff;
+ }
