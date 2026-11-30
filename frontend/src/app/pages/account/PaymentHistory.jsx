@@ -454,6 +454,22 @@ export function PaymentHistory() {
     };
   }, [type, status, page, revision]);
 
+  // Tổng giao dịch không phụ thuộc bộ lọc: `data.pagination.total` chỉ là tổng của tab/loại đang chọn.
+  const [allTimeTotal, setAllTimeTotal] = useState(null);
+  useEffect(() => {
+    let cancelled = false;
+    financeRequest(`/api/payments/history?${new URLSearchParams({ page: 1, limit: 1 })}`)
+      .then((res) => {
+        if (!cancelled) setAllTimeTotal(Number(res?.pagination?.total) || 0);
+      })
+      .catch(() => {
+        if (!cancelled) setAllTimeTotal(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [revision]);
+
   const download = async (row, grouped = false) => {
     setBusy(row.id);
     setError("");
@@ -469,7 +485,9 @@ export function PaymentHistory() {
     }
   };
 
-  const totalCount = data?.pagination?.total || data?.payments?.length || 0;
+  const filteredTotal = data?.pagination?.total || data?.payments?.length || 0;
+  // Không có bộ lọc thì tổng của trang chính là tổng thật; có bộ lọc thì dùng lần gọi riêng ở trên.
+  const totalCount = !(type || status) ? filteredTotal : allTimeTotal ?? filteredTotal;
 
   // Compute metrics from current data
   const metrics = useMemo(() => {
