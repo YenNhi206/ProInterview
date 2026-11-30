@@ -14,6 +14,7 @@ import {
   expireBookingTransferById,
   expireEnrollmentTransferById,
   expireLearningPathTransferIfNeeded,
+  expireCompanyPracticeTransferIfNeeded,
 } from "./transferPaymentExpiryService.js";
 import { incrementCourseEnrollmentCount } from "./courseStatsService.js";
 import { tryCreditMentorForPaidEnrollment } from "./mentorEarningsService.js";
@@ -30,8 +31,9 @@ const TRANSFER_REFERENCE_MODELS = {
   course: "Enrollment",
   subscription: "Subscription",
   learning_path: "LearningPath",
+  company_practice: "CompanyPractice",
 };
-const TRANSFER_TYPE_ERROR = "type phải là booking, course, subscription hoặc learning_path.";
+const TRANSFER_TYPE_ERROR = "type phải là booking, course, subscription, learning_path hoặc company_practice.";
 
 function resolveTransferReferenceModel(type, referenceModel) {
   const expected = TRANSFER_REFERENCE_MODELS[type];
@@ -860,6 +862,10 @@ export async function listPaymentHistory(userId, limit = 50, options = {}) {
         // Lộ trình giữ `pending_payment`; chỉ giao dịch CK bị hủy (LP-10). Hàm đã cập nhật có điều kiện
         // `status: "pending"`, bỏ qua lệnh save bên dưới để không đè giao dịch SePay vừa xác nhận.
         await expireLearningPathTransferIfNeeded(p).catch(() => {});
+        continue;
+      } else if (p.type === "company_practice") {
+        // CP-06: gói luyện giữ `pending_payment`, chỉ giao dịch CK bị hủy (giống lộ trình).
+        await expireCompanyPracticeTransferIfNeeded(p).catch(() => {});
         continue;
       } else {
         await expireSubscriptionTransferIfNeeded(p).catch(() => {});

@@ -33,6 +33,14 @@ const NEW_TYPES = [
   "ai_improvement_proposed",
   "mentor_application_submitted",
   "payout_requested",
+  // CP-11: gói luyện công ty
+  "company_practice_purchased",
+  "company_practice_paid",
+  "company_practice_round_scheduled",
+  "company_practice_round_result",
+  "company_practice_round_flagged",
+  "company_practice_cancelled",
+  "company_practice_payout",
 ];
 
 const LEGACY_TYPES = [

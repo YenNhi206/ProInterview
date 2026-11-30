@@ -337,9 +337,9 @@ ensureCollection("payments", {
   required: ["userId", "type", "referenceId", "amount", "provider"],
   properties: {
     userId: oid,
-    type: en("booking", "subscription", "course", "learning_path"),
+    type: en("booking", "subscription", "course", "learning_path", "company_practice"), // company_practice: CP-06
     referenceId: oid,
-    referenceModel: en("Booking", "Subscription", "Enrollment", "LearningPath"),
+    referenceModel: en("Booking", "Subscription", "Enrollment", "LearningPath", "CompanyPractice"),
     amount: num,
     provider: en("momo", "zalopay", "vnpay", "card", "transfer"),
     status: en("pending", "success", "failed", "refund_pending", "refunded", "partial_refund", "cancelled", "held_inactive_account"),

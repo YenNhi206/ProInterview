@@ -105,6 +105,12 @@ async function manualGross(start, end) {
       { type: "learning_path", status: { $in: ["success", "partial_refund"] }, providerRef: { $not: /^UIMOCK-/i } },
       minusRefund("$amount", "$refundAmount"),
     ),
+    // CP-06
+    company_practice: await sum(
+      models.Payment,
+      { type: "company_practice", status: { $in: ["success", "partial_refund"] }, providerRef: { $not: /^UIMOCK-/i } },
+      minusRefund("$amount", "$refundAmount"),
+    ),
   };
 }
 
@@ -194,7 +200,7 @@ describe("Doanh thu theo nguồn khớp truy vấn tay (N-08)", () => {
     assert.equal(res.status, 200, res.error);
     const { revenue } = res;
     const bySource = Object.fromEntries(revenue.sources.map((s) => [s.key, s]));
-    assert.deepEqual(Object.keys(bySource), ["booking", "course", "subscription", "learning_path"]);
+    assert.deepEqual(Object.keys(bySource), ["booking", "course", "subscription", "learning_path", "company_practice"]);
 
     const manual = await manualGross(new Date(revenue.period.startAt), new Date(revenue.period.endAt));
     for (const key of Object.keys(manual)) {

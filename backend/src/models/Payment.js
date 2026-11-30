@@ -2,16 +2,17 @@ import mongoose from "mongoose";
 
 const { Schema } = mongoose;
 
-export const PAYMENT_TYPES = ["booking", "subscription", "course", "learning_path"];
+export const PAYMENT_TYPES = ["booking", "subscription", "course", "learning_path", "company_practice"];
 
 const paymentSchema = new Schema(
   {
     userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
 
-    /** `learning_path`: trả trọn gói lộ trình (LP-10), `referenceId` = LearningPath._id. */
+    /** `learning_path`: trả trọn gói lộ trình (LP-10), `referenceId` = LearningPath._id.
+     *  `company_practice`: trả trọn gói luyện công ty (CP-06), `referenceId` = CompanyPractice._id. */
     type: { type: String, enum: PAYMENT_TYPES, required: true },
     referenceId: { type: Schema.Types.ObjectId, required: true },
-    referenceModel: { type: String, enum: ["Booking", "Subscription", "Enrollment", "LearningPath"] },
+    referenceModel: { type: String, enum: ["Booking", "Subscription", "Enrollment", "LearningPath", "CompanyPractice"] },
 
     amount: { type: Number, required: true },
     currency: { type: String, default: "VND" },
