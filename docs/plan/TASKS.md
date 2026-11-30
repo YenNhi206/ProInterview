@@ -304,7 +304,7 @@ Phạm vi: đơn V4 (GVHD duyệt 30/11/2026), REQ C-11, CM-05, CM-06, A-06. Đ�
 | CP-15 | C-11, CM-05, CM-06, A-06 | Review · Trầm · PR #334 | Integration test toàn luồng: mua → trả → 3 vòng → xong → payout; cross-company 403; Q17; Q20 | Trầm | CP-09a, CP-09b | Test pass trong `npm test` (glob đã tự nhận file mới từ N-05) | P0 |
 | CP-16 | NEN (C-11) | Review · Văn · PR #335 | Seed demo staging + bước B8 trong kịch bản demo | Văn | CP-15 | `seed:demo-staging` tạo được gói mẫu | P1 |
 | CP-17 | NEN (*) | Done | Đơn V4 (dòng mới + dòng sửa ở thành phần 5) | Janet | CP-01 | GVHD đồng ý | P0 |
-| CP-18 | C-11, CM-05, CM-06, A-06 | Todo | Báo cáo: UC, SRS 3.30, SDD 3.29 (6 chức năng), ERD **41** collection (code hiện có 39; `REPORT_BRIEF_FOR_CHAT.md` ghi 40 là đếm sai), 2 state machine, BR, test case, User Manual | Janet, Nhi | CP-01, CP-02 | Không còn mục 3.29 trống; diagram khớp legend | P0 |
+| CP-18 | C-11, CM-05, CM-06, A-06 | Review · Janet · PR #339 | Báo cáo: UC, SRS 3.30, SDD 3.29 (6 chức năng), ERD **41** collection (code hiện có 39; `REPORT_BRIEF_FOR_CHAT.md` ghi 40 là đếm sai), 2 state machine, BR, test case, User Manual | Janet, Nhi | CP-01, CP-02 | Không còn mục 3.29 trống; diagram khớp legend | P0 |
 
 ## Kịch bản demo xuyên suốt (P0)
 
