@@ -315,6 +315,7 @@ Phạm vi: đơn V4 (GVHD duyệt 30/11/2026), REQ C-11, CM-05, CM-06, A-06. Đ�
 5. Buổi 2 "không đạt" → buổi học lại → "đạt"; hồ sơ năng lực cập nhật.
 6. Ứng viên ứng tuyển kèm consent; Company Mod xem CV, hồ sơ, điểm rubric và shortlist.
 7. Ứng viên báo sai điểm; Platform Mod chấm lại; cải tiến AI được đề xuất và duyệt.
+8. (Đơn V4, CP-16) Ứng viên mua gói luyện quy trình phỏng vấn của FPT, chuyển khoản, đặt lịch vòng 2 (vòng 1 đã có kết quả trong seed); Company Mod tạo link khách, vào phòng, ghi kết quả; số dư công ty tăng; Admin xem doanh thu nguồn "Gói luyện công ty".
 
 ---
 
