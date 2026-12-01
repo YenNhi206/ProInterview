@@ -297,6 +297,28 @@ Các endpoint triển khai sau Phase 1–4 gốc. Chi tiết contract: [`API_IND
 | ✅ | GET | `/api/company/applications` · `/api/company/applications/:id` · PATCH `/:id/status` | `[AUTH][COMPANY_MOD]` xem đơn có đồng ý của công ty mình, `viewed` / `shortlisted` / `rejected`, thông báo ứng viên (JB-09) |
 | ✅ | GET | `/api/profile/me/company-metrics` · `/api/profile/me/company-metrics/:companyId` | `[AUTH][CUSTOMER]` chỉ số của ứng viên với từng doanh nghiệp: số câu đã trả lời, điểm trung bình từng tiêu chí rubric, ngày gần nhất, danh sách buổi (JB-19) |
 
+### Company Interview Practice (GĐ 7, đơn V4: C-11, CM-05, CM-06, A-06)
+
+| | Method | Path | Mô tả |
+|:--|:-------|:-----|:------|
+| ✅ | POST | `/api/jobs/:id/practice` | `[AUTH][CUSTOMER]` mua gói luyện `{ cvId, consent: true }` → gói `pending_payment` + vòng `locked` (CP-05) |
+| ✅ | GET | `/api/jobs/:id` (khối `practice`) | Công khai — giá, số vòng, các vòng của gói luyện (CP-05) |
+| ✅ | GET · PUT | `/api/company/jobs/:id/practice-program` | `[AUTH][COMPANY_MOD]` đọc / lưu quy trình luyện (vòng, giá, lịch); bật bán cần giá > 0, ≥ 1 vòng, có lịch (CP-04) |
+| ✅ | POST | `/api/company/jobs/:id/practice-program/copy` | `[AUTH][COMPANY_MOD]` chép quy trình từ job khác cùng công ty (CP-04) |
+| ✅ | GET | `/api/company-practices/me` · `/:id` | `[AUTH][CUSTOMER]` gói luyện của tôi, chi tiết từng vòng (CP-06) |
+| ✅ | POST · PATCH | `/api/company-practices/:id/checkout` · `/submit-transfer` | `[AUTH][CUSTOMER]` thanh toán trọn gói qua CK + SePay (CP-06) |
+| ✅ | POST | `/api/company-practices/:id/cancel` | `[AUTH][CUSTOMER]` bỏ gói chưa thanh toán (CP-06) |
+| ✅ | GET · PATCH | `/api/admin/payments/company-practice-transfers` · `/:id/confirm-company-practice-transfer` | `[AUTH][ADMIN]` đối soát tay CK gói luyện (CP-06) |
+| ✅ | GET · POST | `/api/company-practices/:id/rounds/:rid/slots` · `/schedule` | `[AUTH][CUSTOMER]` khung giờ trống, đặt lịch vòng đang mở, tuần tự (CP-07) |
+| ✅ | GET | `/api/company-practices/:id/rounds/:rid/meeting` · `/api/company/practices/:id/rounds/:rid/meeting` | Vào phòng JaaS của vòng (ứng viên / Company Moderator) (CP-07) |
+| ✅ | POST · GET | `/api/company/practices/:id/rounds/:rid/guest-link` · `/api/company-practices/guest-meeting` | Link khách có token theo vòng, hết hạn 2 giờ sau giờ kết thúc (CP-07, Q19) |
+| ✅ | GET | `/api/company/practices` · `/:id` | `[AUTH][COMPANY_MOD]` gói luyện của công ty, ứng viên + CV đã chọn (CP-08) |
+| ✅ | PATCH · POST | `/api/company/practices/:id/rounds/:rid/outcome` · `/no-show` | `[AUTH][COMPANY_MOD]` ghi kết quả vòng / vắng mặt; ghi có công ty, mở vòng kế (CP-08) |
+| ✅ | GET · PUT · POST | `/api/company/practice-finance` · `/payout-account` · `/payouts` | `[AUTH][COMPANY_MOD]` số dư gói luyện, tài khoản nhận, yêu cầu rút (CP-09a) |
+| ✅ | GET · POST | `/api/admin/company-practices` · `/:id/cancel` · `/:id/rounds/:rid/resolve` | `[AUTH][ADMIN]` gói luyện công ty: huỷ + hoàn, xử lý vòng gắn cờ Q17 (CP-09b) |
+| ✅ | PATCH | `/api/admin/payments/:id/confirm-company-practice-refund` | `[AUTH][ADMIN]` xác nhận đã chuyển khoản hoàn gói luyện (CP-09b) |
+<!-- /company-practice -->
+
 ### Câu hỏi công ty — AI sinh bộ câu nháp (CO-04)
 
 | BE | Method | Endpoint | Auth |

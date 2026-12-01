@@ -48,6 +48,7 @@ import {
   safeInternalPath,
 } from "../../utils/jobs/jobDetail.js";
 import { PageBreadcrumb } from "../../components/shared/PageBreadcrumb.jsx";
+import { JobPracticePanel } from "../../components/practice/JobPracticePanel.jsx";
 
 const PANEL = "rounded-3xl border border-white/10 bg-[#18113c]/80 p-5 backdrop-blur-xl sm:p-6";
 const CHIP = "rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-[11px] font-semibold text-slate-300";
@@ -595,6 +596,8 @@ export function JobDetail() {
                     <SectionTitle><span id="job-desc-title">Mô tả công việc</span></SectionTitle>
                     <p className="whitespace-pre-line text-sm leading-relaxed text-slate-300">{job.description || job.summary || "Công ty chưa thêm mô tả."}</p>
                   </section>
+
+                  <JobPracticePanel job={job} audience={audience} loginUrl={loginUrl} />
 
                   {job.requiredSkills?.length || job.requiredCompetencies?.length ? (
                     <section className={PANEL} aria-labelledby="job-req-title">

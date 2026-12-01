@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import { before, after, it } from "node:test";
 import assert from "node:assert/strict";
 import { applyTestEnv, startMongoHarness, stopMongoHarness, startHttpServer, stopHttpServer, mintAccessToken } from "../test_helpers/mongoTestHarness.js";
@@ -164,6 +165,53 @@ it("blocks single-course checkout from changing a reserved cart order", async ()
   assert.equal(pending.status, 201, JSON.stringify(pending));
   await fillCart(isolated);
   assert.equal((await request(isolated.customer, "/api/cart/checkout", "POST", {})).status, 409);
+});
+
+it("cleans a legacy unpaid enrollment without payment status so cart checkout is not stuck forever", async () => {
+  const f = await fixture([399000]);
+  // Dữ liệu cũ: ghi danh không có paymentStatus/paymentMethod/paymentExpiresAt, không có giao dịch.
+  const legacy = await models.Enrollment.collection.insertOne({ userId: f.customer._id, courseId: f.courses[0]._id,
+    pricePaid: 399000, paymentMethod: "", paymentRef: "PI151966", completedLessons: [], progressPercent: 0,
+    createdAt: new Date("2026-05-11T19:37:44Z"), updatedAt: new Date("2026-05-11T19:37:44Z") });
+  const order = await checkout(f);
+  assert.equal(order.status, "pending");
+  assert.equal(await models.Enrollment.exists({ _id: legacy.insertedId }), null);
+  assert.equal(await models.Enrollment.countDocuments({ userId: f.customer._id, cartOrderId: order.id }), 1);
+
+  const studied = await fixture([200000]);
+  await models.Enrollment.collection.insertOne({ userId: studied.customer._id, courseId: studied.courses[0]._id,
+    pricePaid: 200000, completedLessons: [new mongoose.Types.ObjectId()], progressPercent: 25 });
+  await fillCart(studied);
+  const blocked = await request(studied.customer, "/api/cart/checkout", "POST", {});
+  assert.equal(blocked.status, 409);
+  assert.match(blocked.error, /Cart course 0/);
+  assert.equal(await models.Enrollment.countDocuments({ userId: studied.customer._id }), 1);
+});
+
+it("expires overdue single-course transfers when listing my courses and in the periodic sweep", async () => {
+  const f = await fixture([50000]);
+  const pending = await request(f.customer, `/api/courses/${f.courses[0]._id}/enroll`, "POST", { paymentMethod: "transfer" });
+  assert.equal(pending.status, 201, JSON.stringify(pending));
+  const id = pending.enrollment._id;
+  assert.equal((await request(f.customer, "/api/enrollments/my")).enrollments.length, 1);
+  await models.Enrollment.updateOne({ _id: id }, { $set: { paymentExpiresAt: new Date(Date.now() - 1000) } });
+  assert.equal((await request(f.customer, "/api/enrollments/my")).enrollments.length, 0);
+  assert.equal((await models.Payment.findOne({ referenceId: id })).status, "cancelled");
+
+  const g = await fixture([60000, 70000]);
+  const single = await request(g.customer, `/api/courses/${g.courses[0]._id}/enroll`, "POST", { paymentMethod: "transfer" });
+  await models.Enrollment.updateOne({ _id: single.enrollment._id }, { $set: { paymentExpiresAt: new Date(Date.now() - 1000) } });
+  await models.Enrollment.collection.insertOne({ userId: g.customer._id, courseId: g.courses[1]._id, pricePaid: 70000 });
+  const h = await fixture([80000]);
+  const order = await checkout(h);
+  await models.CartOrder.updateOne({ _id: order.id }, { $set: { paymentExpiresAt: new Date(Date.now() - 1000) } });
+  const { sweepExpiredCourseTransfers } = await import("../services/transferPaymentExpiryService.js");
+  const swept = await sweepExpiredCourseTransfers();
+  assert.ok(swept.enrollments >= 1 && swept.cartOrders >= 1, JSON.stringify(swept));
+  assert.equal(await models.Enrollment.exists({ _id: single.enrollment._id }), null);
+  assert.equal((await models.CartOrder.findById(order.id)).status, "expired");
+  // Bản ghi cũ không trạng thái: job không tự xóa, chỉ dọn khi chính user bấm mua lại.
+  assert.equal(await models.Enrollment.countDocuments({ userId: g.customer._id, courseId: g.courses[1]._id }), 1);
 });
 
 it("retries interrupted fulfillment using the original total without double-crediting", async () => {

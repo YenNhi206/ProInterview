@@ -72,6 +72,7 @@ import { AdminBookings } from "./pages/admin/AdminBookings.jsx";
 import { AdminCoursePayments } from "./pages/admin/AdminCoursePayments.jsx";
 import { AdminSubscriptionPayments } from "./pages/admin/AdminSubscriptionPayments.jsx";
 import { AdminLearningPathPayments } from "./pages/admin/AdminLearningPathPayments.jsx";
+import { AdminCompanyPractices } from "./pages/admin/AdminCompanyPractices.jsx";
 import { AdminMentorsPending } from "./pages/admin/AdminMentorsPending.jsx";
 import { ProtectedOutlet } from "./components/auth/ProtectedOutlet.jsx";
 import { requireAuthLoader, requireCustomerAuthLoader } from "./utils/auth/requireAuthLoader.js";
@@ -107,6 +108,9 @@ import { CompanyQuestions } from "./pages/company/CompanyQuestions.jsx";
 import { CompanyRubrics } from "./pages/company/CompanyRubrics.jsx";
 import { CompanyApplications, CompanyApplicationDetail } from "./pages/company/CompanyApplications.jsx";
 import { CompanyJobs } from "./pages/company/CompanyJobs.jsx";
+import { CompanyPracticeProgram } from "./pages/company/CompanyPracticeProgram.jsx";
+import { CompanyPractices, CompanyPracticeDetail } from "./pages/company/CompanyPractices.jsx";
+import { CompanyPracticeFinance } from "./pages/company/CompanyPracticeFinance.jsx";
 import { COMPANY_ROLES } from "./components/layout/CompanyWorkspaceNav.jsx";
 import { createRoleLoader } from "./utils/auth/roleLoader.js";
 
@@ -126,6 +130,9 @@ function roleHomeLoader() {
 import { Jobs } from "./pages/jobs/Jobs.jsx";
 import { JobDetail } from "./pages/jobs/JobDetail.jsx";
 import { MyApplications } from "./pages/jobs/MyApplications.jsx";
+import { MyPractices } from "./pages/practice/MyPractices.jsx";
+import { PracticeDetail } from "./pages/practice/PracticeDetail.jsx";
+import { PracticeMeetingCandidate, PracticeMeetingCompany, PracticeMeetingGuest } from "./pages/practice/PracticeMeeting.jsx";
 import { CvBestFit } from "./pages/cv/CvBestFit.jsx";
 export const router = createBrowserRouter([
   {
@@ -187,6 +194,9 @@ export const router = createBrowserRouter([
           // PR-11: kho CV (tải lên, nhân bản, đặt mặc định, xóa).
           { path: "cvs", loader: requireCustomerAuthLoader, Component: CvVault },
           { path: "my-applications", loader: requireCustomerAuthLoader, Component: MyApplications },
+          // CP-13b: gói luyện quy trình phỏng vấn công ty (đơn V4, C-11).
+          { path: "company-practices", loader: requireCustomerAuthLoader, Component: MyPractices },
+          { path: "company-practices/:id", loader: requireCustomerAuthLoader, Component: PracticeDetail },
           { path: "cv-analysis/best-fit", loader: requireCustomerAuthLoader, Component: CvBestFit },
           { path: "cvs/:id/edit", loader: requireCustomerAuthLoader, Component: CvEditor },
           { path: "my-courses", Component: MyCourses },
@@ -238,6 +248,10 @@ export const router = createBrowserRouter([
   { path: "/avatar-demo", Component: AvatarDemo },
   { path: "/courses/:id/learn", loader: requireAuthLoader, Component: CourseLearning },
   { path: "/meeting/:sessionId", loader: requireAuthLoader, Component: MeetingRoom },
+  // CP-07: phòng vòng luyện công ty. Link khách công khai (token theo vòng, Q19).
+  { path: "/practice-meeting/guest", Component: PracticeMeetingGuest },
+  { path: "/practice-meeting/:practiceId/:roundId", loader: requireCustomerAuthLoader, Component: PracticeMeetingCandidate },
+  { path: "/company/practices/:practiceId/rounds/:roundId/meeting", loader: companyLoader, Component: PracticeMeetingCompany },
   {
     path: "/admin",
     Component: AdminLayout,
@@ -263,6 +277,8 @@ export const router = createBrowserRouter([
       { path: "course-payments", Component: AdminCoursePayments },
       { path: "subscription-payments", Component: AdminSubscriptionPayments },
       { path: "learning-path-payments", Component: AdminLearningPathPayments },
+      // CP-14: gói luyện công ty — đối soát CK, huỷ và hoàn, vòng gắn cờ Q17.
+      { path: "company-practices", Component: AdminCompanyPractices },
       { path: "content/questions", Component: AdminContentQuestions },
       // Duyệt khóa học đã chuyển sang khu vực kiểm duyệt viên — admin không còn quyền.
       {
@@ -305,6 +321,11 @@ export const router = createBrowserRouter([
       { path: "questions", Component: CompanyQuestions },
       { path: "rubrics", Component: CompanyRubrics },
       { path: "jobs", Component: CompanyJobs },
+      // CP-12a / CP-12b: quy trình luyện của job, gói ứng viên đã mua, số dư và rút tiền.
+      { path: "jobs/:id/practice", Component: CompanyPracticeProgram },
+      { path: "practices", Component: CompanyPractices },
+      { path: "practices/:id", Component: CompanyPracticeDetail },
+      { path: "practice-finance", Component: CompanyPracticeFinance },
       { path: "applications", Component: CompanyApplications },
       { path: "applications/:id", Component: CompanyApplicationDetail },
     ],

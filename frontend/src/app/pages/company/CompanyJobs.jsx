@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router";
 import {
   AlertTriangle,
   Briefcase,
@@ -11,6 +12,7 @@ import {
   Lock,
   Pencil,
   Plus,
+  Presentation,
   RefreshCw,
   Send,
   Sparkles,
@@ -21,7 +23,6 @@ import { companyApi } from "../../api/companyApi.js";
 import { competenciesApi } from "../../api/competenciesApi.js";
 import { tryApi } from "../../utils/shared/apiToast.js";
 import { useRoleCategories } from "../../hooks/useRoleCategories.js";
-import { ConfirmActionModal } from "../../components/modals/ConfirmActionModal.jsx";
 import { competencyOptions, shrmLabel } from "../../utils/learningPath/learningPathEditor.js";
 import { ROLE_CATEGORIES, roleLabel } from "../../utils/company/rubricEditor.js";
 import {
@@ -50,6 +51,7 @@ import {
   toJobPayload,
   workModeLabel,
 } from "../../utils/company/jobPostEditor.js";
+import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 
 const STATUS_STYLE = {
   draft: "bg-slate-700/50 text-slate-300",
@@ -129,25 +131,23 @@ export function CompanyJobs() {
   const totalAll = Object.values(counts).reduce((s, n) => s + (Number(n) || 0), 0);
   const changeTab = (next) => { setStatus(next); setPage(1); };
 
-  const [statusDialog, setStatusDialog] = useState({ open: false, job: null, next: "" });
-
-  const changeStatus = (job, next) => {
-    setStatusDialog({ open: true, job, next });
-  };
-
-  const handleConfirmChangeStatus = async () => {
-    const { job, next } = statusDialog;
-    if (!job || !next) return;
+  const changeStatus = async (job, next) => {
+    const confirmText = next === "closed"
+      ? `Đóng tin "${job.title}"? Tin sẽ ngừng nhận hồ sơ và không mở lại được.`
+      : `Đăng tin "${job.title}"? Ứng viên sẽ thấy tin ngay trên trang việc làm.`;
+    if (!(await confirmDialog({
+      title: next === "closed" ? "Đóng tin tuyển dụng?" : "Đăng tin tuyển dụng?",
+      message: confirmText,
+      confirmLabel: next === "closed" ? "Đóng tin" : "Đăng tin",
+      tone: next === "closed" ? "danger" : "primary",
+    }))) return;
     setBusyId(job.id);
     const res = await tryApi(() => companyApi.changeJobStatus(job.id, next), {
       fallback: next === "closed" ? "Không đóng được tin." : "Không đăng được tin.",
       successMessage: next === "closed" ? "Đã đóng tin tuyển dụng." : "Đã đăng tin tuyển dụng.",
     });
     setBusyId("");
-    if (res.success) {
-      setStatusDialog({ open: false, job: null, next: "" });
-      fetchJobs();
-    }
+    if (res.success) fetchJobs();
   };
 
   return (
@@ -259,6 +259,10 @@ export function CompanyJobs() {
                           <button onClick={() => setViewing(job)} title="Xem" aria-label={`Xem ${job.title}`} className="rounded-lg border border-slate-700 p-1.5 text-slate-300 hover:bg-slate-800">
                             <Eye className="size-3.5" />
                           </button>
+                          {/* CP-12a: quy trình luyện phỏng vấn (vòng, giá, lịch) của job. */}
+                          <Link to={`/company/jobs/${job.id}/practice`} title="Quy trình luyện phỏng vấn" className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-1.5 font-semibold text-slate-200 hover:bg-slate-800">
+                            <Presentation className="size-3" /> Quy trình luyện
+                          </Link>
                           {actions.edit && (
                             <button onClick={() => setEditing({ job })} className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-1.5 font-semibold text-slate-200 hover:bg-slate-800">
                               <Pencil className="size-3" /> Sửa
@@ -304,21 +308,6 @@ export function CompanyJobs() {
         />
       )}
       {viewing && <JobDetailModal job={viewing} framework={framework} onClose={() => setViewing(null)} />}
-
-      <ConfirmActionModal
-        open={statusDialog.open}
-        onClose={() => !busyId && setStatusDialog({ open: false, job: null, next: "" })}
-        onConfirm={handleConfirmChangeStatus}
-        title={statusDialog.next === "closed" ? "Đóng tin tuyển dụng?" : "Đăng tin tuyển dụng?"}
-        description={
-          statusDialog.next === "closed"
-            ? `Đóng tin "${statusDialog.job?.title}"? Tin sẽ ngừng nhận hồ sơ và không mở lại được.`
-            : `Đăng tin "${statusDialog.job?.title}"? Ứng viên sẽ thấy tin ngay trên trang việc làm.`
-        }
-        confirmText={statusDialog.next === "closed" ? "Đóng tin" : "Đăng tin"}
-        variant={statusDialog.next === "closed" ? "danger" : "success"}
-        loading={Boolean(busyId)}
-      />
     </div>
   );
 }

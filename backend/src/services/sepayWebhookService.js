@@ -36,6 +36,11 @@ import {
   findPendingLearningPathTargets,
   learningPathTransferStatusForUser,
 } from "./learningPathPaymentService.js";
+import {
+  confirmCompanyPracticeTransfer,
+  findPendingCompanyPracticeTargets,
+  companyPracticeTransferStatusForUser,
+} from "./companyPracticePaymentService.js";
 
 const MONGO_ERR = "MongoDB chưa kết nối. Kiểm tra MONGO_URI trong .env.";
 
@@ -185,6 +190,8 @@ async function findPendingTargets(orderRef) {
 
   // LP-10: lộ trình trả trọn gói — Payment `learning_path` pending, providerRef = LearningPath.paymentRef.
   targets.push(...(await findPendingLearningPathTargets(norm)));
+  // CP-06: gói luyện công ty trả trọn gói — Payment `company_practice` pending, providerRef = CompanyPractice.paymentRef.
+  targets.push(...(await findPendingCompanyPracticeTargets(norm)));
 
   return targets;
 }
@@ -234,6 +241,9 @@ async function autoConfirmTarget(target, { sepayId, amount }) {
   }
   if (target.entityType === "learning_path") {
     return confirmLearningPathTransfer(target.entityId, { ...opts, amount });
+  }
+  if (target.entityType === "company_practice") {
+    return confirmCompanyPracticeTransfer(target.entityId, { ...opts, amount });
   }
   return { ok: false, status: 400, error: "Loại đơn không hỗ trợ." };
 }
@@ -554,6 +564,9 @@ export async function getTransferStatusForUser(userId, orderRefRaw) {
 
   const learningPathStatus = await learningPathTransferStatusForUser(uid, orderRef);
   if (learningPathStatus) return learningPathStatus;
+
+  const practiceStatus = await companyPracticeTransferStatusForUser(uid, orderRef);
+  if (practiceStatus) return practiceStatus;
 
   return {
     ok: true,

@@ -1,8 +1,8 @@
 # Đơn đăng ký đề tài V4 (bản Markdown cho agent)
 
-> Bản nháp V4 ngày 30/11/2026, **chờ GVHD đồng ý** (task CP-17). Khi chưa được duyệt, phạm vi chính thức vẫn là `REGISTRATION_V3.md`.
+> Đơn V4, GVHD duyệt ngày 30/11/2026 (task CP-17). Đây là **phạm vi chính thức** từ ngày này; `REGISTRATION_V3.md` giữ làm bản cũ để đối chiếu.
 > V4 = V3 + chức năng Company Interview Practice (quyết định CP-01, xem `SPEC_COMPANY_PRACTICE.md`). 39 chức năng của V3 giữ nguyên số và thứ tự; thêm 4 chức năng ở cuối nhóm actor: **C-11, A-06, CM-05, CM-06**. Tổng 43 chức năng + 6 NFR. Dòng có **[V4]** là nội dung mới.
-> Mã REQ nằm trong `REQUIREMENTS.md`. Khi GVHD duyệt và có bản `.docx` V4, chép lại nguyên văn từ bản đó.
+> Mã REQ nằm trong `REQUIREMENTS.md`. Khi có bản `.docx` V4 đã duyệt, chép lại nguyên văn từ bản đó.
 
 **Tên đề tài:** ProInterview - AI-Powered Interview Coaching & Mentor Platform (GFA26SE160)
 

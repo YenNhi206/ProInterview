@@ -19,7 +19,7 @@ import { companyApi } from "../../api/companyApi.js";
 import { competenciesApi } from "../../api/competenciesApi.js";
 import { toastApiError, toastApiSuccess } from "../../utils/shared/apiToast.js";
 import { flagLabel, groupReviewFlags, reviewBadgeText, reviewStatusText } from "../../utils/moderator/rubricReview.js";
-import { ConfirmActionModal } from "../../components/modals/ConfirmActionModal.jsx";
+import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 
 const STATUS_TABS = [
   { id: "pending_review", label: "Chờ duyệt", dot: "bg-amber-500" },
@@ -92,21 +92,18 @@ export function ModeratorRubrics() {
     fetchRubrics();
   }, [fetchRubrics]);
 
-  const [confirmApproveRubric, setConfirmApproveRubric] = useState(null);
-
-  const handleApprove = (rubric) => {
-    setConfirmApproveRubric(rubric);
-  };
-
-  const executeApprove = async () => {
-    if (!confirmApproveRubric) return;
+  const handleApprove = async (rubric) => {
+    if (!(await confirmDialog({
+      title: "Phê duyệt rubric?",
+      message: `Rubric "${rubric.title}" sẽ được phê duyệt.`,
+      confirmLabel: "Phê duyệt",
+    }))) return;
     setProcessing(true);
     try {
-      const res = await companyApi.approveModeratorRubric(confirmApproveRubric._id);
+      const res = await companyApi.approveModeratorRubric(rubric._id);
       if (res.success) {
         toastApiSuccess("Đã phê duyệt rubric thành công!");
         setShowDetailModal(false);
-        setConfirmApproveRubric(null);
         fetchRubrics();
       }
     } catch (err) {
@@ -417,14 +414,14 @@ export function ModeratorRubrics() {
                 <button
                   type="button"
                   onClick={() => setShowRejectModal(false)}
-                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
                 >
                   Hủy
                 </button>
                 <button
                   type="submit"
                   disabled={processing}
-                  className="rounded-xl bg-rose-600 px-5 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50 cursor-pointer"
+                  className="rounded-xl bg-rose-600 px-5 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50"
                 >
                   {processing ? "Đang xử lý..." : "Xác nhận từ chối"}
                 </button>
@@ -433,17 +430,6 @@ export function ModeratorRubrics() {
           </div>
         </div>
       )}
-
-      <ConfirmActionModal
-        open={Boolean(confirmApproveRubric)}
-        onClose={() => !processing && setConfirmApproveRubric(null)}
-        onConfirm={executeApprove}
-        title="Phê duyệt Rubric?"
-        description={`Xác nhận phê duyệt Rubric "${confirmApproveRubric?.title}"? Rubric sau khi duyệt sẽ được sử dụng để chấm điểm ứng viên.`}
-        confirmText="Phê duyệt Rubric"
-        variant="success"
-        loading={processing}
-      />
     </div>
   );
 }

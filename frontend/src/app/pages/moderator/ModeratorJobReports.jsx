@@ -3,7 +3,7 @@ import { Briefcase, Building2, ChevronDown, ChevronUp, EyeOff, Eye, Flag, Refres
 import { moderatorApi } from "../../api/moderatorApi.js";
 import { tryApi } from "../../utils/shared/apiToast.js";
 import { hideReasonError, isSafeEvidenceUrl, jobReportReasonLabel, JOB_VISIBILITY_LABEL } from "../../utils/moderator/jobReports.js";
-import { ConfirmActionModal } from "../../components/modals/ConfirmActionModal.jsx";
+import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 
 /**
  * JB-17: Platform Moderator xử lý báo cáo tin tuyển dụng, tách khỏi hàng đợi phỏng vấn `/moderator/queue`.
@@ -119,24 +119,19 @@ function ReportsTab({ reloadKey, onHide, onChanged }) {
     }
   };
 
-  const [confirmKeepItem, setConfirmKeepItem] = useState(null);
-
-  const keepJob = (item) => {
-    setConfirmKeepItem(item);
-  };
-
-  const executeKeepJob = async () => {
-    if (!confirmKeepItem) return;
-    setBusyId(String(confirmKeepItem._id));
-    const res = await tryApi(() => moderatorApi.resolveQueueItem(confirmKeepItem._id, { action: "dismiss", note: "Tin không vi phạm" }), {
+  const keepJob = async (item) => {
+    if (!(await confirmDialog({
+      title: "Giữ tin và đóng báo cáo?",
+      message: `Tin "${item.snapshot?.jobTitle || "này"}" vẫn hiển thị, báo cáo sẽ được đóng.`,
+      confirmLabel: "Giữ tin",
+    }))) return;
+    setBusyId(String(item._id));
+    const res = await tryApi(() => moderatorApi.resolveQueueItem(item._id, { action: "dismiss", note: "Tin không vi phạm" }), {
       fallback: "Không xử lý được báo cáo.",
       successMessage: "Đã giữ tin và đóng báo cáo.",
     });
     setBusyId("");
-    if (res.success) {
-      setConfirmKeepItem(null);
-      onChanged();
-    }
+    if (res.success) onChanged();
   };
 
   return (
@@ -188,17 +183,6 @@ function ReportsTab({ reloadKey, onHide, onChanged }) {
         </table>
       </div>
       <Pager page={page} totalPages={totalPages} loading={loading} onPage={setPage} />
-
-      <ConfirmActionModal
-        open={Boolean(confirmKeepItem)}
-        onClose={() => !busyId && setConfirmKeepItem(null)}
-        onConfirm={executeKeepJob}
-        title="Giữ tin và đóng báo cáo?"
-        description={`Xác nhận giữ tin "${confirmKeepItem?.snapshot?.jobTitle || "này"}"? Báo cáo sẽ được đóng với kết luận tin không vi phạm.`}
-        confirmText="Giữ tin & Đóng báo cáo"
-        variant="success"
-        loading={Boolean(busyId)}
-      />
     </div>
   );
 }
@@ -321,24 +305,19 @@ function JobsTab({ reloadKey, onHide, onChanged }) {
     load();
   }, [load, reloadKey]);
 
-  const [unhideTarget, setUnhideTarget] = useState(null);
-
-  const unhide = (job) => {
-    setUnhideTarget(job);
-  };
-
-  const executeUnhide = async () => {
-    if (!unhideTarget) return;
-    setBusyId(unhideTarget.id);
-    const res = await tryApi(() => moderatorApi.setJobVisibility(unhideTarget.id, { hidden: false }), {
+  const unhide = async (job) => {
+    if (!(await confirmDialog({
+      title: "Bỏ ẩn tin?",
+      message: `Tin "${job.title}" sẽ hiện lại ở trang việc làm.`,
+      confirmLabel: "Bỏ ẩn",
+    }))) return;
+    setBusyId(job.id);
+    const res = await tryApi(() => moderatorApi.setJobVisibility(job.id, { hidden: false }), {
       fallback: "Không bỏ ẩn được tin.",
       successMessage: "Đã bỏ ẩn tin.",
     });
     setBusyId("");
-    if (res.success) {
-      setUnhideTarget(null);
-      onChanged();
-    }
+    if (res.success) onChanged();
   };
 
   return (
@@ -458,17 +437,6 @@ function JobsTab({ reloadKey, onHide, onChanged }) {
         </div>
         <Pager page={page} totalPages={totalPages} loading={loading} onPage={setPage} />
       </div>
-
-      <ConfirmActionModal
-        open={Boolean(unhideTarget)}
-        onClose={() => !busyId && setUnhideTarget(null)}
-        onConfirm={executeUnhide}
-        title="Bỏ ẩn tin tuyển dụng?"
-        description={`Xác nhận bỏ ẩn tin "${unhideTarget?.title}"? Tin sẽ xuất hiện trở lại trên trang việc làm cho các ứng viên ứng tuyển.`}
-        confirmText="Bỏ ẩn tin"
-        variant="info"
-        loading={Boolean(busyId)}
-      />
     </div>
   );
 }

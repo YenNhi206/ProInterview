@@ -39,6 +39,20 @@ export const NOTIFICATION_TYPE_GROUPS = {
   mentorApplication: ["mentor_application_submitted"],
   /** Admin nhận khi mentor gửi yêu cầu rút tiền. */
   payout: ["payout_requested"],
+  /**
+   * Gói luyện quy trình phỏng vấn công ty (đơn V4, CP-11): mua, đã thanh toán, đặt lịch vòng, kết quả vòng,
+   * vòng quá 48 giờ chưa có kết quả (Q17), huỷ gói / vòng, yêu cầu rút tiền của công ty.
+   */
+  companyPractice: [
+    "company_practice_purchased",
+    "company_practice_paid",
+    "company_practice_round_scheduled",
+    "company_practice_round_reminder",
+    "company_practice_round_result",
+    "company_practice_round_flagged",
+    "company_practice_cancelled",
+    "company_practice_payout",
+  ],
 };
 
 export const NOTIFICATION_TYPES = Object.values(NOTIFICATION_TYPE_GROUPS).flat();
@@ -71,6 +85,8 @@ const notificationSchema = new Schema(
       rubricId: { type: Schema.Types.ObjectId, ref: "CompanyRubric" },
       proposalId: { type: Schema.Types.ObjectId, ref: "AIImprovementProposal" },
       payoutRequestId: { type: Schema.Types.ObjectId, ref: "PayoutRequest" },
+      companyPracticeId: { type: Schema.Types.ObjectId, ref: "CompanyPractice" },
+      companyPracticeRoundId: { type: Schema.Types.ObjectId, ref: "CompanyPracticeRound" },
       actionUrl: { type: String },
     },
   },

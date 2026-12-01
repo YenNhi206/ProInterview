@@ -3,7 +3,7 @@ import { CheckCircle2, XCircle, Building2, Briefcase, RefreshCw, Search, Tag, Pe
 import { companyApi } from "../../api/companyApi.js";
 import { tryApi, toastApiSuccess } from "../../utils/shared/apiToast.js";
 import { useRoleCategories } from "../../hooks/useRoleCategories.js";
-import { ConfirmActionModal } from "../../components/modals/ConfirmActionModal.jsx";
+import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 
 /**
  * CO-16: Platform Moderator duyệt tầng hai câu hỏi doanh nghiệp (`pending_platform_review` → `approved` | `rejected`).
@@ -76,18 +76,13 @@ export function ModeratorCompanyQuestions() {
   const allSelected = questions.length > 0 && questions.every((q) => selected.has(q._id));
   const toggleAll = () => setSelected(allSelected ? new Set() : new Set(questions.map((q) => q._id)));
 
-  const [batchApproveTarget, setBatchApproveTarget] = useState(null);
-
   const approve = async (ids) => {
     if (ids.length === 0) return;
-    if (ids.length > 1) {
-      setBatchApproveTarget(ids);
-      return;
-    }
-    await executeApprove(ids);
-  };
-
-  const executeApprove = async (ids) => {
+    if (ids.length > 1 && !(await confirmDialog({
+      title: "Duyệt câu hỏi?",
+      message: `Duyệt ${ids.length} câu hỏi? Câu được duyệt sẽ dùng trong phỏng vấn.`,
+      confirmLabel: "Duyệt",
+    }))) return;
     setProcessing(true);
     const res =
       ids.length === 1
@@ -101,8 +96,6 @@ export function ModeratorCompanyQuestions() {
     setProcessing(false);
     if (res.success) {
       if (ids.length > 1) toastApiSuccess(`Đã duyệt ${res.updated} câu hỏi.`);
-      setBatchApproveTarget(null);
-      setSelected(new Set());
       fetchQuestions();
     }
   };
@@ -378,14 +371,14 @@ export function ModeratorCompanyQuestions() {
                 <button
                   type="button"
                   onClick={() => setRejectTarget(null)}
-                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
                 >
                   Hủy
                 </button>
                 <button
                   type="submit"
                   disabled={processing || !rejectReason.trim()}
-                  className="rounded-xl bg-rose-600 px-5 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50 cursor-pointer"
+                  className="rounded-xl bg-rose-600 px-5 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50"
                 >
                   {processing ? "Đang xử lý..." : "Xác nhận từ chối"}
                 </button>
@@ -394,17 +387,6 @@ export function ModeratorCompanyQuestions() {
           </div>
         </div>
       )}
-
-      <ConfirmActionModal
-        open={Boolean(batchApproveTarget)}
-        onClose={() => !processing && setBatchApproveTarget(null)}
-        onConfirm={() => batchApproveTarget && executeApprove(batchApproveTarget)}
-        title={`Duyệt ${batchApproveTarget?.length || 0} câu hỏi?`}
-        description="Các câu hỏi được duyệt sẽ chính thức được sử dụng trong các buổi phỏng vấn của ứng viên."
-        confirmText="Duyệt các câu đã chọn"
-        variant="success"
-        loading={processing}
-      />
     </div>
   );
 }

@@ -32,7 +32,7 @@ npm run dev                    # nodemon → src/server.js (port 5000)
 npm start                      # node src/server.js (production)
 npm run seed:all               # users dev (chỉ khi collection rỗng) + hồ sơ mentor
 npm run seed:samples           # mentor + khóa học mẫu
-npm run seed:demo-staging      # QA-05: dữ liệu kịch bản demo 7 bước (3 công ty, rubric, câu doanh nghiệp, ứng viên, 5 lượt chấm lại); chạy lại được; staging: đặt TARGET_MONGO_URI
+npm run seed:demo-staging      # QA-05: dữ liệu kịch bản demo 8 bước (3 công ty, rubric, câu doanh nghiệp, ứng viên, 5 lượt chấm lại; CP-16: gói luyện công ty FPT/VNG); chạy lại được; staging: đặt TARGET_MONGO_URI
 npm run sync:mentor-profiles   # đồng bộ Mentor với User role mentor
 npm run db:prune-fake-mentors  # xóa Mentor không có User tương ứng
 npm run warmup:baseline-videos # làm nóng cache video 3 câu baseline
@@ -170,9 +170,9 @@ Domain nhiều logic có service (auth, bookings, payments, plans, cart, mentor 
 
 `/api/moderator` (`requireModerator` + `adminAuditLog`): duyệt khóa học (`/courses/*`), ngân hàng câu chung (`/questions/*`, chỉ `orgId: null`), duyệt tầng hai câu doanh nghiệp (`/company-questions/*`, CO-16), rubric (`/rubrics/*`), đề xuất cải tiến AI (`/ai-improvements/*`, AI-05), hàng đợi kiểm định (`/queue/*`), KPI chất lượng (`/quality/stats`), `/content/stats`.
 
-### Models (`models/`) — 39 schema
+### Models (`models/`) — 41 schema
 
-`User`, `Mentor`, `Booking`, `MentorshipRequest`, `MentorKnowledge`, `Payment`, `PayoutRequest`, `Subscription`, `Coupon`, `SepayWebhookEvent`, `Course`, `Enrollment`, `Cart`, `CartOrder`, `CourseQA`, `MentorPeerReview`, `Review`, `Report`, `CVAnalysis`, `InterviewSession`, `QuestionBank`, `ModerationItem`, `Notification`, `Activity`, `UserEvent`, `SecurityLog`, `CostEvent`, `Achievement`, `LearningPath`, `LearningPathSession`, `PromptVersion`, `Company`, `CompanyInvite`, `CompanyRubric`, `CandidateProfile`, `CVDocument`, `JobPost`, `Application`, `AIImprovementProposal`. Export qua `models/index.js`. Chi tiết field: `docs/LOGICAL_ERD.md`, `backend/DATABASE.md`.
+`User`, `Mentor`, `Booking`, `MentorshipRequest`, `MentorKnowledge`, `Payment`, `PayoutRequest`, `Subscription`, `Coupon`, `SepayWebhookEvent`, `Course`, `Enrollment`, `Cart`, `CartOrder`, `CourseQA`, `MentorPeerReview`, `Review`, `Report`, `CVAnalysis`, `InterviewSession`, `QuestionBank`, `ModerationItem`, `Notification`, `Activity`, `UserEvent`, `SecurityLog`, `CostEvent`, `Achievement`, `LearningPath`, `LearningPathSession`, `PromptVersion`, `Company`, `CompanyInvite`, `CompanyRubric`, `CandidateProfile`, `CVDocument`, `JobPost`, `Application`, `AIImprovementProposal`, `CompanyPractice`, `CompanyPracticeRound` (CP-02). Export qua `models/index.js`. Chi tiết field: `docs/LOGICAL_ERD.md`, `backend/DATABASE.md`.
 
 Plan và quota lưu trên `User` (`plan`, `planExpiresAt`, quota `cvAnalysisUsed`, `interviewUsed`, …).
 
@@ -227,10 +227,10 @@ utils/        theo domain: auth/ (auth.js — authFetch, token; requireAuthLoade
 |:-----|:----------|:-------|
 | Công khai (`AppLayout`) | `/`, `/mentors`, `/mentors/:id`, `/courses`, `/courses/:id`, `/pricing`, `/about`, `/blog`, `/achievements`, `/terms`, `/privacy`, `/cv-analysis/*`, `/interview` | `/` chuyển mentor/admin/moderator về khu vực riêng (`roleHomeLoader`) |
 | Phỏng vấn | `/interview/room`, `/interview/feedback`, `/interview/trial`, `/interview/trial/done` | `requireCustomerAuthLoader` |
-| Ứng viên | `/dashboard`, `/my-bookings`, `/mentor-requests`, `/learning-paths`, `/learning-paths/:id` (LP-19), `/my-courses`, `/payment-history`, `/cart`, `/booking/:id`, `/session/:id`, `/review/:sessionId`, `/profile`, `/settings`, `/cvs` (PR-11), `/cvs/:id/edit` (PR-13) | `requireAuthLoader` + `ProtectedOutlet` |
+| Ứng viên | `/dashboard`, `/my-bookings`, `/mentor-requests`, `/learning-paths`, `/learning-paths/:id` (LP-19), `/my-courses`, `/payment-history`, `/cart`, `/booking/:id`, `/session/:id`, `/review/:sessionId`, `/profile`, `/settings`, `/cvs` (PR-11), `/cvs/:id/edit` (PR-13), `/company-practices`, `/company-practices/:id` (CP-13) | `requireAuthLoader` + `ProtectedOutlet` |
 | Mentor (`MentorArea`) | `/mentor/dashboard`, `schedule`, `requests`, `learning-paths`, `learning-paths/new`, `learning-paths/:pathId/edit`, `finance`, `analytics`, `reviews`, `courses`, `courses/:id/edit`, `peer-review`, `meeting-detail/:id`; `/mentor/session-feedback/:sessionId` | như trên |
-| Toàn màn hình | `/checkout`, `/courses/:id/learn`, `/meeting/:sessionId`, `/login`, `/register`, `/forgot-password`, `/reset-password`, `/verify-email`, `/payment-*` | tùy trang |
-| Admin | `/admin`, `users`, `users/:id`, `mentors`, `mentors/pending`, `mentors/:id`, `bookings`, `bookings/check-ins`, `bookings/:id`, `finance`, `finance/operations`, `transactions`, `payouts`, `course-payments`, `subscription-payments`, `learning-path-payments`, `audit-log`, `analytics`, `content/questions`, `reviews`, `support`, `achievements`, `settings` | `adminLoader` |
+| Toàn màn hình | `/checkout`, `/courses/:id/learn`, `/meeting/:sessionId`, `/practice-meeting/:practiceId/:roundId`, `/practice-meeting/guest` (công khai, CP-07), `/company/practices/:practiceId/rounds/:roundId/meeting`, `/login`, `/register`, `/forgot-password`, `/reset-password`, `/verify-email`, `/payment-*` | tùy trang |
+| Admin | `/admin`, `users`, `users/:id`, `mentors`, `mentors/pending`, `mentors/:id`, `bookings`, `bookings/check-ins`, `bookings/:id`, `finance`, `finance/operations`, `transactions`, `payouts`, `course-payments`, `subscription-payments`, `learning-path-payments`, `company-practices` (CP-14), `audit-log`, `analytics`, `content/questions`, `reviews`, `support`, `achievements`, `settings` | `adminLoader` |
 | Moderator | `/moderator/queue`, `queue/:id`, `questions`, `company-questions` (CO-16), `job-reports` (JB-17), `rubrics`, `quality`, `ai-improvements` (AI-06), `courses` | `createRoleLoader("moderator")` |
 
 Các trang admin trong `AdminPlaceholders.jsx` (`users/:id`, `finance`, `transactions`, `payouts`, `content/questions`, `settings`) đều gọi API thật; tên file là di sản cũ.
@@ -324,7 +324,7 @@ Nguồn sự thật: `backend/src/constants/planCatalog.js`.
 
 ## Capstone FA26 (GFA26SE160) — kế hoạch và quy ước
 
-Công việc hiện tại bám theo đơn đăng ký capstone V3 (`docs/plan/REGISTRATION_V3.md`). Trước khi code một tính năng mới, đọc:
+Công việc hiện tại bám theo đơn đăng ký capstone V4 (`docs/plan/REGISTRATION_V4.md`, GVHD duyệt 30/11/2026). Trước khi code một tính năng mới, đọc:
 
 - **[docs/capstone/TASKS.md](docs/capstone/TASKS.md)**: 107 task, người phụ trách, phụ thuộc, điều kiện "Xong khi", cổng giai đoạn, Definition of Done.
 - **[docs/capstone/DECISIONS.md](docs/capstone/DECISIONS.md)**: 14 quyết định đã chốt, công thức chia tiền lộ trình, state machine mới, ánh xạ tên role.
@@ -347,8 +347,8 @@ Công việc hiện tại bám theo đơn đăng ký capstone V3 (`docs/plan/REG
 | `jobs/bookingStaleSweepJob.js` | Hủy mọi booking `pending` chưa trả tiền đã qua giờ bắt đầu | Booking không cần thanh toán riêng phải tạo với `paymentStatus: "paid"` |
 | `services/bookingsService.js` (`cancelMyBooking`, `cancelMentorBooking`, `processBookingNoShow`, `resolveMentorCancelBooking`) | Booking `paid` bị hoàn tiền / sinh rebook credit theo từng buổi | Đã chặn ở LP-22: `isLearningPathOrAssessmentBooking()` → `closeLearningPathOrAssessmentBooking()` (không hoàn tiền, không credit, buổi lộ trình quay về `planned`). Luồng hủy/hoàn tiền mới cũng phải kiểm tra hàm này |
 | `LearningPathSession` + Booking lộ trình (LP-12) | Tạo Booking lộ trình bằng tay (seed, task khác) dễ quên gắn `learningPathSessionId`, quên giữ buổi, hoặc mở buổi khi buổi trước chưa đạt | Đặt lịch qua `scheduleLearningPathSession` (`services/learningPathSessionsService.js`); buổi nào đang mở tính bằng `findSchedulableSession` (`utils/learningPathSchedule.js`). Buổi `planned` tạo ra (học lại) **mở đặt lịch ngay** nếu là lần học mới nhất của `order` đó; buổi bổ sung có phí phải tạo ở `pending_payment` (LP-13). Ghi kết quả buổi qua `recordLearningPathSessionOutcome`, không sửa `outcome` bằng tay |
-| Booking của ứng viên (mọi luồng tạo / dời giờ) | Unique index `mentorId + date + timeSlot` chỉ chặn trùng **cùng mentor, cùng giờ bắt đầu**; ứng viên vẫn đặt được 2 mentor chồng giờ, hoặc 19:00 và 19:30 | Gọi `findCandidateBookingConflict` (`services/bookingConflictService.js`) trước khi tạo hoặc đổi giờ booking; trả `candidateConflictMessage` cho ứng viên, `MENTEE_BUSY_MESSAGE` cho mentor (không lộ lịch). Luồng tạo booking mới cũng phải gọi. Test tạo nhiều buổi cho cùng ứng viên phải cách nhau ≥ thời lượng buổi |
-| `services/sepayWebhookService.js` | `findPendingTargets` chỉ nhận cart, booking, booking_group, course, subscription, learning_path (LP-10); `parsePiOrderFromText` chỉ nhận mã `PI…` | Loại thanh toán mới cần target riêng, thêm vào `TRANSFER_REFERENCE_MODELS` (`paymentsService.js`), `PAYMENT_TYPES` (`Payment.js`), `SEPAY_ENTITY_TYPES` (`SepayWebhookEvent.js`), và sinh mã bằng `generatePiOrderRef()` (`utils/orderRef.js`). Mẫu đầy đủ: `services/learningPathPaymentService.js` |
+| Booking của ứng viên (mọi luồng tạo / dời giờ) | Unique index `mentorId + date + timeSlot` chỉ chặn trùng **cùng mentor, cùng giờ bắt đầu**; ứng viên vẫn đặt được 2 mentor chồng giờ, hoặc 19:00 và 19:30 | Gọi `findCandidateBookingConflict` (`services/bookingConflictService.js`) trước khi tạo hoặc đổi giờ booking; trả `candidateConflictMessage` cho ứng viên, `MENTEE_BUSY_MESSAGE` cho mentor (không lộ lịch). Luồng tạo booking mới cũng phải gọi. Hàm này xét cả vòng luyện công ty `scheduled` (`CompanyPracticeRound`, CP-03); đặt / dời vòng thì truyền `excludeRoundId`. Lịch mentor và lịch gói công ty dùng chung `utils/availability.js` (`dayOfWeek` 0 = Thứ Hai); công ty chưa khai báo lịch thì không giờ nào mở (`openWhenUndeclared: false`). Test tạo nhiều buổi cho cùng ứng viên phải cách nhau ≥ thời lượng buổi |
+| `services/sepayWebhookService.js` | `findPendingTargets` chỉ nhận cart, booking, booking_group, course, subscription, learning_path (LP-10), company_practice (CP-06); `parsePiOrderFromText` chỉ nhận mã `PI…` | Loại thanh toán mới cần target riêng, thêm vào `TRANSFER_REFERENCE_MODELS` (`paymentsService.js`), `PAYMENT_TYPES` (`Payment.js`), `SEPAY_ENTITY_TYPES` (`SepayWebhookEvent.js`), và sinh mã bằng `generatePiOrderRef()` (`utils/orderRef.js`). Mẫu đầy đủ: `services/learningPathPaymentService.js` (bản thứ hai: `companyPracticePaymentService.js`) |
 | `services/mentorshipRequestsService.js` `resolveRequestBooking` | Trước LP-05 chỉ cho tạo booking khi `request.status === "selected"` | Đã sửa ở LP-05: dùng `REQUEST_MENTOR_CHOSEN_STATUSES` (`selected`, `assessing`, `path_proposed`). Thêm status mới sau khi chọn mentor thì thêm vào hằng số này |
 | `controllers/interviewsController.js` `generateFollowUpQuestions` | Trước JB-06 trả `alreadyGenerated` khi `questions.length >= 5` và trả `questions.slice(3)` | Đã sửa ở JB-06: buổi có câu doanh nghiệp có 5 câu từ đầu; xét và trả câu follow-up qua `followUpQuestionsOf()` (theo `questions[].source`). Code mới đọc câu theo vị trí phải dùng `source`, không giả định "3 baseline + 2 follow-up" |
 | `services/moderationQueueService.js` (`createItemForReport`, `listQueue`, `getQueueItem`, `claimItem`, `resolveItem`) | Đã sửa ở JB-04: `createItemForReport` chỉ nhận report AI (loại khác ném lỗi, trước đây thành `evaluation_report`). Hàng đợi mặc định và KPI hàng đợi chỉ lấy `HITL_QUEUE_TYPES` (3 loại phỏng vấn, AI-08); xem / nhận / xử lý và lọc `type` rõ ràng dùng `QUEUE_ITEM_TYPES` (thêm `job_post_report`, JB-04); `course_prescreen` (AI-08) không đi qua hàng đợi | Loại item mới tạo ở service riêng (mẫu: `jobPostModerationService.js`), thêm vào `MODERATION_ITEM_TYPES`, và quyết định có thêm vào `QUEUE_ITEM_TYPES` không; trang support admin lọc theo `MODERATOR_REPORT_TARGET_TYPES` |
@@ -410,7 +410,7 @@ Công việc hiện tại bám theo đơn đăng ký capstone V3 (`docs/plan/REG
 
 ## Kế hoạch capstone (docs/plan/)
 
-- Phạm vi đã đăng ký: docs/plan/REGISTRATION_V3.md (V3 ngày 23/11/2026 thay V2; V2 giữ để đối chiếu). Mã REQ: docs/plan/REQUIREMENTS.md.
+- Phạm vi đã đăng ký: docs/plan/REGISTRATION_V4.md (V4, GVHD duyệt 30/11/2026, thay V3; V3 và V2 giữ để đối chiếu). Mã REQ: docs/plan/REQUIREMENTS.md.
 - Tiến độ và task: docs/plan/TASKS.md (nguồn đúng duy nhất). Quyết định: docs/plan/DECISIONS.md. Thiết kế và bẫy: docs/plan/DESIGN.md.
 - Thứ tự đọc trước mỗi task: REQUIREMENTS.md → TASKS.md → DECISIONS.md → DESIGN.md.
 - Mỗi task gắn ít nhất một mã REQ. Task không có REQ: dừng và báo.

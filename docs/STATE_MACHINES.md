@@ -531,3 +531,56 @@ stateDiagram-v2
 | `submitted` / `viewed` → `withdrawn` | `PATCH /api/applications/:id/withdraw` (`withdrawApplication`): `snapshot = null`, giữ `candidateName`; thông báo cho Company Mod | JB-08 |
 
 Mọi chuyển trạng thái của công ty gửi `application_status_changed` cho ứng viên (N-06). Chuyển bằng cập nhật có điều kiện theo `status` nên công ty đổi trạng thái và ứng viên rút đơn cùng lúc chỉ một bên thắng (bên kia 409). `shortlisted` / `rejected` / `withdrawn` là trạng thái cuối. Company Mod chỉ đọc đơn của công ty mình có `consent.given = true`; đơn công ty khác trả 404; đơn đã rút chỉ trả `candidateName` và "Đã rút" (quyết định 14). Job bị ẩn hoặc đóng sau khi nộp không chặn công ty xử lý đơn đã có và không chặn ứng viên rút đơn; chỉ chặn nộp đơn mới.
+
+---
+
+## 19. Gói luyện quy trình công ty — `CompanyPractice.status` (CP-02, đơn V4)
+
+```mermaid
+stateDiagram-v2
+    [*] --> pending_payment : Ứng viên mua gói<br/>[chọn CV + consent, job published, công ty active, chưa có gói đang chạy]
+    pending_payment --> active : SePay khớp paymentRef / Admin xác nhận CK
+    pending_payment --> cancelled : Admin huỷ / giao dịch hết hạn
+    active --> completed : Vòng cuối có kết quả
+    active --> cancelled : Admin huỷ (hoàn T − tổng share các vòng đã xong)<br/>hoặc công ty bị suspended (Q20)
+    completed --> [*]
+    cancelled --> [*]
+```
+
+| Chuyển | Hàm / endpoint | Task |
+|:-------|:---------------|:-----|
+| → `pending_payment` | `POST /api/jobs/:id/practice` | CP-05 |
+| `pending_payment` → `active` | SePay webhook / xác nhận tay của Admin (đường ray `company_practice`) | CP-06 |
+| `active` → `completed` | ghi kết quả vòng cuối | CP-08 |
+| `pending_payment` → `cancelled` | ứng viên bỏ gói chưa thanh toán `POST /api/company-practices/:id/cancel` | CP-06 |
+| `pending_payment` / `active` → `cancelled` | Admin huỷ gói và hoàn tiền; huỷ hàng loạt khi công ty `suspended` | CP-09b |
+
+**Đã code (CP-02):** chỉ model và index. Partial unique `candidate_job_open_unique` trên `{candidateId, jobPostId}` khi `status ∈ {pending_payment, active}`: mỗi ứng viên 1 gói đang chạy mỗi job (Q14); gói `completed` / `cancelled` thì mua lại được. **CP-09b:** `active` / `pending_payment → cancelled` qua `cancelPracticeByAdmin` và `cancelPracticesOfSuspendedCompany` (Q20, khi Admin khoá công ty) trong `companyPracticeAdminService.js`; hoàn tiền cộng dồn `Payment.refundAmount` → `refund_pending` → admin xác nhận `refunded` / `partial_refund`. **CP-06:** `pending_payment → active` qua `confirmCompanyPracticeTransfer` (`companyPracticePaymentService.js`, SePay hoặc admin), cùng lúc vòng 1 `locked → open`; giao dịch CK hết hạn 15 phút thì gói vẫn `pending_payment`, checkout lại cấp mã mới; ứng viên bỏ gói chưa thanh toán (`POST /api/company-practices/:id/cancel`) → `cancelled`. **CP-05:** `purchaseCompanyPractice` (`services/companyPracticeService.js`) tạo gói `pending_payment` cùng các vòng `locked` (mục 20) trong một transaction (MongoDB standalone: tạo vòng lỗi thì xoá gói vừa tạo).
+
+---
+
+## 20. Vòng luyện — `CompanyPracticeRound.status` / `outcome` (CP-02, đơn V4)
+
+```mermaid
+stateDiagram-v2
+    [*] --> locked : Tạo cùng gói
+    locked --> open : Gói active và vòng trước có kết quả (Q8)
+    open --> scheduled : Ứng viên đặt khung giờ của job
+    scheduled --> done : Company Mod ghi kết quả<br/>(ứng viên vắng = done + not_passed)
+    scheduled --> open : Công ty vắng (Q13)<br/>hoặc Admin chọn phương án 1 của Q17
+    locked --> cancelled : Huỷ gói
+    open --> cancelled : Huỷ gói
+    scheduled --> cancelled : Huỷ gói / Admin chọn phương án 2 của Q17
+    done --> [*]
+    cancelled --> [*]
+```
+
+| Chuyển | Hàm / endpoint | Task |
+|:-------|:---------------|:-----|
+| `locked` → `open` | khi gói sang `active` (vòng 1) và khi vòng trước sang `done` | CP-06, CP-08 |
+| `open` → `scheduled` | ứng viên đặt lịch vòng | CP-07 |
+| `scheduled` → `done` | Company Mod ghi `outcome`, điểm rubric, nhận xét, `interviewerName` | CP-08 |
+| `scheduled` → `open` | công ty vắng; Admin xử lý vòng gắn cờ `staleFlaggedAt` (Q17, phương án 1) | CP-08, CP-09b |
+| → `cancelled` | huỷ gói; Q17 phương án 2 (hoàn `shareAmount` vòng đó, mở vòng sau) | CP-09b |
+
+`outcome`: `passed` hoặc `not_passed`; không có học lại (Q8). **Đã code (CP-02):** chỉ model và index. **CP-09b (Q17):** Admin `resolveFlaggedRound` — `reopen` (`scheduled → open`, như công ty vắng) hoặc `cancel_round` (`scheduled → cancelled`, hoàn `shareAmount`, mở vòng sau). **CP-08:** `scheduled → done` qua `recordRoundOutcome` / ứng viên vắng `recordRoundNoShow(candidate)`, rồi `afterRoundDone` (ghi có công ty `tryCreditCompanyForRound`, vòng kế `locked → open`, vòng cuối → gói `completed`); công ty vắng `scheduled → open` qua `reopenRoundAsCompanyNoShow` (`noShowBy`, `companyNoShowCount`); Q17 `flagStalePracticeRounds` trong `bookingStaleSweepJob` gắn `staleFlaggedAt` sau 48 giờ (`companyPracticeOutcomeService.js`). **CP-07:** `open → scheduled` qua `scheduleRound` (`companyPracticeRoundsService.js`, cập nhật có điều kiện `status: open`); nhắc lịch ~1 giờ trước qua `runPracticeRoundReminders` trong `bookingReminderJob`. Unique `{practiceId, order}`; partial unique `slot_scheduled_unique` trên `{jobPostId, date, timeSlot}` khi `status: scheduled` (mỗi khung giờ của job 1 vòng). Chưa có hàm nào ghi `status`.

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { RouterProvider } from "react-router";
 import { Toaster } from "./components/ui/sonner";
+import { ConfirmDialogHost } from "./components/shared/ConfirmDialog.jsx";
 import { router } from "./routes";
 import { CartProvider } from "./hooks/useCart.jsx";
 import {
@@ -95,6 +96,7 @@ export default function App() {
     <CartProvider>
       <RouterProvider router={router} />
       <Toaster position="top-right" closeButton duration={4500} />
+      <ConfirmDialogHost />
     </CartProvider>
   );
 }

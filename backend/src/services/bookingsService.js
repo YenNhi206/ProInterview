@@ -33,6 +33,9 @@ import { MENTEE_BUSY_MESSAGE, candidateConflictMessage, findCandidateBookingConf
 import { resolveBookingPlatformFeeRate } from "./mentorCommissionService.js";
 import { buildJaasMeetingLaunch, isJaasConfigured } from "./jaasService.js";
 import { isProduction } from "../utils/prodGuard.js";
+import { getScheduleSlotsForDate, normalizeBookingDate, scheduleSlotClosedReason } from "../utils/availability.js";
+
+export { normalizeBookingDate };
 import { enforceExpiry } from "../utils/planGuard.js";
 import { resolvePlanPerkDiscountRate } from "../constants/planCatalog.js";
 import { validateCoupon, claimCouponUsage, claimCouponUsageByCode } from "./couponService.js";
@@ -119,17 +122,6 @@ function parseFeeRate(envVal, fallback) {
   return n;
 }
 
-/** Chuẩn hóa chuỗi ngày từ Booking.jsx (vd. "Thứ 4, 01/03" hoặc "01/03/2026"). */
-export function normalizeBookingDate(raw) {
-  if (typeof raw !== "string") return "";
-  const s = raw.trim();
-  if (!s) return "";
-  const tail = s.includes(",") ? s.split(",").pop().trim() : s;
-  const parts = tail.split("/").map((p) => p.trim());
-  if (parts.length === 3) return `${parts[0].padStart(2, "0")}/${parts[1].padStart(2, "0")}/${parts[2]}`;
-  if (parts.length === 2) return `${parts[0].padStart(2, "0")}/${parts[1].padStart(2, "0")}`;
-  return tail;
-}
 
 function parseBookingDateTime(dateRaw, timeRaw) {
   const dateNorm = normalizeBookingDate(dateRaw);
@@ -425,71 +417,9 @@ function deriveBookingPaymentStatusAfterUserCancel(settlement, bookingBefore) {
   return "paid";
 }
 
-function parseDateParts(dateRaw) {
-  const norm = normalizeBookingDate(dateRaw);
-  const parts = norm.split("/").map((p) => Number(p));
-  if (parts.length < 2 || !Number.isFinite(parts[0]) || !Number.isFinite(parts[1])) return null;
-  return {
-    day: parts[0],
-    month: parts[1],
-    year: parts.length >= 3 && Number.isFinite(parts[2]) ? parts[2] : new Date().getFullYear(),
-  };
-}
-
-function toIsoDate(dateRaw) {
-  const p = parseDateParts(dateRaw);
-  if (!p) return "";
-  return `${String(p.year).padStart(4, "0")}-${String(p.month).padStart(2, "0")}-${String(p.day).padStart(2, "0")}`;
-}
-
-function normalizeDateKey(raw, fallbackYear) {
-  const s = String(raw || "").trim();
-  if (!s) return "";
-  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-  const parts = s.split("/").map((p) => Number(p));
-  if (parts.length >= 2 && Number.isFinite(parts[0]) && Number.isFinite(parts[1])) {
-    const year = parts.length >= 3 && Number.isFinite(parts[2]) ? parts[2] : fallbackYear;
-    return `${String(year).padStart(4, "0")}-${String(parts[1]).padStart(2, "0")}-${String(parts[0]).padStart(2, "0")}`;
-  }
-  return "";
-}
-
+/** Khung giờ mentor mở trong ngày (CP-03: logic chung ở `utils/availability.js`). */
 function getMentorSlotsForDate(mentor, dateRaw) {
-  const iso = toIsoDate(dateRaw);
-  if (!iso) return null;
-  const year = Number(iso.slice(0, 4));
-
-  const blocked = Array.isArray(mentor?.blockedDates) ? mentor.blockedDates : [];
-  const blockedSet = new Set(blocked.map((d) => normalizeDateKey(d, year)).filter(Boolean));
-  if (blockedSet.has(iso)) return [];
-
-  const availableSlots = mentor?.availableSlots && typeof mentor.availableSlots === "object" ? mentor.availableSlots : {};
-  const entries = Object.entries(availableSlots);
-  const explicit = entries.find(([k]) => normalizeDateKey(k, year) === iso);
-  if (explicit) {
-    return Array.isArray(explicit[1]) ? explicit[1].map((x) => String(x).trim()).filter(Boolean) : [];
-  }
-
-  const recurring = Array.isArray(mentor?.recurringSchedule) ? mentor.recurringSchedule : [];
-  if (recurring.length) {
-    const [y, m, d] = iso.split("-").map(Number);
-    const jsDay = new Date(y, m - 1, d).getDay(); // 0=Sun
-    const mentorDay = (jsDay + 6) % 7; // 0=Mon
-    const row = recurring.find((r) => Number(r?.dayOfWeek) === mentorDay);
-    return row && Array.isArray(row.slots) ? row.slots.map((x) => String(x).trim()).filter(Boolean) : [];
-  }
-
-  return null;
-}
-
-/** Chỉ ép khung giờ khi mentor đã khai báo availableSlots hoặc recurringSchedule. */
-function mentorHasExplicitSchedule(mentor) {
-  const slots = mentor?.availableSlots;
-  const map = slots && typeof slots === "object" ? slots : {};
-  const keys =
-    slots instanceof Map ? [...slots.keys()] : Object.keys(map);
-  const recurring = Array.isArray(mentor?.recurringSchedule) ? mentor.recurringSchedule : [];
-  return keys.length > 0 || recurring.length > 0;
+  return getScheduleSlotsForDate(mentor, dateRaw);
 }
 
 /**
@@ -500,12 +430,7 @@ function mentorHasExplicitSchedule(mentor) {
  * @param {string} timeSlot - HH:mm
  */
 export function mentorSlotClosedReason(mentor, date, timeSlot) {
-  if (!mentorHasExplicitSchedule(mentor)) return "";
-  const allowedSlots = getMentorSlotsForDate(mentor, date);
-  if (!Array.isArray(allowedSlots)) return "";
-  if (allowedSlots.length === 0) return "Mentor không mở lịch cho ngày này.";
-  if (!allowedSlots.includes(timeSlot)) return "Khung giờ này không nằm trong lịch mentor mở.";
-  return "";
+  return scheduleSlotClosedReason(mentor, date, timeSlot, { openWhenUndeclared: true, owner: "mentor" });
 }
 
 function buildNotes(body) {

@@ -28,6 +28,24 @@ const companySchema = new Schema(
       acceptedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
       termsVersion: { type: String, default: "" },
     },
+    /** CP-02 (Q6): phí nền tảng trên mỗi vòng luyện, mặc định 30% như booking; Admin chỉnh được. */
+    practiceFeeRate: { type: Number, default: 0.3, min: 0, max: 1 },
+    /** CP-02: tài khoản nhận tiền khi rút (CP-09a), cùng dạng `Mentor.finance.bankAccount`. */
+    payoutAccount: {
+      bankName: { type: String, trim: true, default: "" },
+      accountNumber: { type: String, trim: true, default: "" },
+      accountName: { type: String, trim: true, default: "" },
+    },
+    /**
+     * CP-02: số dư từ gói luyện, cùng ý nghĩa `Mentor.finance`:
+     * clearingBalance (sau khi vòng có kết quả) → availableBalance (sau 3 ngày) → pendingBalance (đang rút).
+     */
+    finance: {
+      availableBalance: { type: Number, default: 0 },
+      clearingBalance: { type: Number, default: 0 },
+      pendingBalance: { type: Number, default: 0 },
+      totalEarned: { type: Number, default: 0 },
+    },
   },
   {
     timestamps: true,

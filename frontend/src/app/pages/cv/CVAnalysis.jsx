@@ -48,6 +48,7 @@ import {
 } from "../../utils/cv/cvMappers.js";
 import { uploadCvJdFiles } from "../../utils/cv/cvFileUpload.js";
 import { MascotVideo, useRotatingTip } from "../../components/shared/AiLoadingState";
+import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 
 // ─── API base ─────────────────────────────────────────────────────────────────
 const USE_EXPRESS_CV = isExpressBackendConfigured();
@@ -889,7 +890,12 @@ export function CVAnalysis() {
 
   // ── Delete history item ─────────────────────────────────────────────────
   const deleteAnalysis = async (id) => {
-    if (!confirm("Xóa phân tích này và các file đính kèm?")) return;
+    if (!(await confirmDialog({
+      title: "Xóa phân tích?",
+      message: "Phân tích này và các file đính kèm sẽ bị xóa, không khôi phục được.",
+      confirmLabel: "Xóa",
+      tone: "danger",
+    }))) return;
     setDeletingId(id);
     try {
       const res = await deleteCvAnalysis(id);

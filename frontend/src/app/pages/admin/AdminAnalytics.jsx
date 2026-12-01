@@ -93,6 +93,7 @@ const REVENUE_BAR_COLORS = {
   course: "bg-amber-500",
   subscription: "bg-sky-500",
   learning_path: "bg-lime-500",
+  company_practice: "bg-teal-500",
 };
 
 /** N-09: doanh thu theo nguồn từ GET /api/admin/analytics/revenue (N-08). Số thật, không bù. */

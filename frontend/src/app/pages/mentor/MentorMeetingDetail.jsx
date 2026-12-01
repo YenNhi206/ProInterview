@@ -54,6 +54,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "../../components/ui/dropdown-menu";
+import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 
 function normalizeSessionType(type) {
   return String(type || "").trim().replace(/-/g, "_");
@@ -442,7 +443,11 @@ export function MentorMeetingDetail() {
       toastApiError(mentorCompleteBlockMessage(schedule));
       return;
     }
-    if (!window.confirm("Kết thúc buổi học? Học viên sẽ có thể đánh giá sau khi hoàn thành.")) return;
+    if (!(await confirmDialog({
+      title: "Kết thúc buổi học?",
+      message: "Học viên sẽ có thể đánh giá sau khi hoàn thành.",
+      confirmLabel: "Kết thúc buổi",
+    }))) return;
     setBusyAction("complete");
     try {
       const res = await completeMentorBooking(meeting.id);

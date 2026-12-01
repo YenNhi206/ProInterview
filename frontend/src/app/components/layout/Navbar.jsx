@@ -19,6 +19,7 @@ import {
   UserPlus,
   X,
   Briefcase,
+  Presentation,
 } from "lucide-react";
 import { TopNavShell } from "./TopNavShell";
 import { HOME_SHELL_MAX } from "./customerShellLayout";
@@ -64,6 +65,7 @@ const PAGE_TITLES = {
   "/learning-paths": { label: "Lộ trình học của tôi", sub: "Lộ trình mentor soạn riêng theo mục tiêu" },
   "/cvs": { label: "Kho CV của tôi", sub: "Các phiên bản CV và CV mặc định" },
   "/my-applications": { label: "Đơn ứng tuyển của tôi", sub: "Trạng thái các đơn đã nộp" },
+  "/company-practices": { label: "Gói luyện với doanh nghiệp", sub: "Luyện từng vòng phỏng vấn thật của công ty" },
   "/mentors": { label: "Tìm Mentor", sub: "Đặt lịch 1:1 với anh/chị mentor" },
   "/profile": { label: "Hồ sơ cá nhân", sub: "Thông tin tài khoản và thành tích" },
   "/settings": { label: "Cài đặt", sub: "Tuỳ chỉnh tài khoản" },
@@ -290,6 +292,10 @@ function CustomerNavbar() {
                   <DropdownMenuItem onClick={() => navigate("/my-applications")}>
                     <Briefcase className="mr-2.5 size-4 text-violet-400" />
                     Đơn ứng tuyển của tôi
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate("/company-practices")}>
+                    <Presentation className="mr-2.5 size-4 text-violet-400" />
+                    Gói luyện với doanh nghiệp
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => navigate("/mentor-requests")}>
                     <FileText className="mr-2.5 size-4 text-violet-400" />

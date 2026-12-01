@@ -11,6 +11,11 @@ import {
   getCompanyApplication,
   changeCompanyApplicationStatus,
 } from "../services/applicationsService.js";
+import * as practiceCompany from "../services/companyPracticeCompanyService.js";
+import * as practiceRounds from "../services/companyPracticeRoundsService.js";
+import * as practiceOutcome from "../services/companyPracticeOutcomeService.js";
+import * as practiceFinance from "../services/companyPayoutService.js";
+import { User } from "../models/User.js";
 
 export const companyRouter = Router();
 
@@ -46,6 +51,53 @@ companyRouter.post("/jobs", asyncHandler(CompanyJobsController.create));
 companyRouter.get("/jobs/:id", asyncHandler(CompanyJobsController.get));
 companyRouter.patch("/jobs/:id", asyncHandler(CompanyJobsController.update));
 companyRouter.patch("/jobs/:id/status", asyncHandler(CompanyJobsController.changeStatus));
+
+// CP-04 (CM-05): quy trình luyện phỏng vấn của job (vòng, giá, lịch). Bật bán cần giá > 0, ≥ 1 vòng, đã khai báo lịch.
+companyRouter.get("/jobs/:id/practice-program", asyncHandler(async (req, res) => {
+  res.json({ success: true, program: await practiceCompany.getPracticeProgram(req.companyId, req.params.id) });
+}));
+companyRouter.put("/jobs/:id/practice-program", asyncHandler(async (req, res) => {
+  res.json({ success: true, program: await practiceCompany.savePracticeProgram(req.companyId, req.userId, req.params.id, req.body) });
+}));
+companyRouter.post("/jobs/:id/practice-program/copy", asyncHandler(async (req, res) => {
+  res.json({ success: true, program: await practiceCompany.copyPracticeProgram(req.companyId, req.userId, req.params.id, req.body) });
+}));
+
+// CP-08 (CM-06): gói luyện của công ty, ghi kết quả vòng, ghi vắng mặt (Q13).
+companyRouter.get("/practices", asyncHandler(async (req, res) => {
+  const { practices, pagination, counts } = await practiceOutcome.listCompanyPractices(req.companyId, req.query);
+  res.json({ success: true, practices, pagination, counts });
+}));
+companyRouter.get("/practices/:id", asyncHandler(async (req, res) => {
+  res.json({ success: true, practice: await practiceOutcome.getCompanyPractice(req.companyId, req.params.id) });
+}));
+companyRouter.patch("/practices/:id/rounds/:rid/outcome", asyncHandler(async (req, res) => {
+  res.json({ success: true, practice: await practiceOutcome.recordRoundOutcome(req.companyId, req.userId, req.params.id, req.params.rid, req.body) });
+}));
+companyRouter.post("/practices/:id/rounds/:rid/no-show", asyncHandler(async (req, res) => {
+  res.json({ success: true, practice: await practiceOutcome.recordRoundNoShow(req.companyId, req.userId, req.params.id, req.params.rid, req.body) });
+}));
+
+// CP-09a (CM-06): số dư gói luyện, tài khoản nhận, yêu cầu rút tiền.
+companyRouter.get("/practice-finance", asyncHandler(async (req, res) => {
+  res.json({ success: true, finance: await practiceFinance.getCompanyPracticeFinance(req.companyId) });
+}));
+companyRouter.put("/practice-finance/payout-account", asyncHandler(async (req, res) => {
+  res.json({ success: true, finance: await practiceFinance.updateCompanyPayoutAccount(req.companyId, req.body) });
+}));
+companyRouter.post("/practice-finance/payouts", asyncHandler(async (req, res) => {
+  res.status(201).json({ success: true, payout: await practiceFinance.requestCompanyPayout(req.companyId, req.userId, req.body) });
+}));
+
+// CP-07 (Q19): Company Moderator vào phòng vòng luyện với vai `company` (moderator phòng); tạo / tạo lại link khách.
+companyRouter.get("/practices/:id/rounds/:rid/meeting", asyncHandler(async (req, res) => {
+  const user = await User.findById(req.userId).select("name email avatar").lean();
+  const { round, meeting } = await practiceRounds.companyRoundMeeting(req.companyId, { _id: req.userId, ...user }, req.params.id, req.params.rid);
+  res.json({ success: true, round, meeting });
+}));
+companyRouter.post("/practices/:id/rounds/:rid/guest-link", asyncHandler(async (req, res) => {
+  res.json({ success: true, guestLink: await practiceRounds.issueGuestLink(req.companyId, req.userId, req.params.id, req.params.rid) });
+}));
 
 // JB-09: đơn ứng tuyển vào job của công ty. Chỉ đơn có đồng ý; đơn công ty khác → 404; đơn đã rút chỉ còn tên.
 companyRouter.get("/applications", asyncHandler(async (req, res) => {

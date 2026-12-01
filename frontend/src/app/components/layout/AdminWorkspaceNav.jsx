@@ -20,6 +20,7 @@ import {
   LineChart,
   User,
   Settings,
+  Presentation,
 } from "lucide-react";
 import { WorkspaceNav } from "./WorkspaceNav.jsx";
 
@@ -37,6 +38,7 @@ export const ADMIN_MAIN_NAV = [
   { section: "Đối soát SePay" },
   { title: "Theo dõi gói Pro/Elite", url: "/admin/subscription-payments", icon: Crown },
   { title: "Đối soát lộ trình học", url: "/admin/learning-path-payments", icon: Route },
+  { title: "Gói luyện công ty", url: "/admin/company-practices", icon: Presentation },
   { title: "Theo dõi học phí khóa", url: "/admin/course-payments", icon: BookOpen },
   { section: "Tài chính" },
   { title: "Rút tiền cố vấn", url: "/admin/payouts", icon: Banknote },

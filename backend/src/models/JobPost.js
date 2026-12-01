@@ -1,6 +1,50 @@
 import mongoose from "mongoose";
+import {
+  PRACTICE_ROUNDS_MESSAGE,
+  practiceRoundDefinitionSchema,
+  validatePracticeRounds,
+} from "./CompanyPractice.js";
 
 const { Schema } = mongoose;
+
+/** Lịch mở theo tuần, cùng dạng `Mentor.recurringSchedule`. */
+const practiceRecurringSchema = new Schema(
+  {
+    dayOfWeek: { type: Number, min: 0, max: 6 },
+    slots: [{ type: String, trim: true }],
+  },
+  { _id: false },
+);
+
+/**
+ * CP-02 (CM-05): quy trình phỏng vấn công ty bán cho ứng viên luyện (Q1: mỗi job tối đa 1 quy trình).
+ * Schema chỉ kiểm cấu trúc. Điều kiện bật bán (`enabled = true` cần price > 0, ≥ 1 vòng, đã khai báo lịch)
+ * kiểm ở API CP-04: khác mentor, công ty chưa khai báo lịch không có nghĩa là mở mọi giờ.
+ * Lịch cùng dạng `availableSlots` / `blockedDates` / `recurringSchedule` của Mentor.
+ */
+const practiceProgramSchema = new Schema(
+  {
+    enabled: { type: Boolean, default: false },
+    /** Giá trọn gói (VND, số nguyên); không giảm theo gói Pro/Elite (Q15). */
+    price: {
+      type: Number,
+      default: 0,
+      min: 0,
+      validate: { validator: Number.isInteger, message: "price phải là số nguyên (VND)" },
+    },
+    rounds: {
+      type: [practiceRoundDefinitionSchema],
+      default: [],
+      validate: { validator: validatePracticeRounds, message: PRACTICE_ROUNDS_MESSAGE },
+    },
+    availableSlots: { type: Map, of: [String] },
+    blockedDates: [{ type: String, trim: true }],
+    recurringSchedule: { type: [practiceRecurringSchema], default: [] },
+    updatedAt: { type: Date, default: null },
+    updatedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
+  },
+  { _id: false },
+);
 
 /**
  * Tin tuyển dụng do Company Moderator đăng (JB-01). Không cần duyệt trước khi đăng (quyết định 8);
@@ -63,6 +107,8 @@ const jobPostSchema = new Schema(
     hiddenReason: { type: String, trim: true, default: "", maxlength: 1000 },
     createdBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
     updatedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
+    /** CP-02: quy trình luyện phỏng vấn trả phí (Company Interview Practice). */
+    practiceProgram: { type: practiceProgramSchema, default: () => ({}) },
   },
   { collection: "job_posts", timestamps: true },
 );

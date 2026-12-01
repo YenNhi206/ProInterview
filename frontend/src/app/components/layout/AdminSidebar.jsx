@@ -20,6 +20,7 @@ import {
   ChevronsUpDown,
   Building2,
   Route,
+  Presentation,
 } from "lucide-react";
 import {
   Sidebar,
@@ -65,6 +66,7 @@ const MAIN_GROUPS = [
     items: [
       { to: "/admin/subscription-payments", label: "Theo dõi gói Pro/Elite", icon: Crown },
       { to: "/admin/learning-path-payments", label: "Đối soát lộ trình học", icon: Route },
+      { to: "/admin/company-practices", label: "Gói luyện công ty", icon: Presentation },
       { to: "/admin/course-payments", label: "Theo dõi học phí khóa", icon: BookOpen },
     ],
   },

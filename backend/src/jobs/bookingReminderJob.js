@@ -8,6 +8,7 @@ import {
   sendBookingReminderEmailToMentor,
 } from "../services/emailService.js";
 import { parseBookingStartMs } from "../utils/bookingSchedule.js";
+import { runPracticeRoundReminders } from "../services/companyPracticeRoundsService.js";
 
 const WINDOW_MS_MIN = 50 * 60 * 1000;
 const WINDOW_MS_MAX = 70 * 60 * 1000;
@@ -135,6 +136,10 @@ export function startBookingReminderJob() {
     runBookingReminders().catch((e) =>
       console.error("[bookingReminderJob]", e?.message || e),
     );
+    // CP-07: nhắc vòng luyện công ty cùng cửa sổ ~1 giờ.
+    if (mongoose.connection.readyState === 1) {
+      runPracticeRoundReminders().catch((e) => console.error("[bookingReminderJob] practice:", e?.message || e));
+    }
   };
   tick();
   intervalHandle = setInterval(tick, 5 * 60 * 1000);

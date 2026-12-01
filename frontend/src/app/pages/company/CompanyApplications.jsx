@@ -19,7 +19,6 @@ import {
 import { companyApi } from "../../api/companyApi.js";
 import { competenciesApi } from "../../api/competenciesApi.js";
 import { tryApi } from "../../utils/shared/apiToast.js";
-import { ConfirmActionModal } from "../../components/modals/ConfirmActionModal.jsx";
 import { competencyCards } from "../../utils/profile/candidateProfile.js";
 import { SHRM_NO_DATA_LABEL } from "../../utils/interview/feedbackModeration.js";
 import {
@@ -33,6 +32,7 @@ import {
   formatRubricScore,
 } from "../../utils/company/applicationReview.js";
 import { PageBreadcrumb } from "../../components/shared/PageBreadcrumb.jsx";
+import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 
 const PAGE_SIZE = 20;
 const STATUS_STYLE = {
@@ -483,7 +483,6 @@ export function CompanyApplicationDetail() {
   const [notFound, setNotFound] = useState(false);
   const [busy, setBusy] = useState(false);
   const [rejecting, setRejecting] = useState(false);
-  const [confirmShortlistOpen, setConfirmShortlistOpen] = useState(false);
   const [framework, setFramework] = useState(null);
 
   const load = useCallback(async () => {
@@ -503,6 +502,11 @@ export function CompanyApplicationDetail() {
   }, []);
 
   const decide = async (status, note = "") => {
+    if (status === "shortlisted" && !(await confirmDialog({
+      title: "Đưa vào danh sách chọn?",
+      message: `Đưa ${app?.candidate?.name || "ứng viên"} vào danh sách chọn? Ứng viên sẽ nhận thông báo và không đổi lại được.`,
+      confirmLabel: "Đưa vào danh sách",
+    }))) return;
     setBusy(true);
     const res = await tryApi(() => companyApi.changeApplicationStatus(id, status, note), {
       fallback: "Không cập nhật được đơn.",
@@ -582,7 +586,7 @@ export function CompanyApplicationDetail() {
             <button disabled={busy} onClick={() => setRejecting(true)} className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/30 px-4 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-500/10 disabled:opacity-50">
               <XCircle className="size-4" /> Từ chối
             </button>
-            <button disabled={busy} onClick={() => setConfirmShortlistOpen(true)} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-emerald-600/20 hover:bg-emerald-500 disabled:opacity-50 cursor-pointer">
+            <button disabled={busy} onClick={() => decide("shortlisted")} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-emerald-600/20 hover:bg-emerald-500 disabled:opacity-50">
               {busy ? <Loader2 className="size-4 animate-spin" /> : <BadgeCheck className="size-4" />} Shortlist
             </button>
           </div>
@@ -610,20 +614,6 @@ export function CompanyApplicationDetail() {
       )}
 
       {rejecting && <RejectDialog name={name} busy={busy} onCancel={() => setRejecting(false)} onConfirm={(note) => decide("rejected", note)} />}
-
-      <ConfirmActionModal
-        open={confirmShortlistOpen}
-        onClose={() => !busy && setConfirmShortlistOpen(false)}
-        onConfirm={async () => {
-          setConfirmShortlistOpen(false);
-          await decide("shortlisted");
-        }}
-        title={`Đưa ${name} vào danh sách chọn?`}
-        description="Ứng viên sẽ nhận được thông báo trúng tuyển (shortlist) và không thể hoàn tác thao tác này."
-        confirmText="Xác nhận chọn"
-        variant="success"
-        loading={busy}
-      />
     </div>
   );
 }
