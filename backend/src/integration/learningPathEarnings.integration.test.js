@@ -60,7 +60,8 @@ const finance = async () => (await models.Mentor.findById(mentor.doc._id).lean()
 
 /** Mentor kết thúc buổi qua API có sẵn (không sửa booking bằng tay). */
 async function mentorCompletes(bookingId) {
-  await models.Booking.updateOne({ _id: bookingId }, { $set: pastSlot() });
+  // Mentor check-in rồi mới hoàn thành (bắt buộc từ khi chặn hoàn thành không check-in).
+  await models.Booking.updateOne({ _id: bookingId }, { $set: { ...pastSlot(), mentorCheckInAt: new Date(), mentorCheckInImageUrl: "https://cdn.test/checkin.jpg" } });
   const res = await call(mentor.user, `/api/bookings/${bookingId}/complete`, "PATCH");
   assert.equal(res.status, 200, JSON.stringify(res));
   return models.Booking.findById(bookingId).lean();
