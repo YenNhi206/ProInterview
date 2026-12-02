@@ -177,8 +177,10 @@ describe("CO-01 đến CO-08: Quản lý Công ty, Lời mời, Phân quyền v�
   });
 
   it("CO-02: Tạo lời mời, verify token, và nhận lời mời tạo tài khoản mới", async () => {
+    // Công ty chưa có Company Moderator (companyA đã có HR, quyết định 7 chặn mời người thứ hai).
+    const companyNew = await Company.create({ name: "Công ty chưa có HR", slug: `no-hr-${Date.now()}`, status: "active" });
     const inviteEmail = `newhr-${Date.now()}@vng.local`;
-    const inviteRes = await fetch(`${http.baseUrl}/api/admin/companies/${companyA._id}/invites`, {
+    const inviteRes = await fetch(`${http.baseUrl}/api/admin/companies/${companyNew._id}/invites`, {
       method: "POST",
       headers: authHeaders(adminUser._id),
       body: JSON.stringify({ email: inviteEmail }),
@@ -194,7 +196,7 @@ describe("CO-01 đến CO-08: Quản lý Công ty, Lời mời, Phân quyền v�
     assert.equal(verifyRes.status, 200);
     const verifyData = await verifyRes.json();
     assert.equal(verifyData.invite.email, inviteEmail);
-    assert.equal(verifyData.invite.company.name, companyA.name);
+    assert.equal(verifyData.invite.company.name, companyNew.name);
 
     // Accept invite
     const acceptRes = await fetch(`${http.baseUrl}/api/company-invites/accept`, {
@@ -212,7 +214,7 @@ describe("CO-01 đến CO-08: Quản lý Công ty, Lời mời, Phân quyền v�
     assert.equal(acceptRes.status, 201);
     const acceptData = await acceptRes.json();
     assert.equal(acceptData.user.role, "company_moderator");
-    assert.equal(String(acceptData.user.companyId), String(companyA._id));
+    assert.equal(String(acceptData.user.companyId), String(companyNew._id));
 
     // Đăng nhập được ngay bằng mật khẩu vừa đặt (trước đây mật khẩu không được lưu)
     const loginRes = await fetch(`${http.baseUrl}/api/auth/login`, {

@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import bcrypt from "bcrypt";
+import mongoose from "mongoose";
 import { Company } from "../models/Company.js";
 import { CompanyInvite } from "../models/CompanyInvite.js";
 import { User } from "../models/User.js";
@@ -179,6 +180,21 @@ export async function inviteCompanyModerator(companyId, email, invitedByUserId) 
     }
   }
 
+  // Quyết định 7 (BR-36): mỗi công ty 1 Company Moderator. Mời lại đúng người đang giữ thì vẫn được.
+  await assertNoOtherModerator(companyId, cleanEmail);
+  const otherPending = await CompanyInvite.findOne({
+    companyId,
+    email: { $ne: cleanEmail },
+    status: "pending",
+    expiresAt: { $gt: new Date() },
+  }).select("email expiresAt").lean();
+  if (otherPending) {
+    throw httpError(
+      409,
+      `Công ty đang có lời mời chờ nhận gửi tới ${otherPending.email}. Thu hồi lời mời đó trước khi mời người khác (mỗi công ty chỉ có 1 Company Moderator).`,
+    );
+  }
+
   // Vô hiệu hóa lời mời cũ đang pending nếu có
   await CompanyInvite.updateMany(
     { companyId, email: cleanEmail, status: "pending" },
@@ -248,6 +264,42 @@ function httpError(status, message) {
 }
 
 /**
+ * Quyết định 7 (BR-36): công ty đã có Company Moderator đang hoạt động với email khác thì không mời / nhận thêm.
+ * Tài khoản bị khóa (`isActive: false`) không tính, nên Admin đổi người bằng cách khóa tài khoản cũ trước.
+ */
+async function assertNoOtherModerator(companyId, email) {
+  const current = await User.findOne({
+    companyId,
+    role: "company_moderator",
+    isActive: { $ne: false },
+    email: { $ne: email },
+  }).select("email").lean();
+  if (current) {
+    throw httpError(
+      409,
+      `Công ty đã có Company Moderator (${current.email}). Mỗi công ty chỉ có 1 Company Moderator: khóa tài khoản này trước khi mời người khác.`,
+    );
+  }
+}
+
+/** Admin thu hồi lời mời đang chờ (để mời người khác hoặc gửi nhầm email). */
+export async function revokeCompanyInvite(companyId, inviteId) {
+  if (!mongoose.isValidObjectId(companyId) || !mongoose.isValidObjectId(inviteId)) {
+    throw httpError(400, "Mã lời mời không hợp lệ.");
+  }
+  const invite = await CompanyInvite.findOneAndUpdate(
+    { _id: inviteId, companyId, status: "pending" },
+    { $set: { status: "revoked" } },
+    { returnDocument: "after" },
+  ).lean();
+  if (!invite) {
+    const exists = await CompanyInvite.exists({ _id: inviteId, companyId });
+    throw httpError(exists ? 409 : 404, exists ? "Lời mời đã được nhận, đã thu hồi hoặc đã hết hạn." : "Không tìm thấy lời mời.");
+  }
+  return invite;
+}
+
+/**
  * Nhận lời mời: tạo (hoặc cập nhật) tài khoản `company_moderator` của công ty.
  * CO-02 (đề xuất aa): bắt buộc đồng ý điều khoản dùng rubric ẩn danh (`acceptRubricTerms === true`)
  * đúng bản hiện tại (`termsVersion`); lưu thời điểm đồng ý vào lời mời và vào công ty (lần đầu).
@@ -285,6 +337,9 @@ export async function acceptInvite({ rawToken, name, password, acceptRubricTerms
     err.status = 400;
     throw err;
   }
+
+  // Quyết định 7 (BR-36): lời mời tạo trước khi có luật này, hoặc HR khác vừa nhận xong.
+  await assertNoOtherModerator(invite.companyId._id, invite.email);
 
   let user = existingUser;
   const passwordHash = await bcrypt.hash(cleanPassword, 10);

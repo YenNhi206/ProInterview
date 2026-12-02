@@ -45,6 +45,47 @@ export function AdminCompanies() {
   const [inviting, setInviting] = useState(false);
   const [inviteResult, setInviteResult] = useState(null);
   const [copied, setCopied] = useState(false);
+  // Quyết định 7 (CO-01): HR đang giữ và lời mời chờ nhận của công ty, để Admin biết vì sao không mời thêm được.
+  const [inviteContext, setInviteContext] = useState({ loading: false, moderators: [], pending: [] });
+  const [revokingId, setRevokingId] = useState("");
+
+  const loadInviteContext = useCallback(async (companyId) => {
+    setInviteContext((s) => ({ ...s, loading: true }));
+    try {
+      const res = await companyApi.getCompany(companyId);
+      if (!res.success) throw new Error(res.error);
+      const now = Date.now();
+      setInviteContext({
+        loading: false,
+        moderators: (res.moderators || []).filter((m) => m.isActive !== false),
+        pending: (res.invites || []).filter((i) => i.status === "pending" && new Date(i.expiresAt).getTime() > now),
+      });
+    } catch (err) {
+      setInviteContext({ loading: false, moderators: [], pending: [] });
+      toastApiError(err?.message, "Không tải được HR hiện tại của công ty.");
+    }
+  }, []);
+
+  const handleRevokeInvite = async (invite) => {
+    if (!selectedCompany) return;
+    if (!(await confirmDialog({
+      title: "Thu hồi lời mời?",
+      message: `Liên kết mời gửi tới ${invite.email} sẽ không dùng được nữa.`,
+      confirmLabel: "Thu hồi",
+      tone: "danger",
+    }))) return;
+    setRevokingId(invite._id);
+    try {
+      const res = await companyApi.revokeInvite(selectedCompany._id, invite._id);
+      if (res.success) toastApiSuccess(res.message || "Đã thu hồi lời mời.");
+      else toastApiError(res.error, "Không thu hồi được lời mời.");
+      await loadInviteContext(selectedCompany._id);
+    } catch (err) {
+      toastApiError(err?.message, "Không thu hồi được lời mời.");
+    } finally {
+      setRevokingId("");
+    }
+  };
 
   const fetchCompanies = useCallback(async () => {
     setLoading(true);
@@ -120,6 +161,7 @@ export function AdminCompanies() {
     setInviteResult(null);
     setCopied(false);
     setShowInviteModal(true);
+    loadInviteContext(company._id);
   };
 
   const handleSendInvite = async (e) => {
@@ -131,9 +173,13 @@ export function AdminCompanies() {
       if (res.success) {
         toastApiSuccess(`Đã tạo lời mời cho ${inviteEmail}`);
         setInviteResult(res);
+      } else {
+        // 409 khi công ty đã có HR hoặc lời mời chờ nhận cho người khác (quyết định 7).
+        toastApiError(res.error, "Không thể gửi lời mời.");
+        loadInviteContext(selectedCompany._id);
       }
     } catch (err) {
-      toastApiError(err, "Không thể gửi lời mời.");
+      toastApiError(err?.message, "Không thể gửi lời mời.");
     } finally {
       setInviting(false);
     }
@@ -425,6 +471,32 @@ export function AdminCompanies() {
               Gửi lời mời tham gia quản lý bộ câu hỏi và khung năng lực cho{" "}
               <strong className="text-violet-700">{selectedCompany.name}</strong>.
             </p>
+
+            {!inviteResult && (inviteContext.moderators.length > 0 || inviteContext.pending.length > 0) && (
+              <div className="mb-4 space-y-2 rounded-2xl border border-amber-200 bg-amber-50/70 p-3 text-[11px] text-amber-800">
+                <p className="font-bold">Mỗi công ty chỉ có 1 Company Moderator.</p>
+                {inviteContext.moderators.map((m) => (
+                  <p key={m._id}>
+                    Đang giữ: <strong>{m.name || m.email}</strong> ({m.email}). Chỉ mời lại được đúng email này; muốn đổi người thì khóa tài khoản này ở trang Người dùng trước.
+                  </p>
+                ))}
+                {inviteContext.pending.map((i) => (
+                  <div key={i._id} className="flex items-center justify-between gap-2">
+                    <span>
+                      Lời mời chờ nhận: <strong>{i.email}</strong> (hết hạn {new Date(i.expiresAt).toLocaleDateString("vi-VN")})
+                    </span>
+                    <button
+                      type="button"
+                      disabled={revokingId === i._id}
+                      onClick={() => handleRevokeInvite(i)}
+                      className="shrink-0 rounded-lg border border-rose-300 px-2 py-1 font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                    >
+                      {revokingId === i._id ? "Đang thu hồi..." : "Thu hồi"}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
 
             {!inviteResult ? (
               <form onSubmit={handleSendInvite} className="space-y-4">
