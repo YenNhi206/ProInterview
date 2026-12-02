@@ -282,6 +282,61 @@ describe("JB-09 / JB-10 Company Moderator xem đơn, truy cập chéo công ty",
   });
 });
 
+describe("BR-43 (đề xuất al): liên lạc ứng viên chỉ hiện sau khi shortlist", () => {
+  it("đơn submitted / viewed / rejected: không có email (danh sách, chi tiết, snapshot, nội dung CV); shortlisted: có", async () => {
+    const job = await newJob(companyA);
+    const phone = "0901234567";
+    const mk = async () => {
+      const c = await newCandidate();
+      await models.CVDocument.updateOne({ _id: c.cv._id }, { $set: { content: { personalInfo: { fullName: c.user.name, email: c.user.email, phone, location: "HCM" } } } });
+      const id = (await apply(c.user, job._id, { cvId: String(c.cv._id), consent: true })).body.application.id;
+      return { ...c, id };
+    };
+    const a = await mk();
+    const b = await mk();
+    const c = await mk();
+
+    const hidden = (payload, email) => {
+      const text = JSON.stringify(payload);
+      assert.ok(!text.includes(email), "không lộ email");
+      assert.ok(!text.includes(phone), "không lộ số điện thoại");
+    };
+
+    // submitted: danh sách
+    const list = (await companyList(modA, `?jobPostId=${job._id}`)).body.applications;
+    for (const x of [a, b, c]) {
+      const row = list.find((r) => r.id === x.id);
+      assert.equal(row.candidate.email, "");
+      assert.equal(row.contactHidden, true);
+      hidden(row, x.user.email);
+    }
+
+    // viewed: chi tiết vẫn ẩn, phần còn lại của CV vẫn có
+    const viewed = (await companyGet(modA, a.id)).body.application;
+    assert.equal(viewed.status, "viewed");
+    hidden(viewed, a.user.email);
+    assert.equal(viewed.snapshot.cv.content.personalInfo.location, "HCM");
+    assert.equal(viewed.snapshot.candidate.name, a.user.name);
+
+    // rejected: vẫn ẩn
+    const rj = (await companySet(modA, b.id, { status: "rejected" })).body.application;
+    hidden(rj, b.user.email);
+    hidden((await companyGet(modA, b.id)).body.application, b.user.email);
+
+    // shortlisted: hiện email ở danh sách, chi tiết và CV
+    const sl = (await companySet(modA, c.id, { status: "shortlisted" })).body.application;
+    assert.equal(sl.candidate.email, c.user.email);
+    assert.equal(sl.contactHidden, false);
+    assert.equal(sl.snapshot.candidate.email, c.user.email);
+    assert.equal(sl.snapshot.cv.content.personalInfo.phone, phone);
+    const row = (await companyList(modA, `?jobPostId=${job._id}&status=shortlisted`)).body.applications[0];
+    assert.equal(row.candidate.email, c.user.email);
+
+    // DB vẫn giữ đủ snapshot (chỉ ẩn khi trả ra).
+    assert.equal((await models.Application.findById(a.id).lean()).snapshot.candidate.email, a.user.email);
+  });
+});
+
 describe("JB-10 rút đơn: công ty chỉ còn thấy tên và \"Đã rút\"", () => {
   it("rút đơn xóa snapshot; danh sách và chi tiết phía công ty chỉ có tên; công ty nhận thông báo", async () => {
     const job = await newJob(companyA);
