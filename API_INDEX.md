@@ -693,7 +693,14 @@ Video avatar câu công ty (CO-06): chỉ render cho câu công ty `approved`, t
 | Method | Path | Ghi chú |
 |:-------|:-----|:--------|
 | GET | `/api/company-invites/verify/:token` | `{ success, invite { id, email, company { id, name, slug, logo, industry }, expiresAt }, terms { version, title, points[] } }`. Token sai / đã dùng / thu hồi → 400; hết hạn → 400 và lời mời chuyển `expired`; công ty bị khóa → 403 |
-| POST | `/api/company-invites/accept` | Body `{ token, name, password (≥ 6), acceptRubricTerms: true, termsVersion }`. Không đồng ý điều khoản (`acceptRubricTerms` khác `true`) → **400**; `termsVersion` khác bản hiện tại → **409** (tải lại trang). Email đã có tài khoản role khác → 400 (quyết định 14). Token dùng 1 lần, giành bằng lệnh nguyên tử (hai lần nhận cùng lúc chỉ một lần thành công). **201** `{ user, token, refreshToken }` |
+| POST | `/api/company-invites/accept` | Body `{ token, name, password (≥ 6), acceptRubricTerms: true, termsVersion }`. Không đồng ý điều khoản (`acceptRubricTerms` khác `true`) → **400**; `termsVersion` khác bản hiện tại → **409** (tải lại trang). Email đã có tài khoản role khác → 400 (quyết định 14). Công ty đã có Company Moderator đang hoạt động với email khác → **409** (quyết định 7, CO-01). Token dùng 1 lần, giành bằng lệnh nguyên tử (hai lần nhận cùng lúc chỉ một lần thành công). **201** `{ user, token, refreshToken }` |
+
+**Admin mời / thu hồi (quyết định 7: mỗi công ty 1 Company Moderator):**
+
+| Method | Path | Ghi chú |
+|:-------|:-----|:--------|
+| POST | `/api/admin/companies/:id/invites` | `[ADMIN]` `{ email }` → **201** `{ invite, inviteUrl, expiresAt }`. Công ty đã có Company Moderator đang hoạt động (`isActive ≠ false`) với email khác → **409**; đang có lời mời `pending` chưa hết hạn cho email khác → **409**. Mời lại cùng email: thu hồi lời mời cũ, tạo lời mời mới. Đổi người: khóa tài khoản HR cũ (`PATCH /api/admin/users/:id/status`) hoặc thu hồi lời mời trước |
+| POST | `/api/admin/companies/:id/invites/:inviteId/revoke` | `[ADMIN]` Lời mời `pending` → `revoked`. Đã nhận / thu hồi / hết hạn → 409; lời mời của công ty khác → 404 |
 
 **Điều khoản dùng rubric ẩn danh (quyết định AI-18):** khi nhận lời mời, thời điểm và version đồng ý lưu ở `CompanyInvite.rubricTermsAcceptedAt` / `rubricTermsVersion`; lần đồng ý đầu tiên của công ty lưu ở `Company.rubricSharingConsent { acceptedAt, acceptedBy, termsVersion }`. Miner AI-18 chỉ lấy rubric của công ty có `rubricSharingConsent.acceptedAt`. Đổi nội dung điều khoản thì tăng `version` trong `config/rubricSharingTerms.js`.
 

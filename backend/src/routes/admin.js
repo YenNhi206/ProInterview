@@ -170,3 +170,4 @@ adminRouter.patch("/companies/:id", asyncHandler(AdminCompanyController.update))
 adminRouter.patch("/companies/:id/status", asyncHandler(AdminCompanyController.toggleStatus));
 adminRouter.post("/companies/:id/invites", asyncHandler(AdminCompanyController.inviteModerator));
 adminRouter.get("/companies/:id/invites", asyncHandler(AdminCompanyController.listInvites));
+adminRouter.post("/companies/:id/invites/:inviteId/revoke", asyncHandler(AdminCompanyController.revokeInvite));
