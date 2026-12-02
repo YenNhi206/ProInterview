@@ -14,6 +14,7 @@ import { enforceExpiry } from "../utils/planGuard.js";
 import { resolvePlanPerkDiscountRate } from "../constants/planCatalog.js";
 import { validateCoupon } from "../services/couponService.js";
 import { scheduleCompetencyRecompute } from "../services/competencyProfileService.js";
+import { hasVerifiedEmail, emailNotVerifiedBody } from "../middleware/requireVerifiedEmail.js";
 
 function genOrderRef() {
   return `PI${Math.floor(Math.random() * 900000 + 100000)}`;
@@ -99,10 +100,15 @@ export const EnrollmentController = {
         }
       }
 
+      if (existing && enrollmentAccessGranted(existing)) {
+        return res.json({ success: true, message: "Bạn đã mua khóa học này rồi", enrollment: existing });
+      }
+      // BR-01 (đề xuất al): khóa có phí cần email đã xác minh; khóa miễn phí và khóa đã mua không chặn.
+      if (price > 0 && !(await hasVerifiedEmail(userId))) {
+        return res.status(403).json(emailNotVerifiedBody("payment"));
+      }
+
       if (existing) {
-        if (enrollmentAccessGranted(existing)) {
-          return res.json({ success: true, message: "Bạn đã mua khóa học này rồi", enrollment: existing });
-        }
         const bodyPm = String(req.body?.paymentMethod || "").trim();
         if (price > 0 && bodyPm === "transfer") {
           const expired = await expireEnrollmentTransferIfNeeded(existing);

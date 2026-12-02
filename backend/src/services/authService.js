@@ -752,6 +752,12 @@ export async function loginWithGoogle(body, req) {
     return { ok: false, status: 403, error: "Tài khoản đã bị khóa. Liên hệ quản trị viên." };
   }
 
+  // BR-01 (đề xuất al): Google đã xác minh email (`email_verified`) → coi như tài khoản đã xác minh,
+  // cả tài khoản mới tạo bằng Google lẫn tài khoản email/mật khẩu vừa liên kết Google.
+  if (payload.email_verified !== false && !user.isEmailVerified) {
+    user.isEmailVerified = true;
+  }
+
   user.failedLoginAttempts = 0;
   user.lockUntil = null;
   const loginNow = new Date();

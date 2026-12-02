@@ -1,13 +1,14 @@
 import { invoiceHandler } from "../controllers/invoiceController.js";
 import { Router } from "express";
 import { authJwt } from "../middleware/authJwt.js";
+import { requireVerifiedEmail } from "../middleware/requireVerifiedEmail.js";
 import { asyncHandler } from "../middleware/asyncHandler.js";
 import { PaymentsController } from "../controllers/paymentsController.js";
 
 export const paymentsRouter = Router();
 
-paymentsRouter.post("/initiate", authJwt, asyncHandler(PaymentsController.initiate));
-paymentsRouter.post("/subscription/transfer-pending", authJwt, asyncHandler(PaymentsController.subscriptionTransferPending));
+paymentsRouter.post("/initiate", authJwt, requireVerifiedEmail(), asyncHandler(PaymentsController.initiate));
+paymentsRouter.post("/subscription/transfer-pending", authJwt, requireVerifiedEmail(), asyncHandler(PaymentsController.subscriptionTransferPending));
 paymentsRouter.patch(
   "/subscription/:paymentId/submit-transfer",
   authJwt,

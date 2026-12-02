@@ -6,6 +6,11 @@ export function applyTestEnv() {
   process.env.NODE_ENV = "test";
   process.env.JWT_SECRET = TEST_JWT_SECRET;
   process.env.CV_ANALYZER_URL = process.env.CV_ANALYZER_URL || "http://127.0.0.1:8000";
+  // `emailService.js` gọi `dotenv.config()` khi import: máy dev có MAIL_USER trong .env thì test gửi mail thật và
+  // bật chặn email chưa xác minh (N-01). Đặt rỗng trước để dotenv không ghi đè; test cần mail tự đặt lại.
+  for (const key of ["MAIL_USER", "MAIL_PASS", "EMAIL_USER", "EMAIL_PASS"]) {
+    if (process.env[key] === undefined) process.env[key] = "";
+  }
 }
 
 export async function startMongoHarness() {

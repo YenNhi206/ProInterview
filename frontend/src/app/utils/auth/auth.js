@@ -3,6 +3,7 @@
  * Session: profile trong localStorage + Bearer access token; refresh token lưu riêng.
  */
 
+import { toast } from "sonner";
 import { apiUrl } from "../../api/http.js";
 import {
   PLAN_STORAGE_KEY,
@@ -157,8 +158,39 @@ export async function authFetch(path, init = {}) {
     clearAuthStorage();
   } else if (res.status === 403 && pathOnly.startsWith("/api/auth")) {
     clearAuthStorage();
+  } else if (res.status === 403) {
+    promptEmailVerificationIfNeeded(res);
   }
   return res;
+}
+
+/** Mã lỗi backend trả khi thanh toán / gửi yêu cầu mentor lúc email chưa xác minh (BR-01, `requireVerifiedEmail`). */
+export const EMAIL_NOT_VERIFIED_CODE = "email_not_verified";
+
+/**
+ * BR-01: mọi trang gọi API qua `authFetch` đều nhận thêm toast có nút "Gửi lại link xác minh" khi bị chặn vì
+ * email chưa xác minh; trang vẫn tự hiện lỗi của mình như cũ. Đọc bản clone nên không ảnh hưởng `res.json()` phía sau.
+ */
+function promptEmailVerificationIfNeeded(res) {
+  res.clone().json().then((body) => {
+    if (body?.code !== EMAIL_NOT_VERIFIED_CODE) return;
+    const email = getUser()?.email?.trim();
+    toast.warning("Email của bạn chưa được xác minh", {
+      id: "email-not-verified",
+      description: "Mở link trong email xác minh rồi thử lại. Không thấy email thì gửi lại link.",
+      duration: 10000,
+      action: email
+        ? {
+            label: "Gửi lại link",
+            onClick: async () => {
+              const result = await resendVerification(email);
+              if (result?.success) toast.success("Đã gửi lại email xác minh. Kiểm tra hộp thư (cả mục Spam).");
+              else toast.error(result?.error || "Không gửi được email xác minh.");
+            },
+          }
+        : undefined,
+    });
+  }).catch(() => {});
 }
 
 const AUTH_ONLY_PATHS = ["/login", "/register", "/forgot-password", "/reset-password", "/verify-email"];

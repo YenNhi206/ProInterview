@@ -174,6 +174,8 @@ Routers mount: `/api/auth`, `/api/mentors`, `/api/bookings`, `/api/plans`, `/api
 | POST | `/api/auth/reset-password` | — | Đặt mật khẩu mới (`token` + `password`) |
 | POST | `/api/auth/presence` | Bearer | Heartbeat online — cập nhật `User.lastSeenAt` → `{ success, lastSeenAt }` |
 
+**Xác minh email (BR-01, N-01 đề xuất al):** tài khoản chưa xác minh dùng được mọi tính năng, trừ thanh toán và gửi yêu cầu mentor. Middleware `requireVerifiedEmail` (`middleware/requireVerifiedEmail.js`) trả **403** `{ success: false, code: "email_not_verified", error }` ở: `POST /api/cart/checkout`, `POST /api/payments/initiate`, `POST /api/payments/subscription/transfer-pending`, `POST /api/bookings`, `POST /api/learning-paths/:id/checkout`, `POST /api/company-practices/:id/checkout`, `POST /api/jobs/:id/practice`, `POST /api/mentorship-requests`; `POST /api/courses/:id/enroll` chỉ chặn khóa có phí (khóa miễn phí và khóa đã mua không chặn). Tài khoản có `googleId` coi như đã xác minh; đăng nhập Google ghi `isEmailVerified: true` khi Google trả `email_verified`. Server chưa cấu hình `MAIL_USER` / `MAIL_PASS` thì không chặn. FE: `authFetch` gặp mã này thì hiện toast có nút "Gửi lại link". Tài khoản Google cũ: chạy `npm run db:mark-google-verified` một lần.
+
 #### Chi tiết từng endpoint
 
 | Endpoint | Body / header | Response thành công | Lỗi thường gặp |
