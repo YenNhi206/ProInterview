@@ -537,7 +537,7 @@ AI features depend on third-party provider quotas and uptime.
 | UC-29 | Practice for Job Post | Candidate, AI System | Takes an AI interview using the company's reviewed questions for the job post, scored by the company rubric. | «include» UC-13 |
 | UC-30 | Apply to Job Post | Candidate | Applies with a selected CV and consents to share the profile and job post interview results; requires a completed job post interview within the last 30 days. |  |
 | UC-31 | Track Applications | Candidate | Follows the status of submitted applications and withdraws an application before a decision. |  |
-| UC-32 | Create Mentorship Request | Candidate | Chooses a mentor and a target job post and sends a profile snapshot with goals and availability; requires a validated CV, verified email and at least one completed AI interview. |  |
+| UC-32 | Create Mentorship Request | Candidate | Chooses a mentor and a target job post and sends a profile snapshot with goals and availability; requires a validated CV and a verified email (BR-01). |  |
 | UC-33 | View Trial Assessment | Candidate | Views the mentor's assessment from the free trial session: competency levels, strengths, gaps and decision. |  |
 | UC-34 | Review Learning Plan | Candidate | Reviews the proposed plan (sessions, objectives, pass criteria, price) and accepts it or requests changes. |  |
 | UC-35 | Pay Learning Plan | Candidate | Pays the full plan package, which is held in escrow and released to the mentor per completed session. | «include» UC-61 |
@@ -1554,7 +1554,7 @@ Sensitive request bodies (face, CV, authentication) are removed from error track
 | BR-19 | Facial video is never stored; only behavioral analysis metrics are kept. |
 | BR-20 | A mentorship request requires a title, target position, description, session type, a CV and a JD (uploaded or chosen from the CV portfolio, at most 5 MB each); a job post is optional and must be open. A candidate can have at most 10 open requests. |
 | BR-21 | A candidate may have at most one unfinished free assessment session at a time and at most 2 free assessment sessions in any 30 days, across all mentors. A candidate no-show counts toward the limit; a mentor no-show or a cancelled session does not. |
-| BR-22 | An open mentorship request is visible to all mentors; each mentor can send one offer (at most 50 offers per request). The candidate selects one offer, after which only the selected mentor can create the assessment session and propose a learning path. |
+| BR-22 | An open mentorship request is visible to all mentors; each mentor can send one offer (at most 50 offers per request). The candidate selects one offer, after which only the selected mentor can create the assessment session and propose a learning path. Until the learning path is paid, the candidate can close the request at any step: an unpaid path and a not-yet-started assessment session are cancelled and the mentor is notified. Closing is refused once the candidate has reported the bank transfer or the path is paid. |
 | BR-23 | The assessment session is free (0 VND), lasts 30 to 120 minutes (60 by default) and the mentor is not paid for it. |
 | BR-24 | A learning path has 1 to 12 sessions; each session has a title, objectives and the targeted SHRM/DDI competencies. A proposed path can be returned for revision; each resubmission increases its version. |
 | BR-25 | The mentor sets the total path price T (10,000 to 100,000,000 VND). T is split equally across the sessions and the last session takes the remainder. |
