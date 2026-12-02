@@ -102,7 +102,7 @@ stateDiagram-v2
 | Chuyển | Code |
 |:-------|:-----|
 | `pending → held_inactive_account` | `services/heldPaymentService.js`; webhook log ghi `SepayWebhookEvent.status = held_inactive_account` |
-| `pending → cancelled` | `jobs/bookingStaleSweepJob.js`, `services/cartService.js` (`expireCartOrder`), `transferPaymentExpiryService.expireLearningPathTransferIfNeeded` (LP-10, gọi khi checkout, poll `transfer-status`, xem lịch sử thanh toán) |
+| `pending → cancelled` | `mentorshipRequestsService.closeRequest` (lộ trình, ứng viên đóng yêu cầu trước khi báo chuyển khoản), `jobs/bookingStaleSweepJob.js`, `services/cartService.js` (`expireCartOrder`), `transferPaymentExpiryService.expireLearningPathTransferIfNeeded` (LP-10, gọi khi checkout, poll `transfer-status`, xem lịch sử thanh toán) |
 | `cancelled → success` (chỉ `learning_path`, LP-11) | Admin xác nhận ngoại lệ (`force` + lý do) giao dịch đã hết hạn khi tiền đến muộn mà lộ trình vẫn `pending_payment` |
 | `cancelled → pending` (chỉ `learning_path`) | `POST /api/learning-paths/:id/checkout` mở lại bản ghi với mã `PI…` mới (unique `{provider, type, referenceId}` không cho tạo bản ghi thứ hai) |
 | Idempotent | `SepayWebhookEvent.sepayId` unique — webhook gửi lại → `ignored` |
@@ -304,6 +304,9 @@ stateDiagram-v2
     open --> open : Mentor gửi / rút offer
     open --> selected : Ứng viên chọn một offer
     open --> closed : Ứng viên đóng yêu cầu
+    selected --> closed : Ứng viên đóng (V4 C-07, trước khi trả tiền lộ trình)
+    assessing --> closed : Ứng viên đóng (hủy buổi 0đ chưa diễn ra)
+    path_proposed --> closed : Ứng viên đóng (hủy lộ trình chưa thanh toán)
     selected --> assessing : Mentor được chọn tạo buổi đánh giá 0đ<br/>(accept-assessment, LP-05)
     assessing --> assessing : Buổi 0đ bị hủy / vắng → Mentor hẹn lại
     assessing --> path_proposed : Mentor gửi lộ trình (LP-07)
@@ -316,7 +319,7 @@ Offer: `pending → withdrawn` (mentor rút). Chọn offer chỉ thành công kh
 | Chuyển | Hàm / endpoint |
 |:-------|:---------------|
 | `open → selected` | `selectOffer` — `POST /:id/offers/:offerId/select` |
-| `open → closed` | `closeRequest` — `POST /:id/close` |
+| `open / selected / assessing / path_proposed → closed` | `closeRequest` — `POST /:id/close` (chỉ chủ yêu cầu). Từ `selected` trở đi: lộ trình `draft / proposed / revision_requested / pending_payment` → `cancelled` (Payment CK `pending` → `cancelled`, `failureReason: candidate_closed_request`); buổi 0đ `pending / confirmed` → `cancelled`, `cancelledBy: user` (quyết định 13 tính là đã dùng); báo mentor. 409 khi lộ trình `active / completed` (hủy + hoàn qua Admin, LP-15), khi đã bấm "Tôi đã chuyển khoản" (`providerResponse.submittedAt`), hoặc buổi 0đ `in_progress` |
 | `selected / assessing → assessing` | `acceptAssessment` — `POST /:id/accept-assessment`: tạo Booking `assessment`, ghi `assessmentBookingId` (cập nhật có điều kiện, lỗi thì xóa booking vừa tạo). Chặn khi buổi 0đ hiện tại còn `pending/confirmed/in_progress` hoặc đã `completed` |
 | `assessing → path_proposed` | LP-07 |
 
@@ -375,6 +378,10 @@ stateDiagram-v2
     proposed --> pending_payment : Ứng viên chấp nhận<br/>(paymentRef sinh khi checkout)
     pending_payment --> active : SePay webhook / admin xác nhận CK
     active --> completed : Buổi cuối đạt
+    draft --> cancelled : Ứng viên đóng yêu cầu mentor
+    proposed --> cancelled : Ứng viên đóng yêu cầu mentor
+    revision_requested --> cancelled : Ứng viên đóng yêu cầu mentor
+    pending_payment --> cancelled : Ứng viên đóng yêu cầu<br/>(chưa báo chuyển khoản)
     active --> cancelled : Hủy lộ trình<br/>(hoàn T − phần các buổi đã done)
     completed --> [*]
     cancelled --> [*]
@@ -388,6 +395,7 @@ stateDiagram-v2
 | `proposed` → `pending_payment` | `POST /api/learning-paths/:id/accept` | LP-08 |
 | `pending_payment` → `active` | SePay webhook (`confirmLearningPathTransfer`) / admin `PATCH /api/admin/payments/:id/confirm-learning-path-transfer` (`adminConfirmLearningPathTransfer`) | LP-10, LP-11 |
 | `active` → `completed` | `PATCH /api/learning-paths/:id/sessions/:sid/outcome` (buổi cuối `passed`) | LP-13 |
+| `draft / proposed / revision_requested / pending_payment` → `cancelled` | `POST /api/mentorship-requests/:id/close` (ứng viên đóng yêu cầu, V4 C-07; xem mục 10) | đề xuất (am) |
 | `active` → `cancelled` | `POST /api/learning-paths/:id/cancel` | LP-15 |
 
 Model và enum có từ LP-03. **Đã code (LP-07):** `→ draft` (`createLearningPathDraft`), `draft / revision_requested → proposed` (`proposeLearningPath`, cập nhật có điều kiện theo `status` + `version`; gửi lại thì `version + 1`; yêu cầu mentor → `path_proposed`). **LP-08:** `proposed → revision_requested` (`requestLearningPathRevision`, lưu `revisionNote`) và `proposed → pending_payment` (`acceptLearningPath`, ghi `acceptedAt`, chặn chấp nhận phiên bản cũ qua `version`); cả hai cập nhật có điều kiện `status: proposed` + `version`, nên chấp nhận và yêu cầu sửa cùng lúc chỉ một thao tác thắng. **LP-10:** `pending_payment → active` (`confirmLearningPathTransfer` trong `learningPathPaymentService.js`): ghi Payment `learning_path` `success` rồi cập nhật có điều kiện `status: pending_payment` (cùng transaction nếu DB hỗ trợ), ghi `paidAt`, thông báo `learning_path_paid` cho mentee và mentor. Hết hạn mã CK **không** đổi trạng thái lộ trình (vẫn `pending_payment`, checkout lại có mã mới). Lộ trình `pending_payment` không bị job nào quét. Các chuyển còn lại làm ở task ghi trong bảng. Mỗi yêu cầu mentor chỉ có 1 lộ trình chưa `cancelled` (partial unique index).
