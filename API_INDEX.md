@@ -21,7 +21,7 @@ File trong repo: `API_INDEX.md`. Cập nhật khi thêm route, đổi FE hoặc 
 thay bằng `/api/moderator/courses/*`. Router moderator vẫn gắn `adminAuditLog` nên mọi thao tác
 duyệt vẫn ghi vào `SecurityLog` (`type: moderator_action`; trước 22/11/2026 là `admin_action`) và hiện ở trang `/admin/audit-log` (lọc `?actor=moderator`).
 
-Gán role: `PATCH /api/users/:id/role` — `ASSIGNABLE_ROLES` = `customer | mentor | moderator | enterprise`.
+Gán role: `PATCH /api/users/:id/role` — `ASSIGNABLE_ROLES` = `customer | mentor | moderator` (hệ thống chỉ 1 Platform Moderator, quyết định #15 → 409 nếu đã có). HR công ty chỉ vào qua lời mời; tài khoản `company_moderator` không đổi role ở đây (409). FE: nút cấp / thu hồi Platform Moderator ở `/admin/users/:id`.
 Không nâng `admin` qua API (phải sửa trực tiếp DB).
 
 ---
@@ -1042,7 +1042,7 @@ Danh sách phẳng method/path (C.1–C.17) để tra cứu nhanh. **Đã có ro
 |:-------|:-----|
 | GET | `/api/users/dashboard-stats` |
 | PUT | `/api/users/me/consent/camera` — JSON `{ "accepted": true, "version": "camera-v1" }`; trả `user.consent.camera` |
-| PATCH | `/api/users/:id/role` `[ADMIN]` — JSON `{ "role": "mentor" }` hoặc `"customer"` |
+| PATCH | `/api/users/:id/role` `[ADMIN]` — JSON `{ "role": "customer" | "mentor" | "moderator" }` |
 | GET | `/api/mentor/dashboard` |
 | GET | `/api/mentor/finance` |
 | GET | `/api/mentor/analytics` |

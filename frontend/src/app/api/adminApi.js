@@ -35,6 +35,12 @@ export const adminApi = {
       method: "PATCH",
       body: JSON.stringify({ isActive }),
     }),
+  /** Cấp / thu hồi Platform Moderator (`customer` ↔ `moderator`). Route nằm ở /api/users, không phải /api/admin. */
+  setUserRole: (id, role) =>
+    authedFetch(`/api/users/${encodeURIComponent(id)}/role`, {
+      method: "PATCH",
+      body: JSON.stringify({ role }),
+    }),
 
   getBookings: () => authedFetch("/api/admin/bookings"),
   getBookingById: (id) => authedFetch(`/api/admin/bookings/${encodeURIComponent(id)}`),
