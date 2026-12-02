@@ -223,3 +223,63 @@ describe("Gửi lại sau khi ứng viên yêu cầu sửa (LP-07 / chuẩn bị
     assert.equal(await models.Notification.countDocuments({ userId: mentee._id, type: "learning_path_proposed", "metadata.learningPathId": lp.id, title: "Mentor đã gửi lại lộ trình" }), 1);
   });
 });
+
+describe("BR-35 (đề xuất al): chụp tin tuyển dụng vào lộ trình lúc gửi đề xuất", () => {
+  it("bản nháp đọc tin hiện tại; gửi đề xuất thì chụp; công ty sửa / đóng tin sau đó lộ trình vẫn hiện bản đã chụp; gửi lại thì chụp lại", async () => {
+    const company = await models.Company.create({ name: "Công ty LP03", slug: `lp03-co-${Date.now()}` });
+    const job = await models.JobPost.create({
+      companyId: company._id, title: "Backend Developer", roleCategory: "backend", level: "junior",
+      status: "published", publishedAt: new Date(),
+      requiredCompetencies: [{ shrmKey: "communication", minLevel: 3 }], requiredSkills: ["Node.js"],
+    });
+    const request = await requestReady("completed");
+    const lp = (await api(mentors[0].user, "", "POST", { mentorshipRequestId: String(request._id), totalAmount: 600_000, sessions: SESSIONS.slice(0, 2) })).learningPath;
+    await models.LearningPath.updateOne({ _id: lp.id }, { $set: { jobPostId: job._id } });
+
+    // Bản nháp: đọc tin hiện tại, chưa có bản chụp.
+    const draft = (await api(mentors[0].user, `/${lp.id}`)).learningPath;
+    assert.equal(draft.jobPost.title, "Backend Developer");
+    assert.equal(draft.jobPost.fromSnapshot, false);
+    assert.equal((await models.LearningPath.findById(lp.id).lean()).jobSnapshot, null);
+
+    const proposed = await api(mentors[0].user, `/${lp.id}/propose`, "POST");
+    assert.equal(proposed.status, 200, proposed.error);
+    const saved = (await models.LearningPath.findById(lp.id).lean()).jobSnapshot;
+    assert.equal(saved.title, "Backend Developer");
+    assert.equal(saved.companyName, "Công ty LP03");
+    assert.deepEqual(saved.requiredCompetencies.map((c) => [c.shrmKey, c.minLevel]), [["communication", 3]]);
+    assert.deepEqual(saved.requiredSkills, ["Node.js"]);
+    assert.ok(saved.capturedAt);
+
+    // Công ty sửa tiêu đề, đổi năng lực rồi đóng tin.
+    await models.JobPost.updateOne({ _id: job._id }, { $set: { title: "Tiêu đề đã sửa", requiredCompetencies: [{ shrmKey: "problem_solving", minLevel: 4 }], status: "closed" } });
+    const seen = (await api(mentee, `/${lp.id}`)).learningPath;
+    assert.equal(seen.jobPost.fromSnapshot, true);
+    assert.equal(seen.jobPost.title, "Backend Developer");
+    assert.equal(seen.jobPost.company.name, "Công ty LP03");
+    assert.deepEqual(seen.jobPost.requiredCompetencies.map((c) => c.shrmKey), ["communication"]);
+    assert.equal(seen.jobPost.isOpen, false, "trạng thái mở / đóng vẫn đọc từ tin hiện tại");
+
+    // Ứng viên yêu cầu sửa, mentor gửi lại: chụp lại theo tin lúc gửi lại.
+    assert.equal((await api(mentee, `/${lp.id}/request-revision`, "POST", { note: "Mình muốn thêm phần thiết kế hệ thống." })).status, 200);
+    assert.equal((await api(mentors[0].user, `/${lp.id}/propose`, "POST")).status, 200);
+    const again = (await api(mentee, `/${lp.id}`)).learningPath.jobPost;
+    assert.equal(again.title, "Tiêu đề đã sửa");
+    assert.deepEqual(again.requiredCompetencies.map((c) => c.shrmKey), ["problem_solving"]);
+
+    // Tin bị xóa hẳn: vẫn đọc bản chụp, isOpen = false.
+    await models.JobPost.deleteOne({ _id: job._id });
+    const gone = (await api(mentee, `/${lp.id}`)).learningPath.jobPost;
+    assert.equal(gone.title, "Tiêu đề đã sửa");
+    assert.equal(gone.isOpen, false);
+  });
+
+  it("lộ trình không gắn job: jobSnapshot null, jobPost null", async () => {
+    const request = await requestReady("completed");
+    const lp = (await api(mentors[0].user, "", "POST", { mentorshipRequestId: String(request._id), totalAmount: 600_000, sessions: SESSIONS.slice(0, 1) })).learningPath;
+    const proposed = await api(mentors[0].user, `/${lp.id}/propose`, "POST");
+    assert.equal(proposed.status, 200, proposed.error);
+    assert.equal(proposed.learningPath.jobPost, null);
+    assert.equal((await models.LearningPath.findById(lp.id).lean()).jobSnapshot, null);
+  });
+});

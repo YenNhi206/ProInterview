@@ -134,7 +134,12 @@ export function LearningPathDetail() {
           {["active", "completed"].includes(path.status) && <span><CheckCircle2 size={14} />Đã đạt {progress.done}/{progress.total} buổi</span>}
         </div>
         <p className="lp-next-step">{CANDIDATE_NEXT_STEP[path.status]}</p>
-        {path.jobPost && <p className="lp-field-hint">Gắn với tin tuyển dụng: {path.jobPost.title}{path.jobPost.company?.name ? ` · ${path.jobPost.company.name}` : ""}</p>}
+        {path.jobPost && (
+          <p className="lp-field-hint">
+            Gắn với tin tuyển dụng: {path.jobPost.title}{path.jobPost.company?.name ? ` · ${path.jobPost.company.name}` : ""}
+            {path.jobPost.fromSnapshot && !path.jobPost.isOpen ? " (tin đã đóng; lộ trình giữ mục tiêu lúc mentor gửi đề xuất)" : ""}
+          </p>
+        )}
       </header>
 
       {error && <div className="mr-error" role="alert">{error}</div>}

@@ -1078,6 +1078,7 @@ Collection `learning_paths` · `backend/src/models/LearningPath.js` · timestamp
 | `mentorId` | ObjectId | ✔ |  | ref → Mentor |
 | `mentorshipRequestId` | ObjectId | ✔ |  | ref → MentorshipRequest |
 | `jobPostId` | ObjectId |  | null | ref → JobPost |
+| `jobSnapshot` | Object |  | null | BR-35: chụp lúc gửi đề xuất: `title, companyName, companySlug, roleCategory, level, requiredCompetencies[] { shrmKey, minLevel, name }, requiredSkills[], capturedAt` |
 | `assessmentBookingId` | ObjectId |  | null | ref → Booking |
 | `goal` | String |  | "" | maxlength 2000; trim |
 | `status` | String |  | "draft" | enum: draft \| proposed \| revision_requested \| pending_payment \| active \| completed \| cancelled |
