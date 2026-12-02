@@ -123,7 +123,7 @@ describe("Mentorship requests: ownership, privacy and selection", () => {
     const request = await freshRequest();
     const offered = await service.sendOffer(await actor(mentors[0].user), String(request._id), offerBody);
     await assert.rejects(async () => service.selectOffer(await actor(stranger), String(request._id), String(offered.offers[0]._id)), { status: 409 });
-    await assert.rejects(async () => service.closeRequest(await actor(stranger), String(request._id)), { status: 409 });
+    await assert.rejects(async () => service.closeRequest(await actor(stranger), String(request._id)), { status: 404 });
     const closed = await service.closeRequest(await actor(mentee), String(request._id));
     assert.equal(closed.status, "closed");
     await assert.rejects(async () => service.selectOffer(await actor(mentee), String(request._id), String(offered.offers[0]._id)), { status: 409 });

@@ -3,6 +3,8 @@ import { Link, useParams } from "react-router";
 import { CalendarPlus, CheckCircle2, ExternalLink, Layers, MessageSquareWarning, PartyPopper, RefreshCw, Send, Wallet } from "lucide-react";
 import { acceptLearningPath, getLearningPath, requestLearningPathRevision } from "../../api/learningPathsApi.js";
 import { competenciesApi } from "../../api/competenciesApi.js";
+import { closeMentorshipRequest } from "../../api/mentorshipRequestsApi.js";
+import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 import { CANDIDATE_NEXT_STEP, CANDIDATE_PATH_STATUS, pathProgress } from "../../utils/learningPath/candidateLearningPaths.js";
 import { schedulableSession } from "../../utils/learningPath/learningPathTimeline.js";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
@@ -82,6 +84,28 @@ export function LearningPathDetail() {
         <div className="mr-error" role="alert">{error || "Không tìm thấy lộ trình."}</div>
       </div>
     );
+  }
+
+  // V4 C-07 "Review and pay": chưa trả tiền thì ứng viên được dừng (đóng yêu cầu mentor, lộ trình bị hủy).
+  async function declinePath() {
+    if (!(await confirmDialog({
+      title: "Không theo lộ trình này?",
+      message: "Yêu cầu mentor sẽ đóng và lộ trình chưa thanh toán bị hủy; mentor nhận thông báo. Nếu bạn đã chuyển khoản nhưng chưa bấm \"Tôi đã chuyển khoản\", hãy liên hệ hỗ trợ thay vì hủy.",
+      confirmLabel: "Đóng yêu cầu",
+      tone: "danger",
+    }))) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await closeMentorshipRequest(path.mentorshipRequestId);
+      await load(true);
+      setNotice("Đã đóng yêu cầu mentor, lộ trình đã hủy.");
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   const progress = pathProgress(path.sessions);
@@ -182,6 +206,15 @@ export function LearningPathDetail() {
       )}
 
       {path.status === "pending_payment" && <PathPaymentPanel path={path} onPoll={poll} />}
+
+      {["proposed", "revision_requested", "pending_payment"].includes(path.status) && (
+        <p className="lp-field-hint">
+          Không muốn tiếp tục với lộ trình này?{" "}
+          <button type="button" data-button-surface="none" className="mr-text-button" disabled={busy} onClick={declinePath}>
+            Đóng yêu cầu mentor (trước khi thanh toán)
+          </button>
+        </p>
+      )}
 
       {path.status === "completed" && (
         <div className="mr-notice lp-done" role="status"><PartyPopper size={18} />Bạn đã hoàn thành lộ trình{path.completedAt ? ` ngày ${new Date(path.completedAt).toLocaleDateString("vi-VN")}` : ""}. Chúc mừng!</div>

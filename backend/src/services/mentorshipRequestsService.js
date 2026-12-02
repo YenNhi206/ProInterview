@@ -12,6 +12,7 @@ import { isBookingSlotInFuture } from "../utils/bookingSchedule.js";
 import { MENTEE_BUSY_MESSAGE, findCandidateBookingConflict } from "./bookingConflictService.js";
 import { deliverNotification } from "./notificationDeliveryService.js";
 import { LearningPath } from "../models/LearningPath.js";
+import { Payment } from "../models/Payment.js";
 import { findPublicJob, jobPostSummary } from "./publicJobsService.js";
 
 const text = max => Joi.string().trim().max(max).required();
@@ -138,10 +139,80 @@ export async function selectOffer(actor, requestId, offerId) {
 
   return loadRequest(requestId);
 }
+/** Yêu cầu ứng viên tự đóng được: mọi bước trước khi trả tiền lộ trình (V4 C-07 "Review and pay"). */
+export const REQUEST_CLOSABLE_STATUSES = ["open", "selected", "assessing", "path_proposed"];
+/** Lộ trình chưa thu tiền: đóng yêu cầu thì hủy theo. */
+const UNPAID_PATH_STATUSES = ["draft", "proposed", "revision_requested", "pending_payment"];
+
+/**
+ * Ứng viên đóng yêu cầu mentor (C-06, C-07). Trước đây chỉ đóng được khi `open`; sau khi chọn mentor thì yêu cầu
+ * treo mãi nếu mentor không hẹn buổi 0đ hoặc ứng viên không đồng ý lộ trình. Giờ đóng được tới trước khi trả tiền:
+ * - lộ trình chưa thu tiền → `cancelled` (giao dịch CK đang chờ → `cancelled`);
+ * - buổi 0đ chưa diễn ra → `cancelled`, `cancelledBy: "user"` (quyết định 13: tính vào lượt 0đ đã dùng).
+ * Chặn (409): lộ trình đã trả tiền (hủy + hoàn qua Admin, LP-15), đã bấm "Tôi đã chuyển khoản" (chờ Admin đối soát),
+ * buổi 0đ đang diễn ra.
+ */
 export async function closeRequest(actor, requestId) {
   requireMentee(actor);
-  const row = await MentorshipRequest.findOneAndUpdate({ _id: id(requestId), userId: actor.userId, status: "open" }, { $set: { status: "closed" } }, { returnDocument: "after" }).lean();
-  if (!row) throw httpError(409, "Chỉ có thể đóng yêu cầu đang mở của bạn.");
+  const request = await MentorshipRequest.findOne({ _id: id(requestId), userId: actor.userId }).lean();
+  if (!request) throw httpError(404, "Không tìm thấy yêu cầu.");
+  if (!REQUEST_CLOSABLE_STATUSES.includes(request.status)) throw httpError(409, "Yêu cầu đã đóng.");
+
+  const path = await LearningPath.findOne({ mentorshipRequestId: request._id, status: { $ne: "cancelled" } })
+    .select("status paymentRef mentorId").lean();
+  if (path && !UNPAID_PATH_STATUSES.includes(path.status)) {
+    throw httpError(409, "Lộ trình đã thanh toán. Muốn dừng học và hoàn tiền phần chưa học, liên hệ Admin để hủy lộ trình.");
+  }
+  const pendingPayment = path?.status === "pending_payment"
+    ? await Payment.findOne({ type: "learning_path", provider: "transfer", referenceId: path._id, status: "pending" }).lean()
+    : null;
+  if (pendingPayment?.providerResponse?.submittedAt) {
+    throw httpError(409, "Bạn đã báo chuyển khoản cho lộ trình này. Chờ Admin đối soát; nếu chưa chuyển tiền thật, liên hệ Admin để hủy.");
+  }
+  const assessment = request.assessmentBookingId
+    ? await Booking.findById(request.assessmentBookingId).select("status").lean()
+    : null;
+  if (assessment?.status === "in_progress") throw httpError(409, "Buổi đánh giá 0đ đang diễn ra, chưa đóng yêu cầu được.");
+
+  const row = await MentorshipRequest.findOneAndUpdate(
+    { _id: request._id, userId: actor.userId, status: request.status },
+    { $set: { status: "closed" } },
+    { returnDocument: "after" },
+  ).lean();
+  if (!row) throw httpError(409, "Yêu cầu vừa đổi trạng thái. Vui lòng tải lại trang.");
+
+  const now = new Date();
+  const reason = "Ứng viên đóng yêu cầu mentor trước khi thanh toán lộ trình.";
+  if (path) {
+    await LearningPath.updateOne(
+      { _id: path._id, status: { $in: UNPAID_PATH_STATUSES } },
+      { $set: { status: "cancelled", cancelledAt: now, cancelReason: reason } },
+    );
+    if (pendingPayment) {
+      await Payment.updateOne(
+        { _id: pendingPayment._id, status: "pending" },
+        { $set: { status: "cancelled", failureReason: "candidate_closed_request" } },
+      );
+    }
+  }
+  if (assessment && ["pending", "confirmed", "rescheduled"].includes(assessment.status)) {
+    await Booking.updateOne(
+      { _id: request.assessmentBookingId, status: { $in: ["pending", "confirmed", "rescheduled"] } },
+      { $set: { status: "cancelled", cancelledBy: "user", cancelReason: reason, cancelledAt: now } },
+    );
+  }
+
+  if (request.selectedMentorId) {
+    const mentor = await Mentor.findById(request.selectedMentorId).select("userId").lean();
+    if (mentor?.userId) {
+      await deliverNotification(mentor.userId, {
+        type: "system",
+        title: "Mentee đã đóng yêu cầu",
+        body: `Mentee đã đóng yêu cầu "${request.title || request.position || "nhu cầu mentor"}"${path ? "; lộ trình chưa thanh toán đã được hủy" : ""}${assessment && ["pending", "confirmed", "rescheduled"].includes(assessment.status) ? "; buổi đánh giá 0đ đã hủy" : ""}.`,
+        metadata: { mentorId: request.selectedMentorId, actionUrl: `/mentor/requests/${request._id}` },
+      }).catch(() => {});
+    }
+  }
   return row;
 }
 export async function withdrawOffer(actor, requestId, offerId) {
