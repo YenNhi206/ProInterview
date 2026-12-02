@@ -243,14 +243,23 @@ function withdrawnDTO(app) {
   };
 }
 
+/**
+ * BR-43 (đề xuất al): email ứng viên chỉ trả cho công ty khi đơn đã `shortlisted`.
+ * Phạm vi đồng ý lúc nộp (`APPLICATION_CONSENT_SCOPE`) là hồ sơ, CV, chỉ số với công ty, không gồm liên lạc;
+ * đơn chưa xử lý hoặc đã từ chối không lộ email.
+ */
+const contactVisible = (app) => app.status === "shortlisted";
+
 function companyListItemDTO(app) {
   if (app.status === "withdrawn") return withdrawnDTO(app);
   const s = app.snapshot ?? {};
+  const showContact = contactVisible(app);
   return {
     id: String(app._id),
     jobPostId: String(app.jobPostId),
     jobTitle: app.jobTitle || "",
-    candidate: { name: s.candidate?.name || app.candidateName || "", email: s.candidate?.email || "" },
+    candidate: { name: s.candidate?.name || app.candidateName || "", email: showContact ? s.candidate?.email || "" : "" },
+    contactHidden: !showContact,
     cv: s.cv ? { id: s.cv.id, title: s.cv.title } : null,
     competencyCount: s.profile?.competencies?.length ?? 0,
     isVerified: Boolean(s.profile?.isVerified),
@@ -275,12 +284,28 @@ function snapshotWithFileUrl(snapshot) {
   return { ...snapshot, cv: { ...snapshot.cv, fileUrl: resolveStoredUploadUrl(snapshot.cv.fileUrl) } };
 }
 
+/**
+ * Bỏ liên lạc khi chưa được xem (BR-43): email trong `snapshot.candidate`, email và số điện thoại trong
+ * nội dung CV (`cv.content.personalInfo`). File CV gốc (`cv.fileUrl`) vẫn trả vì ứng viên đồng ý chia sẻ CV;
+ * liên lạc ứng viên tự ghi trong file thì không che được.
+ */
+function withoutHiddenContact(snapshot, showContact) {
+  if (!snapshot || showContact) return snapshot;
+  const out = { ...snapshot };
+  if (out.candidate) out.candidate = { ...out.candidate, email: "" };
+  const info = out.cv?.content?.personalInfo;
+  if (info) {
+    out.cv = { ...out.cv, content: { ...out.cv.content, personalInfo: { ...info, email: "", phone: "" } } };
+  }
+  return out;
+}
+
 function companyDetailDTO(app) {
   if (app.status === "withdrawn") return withdrawnDTO(app);
   return {
     ...companyListItemDTO(app),
     consent: { at: app.consent?.at ?? null, scope: app.consent?.scope ?? [], version: app.consent?.version ?? "" },
-    snapshot: snapshotWithFileUrl(app.snapshot),
+    snapshot: withoutHiddenContact(snapshotWithFileUrl(app.snapshot), contactVisible(app)),
     history: (app.history ?? []).map((h) => ({ status: h.status, at: h.at, note: h.note || "" })),
   };
 }
