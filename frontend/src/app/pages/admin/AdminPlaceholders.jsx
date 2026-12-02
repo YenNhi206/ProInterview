@@ -1,3 +1,4 @@
+import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 import { AccountClosurePanel } from "../../components/admin/AccountClosurePanel.jsx";
 import React from "react";
 import { useParams, Link } from "react-router";
@@ -116,6 +117,27 @@ export function AdminUserDetail() {
     if (res.success) setUser({ ...user, isActive: user.isActive === false });
   };
 
+  // Cấp / thu hồi Platform Moderator ngay trên giao diện (trước đây chỉ có API). Hệ thống chỉ 1 Platform Moderator
+  // (quyết định #15): server trả 409 kèm email người đang giữ.
+  const changeModeratorRole = async () => {
+    if (!user) return;
+    const grant = user.role === "customer";
+    if (!(await confirmDialog({
+      title: grant ? "Cấp quyền Platform Moderator?" : "Thu hồi quyền Platform Moderator?",
+      message: grant
+        ? `${user.name || user.email} sẽ vào khu kiểm định (/moderator) sau khi đăng nhập lại. Hệ thống chỉ có 1 Platform Moderator.`
+        : `${user.name || user.email} trở lại tài khoản Ứng viên và không vào khu kiểm định được nữa.`,
+      confirmLabel: grant ? "Cấp quyền" : "Thu hồi",
+      tone: grant ? "primary" : "danger",
+    }))) return;
+    const nextRole = grant ? "moderator" : "customer";
+    const res = await tryApi(() => adminApi.setUserRole(user._id, nextRole), {
+      fallback: "Không đổi được vai trò.",
+      successMessage: grant ? "Đã cấp quyền Platform Moderator." : "Đã thu hồi quyền Platform Moderator.",
+    });
+    if (res.success) setUser({ ...user, role: nextRole });
+  };
+
   // N-09: số lượt đã dùng lấy thẳng từ quota thật, không bù.
   const cvUsed = user?.quota?.cvAnalysisUsed ?? 0;
   const interviewUsed = user?.quota?.interviewUsed ?? 0;
@@ -161,6 +183,15 @@ export function AdminUserDetail() {
           >
             {user.isActive === false ? "Mở khóa" : "Khóa tài khoản"}
           </button>
+          {["customer", "moderator"].includes(user.role) && (
+            <button
+              type="button"
+              onClick={changeModeratorRole}
+              className="ml-3 rounded-xl border border-violet-300 px-4 py-2 text-sm font-bold text-violet-700 hover:bg-violet-50"
+            >
+              {user.role === "customer" ? "Cấp quyền Platform Moderator" : "Thu hồi quyền Platform Moderator"}
+            </button>
+          )}
         </motion.div>
       )}
       {user && (
