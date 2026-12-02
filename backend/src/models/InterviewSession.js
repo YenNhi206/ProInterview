@@ -231,6 +231,23 @@ const interviewSessionSchema = new Schema(
     completedAt: { type: Date },
     /** N-07: lúc job đánh `abandoned` (buổi `in_progress` quá `INTERVIEW_ABANDON_AFTER_MS`). */
     abandonedAt: { type: Date },
+    /**
+     * BR-11 (đề xuất al): lượt `quota.interviewUsed` đã trừ khi tạo buổi.
+     * `resetAt` chụp `User.quota.resetAt` lúc trừ (nhận biết kỳ quota); `refundedAt` có khi buổi bỏ dở chưa có câu trả lời
+     * được hoàn lượt; `refundSkipped` khi không hoàn: `period_changed` (kỳ quota đã đổi: reset tháng, mua gói), `nothing_used` (lượt đã bằng 0). Buổi tạo trước thay đổi này
+     * không có field, job không hoàn.
+     */
+    quotaCharge: {
+      type: new Schema(
+        {
+          resetAt: { type: Date, default: null },
+          refundedAt: { type: Date, default: null },
+          refundSkipped: { type: String, enum: ["", "period_changed", "nothing_used"], default: "" },
+        },
+        { _id: false },
+      ),
+      default: undefined,
+    },
     feedbackGeneratedAt: { type: Date },
     // JB-07: khóa ngắn khi đang chấm rubric, để 2 request evaluate cùng lúc không gọi LLM 2 lần.
     rubricScoringClaimedAt: { type: Date, default: null },
