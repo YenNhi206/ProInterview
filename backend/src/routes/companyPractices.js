@@ -8,6 +8,7 @@
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import { authJwt } from "../middleware/authJwt.js";
+import { requireVerifiedEmail } from "../middleware/requireVerifiedEmail.js";
 import { requireRole } from "../middleware/requireRole.js";
 import { asyncHandler } from "../middleware/asyncHandler.js";
 import * as practices from "../services/companyPracticeService.js";
@@ -53,7 +54,7 @@ companyPracticesRouter.get("/:id", asyncHandler(async (req, res) => {
   res.json({ success: true, practice: await practices.getMyPractice(req.userId, req.params.id) });
 }));
 
-companyPracticesRouter.post("/:id/checkout", mutationLimit, asyncHandler(async (req, res) => {
+companyPracticesRouter.post("/:id/checkout", mutationLimit, requireVerifiedEmail(), asyncHandler(async (req, res) => {
   const { practice, payment } = await payments.checkoutCompanyPractice(req.userId, req.params.id);
   res.json({ success: true, practice, payment });
 }));

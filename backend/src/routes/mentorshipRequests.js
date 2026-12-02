@@ -2,6 +2,7 @@ import { Router } from "express";
 import multer from "multer";
 import rateLimit from "express-rate-limit";
 import { authJwt } from "../middleware/authJwt.js";
+import { requireVerifiedEmail } from "../middleware/requireVerifiedEmail.js";
 import { asyncHandler } from "../middleware/asyncHandler.js";
 import { listOwnedDocuments } from "../services/mentorshipDocumentsService.js";
 import * as service from "../services/mentorshipRequestsService.js";
@@ -16,7 +17,7 @@ const uploadFiles = (req, res, next) => upload(req, res, error => error ? res.st
 const mutationLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: 40, standardHeaders: true, legacyHeaders: false, keyGenerator: req => req.userId, message: { success: false, error: "Bạn thao tác quá nhiều. Vui lòng thử lại sau." } });
 const result = async (req, res, row, status = 200) => res.status(status).json({ success: true, request: await service.requestDTO(row, req.requestActor) });
 mentorshipRequestsRouter.get("/", asyncHandler(async (req, res) => res.json({ success: true, requests: await service.listRequests(req.requestActor, req.query.scope) })));
-mentorshipRequestsRouter.post("/", mutationLimit, uploadFiles, asyncHandler(async (req, res) => result(req, res, await service.createRequest(req.requestActor, req.body, req.files), 201)));
+mentorshipRequestsRouter.post("/", mutationLimit, requireVerifiedEmail("mentor_request"), uploadFiles, asyncHandler(async (req, res) => result(req, res, await service.createRequest(req.requestActor, req.body, req.files), 201)));
 mentorshipRequestsRouter.get("/documents", asyncHandler(async (req, res) => {
   if (req.requestActor.mentor) return res.status(403).json({ success: false, error: "Chỉ mentee được chọn tài liệu đã lưu." });
   res.json({ success: true, documents: await listOwnedDocuments(req.userId) });

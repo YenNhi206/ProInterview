@@ -12,6 +12,7 @@
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import { authJwt } from "../middleware/authJwt.js";
+import { requireVerifiedEmail } from "../middleware/requireVerifiedEmail.js";
 import { asyncHandler } from "../middleware/asyncHandler.js";
 import { requestActor } from "../services/mentorshipRequestsService.js";
 import * as service from "../services/learningPathsService.js";
@@ -73,7 +74,7 @@ learningPathsRouter.post("/:id/request-revision", mutationLimit, asyncHandler(as
 }));
 
 // LP-10: thanh toán trọn gói (quyết định 1) qua đường ray chuyển khoản + SePay.
-learningPathsRouter.post("/:id/checkout", mutationLimit, asyncHandler(async (req, res) => {
+learningPathsRouter.post("/:id/checkout", mutationLimit, requireVerifiedEmail(), asyncHandler(async (req, res) => {
   const { learningPath, payment } = await paymentService.checkoutLearningPath(req.pathActor, req.params.id);
   res.json({ success: true, learningPath, payment });
 }));
