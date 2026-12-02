@@ -926,6 +926,8 @@ Resend for an already verified email: show MSG05.
 
 Resend for an email that does not exist: the system returns success without revealing whether the email exists.
 
+Paying or sending a mentor request before verifying: the action is refused with “Bạn cần xác minh email trước khi thanh toán…” (or “…trước khi gửi yêu cầu mentor…”) and a toast offers to resend the link.
+
 Related rules: BR-01.
 
 ##### 3.2.3 Sign In
@@ -1531,7 +1533,7 @@ Sensitive request bodies (face, CV, authentication) are removed from error track
 
 | ID | Rule Definition |
 | --- | --- |
-| BR-01 | A new email/password account receives an email verification link valid for 3 days and can request a new one. In the MVP an unverified account can still use the product; Settings reminds the user to verify. |
+| BR-01 | A new email/password account receives an email verification link valid for 3 days and can request a new one. An account signed in with Google counts as verified. An unverified account can use the product, but cannot pay for anything (checkout, booking, Pro plan, paid course, learning path, company practice package) or send a mentor request until the email is verified; Settings reminds the user and can resend the link. The check is skipped while the server cannot send email. |
 | BR-02 | Passwords must have at least 6 characters (after trimming) and at most 72 bytes. |
 | BR-03 | After 5 consecutive failed logins, the account is locked for 15 minutes. |
 | BR-04 | Only an Admin can approve Mentor applications, assign the Platform Moderator and Company Moderator roles, and invite Company Moderators of partner companies. |
@@ -1541,7 +1543,7 @@ Sensitive request bodies (face, CV, authentication) are removed from error track
 | BR-08 | Yearly plans cost 12 times the monthly price; quotas still reset monthly. |
 | BR-09 | When a plan expires, the account is downgraded to Free automatically. |
 | BR-10 | Pro and Elite members receive a 5% and 10% discount on single mentor bookings and courses; the discount is borne by the platform, not the mentor. Learning paths and company practice packages have no plan discount. |
-| BR-11 | Quota is checked before an analysis or interview starts. A CV analysis consumes quota only when its result is saved; a failed analysis is free. An interview session consumes one session when it is created, and an abandoned session is not refunded. |
+| BR-11 | Quota is checked before an analysis or interview starts. A CV analysis consumes quota only when its result is saved; a failed analysis is free. An interview session consumes one session when it is created. A session abandoned (still in progress 24 hours after creation) without any recorded answer gives the session back, once, if the quota period has not been reset since; an abandoned session with at least one answer is not refunded. |
 | BR-12 | Trial interviews use 3 fixed baseline questions shared by all users. |
 | BR-13 | Free users see the detailed feedback of the first questions only; the remaining questions are locked. |
 | BR-14 | A mentor can be reviewed only after a completed booking with that mentor; a course can be reviewed only when it is published and purchased. Each candidate reviews each mentor or course once, rating 1 to 5. |
@@ -1565,15 +1567,15 @@ Sensitive request bodies (face, CV, authentication) are removed from error track
 | BR-32 | Only an Admin can cancel an active learning path. The refund is T minus the shares of original sessions already taught; the mentor keeps what was already earned. |
 | BR-33 | Rate limits protect the system: authentication writes 40 requests per 15 minutes per client, CV analysis 5 per minute, trial interview videos 20 per 5 minutes, face analysis 10 per minute, company question generation 10 per 15 minutes. |
 | BR-34 | A password reset link is valid for 20 minutes and can be used once; resetting the password signs out every session. |
-| BR-35 | An application stores a snapshot of the candidate profile and selected CV at submission; later profile changes do not affect it, and withdrawing removes the snapshot. A company practice package stores a snapshot of its rounds at purchase. |
-| BR-36 | Each partner company has one Company Moderator in the MVP, invited by Admin by email; an email that already belongs to another role or another company is rejected. |
+| BR-35 | An application stores a snapshot of the candidate profile and selected CV at submission; later profile changes do not affect it, and withdrawing removes the snapshot. A company practice package stores a snapshot of its rounds at purchase. A learning path linked to a job post stores a snapshot of the job (title, company, level, required competencies and skills) each time the mentor sends the proposal; later edits, closing or removal of the job post do not change the path's target. |
+| BR-36 | Each partner company has one Company Moderator in the MVP, invited by Admin by email; an email that already belongs to another role or another company is rejected. While the company has an active Company Moderator or a pending invitation for another email, a new invitation is rejected; to change the person, Admin locks the current account or revokes the pending invitation first. |
 | BR-37 | Every company rubric criterion maps to exactly one SHRM/DDI competency; each weight is an integer from 1 to 100, the weights total 100, and every level from 0 to 5 has a descriptor. A rubric belongs to a role category of the company. |
 | BR-38 | A company rubric is used only after Platform Moderator approval; an approved rubric cannot be edited, a change creates a new version, and past evaluations keep the version they used. |
 | BR-39 | Editing or rejecting a question requires a written reason, which is kept in the question history and used as AI feedback data. |
 | BR-40 | Company-reviewed questions are scored by both the company rubric and SHRM/DDI; personalized questions are scored by SHRM/DDI only. |
 | BR-41 | A job post can be published only with a description and at least one required competency with a minimum level; closed, expired or hidden job posts accept no applications. |
 | BR-42 | Applying requires selecting a valid CV and explicit consent to share the profile, CV and answers to company questions with the company; a candidate applies to each job post once. |
-| BR-43 | A Company Moderator can see only applications to the company's own job posts made with consent; the candidate's name and email are shown in the application. |
+| BR-43 | A Company Moderator can see only applications to the company's own job posts made with consent. The candidate's name is always shown; contact details (email, and email and phone in the CV content) are shown only after the application is shortlisted. The uploaded CV file is shared as submitted. |
 | BR-44 | A candidate can withdraw an application only while it is Submitted or Viewed; once it is shortlisted or rejected it cannot be withdrawn. |
 | BR-45 | AI prompt changes take effect only after Platform Moderator approval of an improvement proposal; each approved change activates a new prompt version and can be rolled back. |
 | BR-46 | A job post has at most one interview practice process of up to 10 rounds; every round is a live 1-1 video interview with the company, lasting 15–240 minutes. |
