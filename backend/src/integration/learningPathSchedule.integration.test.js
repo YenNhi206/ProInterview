@@ -437,6 +437,7 @@ describe("LP-12 các tình huống dễ bị hỏi vặn", () => {
     const [s1, s2] = [1, 2].map((o) => byOrder(lp, o));
     const res = await schedule(lp, s1);
     await moveBookingToPast(res.booking.id);
+    await models.Booking.updateOne({ _id: res.booking.id }, { $set: { mentorCheckInAt: new Date(), mentorCheckInImageUrl: "https://cdn.test/checkin.jpg" } });
     const done = await bookingsService.completeMentorBooking(String(mentor.user._id), res.booking.id);
     assert.equal(done.ok, true, done.error);
     assert.equal((await models.Booking.findById(res.booking.id).lean()).status, "completed");

@@ -813,7 +813,7 @@ Job `aiImprovementMinerJob` tự backtest đề xuất mới (`backtest: null`).
 | POST | `/api/company/practices/:id/rounds/:rid/guest-link` | `[COMPANY_MOD]` **CP-07 (Q19).** Tạo / tạo lại link khách → `{ guestLink { url, token, expiresAt, issuedAt } }`; chỉ lưu hash token, tạo lại thì link cũ hết hiệu lực. Vòng chưa `scheduled` → 409 |
 | GET | `/api/company/practices` · `/api/company/practices/:id` | `[COMPANY_MOD]` **CP-08.** Danh sách gói của công ty (`?status=&jobId=&page=&limit=`, mặc định bỏ gói đã huỷ; `counts` theo trạng thái; `nextAction` gợi ý việc cần làm) / chi tiết: ứng viên (tên, email), CV đã chọn khi mua (Q11), từng vòng kèm `companyNet`, `noShowBy`, rubric để chấm. Gói công ty khác → 404 |
 | PATCH | `/api/company/practices/:id/rounds/:rid/outcome` | `[COMPANY_MOD]` **CP-08.** `{ outcome: passed|not_passed, interviewerName, feedback { summary ≥ 10 ký tự, strengths[], improvements[] }, rubricScores[] { criterionKey, score 0–5, note } }`. Vòng `scheduled` và đã tới giờ bắt đầu (khác → 409); vòng có rubric phải chấm đủ mọi tiêu chí (400). Vòng `done` → ghi có công ty `share − fee` vào `clearingBalance` (clearing 3 ngày), mở vòng kế; vòng cuối → gói `completed`; thông báo `company_practice_round_result` |
-| POST | `/api/company/practices/:id/rounds/:rid/no-show` | `[COMPANY_MOD]` **CP-08 (Q13).** `{ party: company }` → vòng `scheduled → open`, xoá giờ hẹn và link khách, không ghi có, báo ứng viên đặt lại; `{ party: candidate }` (sau giờ bắt đầu) → `done` + `not_passed`, công ty vẫn được ghi có |
+| POST | `/api/company/practices/:id/rounds/:rid/no-show` | `[COMPANY_MOD]` **CP-08 (Q13).** `{ party: company }` → vòng `scheduled → open`, xoá giờ hẹn và link khách, không ghi có, báo ứng viên đặt lại; `{ party: candidate }` (sau giờ bắt đầu **≥ 15 phút**, trước đó → 409) → `done` + `not_passed`, công ty vẫn được ghi có |
 | GET | `/api/company/practice-finance` | `[COMPANY_MOD]` **CP-09a.** `{ finance { practiceFeeRate, holdDays: 3, minPayout, balances { availableBalance, clearingBalance, pendingBalance, totalEarned }, payoutAccount, payouts[], earnings[] } }` |
 | PUT | `/api/company/practice-finance/payout-account` | `[COMPANY_MOD]` **CP-09a.** `{ bankName, accountNumber (6–20 chữ số, bỏ khoảng trắng), accountName }` |
 | POST | `/api/company/practice-finance/payouts` | `[COMPANY_MOD]` **CP-09a.** `{ amount ≥ 100.000 }` → PayoutRequest `pending` có `companyId` (trừ khả dụng, cộng chờ rút). Chưa có tài khoản nhận / dưới tối thiểu → 400; vượt số dư → 409. Admin nhận `company_practice_payout` |
@@ -904,7 +904,7 @@ Danh sách phẳng method/path (C.1–C.17) để tra cứu nhanh. **Đã có ro
 | `sessionType` | | Mặc định `mock_interview` |
 | `notes` | | Hoặc gửi `position`, `note`, `cvFile`, `jdFile` để ghép `notes` |
 | `price` | | So khớp giá mentor (lệch quá 5% so với giá server → 400) |
-| `durationMinutes` | | Mặc định 60 |
+| `durationMinutes` | | **Bỏ qua.** Server lấy theo `Mentor.sessionTypes[].durationMinutes` của loại buổi (15–480, mặc định 60) vì giá là giá một buổi |
 | `meetingLink`, `orderNum`, `paymentMethod` | | Checkout mock: `paymentStatus: "paid"` → `status: confirmed` |
 | `timezone` | | Mặc định `Asia/Ho_Chi_Minh` |
 
@@ -920,7 +920,7 @@ Danh sách phẳng method/path (C.1–C.17) để tra cứu nhanh. **Đã có ro
 | POST | `/api/bookings/:id/review` |
 | GET | `/api/bookings/mentor/list` |
 | PATCH | `/api/bookings/:id/confirm` |
-| PATCH | `/api/bookings/:id/complete` |
+| PATCH | `/api/bookings/:id/complete` (Mentor; sau giờ bắt đầu ≥ 15 phút và **đã check-in** `mentorCheckInAt`, chưa check-in → 400) |
 | PATCH | `/api/bookings/:id/notes` |
 | PATCH | `/api/bookings/:id/submit-transfer` |
 | PATCH | `/api/bookings/:id/start` |

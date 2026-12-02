@@ -20,7 +20,10 @@ import { CompanyRubric } from "../models/CompanyRubric.js";
 import { CVDocument } from "../models/CVDocument.js";
 import { User } from "../models/User.js";
 import { httpError } from "../utils/apiErrors.js";
-import { isBookingAtOrPastStart, parseBookingEndMs } from "../utils/bookingSchedule.js";
+import { isBookingAtOrPastStart, parseBookingEndMs, parseBookingStartMs } from "../utils/bookingSchedule.js";
+
+/** Chờ sau giờ bắt đầu trước khi công ty ghi ứng viên vắng (cùng mức booking mentor). */
+export const CANDIDATE_NO_SHOW_GRACE_MS = 15 * 60 * 1000;
 import { resolveStoredUploadUrl } from "../utils/resolveStoredUploadUrl.js";
 import { companyNetFromRound, tryCreditCompanyForRound } from "./companyPracticeEarningsService.js";
 import { notifyCompanyPractice } from "./companyPracticeNotify.js";
@@ -281,6 +284,12 @@ export async function recordRoundNoShow(companyId, userId, practiceId, roundId, 
   }
   if (party !== "candidate") throw httpError(400, "Chọn bên vắng mặt: công ty hoặc ứng viên.");
   if (!isBookingAtOrPastStart(round)) throw httpError(409, "Chưa tới giờ bắt đầu vòng, chưa ghi ứng viên vắng được.");
+  // Ứng viên vắng = vòng không đạt và công ty vẫn được ghi tiền, nên chờ như booking mentor (15 phút sau giờ bắt đầu,
+  // `processBookingNoShow`): trước đây công ty ghi được ngay lúc tới giờ, ứng viên vào trễ vài phút là mất vòng.
+  const startMs = parseBookingStartMs(round.date, round.timeSlot);
+  if (Number.isFinite(startMs) && Date.now() < startMs + CANDIDATE_NO_SHOW_GRACE_MS) {
+    throw httpError(409, "Chỉ ghi ứng viên vắng sau khi vòng đã bắt đầu tối thiểu 15 phút.");
+  }
   const now = new Date();
   const updated = await CompanyPracticeRound.findOneAndUpdate(
     { _id: round._id, status: "scheduled" },
