@@ -1008,6 +1008,9 @@ Collection `interview_sessions` · `backend/src/models/InterviewSession.js` · t
 | `totalDurationSeconds` | Number |  | 0 |  |
 | `completedAt` | Date |  |  |  |
 | `abandonedAt` | Date |  |  |  |
+| `quotaCharge.resetAt` | Date |  | null | Kỳ quota lúc trừ lượt (BR-11) |
+| `quotaCharge.refundedAt` | Date |  | null | Đã hoàn lượt khi bỏ dở chưa trả lời |
+| `quotaCharge.refundSkipped` | String |  | "" | enum: "" \| period_changed \| nothing_used |
 | `feedbackGeneratedAt` | Date |  |  |  |
 | `rubricScoringClaimedAt` | Date |  | null |  |
 | `reportPdfUrl` | String |  | "" |  |
