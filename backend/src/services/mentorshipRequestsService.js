@@ -13,6 +13,7 @@ import { MENTEE_BUSY_MESSAGE, findCandidateBookingConflict } from "./bookingConf
 import { deliverNotification } from "./notificationDeliveryService.js";
 import { LearningPath } from "../models/LearningPath.js";
 import { Payment } from "../models/Payment.js";
+import { isTransferPaymentExpired, resolvePaymentExpiresAt } from "../utils/transferPaymentExpiry.js";
 import { findPublicJob, jobPostSummary } from "./publicJobsService.js";
 
 const text = max => Joi.string().trim().max(max).required();
@@ -168,6 +169,12 @@ export async function closeRequest(actor, requestId) {
     : null;
   if (pendingPayment?.providerResponse?.submittedAt) {
     throw httpError(409, "Bạn đã báo chuyển khoản cho lộ trình này. Chờ Admin đối soát; nếu chưa chuyển tiền thật, liên hệ Admin để hủy.");
+  }
+  // Đề xuất (ar): màn /checkout không có nút "Tôi đã chuyển khoản", nên mã CK còn hạn coi như có thể đang chuyển tiền.
+  // Chặn đóng tới khi mã hết hạn, để tiền về đúng lúc không rơi vào lộ trình đã hủy.
+  if (pendingPayment && !isTransferPaymentExpired(pendingPayment)) {
+    const until = resolvePaymentExpiresAt(pendingPayment)?.toLocaleTimeString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit" });
+    throw httpError(409, `Mã chuyển khoản ${pendingPayment.providerRef} còn hạn${until ? ` tới ${until}` : ""}. Nếu bạn đã chuyển tiền, chờ hệ thống xác nhận; nếu chưa, đóng yêu cầu sau khi mã hết hạn.`);
   }
   const assessment = request.assessmentBookingId
     ? await Booking.findById(request.assessmentBookingId).select("status").lean()

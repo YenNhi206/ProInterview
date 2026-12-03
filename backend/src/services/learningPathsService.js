@@ -21,6 +21,8 @@ import { isValidCompetencyKey } from "./competencyFramework.js";
 import { jobPostSummary } from "./publicJobsService.js";
 import { roleCategoryName } from "./roleCategories.js";
 import { findSchedulableSession } from "../utils/learningPathSchedule.js";
+import { Payment } from "../models/Payment.js";
+import { isTransferPaymentExpired, resolvePaymentExpiresAt } from "../utils/transferPaymentExpiry.js";
 
 export const LEARNING_PATH_MAX_SESSIONS = 12;
 /** Giá trọn gói tối thiểu khi gửi đề xuất (VND). Bản nháp được để 0. */
@@ -130,13 +132,17 @@ export async function learningPathDTO(pathOrId) {
   const isDocument = pathOrId && typeof pathOrId === "object" && !(pathOrId instanceof mongoose.Types.ObjectId) && "status" in pathOrId;
   const path = isDocument ? pathOrId : await LearningPath.findById(pathOrId).lean();
   if (!path) throw httpError(404, "Không tìm thấy lộ trình.");
-  const [sessions, candidate, mentor, request, assessment, liveJobPost] = await Promise.all([
+  const [sessions, candidate, mentor, request, assessment, liveJobPost, pendingPayment] = await Promise.all([
     LearningPathSession.find({ pathId: path._id }).sort({ order: 1, attempt: 1 }).lean(),
     User.findById(path.candidateId).select("name").lean(),
     Mentor.findById(path.mentorId).select("name title avatar publicId").lean(),
     MentorshipRequest.findById(path.mentorshipRequestId).select("title position description sessionType cvName jdName").lean(),
     path.assessmentBookingId ? Booking.findById(path.assessmentBookingId).select("status date timeSlot durationMinutes").lean() : null,
     path.jobPostId ? jobPostSummary(path.jobPostId) : null,
+    path.status === "pending_payment"
+      ? Payment.findOne({ type: "learning_path", provider: "transfer", referenceId: path._id, status: "pending" })
+        .sort({ createdAt: -1 }).select("providerRef paymentExpiresAt createdAt providerResponse.submittedAt").lean()
+      : null,
   ]);
   // LP-12: giờ hẹn của buổi đã đặt lịch, và buổi nào đang mở đặt lịch (buổi trước đã đạt).
   const sessionBookingIds = sessions.map((s) => s.bookingId).filter(Boolean);
@@ -167,6 +173,13 @@ export async function learningPathDTO(pathOrId) {
     acceptedAt: path.acceptedAt ?? null,
     /** LP-10: mã CK trọn gói hiện tại (rỗng tới khi ứng viên bấm thanh toán) và mốc thanh toán. */
     paymentRef: path.paymentRef || "",
+    /**
+     * Đề xuất (ar): mã CK đang còn hạn (đã bấm Tiếp tục ở /checkout). Có thì trang lộ trình ẩn "Đóng yêu cầu mentor"
+     * (backend cũng chặn), vì tiền có thể đang trên đường về. `null` khi chưa lấy mã hoặc mã đã hết hạn.
+     */
+    pendingTransfer: pendingPayment && !isTransferPaymentExpired(pendingPayment)
+      ? { orderRef: pendingPayment.providerRef, paymentExpiresAt: resolvePaymentExpiresAt(pendingPayment)?.toISOString() ?? null, submitted: Boolean(pendingPayment.providerResponse?.submittedAt) }
+      : null,
     paidAt: path.paidAt ?? null,
     completedAt: path.completedAt ?? null,
     createdAt: path.createdAt,
