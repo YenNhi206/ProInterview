@@ -129,7 +129,10 @@ export function CompanyQuestions() {
   }, [fetchQuestions]);
 
   // Năng lực SHRM/DDI (LP-01) để chọn khi tải câu lên; chỉ key chưa ngừng dùng.
-  const [competencies, setCompetencies] = useState([]);
+  const [competencyFramework, setCompetencyFramework] = useState([]);
+  const competencies = useMemo(() => competencyFramework.filter((c) => !c.deprecated), [competencyFramework]);
+  // Bảng hiện tên tiếng Việt, kể cả key đã ngừng dùng của câu cũ.
+  const competencyName = useMemo(() => new Map(competencyFramework.map((c) => [c.key, c.nameVi])), [competencyFramework]);
 
   useEffect(() => {
     let alive = true;
@@ -138,7 +141,7 @@ export function CompanyQuestions() {
       if (alive && res.success) setJobs(res.jobs || []);
     });
     competenciesApi.getFramework().then((res) => {
-      if (alive && res.success) setCompetencies((res.framework?.competencies || []).filter((c) => !c.deprecated));
+      if (alive && res.success) setCompetencyFramework(res.framework?.competencies || []);
     });
     return () => {
       alive = false;
@@ -560,14 +563,14 @@ export function CompanyQuestions() {
                           {roleLabel(q.roleCategory) || "General"}
                         </span>
                       </td>
-                      <td className="py-3.5 px-3 whitespace-nowrap text-slate-400">
-                        {q.competencyId || "Chung"}
+                      <td className="py-3.5 px-3 min-w-[120px] max-w-[160px] text-[11px] leading-snug text-slate-400">
+                        {q.competencyId ? competencyName.get(q.competencyId) || q.competencyId : "Chung"}
                       </td>
                       <td className="py-3.5 px-3 max-w-[180px]">
                         {jobTitle ? (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-slate-300">
+                          <span className="flex max-w-[180px] items-center gap-1 text-[11px] text-slate-300" title={jobTitle}>
                             <Briefcase className="size-3 shrink-0 text-slate-500" />
-                            <span className="truncate">{jobTitle}</span>
+                            <span className="min-w-0 truncate">{jobTitle}</span>
                           </span>
                         ) : (
                           <span className="text-[11px] text-slate-500">Dùng chung</span>
