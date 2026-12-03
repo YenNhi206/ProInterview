@@ -25,6 +25,17 @@ const NEXT_ACTION = {
 /** "2026-12-05" (input date) ↔ "05/12/2026" (backend). */
 const toDdMm = (iso) => (iso ? iso.split("-").reverse().join("/") : "");
 const toIso = (ddmm) => (ddmm ? ddmm.split("/").reverse().join("-") : "");
+const pad2 = (n) => String(n).padStart(2, "0");
+const isoOf = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+/** Giờ chọn nhanh mỗi 30 phút, chia theo buổi. */
+const TIME_GROUPS = [
+  ["Sáng", 7, 12],
+  ["Chiều", 12, 18],
+  ["Tối", 18, 22],
+].map(([label, from, to]) => [label, Array.from({ length: (to - from) * 2 }, (_, i) => `${pad2(from + Math.floor(i / 2))}:${i % 2 ? "30" : "00"}`)]);
+/** Backend yêu cầu giờ bắt đầu cách hiện tại ≥ 60 phút. */
+const LEAD_MS = 60 * 60_000;
+const WEEKDAY_SHORT = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
 
 /**
  * Đề xuất (aq): HR xếp / đổi lịch một vòng. Ứng viên nhận thông báo + email, phải xác nhận trước giờ hẹn;
@@ -36,7 +47,17 @@ function ScheduleForm({ practiceId, round, onSaved, onCancel }) {
   const [note, setNote] = useState(round.status === "proposed" ? round.proposalNote || "" : "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [customTime, setCustomTime] = useState(false);
   const isChange = round.status === "proposed";
+  const today = new Date();
+  const quickDays = Array.from({ length: 7 }, (_, i) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + i));
+  /** Giờ đã qua hoặc còn dưới 60 phút thì không chọn được (backend cũng chặn). */
+  const tooSoon = (t) => {
+    if (!date) return false;
+    const [y, m, d] = date.split("-").map(Number);
+    const [h, min] = t.split(":").map(Number);
+    return new Date(y, m - 1, d, h, min).getTime() < Date.now() + LEAD_MS;
+  };
 
   async function submit(e) {
     e.preventDefault();
@@ -51,13 +72,53 @@ function ScheduleForm({ practiceId, round, onSaved, onCancel }) {
 
   return (
     <form onSubmit={submit} className="mt-3 space-y-2 rounded-lg border border-slate-800 bg-[#120c22] p-3">
-      <div className="grid gap-2 sm:grid-cols-2">
-        <label className="text-xs text-slate-400">Ngày
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={`${inputCls} mt-1`} required />
-        </label>
-        <label className="text-xs text-slate-400">Giờ bắt đầu ({round.durationMinutes} phút)
-          <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className={`${inputCls} mt-1`} required />
-        </label>
+      <div>
+        <p className="text-xs text-slate-400">Ngày</p>
+        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+          {quickDays.map((d) => {
+            const iso = isoOf(d);
+            const on = date === iso;
+            return (
+              <button key={iso} type="button" onClick={() => { setDate(iso); if (time && tooSoon(time)) setTime(""); }} aria-pressed={on}
+                className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${on ? "border-[#93f72b] bg-[#93f72b]/15 text-white" : "border-slate-700 text-slate-300 hover:border-slate-500"}`}>
+                {iso === isoOf(today) ? "Hôm nay" : WEEKDAY_SHORT[d.getDay()]} {pad2(d.getDate())}/{pad2(d.getMonth() + 1)}
+              </button>
+            );
+          })}
+          <input type="date" value={date} min={isoOf(today)} onChange={(e) => setDate(e.target.value)} aria-label="Chọn ngày khác"
+            className="rounded-lg border border-slate-700 bg-[#120c22] px-2 py-1 text-xs text-slate-200 focus:border-violet-500 focus:outline-none" />
+        </div>
+      </div>
+      <div>
+        <p className="text-xs text-slate-400">Giờ bắt đầu <span className="text-slate-500">(vòng {round.durationMinutes} phút)</span>{time ? <span className="ml-1 font-semibold text-white">· {time}</span> : null}</p>
+        {!date && <p className="mt-1 text-xs text-slate-500">Chọn ngày trước.</p>}
+        {date && (
+          <div className="mt-1 space-y-1.5">
+            {TIME_GROUPS.map(([label, slots]) => (
+              <div key={label} className="flex flex-wrap items-center gap-1.5">
+                <span className="w-12 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{label}</span>
+                {slots.map((t) => {
+                  const off = tooSoon(t);
+                  const on = time === t && !customTime;
+                  return (
+                    <button key={t} type="button" disabled={off} onClick={() => { setTime(t); setCustomTime(false); }} aria-pressed={on}
+                      className={`w-14 rounded-lg border py-1 text-xs font-semibold tabular-nums transition disabled:cursor-not-allowed disabled:opacity-30 ${on ? "border-[#93f72b] bg-[#93f72b]/15 text-white" : "border-slate-700 text-slate-300 hover:border-slate-500"}`}>
+                      {t}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              {customTime ? (
+                <input type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label="Giờ khác"
+                  className="rounded-lg border border-slate-700 bg-[#120c22] px-2 py-1 text-xs text-slate-200 focus:border-violet-500 focus:outline-none" />
+              ) : (
+                <button type="button" className="text-xs font-semibold text-violet-300 hover:text-white" onClick={() => setCustomTime(true)}>Giờ khác (lẻ phút)…</button>
+              )}
+            </div>
+          </div>
+        )}
       </div>
       <label className="block text-xs text-slate-400">Ghi chú cho ứng viên (không bắt buộc)
         <textarea rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ví dụ: người phỏng vấn, nội dung cần chuẩn bị" className={`${inputCls} mt-1`} />
