@@ -76,10 +76,10 @@ export function About() {
   const xTransform = useTransform(scrollYProgress, [0, 1], ["0%", "-60%"]);
 
   return (
-    <div className="bg-[#F9F6F0] text-slate-900 font-sans w-screen ml-[calc(-50vw+50%)] -mt-[3.75rem] sm:-mt-[4.25rem] md:-mt-[4.75rem]">
+    <div className="bg-[#F9F6F0] text-slate-900 font-sans w-screen ml-[calc(-50vw+50%)] -mt-[3.75rem] sm:-mt-[4.25rem] md:-mt-[4.75rem] [html[data-workspace-theme=dark]_&]:bg-transparent [html[data-workspace-theme=dark]_&]:text-white">
       
       {/* 1. HERO */}
-      <section className="relative min-h-[calc(60vh+22rem)] flex flex-col justify-center px-6 lg:px-20 pt-[calc(8rem+4.75rem)] pb-24 overflow-hidden w-full">
+      <section data-on-brand className="relative min-h-[calc(60vh+22rem)] flex flex-col justify-center px-6 lg:px-20 pt-[calc(8rem+4.75rem)] pb-24 overflow-hidden w-full">
         <div className="absolute inset-0 z-0">
           <img 
             src={heroBg} 
@@ -113,11 +113,11 @@ export function About() {
       </section>
 
       {/* 1.5 TABLE OF CONTENTS */}
-      <section className="px-6 lg:px-20 py-24 md:py-32 bg-[#F9F6F0] flex flex-col items-center">
+      <section className="px-6 lg:px-20 py-24 md:py-32 bg-[#F9F6F0] [html[data-workspace-theme=dark]_&]:bg-transparent flex flex-col items-center">
         <Reveal>
-          <h2 className="text-4xl md:text-6xl font-black text-[#6d2fd6] text-center tracking-tight mb-20 leading-tight">
+          <h2 className="text-4xl md:text-6xl font-black text-[#6d2fd6] [html[data-workspace-theme=dark]_&]:text-white text-center tracking-tight mb-20 leading-tight">
             Tự tin. Chuẩn bị.<br/>
-            Sẵn sàng bứt phá.
+            <span className="[html[data-workspace-theme=dark]_&]:text-[#93f72b]">Sẵn sàng bứt phá.</span>
           </h2>
         </Reveal>
         
@@ -136,12 +136,12 @@ export function About() {
                   e.preventDefault();
                   document.getElementById(item.id)?.scrollIntoView({ behavior: 'smooth' });
                 }}
-                className="flex items-center border-b border-[#6d2fd6]/30 py-6 md:py-8 group hover:border-[#6d2fd6] transition-colors cursor-pointer"
+                className="flex items-center border-b border-[#6d2fd6]/30 py-6 md:py-8 group hover:border-[#6d2fd6] [html[data-workspace-theme=dark]_&]:border-white/15 [html[data-workspace-theme=dark]_&]:hover:border-[#93f72b] transition-colors cursor-pointer"
               >
-                <span className="text-[#6d2fd6] font-bold text-lg md:text-xl w-16 md:w-24 shrink-0">
+                <span className="text-[#6d2fd6] [html[data-workspace-theme=dark]_&]:text-[#93f72b] font-bold text-lg md:text-xl w-16 md:w-24 shrink-0">
                   {item.num}
                 </span>
-                <span className="text-[#6d2fd6] font-semibold text-xl md:text-2xl group-hover:translate-x-4 transition-transform duration-300">
+                <span className="text-[#6d2fd6] [html[data-workspace-theme=dark]_&]:text-white font-semibold text-xl md:text-2xl group-hover:translate-x-4 transition-transform duration-300">
                   {item.title}
                 </span>
               </a>
@@ -151,15 +151,15 @@ export function About() {
       </section>
 
       {/* 2. ABOUT US */}
-      <section id="about-us" className="px-6 lg:px-20 py-24 md:py-28 bg-white overflow-hidden">
+      <section id="about-us" className="px-6 lg:px-20 py-24 md:py-28 bg-white [html[data-workspace-theme=dark]_&]:bg-[#18113c]/55 overflow-hidden">
         <Reveal>
-          <p className="text-lg md:text-xl font-bold tracking-widest text-[#6d2fd6] mb-4">01 / VỀ PROINTERVIEW</p>
+          <p className="text-lg md:text-xl font-bold tracking-widest text-[#6d2fd6] [html[data-workspace-theme=dark]_&]:text-[#c4b5fd] mb-4">01 / VỀ PROINTERVIEW</p>
           <div className="grid lg:grid-cols-2 gap-8 lg:gap-10 items-center">
             <div className="max-w-3xl">
-              <h2 className="text-3xl md:text-5xl font-black text-[#6d2fd6] mb-4 leading-tight">
-                Sứ mệnh của chúng tôi là xóa bỏ khoảng cách giữa <span className="text-[#93f72b] bg-[#6d2fd6] px-2">năng lực thực sự</span> và kỹ năng thể hiện.
+              <h2 className="text-3xl md:text-5xl font-black text-[#6d2fd6] [html[data-workspace-theme=dark]_&]:text-white mb-4 leading-tight">
+                Sứ mệnh của chúng tôi là xóa bỏ khoảng cách giữa <span className="text-[#93f72b] bg-[#6d2fd6] [html[data-workspace-theme=dark]_&]:bg-[#8037f4] px-2">năng lực thực sự</span> và kỹ năng thể hiện.
               </h2>
-              <div className="text-lg md:text-xl text-slate-600 leading-relaxed space-y-3">
+              <div className="text-lg md:text-xl text-slate-600 [html[data-workspace-theme=dark]_&]:text-slate-300 leading-relaxed space-y-3">
                 <p>
                   ProInterview được sinh ra từ một trăn trở rất thực tế: Tại sao có rất nhiều ứng viên tài năng, chuyên môn xuất sắc nhưng lại liên tục thất bại trong các vòng phỏng vấn chỉ vì thiếu kỹ năng giao tiếp và cách trình bày vấn đề?
                 </p>
@@ -177,7 +177,7 @@ export function About() {
               <img 
                 src={aboutIntroImg} 
                 alt="About ProInterview Concept" 
-                className="relative z-10 w-full h-auto object-cover rounded-3xl shadow-2xl border border-slate-100 transition-transform duration-700 group-hover:-translate-y-2"
+                className="relative z-10 w-full h-auto object-cover rounded-3xl shadow-2xl border border-slate-100 [html[data-workspace-theme=dark]_&]:border-white/10 transition-transform duration-700 group-hover:-translate-y-2"
               />
             </div>
           </div>
@@ -185,18 +185,18 @@ export function About() {
       </section>
 
       {/* 3. CORE VALUES */}
-      <section id="core-values" className="px-6 lg:px-20 py-24 md:py-28 bg-[#F9F6F0]">
+      <section id="core-values" className="px-6 lg:px-20 py-24 md:py-28 bg-[#F9F6F0] [html[data-workspace-theme=dark]_&]:bg-transparent">
         <Reveal>
-          <p className="text-lg md:text-xl font-bold tracking-widest text-[#6d2fd6] mb-12">02 / GIÁ TRỊ CỐT LÕI</p>
+          <p className="text-lg md:text-xl font-bold tracking-widest text-[#6d2fd6] [html[data-workspace-theme=dark]_&]:text-[#c4b5fd] mb-12">02 / GIÁ TRỊ CỐT LÕI</p>
         </Reveal>
         
         <div className="grid md:grid-cols-3 gap-8 md:gap-12">
           {CORE_VALUES.map((val, idx) => (
             <Reveal key={idx} delay={idx * 0.15}>
-              <div className="flex flex-col border-t-2 border-[#6d2fd6] pt-8">
-                <div className="text-[#6d2fd6] mb-6">{val.icon}</div>
-                <h3 className="text-2xl font-black text-[#6d2fd6] mb-4 uppercase">{val.title}</h3>
-                <p className="text-base text-slate-600 leading-relaxed">{val.desc}</p>
+              <div className="flex flex-col border-t-2 border-[#6d2fd6] [html[data-workspace-theme=dark]_&]:border-[#8037f4]/60 pt-8">
+                <div className="text-[#6d2fd6] [html[data-workspace-theme=dark]_&]:text-[#93f72b] mb-6">{val.icon}</div>
+                <h3 className="text-2xl font-black text-[#6d2fd6] [html[data-workspace-theme=dark]_&]:text-white mb-4 uppercase">{val.title}</h3>
+                <p className="text-base text-slate-600 [html[data-workspace-theme=dark]_&]:text-slate-300 leading-relaxed">{val.desc}</p>
               </div>
             </Reveal>
           ))}
@@ -204,7 +204,7 @@ export function About() {
       </section>
 
       {/* 4. TIMELINE (NATIVE HORIZONTAL SCROLL) */}
-      <section id="timeline" className="relative bg-gradient-to-br from-[#6d2fd6] to-[#3f1190] py-20">
+      <section id="timeline" data-on-brand className="relative bg-gradient-to-br from-[#6d2fd6] to-[#3f1190] py-20">
         <div className="px-6 lg:px-20 mb-10">
           <Reveal>
             <p className="text-lg md:text-xl font-bold tracking-widest text-[#93f72b]">03 / HÀNH TRÌNH PHÁT TRIỂN</p>
@@ -228,51 +228,53 @@ export function About() {
       </section>
 
       {/* 5. LEADERSHIP */}
-      <section id="leadership" className="px-6 lg:px-20 py-24 md:py-28 bg-white">
+      <section id="leadership" className="px-6 lg:px-20 py-24 md:py-28 bg-white [html[data-workspace-theme=dark]_&]:bg-[#18113c]/55">
         <Reveal>
-          <p className="text-lg md:text-xl font-bold tracking-widest text-[#6d2fd6] mb-12">04 / ĐỘI NGŨ SÁNG LẬP</p>
+          <p className="text-lg md:text-xl font-bold tracking-widest text-[#6d2fd6] [html[data-workspace-theme=dark]_&]:text-[#c4b5fd] mb-12">04 / ĐỘI NGŨ SÁNG LẬP</p>
         </Reveal>
 
         {/* Content */}
         <div className="flex gap-6 md:gap-8 overflow-x-auto snap-x snap-mandatory scrollbar-hide pb-8 -mx-6 px-6 lg:-mx-20 lg:px-20">
           {BOARD_MEMBERS.map((member, i) => (
             <Reveal key={i} delay={i * 0.1} className="shrink-0 w-[220px] md:w-[280px] snap-start">
-              <div className="aspect-[3/4] bg-slate-200 mb-6 rounded-xl overflow-hidden flex items-center justify-center">
+              <div className="aspect-[3/4] bg-slate-200 [html[data-workspace-theme=dark]_&]:bg-[#120b2e] mb-6 rounded-xl overflow-hidden flex items-center justify-center">
                 <img
                   src={member.image}
                   alt={member.name}
                   className="h-full w-full object-cover object-top"
                 />
               </div>
-              <h4 className="text-lg md:text-xl font-bold text-[#6d2fd6] mb-1">{member.name}</h4>
-              <p className="text-sm md:text-base text-slate-600 font-medium">{member.role}</p>
+              <h4 className="text-lg md:text-xl font-bold text-[#6d2fd6] [html[data-workspace-theme=dark]_&]:text-white mb-1">{member.name}</h4>
+              <p className="text-sm md:text-base text-slate-600 [html[data-workspace-theme=dark]_&]:text-slate-300 font-medium">{member.role}</p>
             </Reveal>
           ))}
         </div>
       </section>
 
       {/* 5. STRUCTURE (ACCORDION) */}
-      <section id="ecosystem" className="px-6 lg:px-20 py-24 md:py-28 bg-white">
+      <section id="ecosystem" className="px-6 lg:px-20 py-24 md:py-28 bg-white [html[data-workspace-theme=dark]_&]:bg-transparent">
         <Reveal>
-          <p className="text-lg md:text-xl font-bold tracking-widest text-[#6d2fd6] mb-12">04 / HỆ SINH THÁI PROINTERVIEW</p>
+          <p className="text-lg md:text-xl font-bold tracking-widest text-[#6d2fd6] [html[data-workspace-theme=dark]_&]:text-[#c4b5fd] mb-12">05 / HỆ SINH THÁI PROINTERVIEW</p>
         </Reveal>
 
-        <div className="max-w-5xl mx-auto border-t-2 border-[#6d2fd6]">
+        <div className="max-w-5xl mx-auto border-t-2 border-[#6d2fd6] [html[data-workspace-theme=dark]_&]:border-white/15">
           {STRUCTURE_DATA.map((item, idx) => {
             const isOpen = openAccordion === idx;
             return (
-              <div key={idx} className="border-b-2 border-[#6d2fd6]">
+              <div key={idx} className="border-b-2 border-[#6d2fd6] [html[data-workspace-theme=dark]_&]:border-white/15">
                 <button
+                  type="button"
+                  data-button-surface="none"
                   onClick={() => setOpenAccordion(isOpen ? null : idx)}
                   className="w-full py-6 flex items-center justify-between text-left group"
                 >
-                  <h3 className="text-2xl md:text-3xl font-black uppercase text-[#6d2fd6] group-hover:opacity-80 transition-opacity">
+                  <h3 className="text-2xl md:text-3xl font-black uppercase text-[#6d2fd6] [html[data-workspace-theme=dark]_&]:text-white group-hover:opacity-80 transition-opacity">
                     {item.title}
                   </h3>
                   <motion.div
                     animate={{ rotate: isOpen ? 180 : 0 }}
                     transition={{ duration: 0.3 }}
-                    className="text-[#6d2fd6]"
+                    className="text-[#6d2fd6] [html[data-workspace-theme=dark]_&]:text-[#93f72b]"
                   >
                     <ChevronDown size={32} />
                   </motion.div>
@@ -286,7 +288,7 @@ export function About() {
                       transition={{ duration: 0.4 }}
                       className="overflow-hidden"
                     >
-                      <div className="pb-6 text-base text-slate-600 leading-relaxed max-w-3xl">
+                      <div className="pb-6 text-base text-slate-600 [html[data-workspace-theme=dark]_&]:text-slate-300 leading-relaxed max-w-3xl">
                         {item.content}
                       </div>
                     </motion.div>

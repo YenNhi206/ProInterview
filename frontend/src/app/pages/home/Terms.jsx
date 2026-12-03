@@ -55,13 +55,13 @@ export function Terms() {
       <LegalSection title="Điều 2. Rủi ro và hậu quả không mong muốn">
         <p>Mặc dù ProInterview áp dụng các biện pháp bảo mật phù hợp, người dùng hiểu rằng vẫn có thể tổn tại các rủi ro như:</p>
         
-        <h4 className="font-semibold text-slate-900 mt-4 mb-2">2.1. Rò rỉ dữ liệu do lỗi từ phía người dùng</h4>
+        <h4 className="font-semibold text-white [html[data-workspace-theme=light]_&]:text-slate-900 mt-4 mb-2">2.1. Rò rỉ dữ liệu do lỗi từ phía người dùng</h4>
         <p>a) Để lộ mật khẩu; b) Chia sẻ tài khoản; c) Truy cập các website độc hại; d) Bị lừa đảo trực tuyến.</p>
 
-        <h4 className="font-semibold text-slate-900 mt-4 mb-2">2.2. Rủi ro kỹ thuật ngoài khả năng kiểm soát</h4>
+        <h4 className="font-semibold text-white [html[data-workspace-theme=light]_&]:text-slate-900 mt-4 mb-2">2.2. Rủi ro kỹ thuật ngoài khả năng kiểm soát</h4>
         <p>a) Tấn công mạng; b) Virus hoặc mã độc; c) Sự cố phần cứng; d) Sự cố đường truyền; e) Thiên tai hoặc sự kiện bất khả kháng.</p>
 
-        <h4 className="font-semibold text-slate-900 mt-4 mb-2">2.3. Sai lệch kết quả đánh giá AI</h4>
+        <h4 className="font-semibold text-white [html[data-workspace-theme=light]_&]:text-slate-900 mt-4 mb-2">2.3. Sai lệch kết quả đánh giá AI</h4>
         <p>Người dùng hiểu rằng hệ thống AI có thể: a) Đưa ra khuyến nghị chưa hoàn toàn chính xác; b) Chưa phản ánh đầy đủ bối cảnh cá nhân; c) Có sai số trong việc đánh giá kỹ năng. Do đó, kết quả từ ProInterview chỉ được xem là công cụ hỗ trợ tham khảo.</p>
       </LegalSection>
 
