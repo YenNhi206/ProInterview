@@ -30,7 +30,7 @@ import {
   Moon,
   Sun,
 } from "lucide-react";
-import { useParams, useNavigate, useSearchParams, Link } from "react-router";
+import { useParams, useNavigate, Link } from "react-router";
 import { usePageAnalytics } from "../../hooks/usePageAnalytics.js";
 import { trackAction } from "../../utils/analytics/analyticsApi.js";
 import {
@@ -45,7 +45,7 @@ import { enrollmentApi } from "../../api/enrollmentApi.js";
 import { toastApiError, toastApiSuccess } from "../../utils/shared/apiToast.js";
 import { avatarSrc, mediaSrc, DEFAULT_COURSE_THUMB } from "../../utils/shared/mediaUrl.js";
 import { enrollmentAccessGranted } from "../../utils/course/enrollmentAccess.js";
-import { getUser, authFetch } from "../../utils/auth/auth.js";
+import { getUser } from "../../utils/auth/auth.js";
 import { landingPrimaryButtonClass } from "../../constants/landingTheme";
 import { readLearningDarkMode, writeLearningDarkMode } from "../../utils/shared/learningDarkMode.js";
 
@@ -882,8 +882,6 @@ export function CourseLearning() {
   const { id } = useParams();
   const navigate = useNavigate();
   usePageAnalytics();
-  const [searchParams] = useSearchParams();
-  const [peerPreviewMode, setPeerPreviewMode] = useState(false);
 
   const [course, setCourse] = useState(null);
   const [enrollment, setEnrollment] = useState(null);
@@ -986,14 +984,6 @@ export function CourseLearning() {
           setPaymentPendingInfo(null);
         }
       }
-      // Verify peerPreview against server — do not trust localStorage role alone
-      if (searchParams.get("peerReview") === "1") {
-        try {
-          const meRes = await authFetch("/api/auth/me");
-          const meData = await meRes.json();
-          if (meData?.user?.role === "mentor") setPeerPreviewMode(true);
-        } catch {}
-      }
       } catch {
         toastApiError("Lỗi kết nối khi tải khóa học.");
       } finally {
@@ -1018,7 +1008,7 @@ export function CourseLearning() {
 
   // Load notes from API
   useEffect(() => {
-    if (!id || !currentLesson?.id || peerPreviewMode) return;
+    if (!id || !currentLesson?.id) return;
     const key = `${id}:${currentLesson.id}`;
     notesLoadedFor.current = "";
     let cancelled = false;
@@ -1048,11 +1038,11 @@ export function CourseLearning() {
     return () => {
       cancelled = true;
     };
-  }, [id, currentLesson?.id, peerPreviewMode]);
+  }, [id, currentLesson?.id]);
 
   // Autosave notes (debounced)
   useEffect(() => {
-    if (!id || !currentLesson?.id || notesLoading || peerPreviewMode) return;
+    if (!id || !currentLesson?.id || notesLoading) return;
     const key = `${id}:${currentLesson.id}`;
     if (notesLoadedFor.current !== key) return;
 
@@ -1189,8 +1179,7 @@ export function CourseLearning() {
     course &&
     !enrollment &&
     !paymentPendingInfo &&
-    lessons.length > 0 &&
-    !peerPreviewMode
+    lessons.length > 0
   ) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#faf9fc] px-6 dark:bg-slate-950">
@@ -1236,11 +1225,6 @@ export function CourseLearning() {
     <div
       className={`${isDarkMode ? "dark" : ""} flex h-screen flex-col overflow-hidden bg-slate-100 antialiased text-slate-900 dark:bg-slate-950 dark:text-slate-100`}
     >
-      {peerPreviewMode ? (
-        <div className="shrink-0 border-b border-violet-200 bg-violet-50 px-4 py-2 text-center text-sm text-violet-950 dark:border-violet-500/30 dark:bg-violet-950/40 dark:text-violet-100">
-          Xem trước đánh giá chéo, chỉ xem bài, không lưu tiến độ.
-        </div>
-      ) : null}
       {/* ── Top bar (Coursera / Udemy: breadcrumb + progress) ── */}
       <header className="z-30 flex min-h-14 shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-900 sm:px-4">
         <div className="min-w-0 flex-1 py-0.5">

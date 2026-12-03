@@ -623,11 +623,6 @@ export function CourseReviewsBlock({ course, enrolled, reviews, onReviewSubmitte
                       <StarRating rating={r.rating} variant="onDark" />
                     </div>
                   </div>
-                  {r.isPeerReview ? (
-                    <span className="rounded-full bg-violet-500/20 border border-violet-500/30 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-300">
-                      Đánh giá chéo
-                    </span>
-                  ) : null}
                 </div>
                 <p className="text-sm leading-relaxed text-slate-300">{r.comment}</p>
                 <ReviewReplyBlock reply={r.reply} />

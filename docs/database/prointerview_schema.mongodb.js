@@ -458,21 +458,6 @@ ensureCollection("courseqas", {
   [{ userId: 1 }],
 ]);
 
-ensureCollection("mentorpeerreviews", {
-  required: ["reviewerId", "courseId", "contentRating", "qualityRating", "priceValueRating"],
-  properties: {
-    reviewerId: oid,
-    courseId: oid,
-    contentRating: { bsonType: ["int", "double"], minimum: 1, maximum: 5 },
-    qualityRating: { bsonType: ["int", "double"], minimum: 1, maximum: 5 },
-    priceValueRating: { bsonType: ["int", "double"], minimum: 1, maximum: 5 },
-  },
-}, [
-  [{ reviewerId: 1 }],
-  [{ courseId: 1 }],
-  [{ reviewerId: 1, courseId: 1 }, { unique: true }],
-]);
-
 ensureCollection("reviews", {
   required: ["userId", "targetType", "targetId", "rating"],
   properties: {

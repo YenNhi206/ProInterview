@@ -49,7 +49,8 @@ function BuyPracticeDialog({ job, onClose }) {
     const res = await candidatePracticeApi.buy(job.id, { cvId, consent: true });
     setSending(false);
     if (!res.success) return setError(res.error);
-    navigate(`/company-practices/${res.practice.id}`);
+    // Mua xong đi thẳng tới màn thanh toán chung, như đặt mentor / gói Pro.
+    navigate(`/checkout?type=company_practice&practiceId=${encodeURIComponent(res.practice.id)}`);
   }
 
   return (

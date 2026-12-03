@@ -5,7 +5,6 @@ import { Enrollment } from "../models/Enrollment.js";
 import { PayoutRequest } from "../models/PayoutRequest.js";
 import { Review } from "../models/Review.js";
 import { Course } from "../models/Course.js";
-import { MentorPeerReview } from "../models/MentorPeerReview.js";
 import { User } from "../models/User.js";
 import { InterviewSession } from "../models/InterviewSession.js";
 import { MentorKnowledge } from "../models/MentorKnowledge.js";
@@ -1060,114 +1059,6 @@ export async function getMentorPayoutHistory(userId) {
       provider: row.provider || "manual",
       providerRef: row.providerRef || "",
     })),
-  };
-}
-
-export async function getMentorPeerReviewQueue(userId) {
-  if (!isMongoReady()) return { ok: false, status: 503, error: MONGO_ERR };
-  const mentor = await getMentorByUserId(userId);
-  if (!mentor?._id) return { ok: false, status: 404, error: "Không tìm thấy hồ sơ mentor." };
-
-  const courses = await Course.find({
-    mentorId: { $ne: mentor._id },
-    status: { $in: ["published", "pending_update"] },
-  })
-    .populate({ path: "mentorId", select: "name" })
-    .sort({ updatedAt: -1 })
-    .lean();
-
-  const courseIds = courses.map((c) => c._id);
-  const peerReviews = await MentorPeerReview.find({
-    reviewerId: mentor._id,
-    courseId: { $in: courseIds },
-  })
-    .select("courseId contentRating qualityRating priceValueRating")
-    .lean();
-  const reviewMap = new Map(peerReviews.map((r) => [String(r.courseId), r]));
-
-  const rows = courses.map((course) => {
-    const review = reviewMap.get(String(course._id));
-    const avg =
-      review
-        ? ((Number(review.contentRating || 0) + Number(review.qualityRating || 0) + Number(review.priceValueRating || 0)) / 3)
-        : 0;
-    return {
-      id: String(course._id),
-      title: course.title || "Khóa học",
-      mentor: course.mentorId?.name || "Mentor",
-      category: course.topics?.[0] || "Other",
-      description: course.description || "",
-      level: course.level || "",
-      price: Number(course.price || 0),
-      isFree: Boolean(course.isFree),
-      lessonCount: Array.isArray(course.modules)
-        ? course.modules.reduce((sum, mod) => sum + (Array.isArray(mod?.lessons) ? mod.lessons.length : 0), 0)
-        : 0,
-      status: review ? "reviewed" : "pending",
-      rating: review ? Math.round(avg * 10) / 10 : 0,
-      participants: Number(course.stats?.enrollmentCount || 0),
-      cover: course.thumbnail || "",
-    };
-  });
-
-  return { ok: true, items: rows };
-}
-
-export async function submitMentorPeerReview(userId, courseId, body) {
-  if (!isMongoReady()) return { ok: false, status: 503, error: MONGO_ERR };
-  const mentor = await getMentorByUserId(userId);
-  if (!mentor?._id) return { ok: false, status: 404, error: "Không tìm thấy hồ sơ mentor." };
-  if (!mongoose.isValidObjectId(courseId)) return { ok: false, status: 400, error: "courseId không hợp lệ." };
-
-  const course = await Course.findById(courseId).select("_id mentorId status").lean();
-  if (!course?._id) return { ok: false, status: 404, error: "Không tìm thấy khóa học." };
-  if (String(course.mentorId) === String(mentor._id)) {
-    return { ok: false, status: 400, error: "Bạn không thể tự đánh giá khóa học của chính mình." };
-  }
-  if (!["published", "pending_update"].includes(String(course.status || ""))) {
-    return { ok: false, status: 400, error: "Khóa học hiện không ở trạng thái có thể đánh giá." };
-  }
-
-  const contentRating = Number(body?.contentRating);
-  const qualityRating = Number(body?.qualityRating);
-  const priceValueRating = Number(body?.priceValueRating);
-  const feedback = String(body?.feedback || "").trim();
-  const validRating = (n) => Number.isFinite(n) && n >= 1 && n <= 5;
-  if (!validRating(contentRating) || !validRating(qualityRating) || !validRating(priceValueRating)) {
-    return { ok: false, status: 400, error: "Điểm đánh giá phải trong khoảng 1-5." };
-  }
-
-  const review = await MentorPeerReview.findOneAndUpdate(
-    { reviewerId: mentor._id, courseId: course._id },
-    {
-      $set: {
-        contentRating,
-        qualityRating,
-        priceValueRating,
-        feedback,
-        isCompleted: true,
-        isVisibleToOwner: true,
-      },
-    },
-    { upsert: true, new: true, setDefaultsOnInsert: true },
-  ).lean();
-
-  // Đánh giá chéo mentor KHÔNG ảnh hưởng course.stats.rating công khai (xem
-  // recalcCourseReviewStats trong reviewsService.js) — chỉ hiển thị riêng qua
-  // GET /api/courses/:id/peer-reviews, nên không cần recalc ở đây.
-
-  const avg = (contentRating + qualityRating + priceValueRating) / 3;
-  return {
-    ok: true,
-    review: {
-      id: String(review._id),
-      courseId: String(course._id),
-      rating: Math.round(avg * 10) / 10,
-      contentRating,
-      qualityRating,
-      priceValueRating,
-      feedback,
-    },
   };
 }
 

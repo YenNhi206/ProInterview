@@ -21,7 +21,6 @@ export { Activity } from "./Activity.js";
 export { UserEvent } from "./UserEvent.js";
 export { Achievement } from "./Achievement.js";
 export { CourseQA } from "./CourseQA.js";
-export { MentorPeerReview } from "./MentorPeerReview.js";
 export { MentorKnowledge } from "./MentorKnowledge.js";
 export { SecurityLog } from "./SecurityLog.js";
 export { SepayWebhookEvent } from "./SepayWebhookEvent.js";

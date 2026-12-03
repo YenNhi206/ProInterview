@@ -444,7 +444,6 @@ Admin list user/mentor trả thêm `isOnline`, `lastSeenAt` (cửa sổ 3 phút 
 | ✅ | POST | `/api/upload/course-video` | `[AUTH][MENTOR]` |
 | ✅ | POST | `/api/upload/achievement-image` | `[AUTH][ADMIN]` |
 | ✅ | GET | `/api/mentor/payouts`, `PATCH /api/mentor/payout-account` | `[AUTH][MENTOR]` |
-| ✅ | GET/POST | `/api/mentor/peer-reviews`, `/api/mentor/peer-reviews/:courseId` | `[AUTH][MENTOR]` |
 | ✅ | GET | `/api/courses/me`, mentor QA routes | `[AUTH][MENTOR]` |
 | ✅ | PATCH | `/api/admin/mentors/:id/reject` | `[ADMIN]` — từ chối hồ sơ mentor |
 | ✅ | PATCH | `/api/admin/mentors/:id/commission` | `[ADMIN]` |

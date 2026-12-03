@@ -1,13 +1,11 @@
 import mongoose from "mongoose";
 import { Review } from "../models/Review.js";
 import { Mentor } from "../models/Mentor.js";
-import { MentorPeerReview } from "../models/MentorPeerReview.js";
 import { Booking } from "../models/Booking.js";
 import { Course } from "../models/Course.js";
 import { Enrollment } from "../models/Enrollment.js";
 import { deliverNotification } from "./notificationDeliveryService.js";
 import { enrollmentAccessGranted } from "../helpers/enrollmentAccess.js";
-import { resolveStoredUploadUrl } from "../utils/resolveStoredUploadUrl.js";
 
 const MONGO_ERR = "MongoDB chưa kết nối. Kiểm tra MONGO_URI trong .env.";
 function isMongoReady() {
@@ -15,11 +13,7 @@ function isMongoReady() {
 }
 
 /**
- * Chỉ tính từ review THẬT của học viên đã ghi danh. Đánh giá chéo giữa mentor (MentorPeerReview)
- * KHÔNG được trộn vào đây — đó là tín hiệu chuyên môn nội bộ, hiển thị riêng qua
- * GET /api/courses/:id/peer-reviews (có nhãn "Đánh giá chéo mentor"), không phải rating công
- * khai mà khách hàng dùng để quyết định mua khóa học. Trộn vào sẽ tạo kẽ hở: 2 mentor thông
- * đồng tự cho nhau điểm cao để thổi phồng rating công khai của chính khóa học mình.
+ * Chỉ tính từ review THẬT của học viên đã ghi danh.
  */
 export async function recalcCourseReviewStats(courseId) {
   if (!mongoose.isValidObjectId(String(courseId))) return;
@@ -129,62 +123,6 @@ export async function listReviews(query) {
     .populate({ path: "userId", select: "name avatar desiredPosition currentCompany" })
     .lean();
   return { ok: true, reviews: rows.map(toPublicReview) };
-}
-
-/** Đánh giá chéo mentor — hiển thị công khai trên trang khóa học. */
-export async function listCoursePeerReviewsPublic(courseId) {
-  if (!isMongoReady()) return { ok: false, status: 503, error: MONGO_ERR };
-  const idRaw = String(courseId ?? "").trim();
-  if (!mongoose.isValidObjectId(idRaw)) {
-    return { ok: false, status: 400, error: "courseId không hợp lệ." };
-  }
-
-  const course = await Course.findById(idRaw).select("_id status").lean();
-  if (!course?._id) return { ok: false, status: 404, error: "Không tìm thấy khóa học." };
-  if (course.status !== "published") {
-    return { ok: true, reviews: [] };
-  }
-
-  const rows = await MentorPeerReview.find({
-    courseId: course._id,
-    isVisibleToOwner: { $ne: false },
-  })
-    .sort({ createdAt: -1 })
-    .populate({
-      path: "reviewerId",
-      select: "name userId",
-      populate: { path: "userId", select: "name avatar desiredPosition" },
-    })
-    .lean();
-
-  const reviews = rows.map((r) => {
-    const mentor = r.reviewerId && typeof r.reviewerId === "object" ? r.reviewerId : null;
-    const user = mentor?.userId && typeof mentor.userId === "object" ? mentor.userId : null;
-    const rating =
-      Math.round(
-        ((Number(r.contentRating || 0) +
-          Number(r.qualityRating || 0) +
-          Number(r.priceValueRating || 0)) /
-          3) *
-          10,
-      ) / 10;
-    return {
-      id: String(r._id),
-      targetType: "course_peer",
-      rating,
-      comment: String(r.feedback || "").trim(),
-      tags: [],
-      reply: null,
-      createdAt: r.createdAt,
-      isVerified: true,
-      isPeerReview: true,
-      userName: user?.name || mentor?.name || "Mentor",
-      userAvatar: resolveStoredUploadUrl(user?.avatar || ""),
-      userTitle: user?.desiredPosition || "Mentor ProInterview",
-    };
-  });
-
-  return { ok: true, reviews };
 }
 
 /** Đánh giá của user hiện tại cho một mentor/khóa (nếu có). */

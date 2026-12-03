@@ -234,6 +234,12 @@
   background-color: var(--mw-surface);
 }
 
+/* Phần tử gradient tím ở chế độ sáng nhưng khai báo nền lime ở chế độ tối (nút lọc, icon Menu nhanh,
+   nút rút tiền của MentorDashboard): luật trên đè mất nền lime, chữ tối nằm trên nền tối. */
+:root[data-workspace-theme="dark"] .mentor-workspace [class*="dark]_&]:bg-[#93f72b]"] {
+  background-color: #93f72b;
+}
+
 .mentor-workspace [class*="shadow-"] {
   box-shadow: none;
 }

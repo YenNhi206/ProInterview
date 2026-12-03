@@ -33,7 +33,7 @@ export function MentorStatPanel({ children, className = "", columns = 3 }) {
   );
 }
 
-/** Lưới 4 ô thống kê (đánh giá chéo, v.v.) */
+/** Lưới 4 ô thống kê. */
 export function MentorStatMiniGrid({ children, className = "" }) {
   return (
     <div className={`mb-6 grid grid-cols-2 gap-3.5 lg:grid-cols-4 ${className}`.trim()}>

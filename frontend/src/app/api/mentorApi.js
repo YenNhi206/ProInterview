@@ -250,37 +250,6 @@ export async function updateMentorPayoutAccount(payload) {
   }
 }
 
-export async function fetchMentorPeerReviews() {
-  if (!hasAuthCredentials()) return { success: false, error: ERROR_MESSAGES.UNAUTHENTICATED, items: [] };
-  try {
-    const res = await authFetch("/api/mentor/peer-reviews", {
-      method: "GET",
-      headers: { ...jsonHeaders },
-    });
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok) return { success: false, error: normalizeApiError(body, res.status), items: [] };
-    return { success: true, items: body.items || [] };
-  } catch {
-    return { success: false, error: ERROR_MESSAGES.NETWORK, items: [] };
-  }
-}
-
-export async function submitMentorPeerReview(courseId, payload) {
-  if (!hasAuthCredentials()) return { success: false, error: ERROR_MESSAGES.UNAUTHENTICATED };
-  try {
-    const res = await authFetch(`/api/mentor/peer-reviews/${encodeURIComponent(courseId)}`, {
-      method: "POST",
-      headers: { ...jsonHeaders },
-      body: JSON.stringify(payload ?? {}),
-    });
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok) return { success: false, error: normalizeApiError(body, res.status) };
-    return { success: true, review: body.review || null };
-  } catch {
-    return { success: false, error: ERROR_MESSAGES.NETWORK };
-  }
-}
-
 export async function fetchMentorReviews() {
   if (!hasAuthCredentials()) return { success: false, error: ERROR_MESSAGES.UNAUTHENTICATED, items: [] };
   try {

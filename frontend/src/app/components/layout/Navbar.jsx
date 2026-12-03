@@ -79,7 +79,6 @@ const PAGE_TITLES = {
   "/mentor/finance": { label: "Tài chính", sub: "Thu nhập & giao dịch" },
   "/mentor/analytics": { label: "Phân tích", sub: "Số liệu & hiệu suất" },
   "/mentor/reviews": { label: "Đánh giá", sub: "Phản hồi từ học viên" },
-  "/mentor/peer-review": { label: "Đánh giá chéo", sub: "Đánh giá chéo khóa học của đồng nghiệp" },
   "/checkout": { label: "Thanh toán", sub: "Chuyển khoản & xác nhận đơn" },
   "/session": { label: "Chi tiết buổi", sub: "Lịch hẹn & trạng thái" },
   "/mentor/meeting-detail": { label: "Chi tiết buổi mentor", sub: "Thông tin phiên họp" },

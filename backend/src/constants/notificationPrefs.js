@@ -12,7 +12,6 @@ export const MENTOR_NOTIFICATION_PREF_KEYS = [
   "mentee_review",
   "booking_change",
   "payout_update",
-  "peer_review_course",
 ];
 
 export const CUSTOMER_NOTIFICATION_PREF_KEYS = [

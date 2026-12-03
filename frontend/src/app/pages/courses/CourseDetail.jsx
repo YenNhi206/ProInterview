@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate, useSearchParams, Link } from "react-router";
 import { motion, AnimatePresence } from "motion/react";
 import { BookOpen, Check, ArrowLeft, Sparkles, AlertCircle, Loader2, Users, Layers, FileText } from "lucide-react";
-import { fetchCourseById, fetchAllReviewsForCourse } from "../../api/courseApi.js";
+import { fetchCourseById, fetchReviewsForCourse } from "../../api/courseApi.js";
 import { enrollmentApi } from "../../api/enrollmentApi.js";
 import { getUser, isLoggedIn } from "../../utils/auth/auth.js";
 import { cartApi } from "../../api/cartApi.js";
@@ -94,7 +94,7 @@ export function CourseDetail() {
 
   const reloadReviews = useCallback(async () => {
     if (!id) return;
-    const [revRes, courseRes] = await Promise.all([fetchAllReviewsForCourse(id), fetchCourseById(id)]);
+    const [revRes, courseRes] = await Promise.all([fetchReviewsForCourse(id), fetchCourseById(id)]);
     if (revRes.success) setReviews(revRes.reviews || []);
     if (courseRes.success) setCourse(mapApiCourse(courseRes.course));
   }, [id]);
@@ -107,7 +107,7 @@ export function CourseDetail() {
       try {
         const [res, revRes] = await Promise.all([
           fetchCourseById(id),
-          fetchAllReviewsForCourse(id),
+          fetchReviewsForCourse(id),
         ]);
         if (cancelled) return;
         if (res.success) {
@@ -143,17 +143,12 @@ export function CourseDetail() {
   const hasPaidEnrollment = enrollmentAccessGranted(enrollmentRow);
   const hasPendingPayment = !!enrollmentRow && !enrollmentAccessGranted(enrollmentRow);
   const isMentorViewer = currentUser?.role === "mentor";
-  const isOwnerMentor =
-    isMentorViewer && String(currentUser?.id || "") === String(course?.mentorUserId || "");
   /* Mentor "Ngừng bán": existing learners keep studying, nobody can buy anymore. */
   const isStoppedSelling = course?.status === "archived";
   /* Mentors never buy/enroll; the owner manages the course instead. */
   const canTakeStudentActions = !isMentorViewer && !isStoppedSelling;
-  const isReadOnlyMentorView = isMentorViewer && !isOwnerMentor;
   const isAdminViewer = currentUser?.role === "admin";
   const adminPreviewMode = isAdminViewer && isAdminCoursePreviewMode(searchParams);
-  const mentorPeerReviewMode =
-    !!course && searchParams.get("peerReview") === "1" && isReadOnlyMentorView;
 
   const handleEnroll = async () => {
     if (!id || !course) return;
@@ -281,24 +276,6 @@ export function CourseDetail() {
           </motion.div>
         ) : null}
 
-        {mentorPeerReviewMode ? (
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="flex flex-col gap-3 rounded-2xl border border-violet-400/30 bg-violet-950/40 p-4 text-violet-200 sm:flex-row sm:items-center sm:justify-between backdrop-blur-md"
-          >
-            <p className="text-sm">
-              <span className="font-bold text-white">Đánh giá chéo</span>: Xem đầy đủ video và tài liệu bài học (chỉ đọc) trước khi chấm điểm.
-            </p>
-            <button
-              type="button"
-              onClick={() => navigate(`/courses/${id}/learn?peerReview=1`)}
-              className="shrink-0 rounded-xl bg-violet-600 px-4 py-2 text-sm font-bold text-white hover:bg-violet-500 shadow-sm transition-all"
-            >
-              Xem nội dung khóa học
-            </button>
-          </motion.div>
-        ) : null}
 
         {/* 2-COLUMN UNIFIED HERO & CONTENT FLOW - RATIO 7/5 (58% / 42%) */}
         <div className="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-10">

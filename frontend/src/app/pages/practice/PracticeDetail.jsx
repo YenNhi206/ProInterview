@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import {
-  Building2, CalendarPlus, CheckCircle2, Clock, Layers, Loader2, PartyPopper, RefreshCw, Video, Wallet, X, XCircle,
+  Building2, CalendarPlus, CheckCircle2, Clock, CreditCard, Layers, Loader2, PartyPopper, RefreshCw, Video, Wallet, X, XCircle,
 } from "lucide-react";
 import { candidatePracticeApi } from "../../api/companyPracticesApi.js";
 import {
   PRACTICE_STATUS, ROUND_OUTCOME, ROUND_STATUS, canJoinRound, candidateNextStep, formatPracticeDay, practiceProgress,
 } from "../../utils/practice/practiceView.js";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
-import { PracticePaymentPanel } from "../../components/practice/PracticePaymentPanel.jsx";
 import { PageBreadcrumb } from "../../components/shared/PageBreadcrumb.jsx";
 import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 import "../../../styles/mentorship-requests.css";
@@ -120,7 +119,6 @@ export function PracticeDetail() {
   }, [id]);
 
   useEffect(() => { load(); }, [load]);
-  const poll = useCallback(() => load(true), [load]);
   const prev = useRef(null);
   useEffect(() => {
     if (prev.current === "pending_payment" && practice?.status === "active") setNotice("Đã nhận thanh toán. Đặt lịch vòng 1 ngay bên dưới.");
@@ -177,7 +175,17 @@ export function PracticeDetail() {
 
       {practice.status === "pending_payment" && (
         <>
-          <PracticePaymentPanel practice={practice} onPoll={poll} />
+          {/* Thanh toán qua /checkout như đặt mentor, gói Pro (QR, đếm ngược, tự kiểm tra tiền về). */}
+          <section className="mr-panel lp-block lp-pay" aria-labelledby="cp-pay-title">
+            <div className="lp-block-heading">
+              <div><span className="mr-eyebrow">Bước 1</span><h2 id="cp-pay-title">Thanh toán trọn gói {formatVnd(practice.totalAmount)}</h2></div>
+            </div>
+            <p className="lp-shares">Trả một lần cho cả {practice.rounds.length} vòng. Sau khi tiền về, vòng 1 mở để bạn chọn giờ theo lịch doanh nghiệp.</p>
+            <button type="button" data-button-surface="none" className="mr-primary lp-pay-start"
+              onClick={() => navigate(`/checkout?type=company_practice&practiceId=${encodeURIComponent(practice.id)}`)}>
+              <CreditCard size={15} />Thanh toán
+            </button>
+          </section>
           <button type="button" data-button-surface="none" className="mr-text-button" disabled={busy} onClick={cancelUnpaid}><X size={14} />Bỏ gói chưa thanh toán</button>
         </>
       )}

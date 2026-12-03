@@ -15,7 +15,6 @@ import {
   Wallet,
   Users,
   Quote,
-  FileBadge,
   Video,
   GraduationCap,
   ShieldCheck,
@@ -897,7 +896,6 @@ export function MentorDashboard() {
                   {[
                     { label: "Ví hoa hồng & Rút tiền", path: "/mentor/finance", icon: Wallet },
                     { label: "Đánh giá & Báo cáo", path: "/mentor/reviews", icon: Star },
-                    { label: "Đánh giá chéo bài giảng", path: "/mentor/peer-review", icon: FileBadge },
                     { label: "Hồ sơ cố vấn công khai", path: "/profile", icon: User },
                   ].map((item) => {
                     const Icon = item.icon;

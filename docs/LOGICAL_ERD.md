@@ -429,8 +429,6 @@ erDiagram
     COURSE ||--o{ COURSE_QA : "hỏi đáp"
     USER ||--o{ COURSE_QA : "hỏi"
     COURSE_QA ||--o{ QA_ANSWER : "«embedded» answers"
-    MENTOR ||--o{ MENTOR_PEER_REVIEW : "chấm chéo"
-    COURSE ||--o{ MENTOR_PEER_REVIEW : "được chấm"
     USER ||--o{ REVIEW : "viết"
     REVIEW }o--o| MENTOR : "targetType=mentor"
     REVIEW }o--o| COURSE : "targetType=course"
@@ -525,14 +523,6 @@ erDiagram
         ObjectId userId FK "→ USER"
         bool isMentor
         string content
-    }
-    MENTOR_PEER_REVIEW {
-        ObjectId _id PK
-        ObjectId reviewerId FK "→ MENTOR"
-        ObjectId courseId FK "→ COURSE"
-        int contentRating "1-5"
-        int qualityRating "1-5"
-        int priceValueRating "1-5"
     }
     REVIEW {
         ObjectId _id PK
@@ -817,7 +807,6 @@ erDiagram
 | BOOKING – MENTOR_KNOWLEDGE | 1 – 0..1 | `MentorKnowledge.bookingId` unique |
 | USER – COURSE (ENROLLMENT) | n – n | Unique `{userId, courseId}` |
 | USER – REVIEW – target | — | Unique `{userId, targetType, targetId}`: mỗi người đánh giá một mentor/khóa một lần |
-| MENTOR – COURSE (peer review) | n – n | Unique `{reviewerId, courseId}` |
 | PAYMENT – đối tượng | n – 1 | Đa hình `type` + `referenceModel` + `referenceId`; unique `{provider, type, referenceId}` |
 | Mã chuyển khoản đang chờ | — | Partial unique `paymentRef` khi `paymentStatus=pending` (Booking, Enrollment) |
 | REPORT (AI) – câu hỏi | — | Partial unique `{reportedBy, targetType, targetId, questionIndex}` khi có `questionIndex` → mỗi user báo một câu một lần |

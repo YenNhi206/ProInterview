@@ -2,7 +2,6 @@ import { Course } from "../models/Course.js";
 import { Enrollment } from "../models/Enrollment.js";
 import { Mentor } from "../models/Mentor.js";
 import { enrollmentAccessGranted } from "../helpers/enrollmentAccess.js";
-import { mentorCanPeerPreviewCourse } from "../helpers/mentorPeerPreviewAccess.js";
 import {
   applyPaidEnrollmentCountsToCourses,
   buildMentorCourseListSummary,
@@ -16,7 +15,6 @@ import {
 } from "../utils/resolveStoredUploadUrl.js";
 import * as courseMentorInsights from "../services/courseMentorInsightsService.js";
 import { PRESCREEN_RULES, ruleFlags, schedulePrescreen } from "../services/coursePrescreenService.js";
-import * as reviewsService from "../services/reviewsService.js";
 import {
   getCourseArchiveEligibility,
   removeArchivedCourseFromCarts,
@@ -202,9 +200,6 @@ export const CoursesController = {
       if (!hasAccess) {
         const enrolled = await Enrollment.findOne({ userId, courseId });
         hasAccess = Boolean(enrolled && enrollmentAccessGranted(enrolled));
-      }
-      if (!hasAccess) {
-        hasAccess = await mentorCanPeerPreviewCourse(userId, course);
       }
       if (!hasAccess) {
         return res.status(403).json({
@@ -515,17 +510,6 @@ export const CoursesController = {
       const result = await courseMentorInsights.getCourseReviewsForMentor(req.userId, req.params.id);
       if (!result.ok) return res.status(result.status).json({ success: false, error: result.error });
       return res.json({ success: true, reviews: result.reviews, summary: result.summary });
-    } catch (error) {
-      return next(error);
-    }
-  },
-
-  /** Đánh giá chéo mentor — public trên trang chi tiết khóa học. */
-  peerReviewsPublic: async (req, res, next) => {
-    try {
-      const result = await reviewsService.listCoursePeerReviewsPublic(req.params.id);
-      if (!result.ok) return res.status(result.status).json({ success: false, error: result.error });
-      return res.json({ success: true, reviews: result.reviews });
     } catch (error) {
       return next(error);
     }

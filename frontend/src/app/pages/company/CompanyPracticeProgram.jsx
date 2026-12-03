@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
-import { ArrowDown, ArrowUp, CalendarDays, Copy, Loader2, Plus, Presentation, Save, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, CalendarDays, Copy, Globe, Loader2, Plus, Presentation, Save, Trash2, X } from "lucide-react";
+import { AppSelect } from "../../components/ui/AppSelect";
 import { companyApi } from "../../api/companyApi.js";
 import { companyPracticeApi } from "../../api/companyPracticesApi.js";
 import { SCHEDULE_WEEKDAYS, programFormError } from "../../utils/practice/practiceView.js";
@@ -11,7 +12,10 @@ const inputCls = "w-full rounded-lg border border-slate-800 bg-[#120c22] px-3 py
 const labelCls = "block text-xs font-semibold uppercase tracking-wider text-slate-400";
 const btn = "inline-flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800 disabled:opacity-50";
 const primary = "inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-500 disabled:opacity-50";
-const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** Giờ bắt đầu chọn được cho lịch tuần, giống trang lịch rảnh của mentor (07:00 → 22:00). */
+const START_OPTIONS = Array.from({ length: 16 }, (_, i) => `${String(i + 7).padStart(2, "0")}:00`);
+const SLOT_CHIP = "inline-flex items-center gap-1.5 rounded-lg border border-[#93f72b]/30 bg-[#93f72b]/10 px-2.5 py-1 text-xs font-semibold text-[#b8ff78]";
 
 const emptyRound = () => ({ name: "", durationMinutes: 60, description: "", rubricId: "" });
 
@@ -30,8 +34,7 @@ export function CompanyPracticeProgram() {
   const [rubrics, setRubrics] = useState([]);
   const [otherJobs, setOtherJobs] = useState([]);
   const [copyFrom, setCopyFrom] = useState("");
-  const [newTime, setNewTime] = useState({});
-  const [dated, setDated] = useState({ date: "", time: "" });
+  const [newSlot, setNewSlot] = useState({ dayOfWeek: "0", time: "09:00" });
   const [blocked, setBlocked] = useState("");
   const [state, setState] = useState({ loading: true, saving: false, error: "", notice: "" });
 
@@ -83,19 +86,10 @@ export function CompanyPracticeProgram() {
     const rest = form.recurringSchedule.filter((r) => r.dayOfWeek !== dayOfWeek);
     set({ recurringSchedule: slots.length ? [...rest, { dayOfWeek, slots: [...new Set(slots)].sort() }].sort((a, b) => a.dayOfWeek - b.dayOfWeek) : rest });
   };
-  const addDated = () => {
-    const key = toDdMm(dated.date);
-    if (!key || !TIME.test(dated.time)) return;
-    set({ availableSlots: { ...form.availableSlots, [key]: [...new Set([...(form.availableSlots[key] || []), dated.time])].sort() } });
-    setDated({ date: dated.date, time: "" });
-  };
-  const removeDated = (key, t) => {
-    const next = { ...form.availableSlots, [key]: form.availableSlots[key].filter((x) => x !== t) };
-    if (!next[key].length) delete next[key];
-    set({ availableSlots: next });
-  };
-
   const formError = programFormError(form);
+  // Lý do chưa mở bán được, hiện cạnh nút để Company Moderator biết còn thiếu gì.
+  const openError = !form.canEnable ? "Tin đã đóng hoặc bị ẩn nên không mở bán được." : programFormError({ ...form, enabled: true });
+  const saveHint = form.enabled ? formError : openError ? `Chưa mở bán được: ${openError}` : "";
 
   async function save(enabled = form.enabled) {
     const payload = {
@@ -193,57 +187,71 @@ export function CompanyPracticeProgram() {
       <section className={card}>
         <h2 className="mb-1 flex items-center gap-2 font-bold text-white"><CalendarDays className="size-4" />Lịch mở cho ứng viên đặt</h2>
         <p className="mb-3 text-xs text-slate-400">Mỗi khung giờ chỉ một ứng viên đặt. Chưa khai báo lịch thì ứng viên không đặt được giờ nào.</p>
-        <div className="grid gap-2">
+        <div className="mb-3 flex items-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] p-3 text-xs text-slate-300">
+          <Globe className="size-4 text-[#93f72b]" aria-hidden />
+          <span>Múi giờ hệ thống: <strong className="text-white">GMT+07:00 (Asia/Ho_Chi_Minh)</strong>. Mỗi ca là giờ bắt đầu, kéo dài theo thời lượng của vòng.</span>
+        </div>
+        <div className="space-y-2.5">
           {weekly.map((d) => (
-            <div key={d.dayOfWeek} className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-800 bg-[#0b0716]/70 p-2">
-              <span className="w-20 text-xs font-bold text-slate-300">{d.label}</span>
-              {d.slots.map((t) => (
-                <span key={t} className="inline-flex items-center gap-1 rounded-full bg-violet-500/15 px-2 py-0.5 text-xs text-violet-200">
-                  {t}<button type="button" aria-label={`Bỏ ${t}`} onClick={() => setWeekSlots(d.dayOfWeek, d.slots.filter((x) => x !== t))}><X className="size-3" /></button>
-                </span>
-              ))}
-              <input type="time" value={newTime[d.dayOfWeek] || ""} onChange={(e) => setNewTime({ ...newTime, [d.dayOfWeek]: e.target.value })} className={`${inputCls} w-28 py-1 text-xs`} aria-label={`Thêm giờ ${d.label}`} />
-              <button type="button" className={btn} disabled={!TIME.test(newTime[d.dayOfWeek] || "")}
-                onClick={() => { setWeekSlots(d.dayOfWeek, [...d.slots, newTime[d.dayOfWeek]]); setNewTime({ ...newTime, [d.dayOfWeek]: "" }); }}>
-                <Plus className="size-3" />Thêm
-              </button>
+            <div key={d.dayOfWeek} className="flex flex-col justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#18102a]/80 p-3.5 sm:flex-row sm:items-center">
+              <span className="w-20 shrink-0 text-xs font-bold text-white">{d.label}</span>
+              <div className="flex flex-1 flex-wrap gap-1.5">
+                {d.slots.map((t) => (
+                  <span key={t} className={SLOT_CHIP}>
+                    {t}
+                    <button type="button" aria-label={`Bỏ ${t} ${d.label}`} title="Xóa ca này" onClick={() => setWeekSlots(d.dayOfWeek, d.slots.filter((x) => x !== t))} className="p-0.5 text-[#93f72b]/60 transition hover:text-rose-400">
+                      <X className="size-3" />
+                    </button>
+                  </span>
+                ))}
+                {d.slots.length === 0 && <span className="text-xs italic text-slate-500">Chưa mở khung giờ</span>}
+              </div>
             </div>
           ))}
         </div>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <div>
-            <p className={labelCls}>Khung giờ theo ngày cụ thể</p>
-            <div className="mt-1.5 flex flex-wrap gap-2">
-              <input type="date" value={dated.date} onChange={(e) => setDated({ ...dated, date: e.target.value })} className={`${inputCls} w-40 py-1 text-xs`} />
-              <input type="time" value={dated.time} onChange={(e) => setDated({ ...dated, time: e.target.value })} className={`${inputCls} w-28 py-1 text-xs`} />
-              <button type="button" className={btn} disabled={!dated.date || !TIME.test(dated.time)} onClick={addDated}><Plus className="size-3" />Thêm</button>
+        <div className="pt-4">
+          <p className="mb-2 text-xs font-bold text-slate-300">Thêm khung giờ mới</p>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
+            <div className="sm:col-span-5">
+              <AppSelect size="compact" value={newSlot.dayOfWeek} onValueChange={(v) => setNewSlot({ ...newSlot, dayOfWeek: String(v) })}
+                options={SCHEDULE_WEEKDAYS.map((label, i) => ({ value: String(i), label }))} />
             </div>
-            <ul className="mt-2 space-y-1 text-xs">
-              {Object.entries(form.availableSlots).map(([date, slots]) => (
-                <li key={date} className="flex flex-wrap items-center gap-1"><span className="w-20 text-slate-400">{date}</span>
-                  {slots.map((t) => <span key={t} className="inline-flex items-center gap-1 rounded-full bg-violet-500/15 px-2 py-0.5 text-violet-200">{t}<button type="button" aria-label={`Bỏ ${t} ${date}`} onClick={() => removeDated(date, t)}><X className="size-3" /></button></span>)}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <p className={labelCls}>Ngày nghỉ</p>
-            <div className="mt-1.5 flex gap-2">
-              <input type="date" value={blocked} onChange={(e) => setBlocked(e.target.value)} className={`${inputCls} w-40 py-1 text-xs`} />
-              <button type="button" className={btn} disabled={!blocked}
-                onClick={() => { set({ blockedDates: [...new Set([...form.blockedDates, toDdMm(blocked)])] }); setBlocked(""); }}><Plus className="size-3" />Thêm</button>
+            <div className="sm:col-span-4">
+              <AppSelect size="compact" value={newSlot.time} onValueChange={(v) => setNewSlot({ ...newSlot, time: v })}
+                options={START_OPTIONS.map((t) => ({ value: t, label: `Bắt đầu ${t}` }))} />
             </div>
-            <div className="mt-2 flex flex-wrap gap-1 text-xs">
-              {form.blockedDates.map((d) => <span key={d} className="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2 py-0.5 text-rose-200">{d}<button type="button" aria-label={`Bỏ ngày nghỉ ${d}`} onClick={() => set({ blockedDates: form.blockedDates.filter((x) => x !== d) })}><X className="size-3" /></button></span>)}
+            <div className="sm:col-span-3">
+              <button type="button"
+                onClick={() => { const day = weekly[Number(newSlot.dayOfWeek)]; if (day) setWeekSlots(day.dayOfWeek, [...day.slots, newSlot.time]); }}
+                className="flex h-full min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 text-xs font-bold text-white transition hover:border-[#93f72b]/40 hover:bg-[#93f72b]/15 hover:text-[#93f72b]">
+                <Plus className="size-3.5" />Thêm ca
+              </button>
             </div>
           </div>
+        </div>
+        <div className="pt-4">
+          <p className="mb-2 text-xs font-bold text-slate-300">Ngày nghỉ <span className="font-normal text-slate-500">(không mở ca nào trong ngày này, kể cả ca theo tuần)</span></p>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
+            <input type="date" value={blocked} onChange={(e) => setBlocked(e.target.value)} aria-label="Chọn ngày nghỉ"
+              className="min-h-[38px] rounded-xl border border-white/10 bg-[#120c22] px-3 text-xs text-white focus:border-violet-500 focus:outline-none sm:col-span-9" />
+            <button type="button" disabled={!blocked}
+              onClick={() => { set({ blockedDates: [...new Set([...form.blockedDates, toDdMm(blocked)])] }); setBlocked(""); }}
+              className="flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 text-xs font-bold text-white transition hover:border-[#93f72b]/40 hover:bg-[#93f72b]/15 hover:text-[#93f72b] disabled:opacity-50 disabled:hover:border-white/10 disabled:hover:bg-white/5 disabled:hover:text-white sm:col-span-3">
+              <Plus className="size-3.5" />Thêm ngày nghỉ
+            </button>
+          </div>
+          {form.blockedDates.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
+              {form.blockedDates.map((d) => <span key={d} className="inline-flex items-center gap-1.5 rounded-lg border border-rose-400/30 bg-rose-500/10 px-2.5 py-1 font-semibold text-rose-200">{d}<button type="button" aria-label={`Bỏ ngày nghỉ ${d}`} onClick={() => set({ blockedDates: form.blockedDates.filter((x) => x !== d) })} className="p-0.5 text-rose-300/70 transition hover:text-white"><X className="size-3" /></button></span>)}
+            </div>
+          )}
         </div>
       </section>
 
       <div className="flex flex-wrap items-center justify-end gap-2">
-        {formError && form.enabled ? <p className="mr-auto text-xs text-amber-300">{formError}</p> : null}
+        {saveHint ? <p className="mr-auto text-xs text-amber-300" role="status">{saveHint}</p> : null}
         <button type="button" className={btn} disabled={state.saving} onClick={() => save(false)}><Save className="size-3" />{form.enabled ? "Lưu và tắt bán" : "Lưu nháp"}</button>
-        <button type="button" className={primary} disabled={state.saving || !form.canEnable || Boolean(programFormError({ ...form, enabled: true }))} onClick={() => save(true)}>
+        <button type="button" className={primary} disabled={state.saving || Boolean(openError)} onClick={() => save(true)}>
           {state.saving ? <Loader2 className="size-4 animate-spin" /> : <Presentation className="size-4" />}{form.enabled ? "Lưu thay đổi" : "Lưu và mở bán"}
         </button>
       </div>

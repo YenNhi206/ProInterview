@@ -10,8 +10,6 @@ export const mentorRouter = Router();
 mentorRouter.get("/dashboard", authJwt, requireMentor, asyncHandler(MentorController.dashboard));
 mentorRouter.get("/finance", authJwt, requireMentor, asyncHandler(MentorController.finance));
 mentorRouter.get("/analytics", authJwt, requireMentor, asyncHandler(MentorController.analytics));
-mentorRouter.get("/peer-reviews", authJwt, requireMentor, asyncHandler(MentorController.peerReviewQueue));
-mentorRouter.post("/peer-reviews/:courseId", authJwt, requireMentor, asyncHandler(MentorController.submitPeerReview));
 mentorRouter.get("/reviews", authJwt, requireMentor, asyncHandler(MentorController.reviews));
 // Thao tác tiền của mentor ghi nhật ký (`SecurityLog` mentor_action) để đối soát chi trả.
 mentorRouter.post("/payout", authJwt, requireMentor, mentorAuditLog, asyncHandler(MentorController.payout));
