@@ -175,12 +175,50 @@ describe("Grace period trước khi mentor tự hoàn thành booking", () => {
       userId: customer._id,
       minutesAgo: 20,
     });
+    await Booking.updateOne({ _id: booking._id }, { $set: { mentorCheckInAt: new Date(), mentorCheckInImageUrl: "https://cdn.test/checkin.jpg" } });
 
     const res = await completeMentorBooking(String(mentorUser._id), String(booking._id));
     assert.equal(res.ok, true);
 
     const stored = await Booking.findById(booking._id).lean();
     assert.equal(stored.status, "completed");
+  });
+
+  it("completeMentorBooking trả 400 khi mentor chưa check-in (dù đã qua 15'), booking giữ nguyên", async () => {
+    const { mentorUser, mentor } = await createVerifiedMentor(`no-checkin-${Date.now()}`);
+    const customer = await User.create({
+      name: "Customer No Checkin",
+      email: `customer-no-checkin-${Date.now()}@test.local`,
+      role: "customer",
+    });
+    const booking = await createPastStartBooking({ mentorId: mentor._id, userId: customer._id, minutesAgo: 30 });
+
+    const res = await completeMentorBooking(String(mentorUser._id), String(booking._id));
+    assert.equal(res.ok, false);
+    assert.equal(res.status, 400);
+    assert.match(res.error, /check-in/);
+    assert.equal((await Booking.findById(booking._id).lean()).status, "confirmed");
+  });
+});
+
+describe("Thời lượng buổi theo loại buổi mentor khai, không theo client", () => {
+  it("client gửi durationMinutes 480 vẫn lưu đúng thời lượng loại buổi; giá giữ giá một buổi", async () => {
+    const { mentor } = await createVerifiedMentor(`duration-${Date.now()}`);
+    await Mentor.updateOne({ _id: mentor._id }, { $set: { sessionTypes: [{ type: "mock_interview", durationMinutes: 45, price: 300000 }] } });
+    const customer = await User.create({ name: "Customer Duration", email: `customer-duration-${Date.now()}@test.local`, role: "customer" });
+
+    const res = await createBooking(String(customer._id), {
+      mentorId: String(mentor._id),
+      date: futureBookingDate(),
+      timeSlot: "15:00",
+      sessionType: "mock_interview",
+      durationMinutes: 480,
+      paymentMethod: "transfer",
+    });
+    assert.equal(res.ok, true, res.error);
+    const saved = await Booking.findOne({ userId: customer._id }).lean();
+    assert.equal(saved.durationMinutes, 45);
+    assert.equal(saved.price, 300000);
   });
 });
 

@@ -89,8 +89,8 @@ export function startBookingStaleSweepJob() {
     // N-07: cùng nhịp, đánh `abandoned` buổi phỏng vấn AI `in_progress` quá 24 giờ.
     try {
       if (mongoose.connection.readyState === 1) {
-        const { abandoned } = await markAbandonedInterviewSessions();
-        if (abandoned) console.log(`[bookingStaleSweepJob] Đã đánh dấu ${abandoned} buổi phỏng vấn AI bỏ dở.`);
+        const { abandoned, refunded } = await markAbandonedInterviewSessions();
+        if (abandoned || refunded) console.log(`[bookingStaleSweepJob] Đã đánh dấu ${abandoned} buổi phỏng vấn AI bỏ dở, hoàn ${refunded} lượt (buổi chưa có câu trả lời).`);
       }
     } catch (error) { console.error("[bookingStaleSweepJob] interview sessions:", error.message); }
     // Cùng nhịp, hủy đơn khóa học CK quá hạn (ghi danh lẻ + đơn giỏ hàng) để không treo "Chờ thanh toán".

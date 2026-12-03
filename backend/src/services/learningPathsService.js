@@ -19,6 +19,7 @@ import { deliverNotification } from "./notificationDeliveryService.js";
 import { splitLearningPathShares } from "../utils/learningPathMoney.js";
 import { isValidCompetencyKey } from "./competencyFramework.js";
 import { jobPostSummary } from "./publicJobsService.js";
+import { roleCategoryName } from "./roleCategories.js";
 import { findSchedulableSession } from "../utils/learningPathSchedule.js";
 
 export const LEARNING_PATH_MAX_SESSIONS = 12;
@@ -86,13 +87,50 @@ async function replaceSessions(pathId, sessions) {
   );
 }
 
+/** BR-35: bản chụp tin tuyển dụng lưu vào lộ trình lúc gửi đề xuất (không lưu `isOpen`, đọc sống mỗi lần). */
+function toJobSnapshot(summary, now) {
+  if (!summary) return null;
+  return {
+    title: summary.title || "",
+    companyName: summary.company?.name || "",
+    companySlug: summary.company?.slug || "",
+    roleCategory: summary.roleCategory || "",
+    level: summary.level || "",
+    requiredCompetencies: (summary.requiredCompetencies || []).map((c) => ({ shrmKey: c.shrmKey, minLevel: c.minLevel, name: c.name })),
+    requiredSkills: summary.requiredSkills || [],
+    capturedAt: now,
+  };
+}
+
+/**
+ * Tin tuyển dụng hiển thị trong lộ trình. Có bản chụp (đã gửi đề xuất) thì đọc bản chụp, `isOpen` lấy từ tin hiện tại
+ * (tin bị xóa → false); chưa có (bản nháp, lộ trình cũ) thì đọc tin hiện tại như trước. Cùng dạng `jobPostSummary`.
+ */
+function jobPostForPath(path, live) {
+  const snap = path.jobSnapshot;
+  if (!snap) return live ? { ...live, fromSnapshot: false } : null;
+  return {
+    id: String(path.jobPostId ?? ""),
+    title: snap.title,
+    roleCategory: snap.roleCategory,
+    roleCategoryName: roleCategoryName(snap.roleCategory),
+    level: snap.level,
+    isOpen: Boolean(live?.isOpen),
+    company: snap.companyName ? { name: snap.companyName, slug: snap.companySlug } : null,
+    requiredCompetencies: snap.requiredCompetencies ?? [],
+    requiredSkills: snap.requiredSkills ?? [],
+    fromSnapshot: true,
+    capturedAt: snap.capturedAt ?? null,
+  };
+}
+
 /** DTO dùng chung cho mentor và ứng viên. */
 export async function learningPathDTO(pathOrId) {
   // ObjectId cũng có thuộc tính `_id` (trỏ về chính nó) nên phải nhận document qua field nghiệp vụ.
   const isDocument = pathOrId && typeof pathOrId === "object" && !(pathOrId instanceof mongoose.Types.ObjectId) && "status" in pathOrId;
   const path = isDocument ? pathOrId : await LearningPath.findById(pathOrId).lean();
   if (!path) throw httpError(404, "Không tìm thấy lộ trình.");
-  const [sessions, candidate, mentor, request, assessment, jobPost] = await Promise.all([
+  const [sessions, candidate, mentor, request, assessment, liveJobPost] = await Promise.all([
     LearningPathSession.find({ pathId: path._id }).sort({ order: 1, attempt: 1 }).lean(),
     User.findById(path.candidateId).select("name").lean(),
     Mentor.findById(path.mentorId).select("name title avatar publicId").lean(),
@@ -113,8 +151,11 @@ export async function learningPathDTO(pathOrId) {
     mentorId: String(path.mentorId),
     mentorshipRequestId: String(path.mentorshipRequestId),
     jobPostId: path.jobPostId ? String(path.jobPostId) : "",
-    /** Quyết định 5: năng lực yêu cầu của job làm khung khi mentor chọn `shrmKeys` cho từng buổi. */
-    jobPost,
+    /**
+     * Quyết định 5: năng lực yêu cầu của job làm khung khi mentor chọn `shrmKeys` cho từng buổi.
+     * BR-35: đã gửi đề xuất thì đọc bản chụp `jobSnapshot` (`fromSnapshot: true`).
+     */
+    jobPost: jobPostForPath(path, liveJobPost),
     assessmentBookingId: path.assessmentBookingId ? String(path.assessmentBookingId) : "",
     goal: path.goal,
     status: path.status,
@@ -281,6 +322,11 @@ export async function proposeLearningPath(actor, pathId) {
   }
 
   const { rate } = resolveBookingPlatformFeeRate(actor.mentor);
+  // BR-35: chụp tin tuyển dụng cùng lúc chụp phí. Tin đã bị xóa thì giữ bản chụp cũ (nếu có).
+  const now = new Date();
+  const jobSnapshot = path.jobPostId
+    ? toJobSnapshot(await jobPostSummary(path.jobPostId), now) ?? path.jobSnapshot ?? null
+    : null;
 
   // LP-09: chốt phần tiền từng buổi gốc theo giá trọn gói lúc gửi (tổng luôn bằng T, buổi cuối nhận phần dư).
   // Mentor chỉ sửa được ở draft / revision_requested nên mỗi lần gửi lại đều tính lại.
@@ -291,11 +337,10 @@ export async function proposeLearningPath(actor, pathId) {
   );
 
   const isResubmit = path.status === "revision_requested";
-  const now = new Date();
   const updated = await LearningPath.findOneAndUpdate(
     { _id: path._id, status: path.status, version: path.version },
     {
-      $set: { status: "proposed", proposedAt: now, platformFeeRate: rate, assessmentBookingId: assessmentId },
+      $set: { status: "proposed", proposedAt: now, platformFeeRate: rate, assessmentBookingId: assessmentId, jobSnapshot },
       ...(isResubmit ? { $inc: { version: 1 } } : {}),
     },
     { returnDocument: "after" },

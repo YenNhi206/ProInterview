@@ -3,6 +3,7 @@
 > Cập nhật: 2026-11-18 · nguồn: `backend/src/models/*.js` (30 model).
 > Script tạo DB tương ứng: [database/prointerview_schema.mongodb.js](database/prointerview_schema.mongodb.js).
 > Mức khái niệm (chỉ tên thực thể): [SDD Figure 4.2.1](report/figures/image61.png).
+> Sơ đồ toàn bộ 41 collection (cập nhật 30/11/2026, khớp `main` sau CP-18): [LOGICAL_ERD.drawio](LOGICAL_ERD.drawio) · [LOGICAL_ERD.png](LOGICAL_ERD.png). Các mục Mermaid bên dưới còn ở bản 18/11, chưa có `CompanyPractice`, `CompanyPracticeRound`.
 
 ## Quy ước
 

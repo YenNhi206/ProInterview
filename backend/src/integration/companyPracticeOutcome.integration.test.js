@@ -169,6 +169,18 @@ describe("CP-08 vắng mặt (Q13)", () => {
   });
 });
 
+describe("Ứng viên vắng: công ty chỉ ghi sau 15 phút từ giờ bắt đầu", () => {
+  it("vòng mới bắt đầu 5 phút → 409, vòng giữ scheduled, công ty chưa được ghi tiền", async () => {
+    const s = await setup();
+    await M.CompanyPracticeRound.updateOne({ _id: s.rounds[0]._id }, { $set: localTime(-5) });
+    const res = await call(s.mod, url(s, s.rounds[0]._id, "no-show"), "POST", { party: "candidate" });
+    assert.equal(res.status, 409);
+    assert.match(res.body.error, /15 phút/);
+    assert.equal((await M.CompanyPracticeRound.findById(s.rounds[0]._id).lean()).status, "scheduled");
+    assert.equal((await balance(s.company._id)).clearingBalance, 0);
+  });
+});
+
 describe("CP-08 ghi có idempotent", () => {
   it("gọi tryCreditCompanyForRound nhiều lần chỉ cộng một lần", async () => {
     const s = await setup();

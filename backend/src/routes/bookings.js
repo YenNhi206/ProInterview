@@ -1,6 +1,7 @@
 import { invoiceHandler } from "../controllers/invoiceController.js";
 import { Router } from "express";
 import { authJwt } from "../middleware/authJwt.js";
+import { requireVerifiedEmail } from "../middleware/requireVerifiedEmail.js";
 import { requireMentor } from "../middleware/requireMentor.js";
 import { asyncHandler } from "../middleware/asyncHandler.js";
 import { BookingsController } from "../controllers/bookingsController.js";
@@ -8,7 +9,7 @@ import { BookingsController } from "../controllers/bookingsController.js";
 export const bookingsRouter = Router();
 
 bookingsRouter.get("/", authJwt, asyncHandler(BookingsController.list));
-bookingsRouter.post("/", authJwt, asyncHandler(BookingsController.create));
+bookingsRouter.post("/", authJwt, requireVerifiedEmail(), asyncHandler(BookingsController.create));
 bookingsRouter.get("/mentor/list", authJwt, requireMentor, asyncHandler(BookingsController.listForMentor));
 bookingsRouter.get("/mentor/:id", authJwt, requireMentor, asyncHandler(BookingsController.getByIdForMentor));
 bookingsRouter.patch("/mentor/:id/start", authJwt, requireMentor, asyncHandler(BookingsController.startMeetingForMentor));

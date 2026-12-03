@@ -223,3 +223,137 @@ describe("Gửi lại sau khi ứng viên yêu cầu sửa (LP-07 / chuẩn bị
     assert.equal(await models.Notification.countDocuments({ userId: mentee._id, type: "learning_path_proposed", "metadata.learningPathId": lp.id, title: "Mentor đã gửi lại lộ trình" }), 1);
   });
 });
+
+describe("BR-35 (đề xuất al): chụp tin tuyển dụng vào lộ trình lúc gửi đề xuất", () => {
+  it("bản nháp đọc tin hiện tại; gửi đề xuất thì chụp; công ty sửa / đóng tin sau đó lộ trình vẫn hiện bản đã chụp; gửi lại thì chụp lại", async () => {
+    const company = await models.Company.create({ name: "Công ty LP03", slug: `lp03-co-${Date.now()}` });
+    const job = await models.JobPost.create({
+      companyId: company._id, title: "Backend Developer", roleCategory: "backend", level: "junior",
+      status: "published", publishedAt: new Date(),
+      requiredCompetencies: [{ shrmKey: "communication", minLevel: 3 }], requiredSkills: ["Node.js"],
+    });
+    const request = await requestReady("completed");
+    const lp = (await api(mentors[0].user, "", "POST", { mentorshipRequestId: String(request._id), totalAmount: 600_000, sessions: SESSIONS.slice(0, 2) })).learningPath;
+    await models.LearningPath.updateOne({ _id: lp.id }, { $set: { jobPostId: job._id } });
+
+    // Bản nháp: đọc tin hiện tại, chưa có bản chụp.
+    const draft = (await api(mentors[0].user, `/${lp.id}`)).learningPath;
+    assert.equal(draft.jobPost.title, "Backend Developer");
+    assert.equal(draft.jobPost.fromSnapshot, false);
+    assert.equal((await models.LearningPath.findById(lp.id).lean()).jobSnapshot, null);
+
+    const proposed = await api(mentors[0].user, `/${lp.id}/propose`, "POST");
+    assert.equal(proposed.status, 200, proposed.error);
+    const saved = (await models.LearningPath.findById(lp.id).lean()).jobSnapshot;
+    assert.equal(saved.title, "Backend Developer");
+    assert.equal(saved.companyName, "Công ty LP03");
+    assert.deepEqual(saved.requiredCompetencies.map((c) => [c.shrmKey, c.minLevel]), [["communication", 3]]);
+    assert.deepEqual(saved.requiredSkills, ["Node.js"]);
+    assert.ok(saved.capturedAt);
+
+    // Công ty sửa tiêu đề, đổi năng lực rồi đóng tin.
+    await models.JobPost.updateOne({ _id: job._id }, { $set: { title: "Tiêu đề đã sửa", requiredCompetencies: [{ shrmKey: "problem_solving", minLevel: 4 }], status: "closed" } });
+    const seen = (await api(mentee, `/${lp.id}`)).learningPath;
+    assert.equal(seen.jobPost.fromSnapshot, true);
+    assert.equal(seen.jobPost.title, "Backend Developer");
+    assert.equal(seen.jobPost.company.name, "Công ty LP03");
+    assert.deepEqual(seen.jobPost.requiredCompetencies.map((c) => c.shrmKey), ["communication"]);
+    assert.equal(seen.jobPost.isOpen, false, "trạng thái mở / đóng vẫn đọc từ tin hiện tại");
+
+    // Ứng viên yêu cầu sửa, mentor gửi lại: chụp lại theo tin lúc gửi lại.
+    assert.equal((await api(mentee, `/${lp.id}/request-revision`, "POST", { note: "Mình muốn thêm phần thiết kế hệ thống." })).status, 200);
+    assert.equal((await api(mentors[0].user, `/${lp.id}/propose`, "POST")).status, 200);
+    const again = (await api(mentee, `/${lp.id}`)).learningPath.jobPost;
+    assert.equal(again.title, "Tiêu đề đã sửa");
+    assert.deepEqual(again.requiredCompetencies.map((c) => c.shrmKey), ["problem_solving"]);
+
+    // Tin bị xóa hẳn: vẫn đọc bản chụp, isOpen = false.
+    await models.JobPost.deleteOne({ _id: job._id });
+    const gone = (await api(mentee, `/${lp.id}`)).learningPath.jobPost;
+    assert.equal(gone.title, "Tiêu đề đã sửa");
+    assert.equal(gone.isOpen, false);
+  });
+
+  it("lộ trình không gắn job: jobSnapshot null, jobPost null", async () => {
+    const request = await requestReady("completed");
+    const lp = (await api(mentors[0].user, "", "POST", { mentorshipRequestId: String(request._id), totalAmount: 600_000, sessions: SESSIONS.slice(0, 1) })).learningPath;
+    const proposed = await api(mentors[0].user, `/${lp.id}/propose`, "POST");
+    assert.equal(proposed.status, 200, proposed.error);
+    assert.equal(proposed.learningPath.jobPost, null);
+    assert.equal((await models.LearningPath.findById(lp.id).lean()).jobSnapshot, null);
+  });
+});
+
+describe("V4 C-07: ứng viên đóng yêu cầu mentor ở mọi bước trước khi trả tiền lộ trình", () => {
+  const close = (user, requestId) => fetch(`${http.baseUrl}/api/mentorship-requests/${requestId}/close`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${mintAccessToken(user._id)}` },
+    body: "{}",
+  }).then(async (r) => ({ status: r.status, ...(await r.json()) }));
+
+  async function proposedPath() {
+    const request = await requestReady("completed");
+    const lp = (await api(mentors[0].user, "", "POST", { mentorshipRequestId: String(request._id), totalAmount: 600_000, sessions: SESSIONS.slice(0, 2) })).learningPath;
+    assert.equal((await api(mentors[0].user, `/${lp.id}/propose`, "POST")).status, 200);
+    return { request, lp };
+  }
+
+  it("đã chọn mentor, buổi 0đ chưa diễn ra: đóng được, buổi 0đ hủy (cancelledBy user), mentor nhận thông báo", async () => {
+    const request = await requestReady("confirmed");
+    const res = await close(mentee, request._id);
+    assert.equal(res.status, 200, res.error);
+    assert.equal(res.request.status, "closed");
+    const booking = await models.Booking.findById(request.assessmentBookingId).lean();
+    assert.equal(booking.status, "cancelled");
+    assert.equal(booking.cancelledBy, "user");
+    assert.equal(await models.Notification.countDocuments({ userId: mentors[0].user._id, title: "Mentee đã đóng yêu cầu" }) >= 1, true);
+    assert.equal((await close(mentee, request._id)).status, 409, "đóng lần hai → 409");
+  });
+
+  it("đang có lộ trình đề xuất: đóng yêu cầu thì lộ trình bị hủy", async () => {
+    const { request, lp } = await proposedPath();
+    const res = await close(mentee, request._id);
+    assert.equal(res.status, 200, res.error);
+    const saved = await models.LearningPath.findById(lp.id).lean();
+    assert.equal(saved.status, "cancelled");
+    assert.ok(saved.cancelledAt);
+    assert.match(saved.cancelReason, /trước khi thanh toán/);
+  });
+
+  it("chờ thanh toán, đã lấy mã CK nhưng chưa báo chuyển: đóng được, giao dịch CK → cancelled", async () => {
+    const { request, lp } = await proposedPath();
+    assert.equal((await api(mentee, `/${lp.id}/accept`, "POST", { version: 1 })).status, 200);
+    const checkout = await api(mentee, `/${lp.id}/checkout`, "POST");
+    assert.equal(checkout.status, 200, checkout.error);
+    const res = await close(mentee, request._id);
+    assert.equal(res.status, 200, res.error);
+    assert.equal((await models.LearningPath.findById(lp.id).lean()).status, "cancelled");
+    const pay = await models.Payment.findOne({ type: "learning_path", referenceId: lp.id }).lean();
+    assert.equal(pay.status, "cancelled");
+    assert.equal(pay.failureReason, "candidate_closed_request");
+  });
+
+  it("đã bấm \"Tôi đã chuyển khoản\" hoặc lộ trình đã trả tiền: không đóng được (409), không đổi gì", async () => {
+    const { request, lp } = await proposedPath();
+    await api(mentee, `/${lp.id}/accept`, "POST", { version: 1 });
+    await api(mentee, `/${lp.id}/checkout`, "POST");
+    assert.equal((await api(mentee, `/${lp.id}/submit-transfer`, "PATCH")).status, 200);
+    const submitted = await close(mentee, request._id);
+    assert.equal(submitted.status, 409);
+    assert.match(submitted.error, /báo chuyển khoản/);
+    assert.equal((await models.LearningPath.findById(lp.id).lean()).status, "pending_payment");
+
+    await models.LearningPath.updateOne({ _id: lp.id }, { $set: { status: "active" } });
+    const paid = await close(mentee, request._id);
+    assert.equal(paid.status, 409);
+    assert.match(paid.error, /đã thanh toán/);
+    assert.equal((await models.MentorshipRequest.findById(request._id).lean()).status, "path_proposed");
+  });
+
+  it("mentor không đóng được yêu cầu của mentee (403); người khác → 404", async () => {
+    const request = await requestReady("none");
+    assert.equal((await close(mentors[0].user, request._id)).status, 403);
+    const other = await models.User.create({ name: "Người lạ", email: `lp-close-${Date.now()}@test.local`, role: "customer" });
+    assert.equal((await close(other, request._id)).status, 404);
+  });
+});

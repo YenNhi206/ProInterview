@@ -124,6 +124,8 @@ describe("CO-02 — điều khoản dùng rubric ẩn danh khi nhận lời mờ
     assert.equal((await accept(validBody(first.rawToken))).status, 201);
     const firstConsent = (await Company.findById(first.company._id).lean()).rubricSharingConsent;
 
+    // Quyết định 7 (CO-01): đổi HR thì Admin khóa tài khoản HR cũ trước.
+    await User.updateOne({ email: first.invite.email }, { $set: { isActive: false } });
     const second = await seedInvite({ company: first.company });
     assert.equal((await accept(validBody(second.rawToken))).status, 201);
     const consent = (await Company.findById(first.company._id).lean()).rubricSharingConsent;

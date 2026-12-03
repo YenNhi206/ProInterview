@@ -65,7 +65,8 @@ const byOrder = (path, order, attempt = 1) => path.sessions.find((s) => s.order 
 const finance = async () => (await models.Mentor.findById(mentor.doc._id).lean()).finance || {};
 
 async function mentorCompletes(bookingId) {
-  await models.Booking.updateOne({ _id: bookingId }, { $set: pastSlot() });
+  // Mentor check-in rồi mới hoàn thành (bắt buộc từ khi chặn hoàn thành không check-in).
+  await models.Booking.updateOne({ _id: bookingId }, { $set: { ...pastSlot(), mentorCheckInAt: new Date(), mentorCheckInImageUrl: "https://cdn.test/checkin.jpg" } });
   const res = await call(mentor.user, `/api/bookings/${bookingId}/complete`, "PATCH");
   assert.equal(res.status, 200, JSON.stringify(res));
   return models.Booking.findById(bookingId).lean();

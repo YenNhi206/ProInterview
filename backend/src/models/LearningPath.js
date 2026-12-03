@@ -32,6 +32,31 @@ const learningPathSchema = new Schema(
     mentorshipRequestId: { type: Schema.Types.ObjectId, ref: "MentorshipRequest", required: true },
     /** Tùy chọn (quyết định 5): có job thì lấy requiredCompetencies làm khung. Model JobPost thêm ở JB-01. */
     jobPostId: { type: Schema.Types.ObjectId, ref: "JobPost", default: null },
+    /**
+     * BR-35 (đề xuất al): chụp tin tuyển dụng lúc mentor gửi đề xuất (cùng chỗ chụp `platformFeeRate`), để công ty sửa,
+     * ẩn hoặc đóng tin sau đó thì lộ trình vẫn hiện đúng mục tiêu đã chốt. Gửi lại sau `revision_requested` thì chụp lại.
+     * `null` khi không gắn job hoặc lộ trình chưa gửi lần nào.
+     */
+    jobSnapshot: {
+      type: new Schema(
+        {
+          title: { type: String, default: "" },
+          companyName: { type: String, default: "" },
+          companySlug: { type: String, default: "" },
+          roleCategory: { type: String, default: "" },
+          level: { type: String, default: "" },
+          /** `{ shrmKey, minLevel, name }` như `requiredCompetencyRows` (tên năng lực chụp lúc gửi). */
+          requiredCompetencies: {
+            type: [new Schema({ shrmKey: String, minLevel: Number, name: String }, { _id: false })],
+            default: [],
+          },
+          requiredSkills: { type: [String], default: [] },
+          capturedAt: { type: Date, default: null },
+        },
+        { _id: false },
+      ),
+      default: null,
+    },
     /** Booking buổi đánh giá 0đ (`sessionType: "assessment"`) dẫn tới lộ trình này. */
     assessmentBookingId: { type: Schema.Types.ObjectId, ref: "Booking", default: null },
 

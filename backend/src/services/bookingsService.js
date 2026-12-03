@@ -647,16 +647,16 @@ export async function createBooking(userId, body) {
   let sessionType = typeof body.sessionType === "string" ? body.sessionType.trim() : "mock_interview";
   if (!SESSION_TYPES.has(sessionType)) sessionType = "mock_interview";
 
-  const durationMinutes =
-    Number.isFinite(Number(body.durationMinutes)) && Number(body.durationMinutes) > 0
-      ? Math.min(480, Math.round(Number(body.durationMinutes)))
-      : 60;
-
   let basePrice = Number(mentor.pricePerHour);
   const st = Array.isArray(mentor.sessionTypes)
     ? mentor.sessionTypes.find((x) => x && x.type === sessionType)
     : null;
   if (st && typeof st.price === "number" && st.price > 0) basePrice = st.price;
+
+  // Giá là giá một buổi của loại buổi đó, nên thời lượng cũng lấy theo loại buổi mentor đã khai (mặc định 60 phút),
+  // không lấy từ client: trước đây client gửi `durationMinutes` tới 480 phút mà vẫn trả giá một buổi.
+  const typeDuration = Math.round(Number(st?.durationMinutes));
+  const durationMinutes = Number.isFinite(typeDuration) && typeDuration >= 15 && typeDuration <= 480 ? typeDuration : 60;
 
   const { rate: platformRate } = resolveBookingPlatformFeeRate(mentor);
   /** VAT tách trong giá hiển thị (mentor.price), không cộng thêm lên số khách CK. */
@@ -1723,6 +1723,15 @@ export async function completeMentorBooking(mentorUserId, rawId) {
       ok: false,
       status: 400,
       error: "Chỉ đánh dấu hoàn thành sau khi buổi đã bắt đầu tối thiểu 15 phút.",
+    };
+  }
+  // Hoàn thành = mentor được ghi tiền: phải có check-in webcam (bằng chứng mentor có mặt). Phòng họp đã bắt check-in
+  // trước khi vào, nhưng trang chi tiết buổi gọi thẳng API này nên trước đây hoàn thành được mà không check-in.
+  if (!booking.mentorCheckInAt) {
+    return {
+      ok: false,
+      status: 400,
+      error: "Bạn chưa check-in cho buổi này. Vào phòng họp, chụp ảnh check-in rồi mới đánh dấu hoàn thành.",
     };
   }
 

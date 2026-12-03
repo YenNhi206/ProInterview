@@ -33,6 +33,8 @@ export const companyApi = {
       method: "POST",
       body: JSON.stringify({ email }),
     }),
+  revokeInvite: (companyId, inviteId) =>
+    authedFetch(`/api/admin/companies/${companyId}/invites/${inviteId}/revoke`, { method: "POST" }),
 
   // ── Company Moderator: Không gian làm việc (CO-03, CO-05, CO-07, CO-12) ──
   getProfile: () => authedFetch("/api/company/profile"),

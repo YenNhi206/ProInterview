@@ -537,7 +537,7 @@ AI features depend on third-party provider quotas and uptime.
 | UC-29 | Practice for Job Post | Candidate, AI System | Takes an AI interview using the company's reviewed questions for the job post, scored by the company rubric. | «include» UC-13 |
 | UC-30 | Apply to Job Post | Candidate | Applies with a selected CV and consents to share the profile and job post interview results; requires a completed job post interview within the last 30 days. |  |
 | UC-31 | Track Applications | Candidate | Follows the status of submitted applications and withdraws an application before a decision. |  |
-| UC-32 | Create Mentorship Request | Candidate | Chooses a mentor and a target job post and sends a profile snapshot with goals and availability; requires a validated CV, verified email and at least one completed AI interview. |  |
+| UC-32 | Create Mentorship Request | Candidate | Chooses a mentor and a target job post and sends a profile snapshot with goals and availability; requires a validated CV and a verified email (BR-01). |  |
 | UC-33 | View Trial Assessment | Candidate | Views the mentor's assessment from the free trial session: competency levels, strengths, gaps and decision. |  |
 | UC-34 | Review Learning Plan | Candidate | Reviews the proposed plan (sessions, objectives, pass criteria, price) and accepts it or requests changes. |  |
 | UC-35 | Pay Learning Plan | Candidate | Pays the full plan package, which is held in escrow and released to the mentor per completed session. | «include» UC-61 |
@@ -925,6 +925,8 @@ Invalid or expired token (older than 3 days): show MSG20 and offer to resend.
 Resend for an already verified email: show MSG05.
 
 Resend for an email that does not exist: the system returns success without revealing whether the email exists.
+
+Paying or sending a mentor request before verifying: the action is refused with “Bạn cần xác minh email trước khi thanh toán…” (or “…trước khi gửi yêu cầu mentor…”) and a toast offers to resend the link.
 
 Related rules: BR-01.
 
@@ -1531,51 +1533,51 @@ Sensitive request bodies (face, CV, authentication) are removed from error track
 
 | ID | Rule Definition |
 | --- | --- |
-| BR-01 | A new account must verify its email before using protected features. |
-| BR-02 | Passwords must have at least 6 characters. |
+| BR-01 | A new email/password account receives an email verification link valid for 3 days and can request a new one. An account signed in with Google counts as verified. An unverified account can use the product, but cannot pay for anything (checkout, booking, Pro plan, paid course, learning path, company practice package) or send a mentor request until the email is verified; Settings reminds the user and can resend the link. The check is skipped while the server cannot send email. |
+| BR-02 | Passwords must have at least 6 characters (after trimming) and at most 72 bytes. |
 | BR-03 | After 5 consecutive failed logins, the account is locked for 15 minutes. |
-| BR-04 | Only an Admin can approve Mentor applications, assign the Platform Moderator role, and invite Company Moderators of partner companies. |
-| BR-05 | Free plan quota: 3 CV analyses, 1 interview session with 3 questions. |
+| BR-04 | Only an Admin can approve Mentor applications, assign the Platform Moderator and Company Moderator roles, and invite Company Moderators of partner companies. |
+| BR-05 | Free plan quota: 3 CV analyses and 1 interview session with 3 questions; the Free quota does not reset. |
 | BR-06 | Pro plan (99,000 VND/month): 10 CV analyses and 3 interview sessions per month, 5 questions per session. |
 | BR-07 | Elite plan (199,000 VND/month): 30 CV analyses and 8 interview sessions per month, 5 questions per session. |
 | BR-08 | Yearly plans cost 12 times the monthly price; quotas still reset monthly. |
 | BR-09 | When a plan expires, the account is downgraded to Free automatically. |
-| BR-10 | Pro and Elite members receive 5% and 10% discount on learning plans and courses; the discount is borne by the platform, not the mentor. |
-| BR-11 | Quota is checked before an analysis or interview starts and is consumed only when the result is saved successfully. |
+| BR-10 | Pro and Elite members receive a 5% and 10% discount on single mentor bookings and courses; the discount is borne by the platform, not the mentor. Learning paths and company practice packages have no plan discount. |
+| BR-11 | Quota is checked before an analysis or interview starts. A CV analysis consumes quota only when its result is saved; a failed analysis is free. An interview session consumes one session when it is created. A session abandoned (still in progress 24 hours after creation) without any recorded answer gives the session back, once, if the quota period has not been reset since; an abandoned session with at least one answer is not refunded. |
 | BR-12 | Trial interviews use 3 fixed baseline questions shared by all users. |
-| BR-13 | Some feedback details are locked for Free users. |
-| BR-14 | A mentor can be reviewed once per completed learning plan; only purchased published courses can be reviewed. Rating ranges from 1 to 5. |
-| BR-15 | Rescheduling a session 24 hours or more before it starts is free; cancelling within 24 hours or not attending counts as a held session and is not refunded. |
-| BR-16 | Platform-verified profile data (AI interview scores, mentor assessments, session results) cannot be edited by the candidate. |
-| BR-17 | A competency level is taken from the mentor assessment first, then the AI score, then self-declared data. |
-| BR-18 | An uploaded file must pass CV validation before analysis; a rejected file does not consume quota. |
+| BR-13 | Free users see the detailed feedback of the first questions only; the remaining questions are locked. |
+| BR-14 | A mentor can be reviewed only after a completed booking with that mentor; a course can be reviewed only when it is published and purchased. Each candidate reviews each mentor or course once, rating 1 to 5. |
+| BR-15 | Single bookings: cancelling 24 hours or more before the start refunds 100%, 12 to 24 hours refunds 50%, and less than 12 hours or not attending refunds nothing. A candidate cannot reschedule directly; only a mentor can reschedule, at least 24 hours before the start. If the mentor cancels, the candidate is refunded in full or offered another time. |
+| BR-16 | Platform-computed profile data (competency levels from AI interviews, mentor sessions and practice rounds) cannot be edited by the candidate; the candidate edits only the headline, target roles, summary, years of experience and default CV. |
+| BR-17 | A competency level is the weighted average of the 5 most recent AI interview scores and the 3 most recent mentor session scores, with mentor scores counting double. Courses and company practice rounds are listed as sources only and do not change the level. |
+| BR-18 | An uploaded CV file must pass CV validation (type, size, content signals); a rejected file is not saved and does not consume quota. Applying to a job or buying a practice package requires a valid CV. |
 | BR-19 | Facial video is never stored; only behavioral analysis metrics are kept. |
-| BR-20 | A mentorship request requires a verified email, a validated CV, at least one completed AI interview and a selected job post or job post template. |
-| BR-21 | A candidate may have only one open trial request and at most 2 trials per month; a trial no-show blocks new trial requests for 14 days. |
-| BR-22 | A mentorship request expires if the mentor does not respond within 72 hours. |
-| BR-23 | The trial session is free and lasts 30 to 45 minutes; the mentor is not paid for it. The candidate receives the trial assessment whether accepted or declined. |
-| BR-24 | A learning plan has 2 to 12 sessions and must cover every competency gap against the target job post; each session has measurable pass criteria. |
-| BR-25 | The mentor sets a session price from 200,000 to 1,000,000 VND; the plan price is the sum of its session prices. |
-| BR-26 | A learning plan is paid in full before it starts; the payment is held in escrow. |
+| BR-20 | A mentorship request requires a title, target position, description, session type, a CV and a JD (uploaded or chosen from the CV portfolio, at most 5 MB each); a job post is optional and must be open. A candidate can have at most 10 open requests. |
+| BR-21 | A candidate may have at most one unfinished free assessment session at a time and at most 2 free assessment sessions in any 30 days, across all mentors. A candidate no-show counts toward the limit; a mentor no-show or a cancelled session does not. |
+| BR-22 | An open mentorship request is visible to all mentors; each mentor can send one offer (at most 50 offers per request). The candidate selects one offer, after which only the selected mentor can create the assessment session and propose a learning path. Until the learning path is paid, the candidate can close the request at any step: an unpaid path and a not-yet-started assessment session are cancelled and the mentor is notified. Closing is refused once the candidate has reported the bank transfer or the path is paid. |
+| BR-23 | The assessment session is free (0 VND), lasts 30 to 120 minutes (60 by default) and the mentor is not paid for it. |
+| BR-24 | A learning path has 1 to 12 sessions; each session has a title, objectives and the targeted SHRM/DDI competencies. A proposed path can be returned for revision; each resubmission increases its version. |
+| BR-25 | The mentor sets the total path price T (10,000 to 100,000,000 VND). T is split equally across the sessions and the last session takes the remainder. |
+| BR-26 | A learning path is paid in full by bank transfer before it starts; the mentor is credited session by session as sessions are completed. |
 | BR-27 | The next session unlocks only after the current session is Passed. |
-| BR-28 | The first retake of a Not Passed session is free; further retakes require a plan revision that the candidate approves and pays for. |
-| BR-29 | A session is confirmed by the candidate or automatically 48 hours after feedback; the mentor then earns the session price minus a 20% platform fee, whether the result is Passed or Not Passed. |
-| BR-30 | Mentor earnings become available for payout 3 days after confirmation if no dispute is open. |
-| BR-31 | A mentor's first no-show leads to a free reschedule and no pay until the make-up session; a second no-show in the same plan cancels the plan with a 100% refund of sessions not held. |
-| BR-32 | If the candidate or mentor stops a plan, or the mentor is suspended, the candidate receives a 100% refund of sessions not held; held sessions are not refunded. |
-| BR-33 | A plan with no activity for 30 days is Paused; after 60 days paused it is cancelled with a 100% refund of sessions not held. |
-| BR-34 | A dispute must be opened within 48 hours after a session; the session payment is held until Admin resolves it. Refunds are made by manual bank transfer. |
-| BR-35 | A mentorship request stores a snapshot of the candidate profile, and a learning plan stores a snapshot of its job post; later changes do not affect them. |
-| BR-36 | Each partner company has one primary Company Moderator, invited by Admin. |
-| BR-37 | Every company rubric criterion maps to exactly one SHRM/DDI competency; criterion weights total 100 and levels range from 1 to 5. |
-| BR-38 | A company rubric is used only after Platform Moderator approval; editing a published rubric creates a new version, and past evaluations keep the version they used. |
-| BR-39 | Every decision on an AI-generated question (approve, edit, reject) must include a reason code. |
+| BR-28 | The first retake of a Not Passed session is free. If the retake is also Not Passed, the mentor proposes a paid supplementary session (10,000 to 100,000,000 VND) that the candidate pays before booking it. |
+| BR-29 | When a learning path or single session booking is completed, the mentor earns its amount minus the platform fee: 30% by default, 20% for early mentors, or a custom rate set by Admin. The rate of a learning path is fixed when it is proposed. |
+| BR-30 | Mentor earnings stay in the clearing balance for 7 days, then become available for payout. |
+| BR-31 | If a learning path session or an assessment session is cancelled or missed by either side, the booking is closed without a per-session refund or credit; a learning path session returns to Planned so the candidate can book it again, and the mentor earns nothing for it. |
+| BR-32 | Only an Admin can cancel an active learning path. The refund is T minus the shares of original sessions already taught; the mentor keeps what was already earned. |
+| BR-33 | Rate limits protect the system: authentication writes 40 requests per 15 minutes per client, CV analysis 5 per minute, trial interview videos 20 per 5 minutes, face analysis 10 per minute, company question generation 10 per 15 minutes. |
+| BR-34 | A password reset link is valid for 20 minutes and can be used once; resetting the password signs out every session. |
+| BR-35 | An application stores a snapshot of the candidate profile and selected CV at submission; later profile changes do not affect it, and withdrawing removes the snapshot. A company practice package stores a snapshot of its rounds at purchase. A learning path linked to a job post stores a snapshot of the job (title, company, level, required competencies and skills) each time the mentor sends the proposal; later edits, closing or removal of the job post do not change the path's target. |
+| BR-36 | Each partner company has one Company Moderator in the MVP, invited by Admin by email; an email that already belongs to another role or another company is rejected. While the company has an active Company Moderator or a pending invitation for another email, a new invitation is rejected; to change the person, Admin locks the current account or revokes the pending invitation first. |
+| BR-37 | Every company rubric criterion maps to exactly one SHRM/DDI competency; each weight is an integer from 1 to 100, the weights total 100, and every level from 0 to 5 has a descriptor. A rubric belongs to a role category of the company. |
+| BR-38 | A company rubric is used only after Platform Moderator approval; an approved rubric cannot be edited, a change creates a new version, and past evaluations keep the version they used. |
+| BR-39 | Editing or rejecting a question requires a written reason, which is kept in the question history and used as AI feedback data. |
 | BR-40 | Company-reviewed questions are scored by both the company rubric and SHRM/DDI; personalized questions are scored by SHRM/DDI only. |
-| BR-41 | A job post must list at least one required competency with a target level and weight; closed or expired job posts accept no applications. |
-| BR-42 | Applying requires a completed interview for that job post within the last 30 days and explicit consent to share the profile and results with the company. |
-| BR-43 | A Company Moderator can see only candidates who applied to the company's job posts; contact details are shown only after shortlisting. |
-| BR-44 | A candidate can withdraw an application only before a decision is made. |
-| BR-45 | AI prompt changes take effect only after Platform Moderator approval; each approved change creates a new prompt version. |
+| BR-41 | A job post can be published only with a description and at least one required competency with a minimum level; closed, expired or hidden job posts accept no applications. |
+| BR-42 | Applying requires selecting a valid CV and explicit consent to share the profile, CV and answers to company questions with the company; a candidate applies to each job post once. |
+| BR-43 | A Company Moderator can see only applications to the company's own job posts made with consent. The candidate's name is always shown; contact details (email, and email and phone in the CV content) are shown only after the application is shortlisted. The uploaded CV file is shared as submitted. |
+| BR-44 | A candidate can withdraw an application only while it is Submitted or Viewed; once it is shortlisted or rejected it cannot be withdrawn. |
+| BR-45 | AI prompt changes take effect only after Platform Moderator approval of an improvement proposal; each approved change activates a new prompt version and can be rolled back. |
 | BR-46 | A job post has at most one interview practice process of up to 10 rounds; every round is a live 1-1 video interview with the company, lasting 15–240 minutes. |
 | BR-47 | A process can be put on sale only with a price above 0, at least one round and declared time slots; without declared slots no time is bookable. |
 | BR-48 | The package price is paid once; it is split equally per round (the last round takes the remainder) and the platform keeps round(share × company fee rate, default 30%) per round. No Pro/Elite discount applies. |

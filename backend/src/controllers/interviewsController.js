@@ -266,6 +266,8 @@ export const InterviewsController = {
         questionsAllowed,
         status: "in_progress",
         planAtTime: user.plan,
+        // BR-11: ghi kỳ quota đã trừ lượt (user là bản trước $inc) để job bỏ dở hoàn đúng kỳ.
+        quotaCharge: { resetAt: user.quota?.resetAt ?? null },
         // Lưu competency data từ generate step (passed from frontend)
         ...(resolvedProfile    && { competencyProfile: resolvedProfile }),
         ...(baseQuestions.length && { questions: [...baseQuestions, ...companyQuestions] }),

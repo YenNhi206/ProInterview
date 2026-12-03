@@ -84,6 +84,14 @@ const toBookingDate = (value) => {
 const money = (value) => `${Number(value || 0).toLocaleString("vi-VN")}₫`;
 const date = (value) => new Date(value).toLocaleDateString("vi-VN");
 
+
+/** V4 C-07 "Review and pay": ứng viên đóng được yêu cầu tới trước khi trả tiền lộ trình (backend `REQUEST_CLOSABLE_STATUSES`). */
+const CLOSABLE_REQUEST_STATUSES = ["open", "selected", "assessing", "path_proposed"];
+function canCandidateCloseRequest(request) {
+  if (!CLOSABLE_REQUEST_STATUSES.includes(request?.status)) return false;
+  return !["active", "completed"].includes(request?.learningPath?.status);
+}
+
 export function MentorshipRequests() {
   const user = getUser();
   const mentor = user?.role === "mentor";
@@ -1087,14 +1095,14 @@ export function MentorshipRequests() {
                 </div>
               )}
 
-              {!mentor && request.status === "open" && (
+              {!mentor && canCandidateCloseRequest(request) && (
                 <button
                   type="button"
                   data-button-surface="none"
                   className="mr-close-request"
                   onClick={() => setConfirmation({ close: true })}
                 >
-                  Ngừng nhận đề nghị
+                  {request.status === "open" ? "Ngừng nhận đề nghị" : "Đóng yêu cầu (trước khi thanh toán)"}
                 </button>
               )}
             </aside>
@@ -1113,7 +1121,9 @@ export function MentorshipRequests() {
               <h3>{confirmation.close ? "Đóng yêu cầu này?" : `Chọn ${confirmation.offer.mentorName}?`}</h3>
               <p>
                 {confirmation.close
-                  ? "Yêu cầu sẽ ngừng nhận đề nghị mới. Hành động này không tạo hoặc hủy lịch hẹn."
+                  ? request.status === "open"
+                    ? "Yêu cầu sẽ ngừng nhận đề nghị mới. Hành động này không tạo hoặc hủy lịch hẹn."
+                    : "Yêu cầu sẽ đóng, buổi đánh giá 0đ chưa diễn ra và lộ trình chưa thanh toán (nếu có) sẽ bị hủy, Mentor nhận thông báo. Buổi 0đ đã hẹn vẫn tính vào lượt 0đ của bạn."
                   : "Yêu cầu sẽ ngừng nhận đề nghị mới và chia sẻ CV/JD với Mentor này. Bạn sẽ chọn giờ và thanh toán ở bước tiếp theo."}
               </p>
               <div>

@@ -7,6 +7,7 @@
 import { Router } from "express";
 import { asyncHandler } from "../middleware/asyncHandler.js";
 import { authJwt } from "../middleware/authJwt.js";
+import { requireVerifiedEmail } from "../middleware/requireVerifiedEmail.js";
 import { requireRole } from "../middleware/requireRole.js";
 import { getPublicJob, listPublicJobs } from "../services/publicJobsService.js";
 import { getJobGap } from "../services/jobGapService.js";
@@ -48,7 +49,7 @@ jobsRouter.get("/:id/gap", authJwt, requireRole("customer"), asyncHandler(async 
  * CP-05: ứng viên mua gói luyện quy trình phỏng vấn { cvId, consent: true } → gói `pending_payment`.
  * Không đồng ý / job chưa bán gói → 400; job không mở → 404; đang có gói chưa hoàn tất → 409.
  */
-jobsRouter.post("/:id/practice", authJwt, requireRole("customer"), asyncHandler(async (req, res) => {
+jobsRouter.post("/:id/practice", authJwt, requireRole("customer"), requireVerifiedEmail(), asyncHandler(async (req, res) => {
   res.status(201).json({ success: true, practice: await purchaseCompanyPractice(req.userId, req.params.id, req.body) });
 }));
 

@@ -5,8 +5,10 @@ import { activateMentorCommissionPolicy } from "./mentorCommissionService.js";
 /**
  * Role admin được phép gán cho user khác. Cố ý KHÔNG có `admin` — nâng quyền quản trị
  * phải làm thủ công ở DB, tránh một admin bị chiếm tài khoản tự nhân bản quyền.
+ * Không có `company_moderator`: HR công ty chỉ vào qua lời mời của Admin (V4 A-02, CO-02) để có `companyId`
+ * và đồng ý điều khoản rubric; gán role thẳng tạo tài khoản không thuộc công ty nào.
  */
-export const ASSIGNABLE_ROLES = ["customer", "mentor", "moderator", "company_moderator"];
+export const ASSIGNABLE_ROLES = ["customer", "mentor", "moderator"];
 
 /**
  * Admin đặt role cho user khác (không đụng tài khoản admin).
@@ -39,6 +41,13 @@ export async function setRoleByAdmin(adminId, targetUserId, newRole) {
       ok: false,
       status: 403,
       error: "Không thay đổi role tài khoản quản trị qua API này.",
+    };
+  }
+  if (target.role === "company_moderator") {
+    return {
+      ok: false,
+      status: 409,
+      error: "Tài khoản HR công ty được quản lý ở trang Công ty (khóa tài khoản hoặc mời người khác), không đổi role ở đây.",
     };
   }
 

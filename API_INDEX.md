@@ -21,7 +21,7 @@ File trong repo: `API_INDEX.md`. Cập nhật khi thêm route, đổi FE hoặc 
 thay bằng `/api/moderator/courses/*`. Router moderator vẫn gắn `adminAuditLog` nên mọi thao tác
 duyệt vẫn ghi vào `SecurityLog` (`type: moderator_action`; trước 22/11/2026 là `admin_action`) và hiện ở trang `/admin/audit-log` (lọc `?actor=moderator`).
 
-Gán role: `PATCH /api/users/:id/role` — `ASSIGNABLE_ROLES` = `customer | mentor | moderator | enterprise`.
+Gán role: `PATCH /api/users/:id/role` — `ASSIGNABLE_ROLES` = `customer | mentor | moderator` (hệ thống chỉ 1 Platform Moderator, quyết định #15 → 409 nếu đã có). HR công ty chỉ vào qua lời mời; tài khoản `company_moderator` không đổi role ở đây (409). FE: nút cấp / thu hồi Platform Moderator ở `/admin/users/:id`.
 Không nâng `admin` qua API (phải sửa trực tiếp DB).
 
 ---
@@ -173,6 +173,8 @@ Routers mount: `/api/auth`, `/api/mentors`, `/api/bookings`, `/api/plans`, `/api
 | POST | `/api/auth/forgot-password` | — | Yêu cầu reset mật khẩu |
 | POST | `/api/auth/reset-password` | — | Đặt mật khẩu mới (`token` + `password`) |
 | POST | `/api/auth/presence` | Bearer | Heartbeat online — cập nhật `User.lastSeenAt` → `{ success, lastSeenAt }` |
+
+**Xác minh email (BR-01, N-01 đề xuất al):** tài khoản chưa xác minh dùng được mọi tính năng, trừ thanh toán và gửi yêu cầu mentor. Middleware `requireVerifiedEmail` (`middleware/requireVerifiedEmail.js`) trả **403** `{ success: false, code: "email_not_verified", error }` ở: `POST /api/cart/checkout`, `POST /api/payments/initiate`, `POST /api/payments/subscription/transfer-pending`, `POST /api/bookings`, `POST /api/learning-paths/:id/checkout`, `POST /api/company-practices/:id/checkout`, `POST /api/jobs/:id/practice`, `POST /api/mentorship-requests`; `POST /api/courses/:id/enroll` chỉ chặn khóa có phí (khóa miễn phí và khóa đã mua không chặn). Tài khoản có `googleId` coi như đã xác minh; đăng nhập Google ghi `isEmailVerified: true` khi Google trả `email_verified`. Server chưa cấu hình `MAIL_USER` / `MAIL_PASS` thì không chặn. FE: `authFetch` gặp mã này thì hiện toast có nút "Gửi lại link". Tài khoản Google cũ: chạy `npm run db:mark-google-verified` một lần.
 
 #### Chi tiết từng endpoint
 
@@ -527,7 +529,7 @@ Mọi route gắn `authJwt`; chỉ `customer` (mentee) và Mentor đã duyệt (
 | POST | `/api/mentorship-requests/:id/offers/:offerId/select` | Mentee | `open → selected` |
 | POST | `/api/mentorship-requests/:id/offers/:offerId/withdraw` | Mentor | Rút đề nghị |
 | POST | **`/api/mentorship-requests/:id/accept-assessment`** | Mentor được chọn | **LP-05.** Body `{ date: "DD/MM/YYYY", timeSlot: "HH:mm", durationMinutes?: 30–120 (mặc định 60), note? }`. Tạo Booking `sessionType: "assessment"` (mọi field tiền 0, `paid`, `confirmed`), request `selected\|assessing → assessing`, thông báo `booking_confirmed` cho mentee. **201** `{ success, request }`. Lỗi: 400 sai định dạng / giờ đã qua; 403 không phải Mentor được chọn; 409 đang có buổi 0đ chưa diễn ra, buổi 0đ đã hoàn thành, đã `path_proposed`, trùng khung giờ của mentor, hoặc mentee đã có buổi khác chồng giờ (thông báo không lộ lịch của mentee). Hẹn lại được khi buổi trước `cancelled`/`no_show`. **LP-06 (quyết định 13):** 409 khi ứng viên (gộp mọi yêu cầu, mọi mentor) đang có 1 buổi 0đ chưa xong, hoặc đã dùng 2 buổi 0đ trong 30 ngày (tính theo lúc tạo buổi; tính buổi đang mở, `completed`, `no_show` do ứng viên; không tính `no_show` do mentor và buổi `cancelled`) — thông báo kèm ngày được hẹn lại |
-| POST | `/api/mentorship-requests/:id/close` | Mentee | `open → closed` |
+| POST | `/api/mentorship-requests/:id/close` | Mentee | `open / selected / assessing / path_proposed → closed` (V4 C-07). Hủy kèm lộ trình chưa thanh toán và buổi 0đ chưa diễn ra, báo mentor. **409**: lộ trình đã thanh toán, đã báo chuyển khoản, buổi 0đ đang diễn ra, yêu cầu đã đóng. Không phải chủ yêu cầu → **404**; mentor → 403 |
 | GET | `/api/mentorship-requests/:id/files/:kind` | Mentee / Mentor được chọn | Tải CV/JD (`kind` = `cv` \| `jd`) |
 
 **Status:** `open → selected → assessing → path_proposed`; `open → closed`. Đặt booking thường qua `POST /api/bookings` kèm `mentorshipRequestId` được phép ở `selected`, `assessing`, `path_proposed` (`resolveRequestBooking`). `path_proposed` do LP-07 ghi.
@@ -538,7 +540,7 @@ Mọi route gắn `authJwt`; chỉ `customer` (mentee) và Mentor đã duyệt (
 
 Mọi route gắn `authJwt`; chỉ mentee (`customer`) và Mentor đã duyệt (dùng chung `requestActor` với A.16). Response `{ success, learningPath }` hoặc `{ success, learningPaths }`.
 
-**DTO `learningPath`:** `id, candidateId, mentorId, mentorshipRequestId, jobPostId, jobPost (tóm tắt job, quyết định 5: `requiredCompetencies` làm khung chọn `shrmKeys`) | null, assessmentBookingId, goal, status, version, revisionNote, totalAmount, platformFeeRate, proposedAt, acceptedAt, createdAt, updatedAt, candidate { name }, request { title, position, description, sessionType, cvName, jdName } | null, assessment { bookingId, status, date, timeSlot, durationMinutes } | null, sessions[] { id, order, attempt, title, objectives[], shrmKeys[], shareAmount, status, outcome, bookingId, retakeOf, canSchedule, booking { id, status, date, timeSlot, durationMinutes } | null }`. `canSchedule` (LP-12) là `true` ở đúng một buổi khi lộ trình `active` và mọi buổi trước đã `passed`. `candidate`, `request`, `assessment` thêm ở LP-20 để Mentor xem hồ sơ mentee khi soạn.
+**DTO `learningPath`:** `id, candidateId, mentorId, mentorshipRequestId, jobPostId, jobPost (tóm tắt job, quyết định 5: `requiredCompetencies` làm khung chọn `shrmKeys`; thêm `fromSnapshot`, BR-35: đã gửi đề xuất thì đọc bản chụp `LearningPath.jobSnapshot` lúc gửi, có `capturedAt`, chỉ `isOpen` đọc từ tin hiện tại) | null, assessmentBookingId, goal, status, version, revisionNote, totalAmount, platformFeeRate, proposedAt, acceptedAt, createdAt, updatedAt, candidate { name }, request { title, position, description, sessionType, cvName, jdName } | null, assessment { bookingId, status, date, timeSlot, durationMinutes } | null, sessions[] { id, order, attempt, title, objectives[], shrmKeys[], shareAmount, status, outcome, bookingId, retakeOf, canSchedule, booking { id, status, date, timeSlot, durationMinutes } | null }`. `canSchedule` (LP-12) là `true` ở đúng một buổi khi lộ trình `active` và mọi buổi trước đã `passed`. `candidate`, `request`, `assessment` thêm ở LP-20 để Mentor xem hồ sơ mentee khi soạn.
 
 | Method | Path | Ai | Ghi chú |
 |:-------|:-----|:---|:--------|
@@ -693,7 +695,14 @@ Video avatar câu công ty (CO-06): chỉ render cho câu công ty `approved`, t
 | Method | Path | Ghi chú |
 |:-------|:-----|:--------|
 | GET | `/api/company-invites/verify/:token` | `{ success, invite { id, email, company { id, name, slug, logo, industry }, expiresAt }, terms { version, title, points[] } }`. Token sai / đã dùng / thu hồi → 400; hết hạn → 400 và lời mời chuyển `expired`; công ty bị khóa → 403 |
-| POST | `/api/company-invites/accept` | Body `{ token, name, password (≥ 6), acceptRubricTerms: true, termsVersion }`. Không đồng ý điều khoản (`acceptRubricTerms` khác `true`) → **400**; `termsVersion` khác bản hiện tại → **409** (tải lại trang). Email đã có tài khoản role khác → 400 (quyết định 14). Token dùng 1 lần, giành bằng lệnh nguyên tử (hai lần nhận cùng lúc chỉ một lần thành công). **201** `{ user, token, refreshToken }` |
+| POST | `/api/company-invites/accept` | Body `{ token, name, password (≥ 6), acceptRubricTerms: true, termsVersion }`. Không đồng ý điều khoản (`acceptRubricTerms` khác `true`) → **400**; `termsVersion` khác bản hiện tại → **409** (tải lại trang). Email đã có tài khoản role khác → 400 (quyết định 14). Công ty đã có Company Moderator đang hoạt động với email khác → **409** (quyết định 7, CO-01). Token dùng 1 lần, giành bằng lệnh nguyên tử (hai lần nhận cùng lúc chỉ một lần thành công). **201** `{ user, token, refreshToken }` |
+
+**Admin mời / thu hồi (quyết định 7: mỗi công ty 1 Company Moderator):**
+
+| Method | Path | Ghi chú |
+|:-------|:-----|:--------|
+| POST | `/api/admin/companies/:id/invites` | `[ADMIN]` `{ email }` → **201** `{ invite, inviteUrl, expiresAt }`. Công ty đã có Company Moderator đang hoạt động (`isActive ≠ false`) với email khác → **409**; đang có lời mời `pending` chưa hết hạn cho email khác → **409**. Mời lại cùng email: thu hồi lời mời cũ, tạo lời mời mới. Đổi người: khóa tài khoản HR cũ (`PATCH /api/admin/users/:id/status`) hoặc thu hồi lời mời trước |
+| POST | `/api/admin/companies/:id/invites/:inviteId/revoke` | `[ADMIN]` Lời mời `pending` → `revoked`. Đã nhận / thu hồi / hết hạn → 409; lời mời của công ty khác → 404 |
 
 **Điều khoản dùng rubric ẩn danh (quyết định AI-18):** khi nhận lời mời, thời điểm và version đồng ý lưu ở `CompanyInvite.rubricTermsAcceptedAt` / `rubricTermsVersion`; lần đồng ý đầu tiên của công ty lưu ở `Company.rubricSharingConsent { acceptedAt, acceptedBy, termsVersion }`. Miner AI-18 chỉ lấy rubric của công ty có `rubricSharingConsent.acceptedAt`. Đổi nội dung điều khoản thì tăng `version` trong `config/rubricSharingTerms.js`.
 
@@ -745,8 +754,8 @@ Hệ A cũ `/api/users/me/cvs*`, `/api/users/me/verified-competencies*` đã g�
 | POST | `/api/jobs/:id/apply` | `[CUSTOMER]` body `{ cvId, consent: true }`. `consent` phải đúng `true` (thiếu / false / chuỗi → 400 "Bạn cần đồng ý chia sẻ…"); thiếu `cvId` 400; CV không phải của mình 404; CV `isValidCv: false` 400; job không mở (draft, hidden, closed, quá hạn, công ty bị khóa) 404; đã có đơn (kể cả đã rút) 409. Lưu `consent` {given, at, scope, version} và `snapshot` {candidate {name, email}, profile (DTO PR-07), cv, companyMetrics (DTO JB-19), capturedAt}; báo `application_submitted` cho Company Mod của công ty. Trả 201 `{ success, application }` |
 | GET | `/api/applications/me` | `[CUSTOMER]` `{ success, applications[] }` mới nhất trước: `id`, `status`, `statusLabel`, `canWithdraw`, `submittedAt`, `viewedAt`, `decidedAt`, `withdrawnAt`, `cv` {id, title} (null sau khi rút), `job` {id, title, status, company {id, name, slug}} |
 | PATCH | `/api/applications/:id/withdraw` | `[CUSTOMER]` chỉ đơn của mình ở `submitted` / `viewed` → `withdrawn`, **xóa snapshot** (quyết định 14); đã rút / đã xử lý 409; đơn người khác 404. Báo `application_status_changed` cho Company Mod |
-| GET | `/api/company/applications` | `[COMPANY_MOD]` `{ success, applications[], pagination, counts }`; lọc `status`, `jobPostId`; `page`, `limit` (≤ 50). Chỉ đơn của công ty mình có `consent.given`. Mỗi dòng: `candidate` {name, email}, `cv` {id, title}, `competencyCount`, `isVerified`, `companyMetrics` {answeredCount, scoredCount, rubricScoreAvg}, `status`, mốc thời gian. Đơn đã rút chỉ có `candidateName`, `status: withdrawn`, `withdrawnAt` |
-| GET | `/api/company/applications/:id` | `[COMPANY_MOD]` chi tiết kèm `snapshot`, `consent`, `history[]`. `snapshot.companyMetrics.answers[]` là câu trả lời kèm điểm rubric (JB-16, cùng dạng API JB-19); danh sách không trả trường này. FE: `/company/applications/:id` (JB-16). Đơn `submitted` mở lần đầu → `viewed` + báo ứng viên. Đơn công ty khác 404; đơn đã rút chỉ trả tên và "Đã rút" |
+| GET | `/api/company/applications` | `[COMPANY_MOD]` `{ success, applications[], pagination, counts }`; lọc `status`, `jobPostId`; `page`, `limit` (≤ 50). Chỉ đơn của công ty mình có `consent.given`. Mỗi dòng: `candidate` {name, email}, `contactHidden`, `cv` {id, title}, `competencyCount`, `isVerified`, `companyMetrics` {answeredCount, scoredCount, rubricScoreAvg}, `status`, mốc thời gian. Đơn đã rút chỉ có `candidateName`, `status: withdrawn`, `withdrawnAt`. **BR-43:** `candidate.email` chỉ có khi đơn `shortlisted`; trạng thái khác trả `""` và `contactHidden: true` |
+| GET | `/api/company/applications/:id` | `[COMPANY_MOD]` chi tiết kèm `snapshot`, `consent`, `history[]`. `snapshot.companyMetrics.answers[]` là câu trả lời kèm điểm rubric (JB-16, cùng dạng API JB-19); danh sách không trả trường này. Đơn chưa `shortlisted`: `snapshot.candidate.email` và `snapshot.cv.content.personalInfo.email` / `phone` trả `""` (DB vẫn giữ; file CV gốc vẫn trả). FE: `/company/applications/:id` (JB-16). Đơn `submitted` mở lần đầu → `viewed` + báo ứng viên. Đơn công ty khác 404; đơn đã rút chỉ trả tên và "Đã rút" |
 | PATCH | `/api/company/applications/:id/status` | `[COMPANY_MOD]` `{ status: "viewed" \| "shortlisted" \| "rejected", note? }`; trạng thái khác 400; đơn `shortlisted` / `rejected` / `withdrawn` 409. Báo `application_status_changed` cho ứng viên (từ chối kèm `note`) |
 
 ### A.24. Quality Dashboard — `GET /api/moderator/quality/stats` (spec S1 §4, bổ sung AI-07)
@@ -804,7 +813,7 @@ Job `aiImprovementMinerJob` tự backtest đề xuất mới (`backtest: null`).
 | POST | `/api/company/practices/:id/rounds/:rid/guest-link` | `[COMPANY_MOD]` **CP-07 (Q19).** Tạo / tạo lại link khách → `{ guestLink { url, token, expiresAt, issuedAt } }`; chỉ lưu hash token, tạo lại thì link cũ hết hiệu lực. Vòng chưa `scheduled` → 409 |
 | GET | `/api/company/practices` · `/api/company/practices/:id` | `[COMPANY_MOD]` **CP-08.** Danh sách gói của công ty (`?status=&jobId=&page=&limit=`, mặc định bỏ gói đã huỷ; `counts` theo trạng thái; `nextAction` gợi ý việc cần làm) / chi tiết: ứng viên (tên, email), CV đã chọn khi mua (Q11), từng vòng kèm `companyNet`, `noShowBy`, rubric để chấm. Gói công ty khác → 404 |
 | PATCH | `/api/company/practices/:id/rounds/:rid/outcome` | `[COMPANY_MOD]` **CP-08.** `{ outcome: passed|not_passed, interviewerName, feedback { summary ≥ 10 ký tự, strengths[], improvements[] }, rubricScores[] { criterionKey, score 0–5, note } }`. Vòng `scheduled` và đã tới giờ bắt đầu (khác → 409); vòng có rubric phải chấm đủ mọi tiêu chí (400). Vòng `done` → ghi có công ty `share − fee` vào `clearingBalance` (clearing 3 ngày), mở vòng kế; vòng cuối → gói `completed`; thông báo `company_practice_round_result` |
-| POST | `/api/company/practices/:id/rounds/:rid/no-show` | `[COMPANY_MOD]` **CP-08 (Q13).** `{ party: company }` → vòng `scheduled → open`, xoá giờ hẹn và link khách, không ghi có, báo ứng viên đặt lại; `{ party: candidate }` (sau giờ bắt đầu) → `done` + `not_passed`, công ty vẫn được ghi có |
+| POST | `/api/company/practices/:id/rounds/:rid/no-show` | `[COMPANY_MOD]` **CP-08 (Q13).** `{ party: company }` → vòng `scheduled → open`, xoá giờ hẹn và link khách, không ghi có, báo ứng viên đặt lại; `{ party: candidate }` (sau giờ bắt đầu **≥ 15 phút**, trước đó → 409) → `done` + `not_passed`, công ty vẫn được ghi có |
 | GET | `/api/company/practice-finance` | `[COMPANY_MOD]` **CP-09a.** `{ finance { practiceFeeRate, holdDays: 3, minPayout, balances { availableBalance, clearingBalance, pendingBalance, totalEarned }, payoutAccount, payouts[], earnings[] } }` |
 | PUT | `/api/company/practice-finance/payout-account` | `[COMPANY_MOD]` **CP-09a.** `{ bankName, accountNumber (6–20 chữ số, bỏ khoảng trắng), accountName }` |
 | POST | `/api/company/practice-finance/payouts` | `[COMPANY_MOD]` **CP-09a.** `{ amount ≥ 100.000 }` → PayoutRequest `pending` có `companyId` (trừ khả dụng, cộng chờ rút). Chưa có tài khoản nhận / dưới tối thiểu → 400; vượt số dư → 409. Admin nhận `company_practice_payout` |
@@ -895,7 +904,7 @@ Danh sách phẳng method/path (C.1–C.17) để tra cứu nhanh. **Đã có ro
 | `sessionType` | | Mặc định `mock_interview` |
 | `notes` | | Hoặc gửi `position`, `note`, `cvFile`, `jdFile` để ghép `notes` |
 | `price` | | So khớp giá mentor (lệch quá 5% so với giá server → 400) |
-| `durationMinutes` | | Mặc định 60 |
+| `durationMinutes` | | **Bỏ qua.** Server lấy theo `Mentor.sessionTypes[].durationMinutes` của loại buổi (15–480, mặc định 60) vì giá là giá một buổi |
 | `meetingLink`, `orderNum`, `paymentMethod` | | Checkout mock: `paymentStatus: "paid"` → `status: confirmed` |
 | `timezone` | | Mặc định `Asia/Ho_Chi_Minh` |
 
@@ -911,7 +920,7 @@ Danh sách phẳng method/path (C.1–C.17) để tra cứu nhanh. **Đã có ro
 | POST | `/api/bookings/:id/review` |
 | GET | `/api/bookings/mentor/list` |
 | PATCH | `/api/bookings/:id/confirm` |
-| PATCH | `/api/bookings/:id/complete` |
+| PATCH | `/api/bookings/:id/complete` (Mentor; sau giờ bắt đầu ≥ 15 phút và **đã check-in** `mentorCheckInAt`, chưa check-in → 400) |
 | PATCH | `/api/bookings/:id/notes` |
 | PATCH | `/api/bookings/:id/submit-transfer` |
 | PATCH | `/api/bookings/:id/start` |
@@ -1033,7 +1042,7 @@ Danh sách phẳng method/path (C.1–C.17) để tra cứu nhanh. **Đã có ro
 |:-------|:-----|
 | GET | `/api/users/dashboard-stats` |
 | PUT | `/api/users/me/consent/camera` — JSON `{ "accepted": true, "version": "camera-v1" }`; trả `user.consent.camera` |
-| PATCH | `/api/users/:id/role` `[ADMIN]` — JSON `{ "role": "mentor" }` hoặc `"customer"` |
+| PATCH | `/api/users/:id/role` `[ADMIN]` — JSON `{ "role": "customer" | "mentor" | "moderator" }` |
 | GET | `/api/mentor/dashboard` |
 | GET | `/api/mentor/finance` |
 | GET | `/api/mentor/analytics` |

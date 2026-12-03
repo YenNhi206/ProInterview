@@ -575,7 +575,9 @@ export function CompanyApplicationDetail() {
           </div>
           <p className="mt-1 text-xs text-slate-400">
             Ứng tuyển "{app.jobTitle}" · nộp {formatApplicationDate(app.submittedAt, true)}
-            {app.candidate?.email ? ` · ${app.candidate.email}` : ""}
+            {app.candidate?.email
+              ? ` · ${app.candidate.email}`
+              : app.contactHidden ? " · Email hiện sau khi chọn vào danh sách (shortlist)" : ""}
           </p>
           {app.consent?.at && (
             <p className="mt-1 text-[11px] text-slate-500">Ứng viên đồng ý chia sẻ hồ sơ, CV và kết quả câu hỏi của công ty lúc {formatApplicationDate(app.consent.at, true)}.</p>

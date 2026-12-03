@@ -69,6 +69,11 @@ export const AdminCompanyController = {
     });
   },
 
+  async revokeInvite(req, res) {
+    const invite = await companyService.revokeCompanyInvite(req.params.id, req.params.inviteId);
+    return res.json({ success: true, message: `Đã thu hồi lời mời gửi tới ${invite.email}.`, invite });
+  },
+
   async listInvites(req, res) {
     const invites = await CompanyInvite.find({ companyId: req.params.id })
       .sort({ createdAt: -1 })

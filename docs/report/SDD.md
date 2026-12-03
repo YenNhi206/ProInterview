@@ -53,46 +53,56 @@ Table 4.2 : Table Descriptions
 
 | No | Table | Type | Description |
 | --- | --- | --- | --- |
-| 1 | USER | Collection | Stores every account (candidate, mentor, admin, platform moderator, company moderator) with credentials, role, linked organization, plan, verification and active status. |
-| 2 | MENTOR | Collection | Stores the mentor profile linked to a user: title, expertise, price per session (200,000–1,000,000 VND), weekly free trial slots, availability, verification, approving admin and violation count. |
-| 3 | CANDIDATE_PROFILE | Collection | Stores the single candidate profile every module reads and writes: self-declared position, experience and skills, plus the system-computed Job Readiness Score. |
-| 4 | CV | Collection | Stores each CV version in a candidate's portfolio: title, file, parsed content and whether it passed CV validation. |
-| 5 | CV_ANALYSIS | Collection | Stores each CV–JD analysis of one CV: JD text, mode, match score, skill and experience gaps, suggestions and status. |
-| 6 | COMPETENCY | Collection | Stores the SHRM/DDI competency framework: code, name, framework, description and level descriptors (1–5). |
-| 7 | COMPETENCY_SCORE | Collection | Stores a candidate's level on one competency with its source (mentor assessment, AI interview or self-declared), the producing assessment or interview, and date. |
-| 8 | ORGANIZATION | Collection | Stores partner companies: name, tax code, industry, status (active or suspended) and the admin who created it. |
-| 9 | JOB_POST | Collection | Stores a job post (or a platform template when no organization): position, level, description, requirements, linked approved questions, status (Draft, Published, Closed, Expired, Hidden) and visibility deadline. |
-| 10 | JOB_REQUIREMENT | Collection | Stores each competency a job post requires, with target level (1–5) and weight. |
-| 11 | APPLICATION | Collection | Stores a candidate's application to a job post: CV used, Job Post interview used as evidence, profile snapshot, consent time, status, weighted rubric score and HR decision. |
-| 12 | INTERVIEW_SESSION | Collection | Stores an AI mock interview: candidate, target job post (optional), prompt version used, interviewer voice, status, overall score and behavioral summary. |
-| 13 | INTERVIEW_ANSWER | Collection | Stores one answer to one question in a session: source question (empty for live personalized questions), question text, transcript, duration and incomplete-evaluation flag. |
-| 14 | ANSWER_SCORE | Collection | Stores the score of one answer on one criterion: competency, company rubric criterion (empty for the standard SHRM/DDI score), score, quoted evidence and scorer (AI or moderator). |
-| 15 | QUESTION_BANK | Collection | Stores human-reviewed interview questions by layer, seniority and role category, with source, owning organization, status and creator. |
-| 16 | RUBRIC | Collection | Stores a versioned company rubric for one question: version, status, building company moderator and approving platform moderator. |
-| 17 | RUBRIC_CRITERION | Collection | Stores each rubric criterion: mapped SHRM/DDI competency, weight (rubric total 100), level descriptors and anchor answers. |
-| 18 | REVIEW_DECISION | Collection | Stores each moderator decision on a question (accept, edit, reject) with reason code and edited text, used as AI feedback data. |
-| 19 | PROMPT_VERSION | Collection | Stores versioned prompt rules proposed by the nightly job from review decisions, with status and the approving platform moderator. |
-| 20 | MENTORSHIP_REQUEST | Collection | Stores a candidate's request to a chosen mentor: target job post, profile snapshot, goals, availability, status and trial schedule. |
-| 21 | TRIAL_ASSESSMENT | Collection | Stores the mentor's assessment sheet after the free trial session: strengths, gaps, accept or decline decision and comment. |
-| 22 | LEARNING_PLAN | Collection | Stores the personalized plan created from an accepted request: total price, status (Draft to Completed, Paused, Cancelled), revision note and activation date. |
-| 23 | PLAN_SESSION | Collection | Stores each ordered session of a plan: objective, targeted competencies, measurable pass criteria, preparation, price and status. |
-| 24 | SESSION_ATTEMPT | Collection | Stores one delivery of a plan session (original or retake): mentor, attempt number, free-retake flag, schedule, per-criterion results, Passed or Not Passed verdict, feedback and confirmation time. |
-| 25 | MENTOR_EARNING | Collection | Stores mentor income released for one held attempt: gross amount, 20% platform fee, net amount, status (pending, available, held, paid), clearance date and settling payout. |
-| 26 | DISPUTE | Collection | Stores a dispute raised on a plan session within 48 hours: reason, status, resolution (refund or dismiss) and resolving admin. |
-| 27 | PAYMENT | Collection | Stores each bank-transfer payment for a learning plan, course order or subscription: amount, provider reference, status, confirming admin and refund amount. |
-| 28 | PAYOUT_REQUEST | Collection | Stores a mentor's withdrawal request: amount, bank account, status, reviewing admin, transfer reference and paid date. |
-| 29 | SUBSCRIPTION | Collection | Stores a user's Pro or Elite plan: billing cycle, start and expiry dates. |
-| 30 | COURSE | Collection | Stores a video course authored by a mentor: title, level, price, status and the platform moderator who approved it. |
-| 31 | MODULE | Embedded in COURSE | Stores a course section with its title and display order. |
-| 32 | LESSON | Embedded in MODULE | Stores a lesson: type, video URL, duration and order. |
-| 33 | ENROLLMENT | Collection | Stores a candidate's access to a course: originating order, progress, completion and price paid. |
-| 34 | CART | Collection | Stores the list of courses a candidate has added before checkout. |
-| 35 | CART_ORDER | Collection | Stores a course checkout order: order reference (bank transfer content), total, status and payment expiry. |
-| 36 | CART_ORDER_ITEM | Embedded in CART_ORDER | Stores each course line in an order with original and final price. |
-| 37 | REVIEW | Collection | Stores a candidate's rating and comment on a mentor (after completing a plan) or a course, with visibility. |
-| 38 | REPORT | Collection | Stores user reports on mentors, content, or AI questions and scores, with reason code, status and resolver. |
-| 39 | MODERATION_ITEM | Collection | Stores the moderation queue item opened from a report: type, status, priority, content snapshot, assigned moderator and resolution. |
-| 40 | NOTIFICATION | Collection | Stores in-app notifications per user with type, title, body and read flag |
+| 1 | USER | Collection | Stores every account (candidate, mentor, admin, platform moderator, company moderator) with login credentials (email, Google, Supabase), role, linked company, plan and expiry, usage quota, refresh sessions, verification and active status. |
+| 2 | MENTOR | Collection | Stores the mentor profile linked to a user: public ID, title, specialties, hourly price, session types, weekly availability, finance balances and bank account, platform fee pricing, status, verification and the reviewing admin. |
+| 3 | PAYOUT_REQUEST | Collection | Stores a withdrawal request from a mentor or a partner company: amount, payout bank account, status, requesting and reviewing user, transfer reference and paid date. |
+| 4 | MENTOR_KNOWLEDGE | Collection | Stores the notes a mentor captures after one booking: questions asked, common mistakes and key insights, reused to enrich AI interviews. |
+| 5 | MENTORSHIP_REQUEST | Collection | Stores a candidate's request for mentoring: title, target position and job post, session type, budget, uploaded CV and JD, status, selected mentor and the assessment booking. |
+| 6 | MENTORSHIP_OFFER | Embedded in MENTORSHIP_REQUEST | Stores each mentor's offer on a request: message, availability, price estimate and status. |
+| 7 | BOOKING | Collection | Stores every mentor meeting (regular session, assessment session or learning path session): date, time slot, duration, status, price, platform fee, VAT, coupon, bank-transfer payment state, reschedule history, cancellation and refund, rebook credit, mentor check-in and earnings clearance. |
+| 8 | LEARNING_PATH | Collection | Stores the personalized learning path a mentor proposes from an accepted request: candidate, mentor, target job post, goal, version, revision note, total amount, payment reference and status from proposal to completion or cancellation. |
+| 9 | LEARNING_PATH_SESSION | Collection | Stores each ordered session of a learning path: title, objectives, targeted SHRM/DDI competencies, revenue share, status, linked booking, attempt number and retaken session, outcome (passed or not passed) and per-competency feedback. |
+| 10 | CANDIDATE_PROFILE | Collection | Stores the single competency profile of a candidate: headline, target roles, years of experience, default CV, competency levels aggregated from AI interviews, mentor sessions and company practice rounds, and recently viewed job posts. |
+| 11 | COMPETENCY_SCORE | Embedded in CANDIDATE_PROFILE | Stores the candidate's level and score on one SHRM/DDI competency, the evidence count and the list of sources that produced it. |
+| 12 | CV_DOCUMENT | Collection | Stores each CV in a candidate's portfolio: title, target role, uploaded file or structured content, skills, version and parent CV, default flag, validation result and the latest analysis. |
+| 13 | CV_ANALYSIS | Collection | Stores each CV-JD analysis run: CV and JD text or files, mode, tier, result (skills, match score, quality scores, rewritten bullets and missing-skill suggestions), status, quota charge and processing metadata. |
+| 14 | INTERVIEW_SESSION | Collection | Stores an AI mock interview: candidate, interviewer gender, plan at the time, questions served (baseline, follow-up and company questions), answers, behavioral summary, AI feedback, status and share link. |
+| 15 | INTERVIEW_ANSWER | Embedded in INTERVIEW_SESSION | Stores one answer: question index, source question in the bank, question text, transcript, duration, company rubric scoring, moderator override, red flags, behavioral data and incomplete-evaluation flag. |
+| 16 | ANSWER_SCORE | Embedded in INTERVIEW_ANSWER | Stores the score of one answer on one company rubric criterion: criterion key and name, mapped SHRM key, weight, score and quoted evidence. |
+| 17 | APPLICATION | Collection | Stores a candidate's application to a job post: company, CV used, consent (time, scope, version), profile snapshot, status with history, and submitted, viewed, decided and withdrawn dates. |
+| 18 | COMPANY_PRACTICE | Collection | Stores a candidate's purchase of a company interview practice package for one job post: CV, consent, snapshot of the rounds, total amount, payment reference and status. |
+| 19 | COMPANY_PRACTICE_ROUND | Collection | Stores one practice round run by the company: order, name, duration, rubric, schedule (date, time slot), status, outcome, rubric scores, feedback, no-show, guest meeting link, revenue share and earnings clearance. |
+| 20 | JOB_POST | Collection | Stores a job post of a partner company: title, role category, level, work mode, required skills, linked rubric, company practice program (price, rounds, schedule), status, closing date and hiding moderator. |
+| 21 | JOB_REQUIREMENT | Embedded in JOB_POST | Stores each SHRM/DDI competency a job post requires with its minimum level. |
+| 22 | COMPANY_RUBRIC | Collection | Stores a versioned scoring rubric a company builds for a role category: title, status, criteria, AI review result, platform moderator note and creator. |
+| 23 | RUBRIC_CRITERION | Embedded in COMPANY_RUBRIC | Stores each rubric criterion: name, mapped SHRM key, weight, level descriptors and linked bank questions. |
+| 24 | COMPANY | Collection | Stores partner companies: name, unique slug, industry, size, tax code, status, practice fee rate, payout account, finance balances and rubric sharing consent. |
+| 25 | COMPANY_INVITE | Collection | Stores an invitation for a company moderator to join a company: email, token hash, status, expiry, accepted rubric terms and inviting user. |
+| 26 | QUESTION_BANK | Collection | Stores interview questions by layer, seniority, competency and role category with STAR guidance, source (AI, platform or company), owning company and job post, review status, revision history, usage statistics and creator; text is unique per company. |
+| 27 | AI_IMPROVEMENT_PROPOSAL | Collection | Stores an AI improvement proposal mined from resolved moderation items: target prompt, evidence (moderation items, rubrics, score deltas), prompt before and after, backtest result and the reviewing moderator. |
+| 28 | PROMPT_VERSION | Collection | Stores each version of an AI prompt: key, version, template, few-shot examples, active flag, activation history and the activating user. |
+| 29 | PAYMENT | Collection | Stores each payment by bank transfer (SePay) for a booking, course, subscription, learning path or company practice: reference to that record, amount, provider reference, status, refund and invoice details. |
+| 30 | SUBSCRIPTION | Collection | Stores a user's Pro or Elite plan: billing cycle, start, expiry and cancellation dates, renewal history, discount and auto-renew flag. |
+| 31 | CART | Collection | Stores the list of courses a candidate has added before checkout. |
+| 32 | CART_ORDER | Collection | Stores a course checkout order: order reference (bank transfer content), total, coupon, status, payment expiry, fulfillment and the confirming admin. |
+| 33 | CART_ORDER_ITEM | Embedded in CART_ORDER | Stores each course line in an order: course, created enrollment, title, original and final price, discounts and platform fee. |
+| 34 | COUPON | Collection | Stores discount codes: type, value, applicable items, expiry, active flag and usage by user. |
+| 35 | COURSE | Collection | Stores a video course authored by a mentor: title, level, topics, modules, price and discount, statistics, status, AI pre-screen result and the reviewing moderator. |
+| 36 | MODULE | Embedded in COURSE | Stores a course section with its title and display order. |
+| 37 | LESSON | Embedded in MODULE | Stores a lesson: type, video or document URL, duration, resources, order and free-preview flag. |
+| 38 | ENROLLMENT | Collection | Stores a candidate's access to a course: originating cart order, completed lessons, progress, notes, certificate, price paid, platform fee, payment state and earnings clearance. |
+| 39 | COURSE_QA | Collection | Stores a question a learner asks on a lesson with its answers (from learners or the mentor), upvotes and pinned flag. |
+| 40 | MENTOR_PEER_REVIEW | Collection | Stores a mentor's peer review of another mentor's course: content, quality and price-value ratings and feedback. |
+| 41 | REVIEW | Collection | Stores a candidate's rating and comment on a mentor or a course, the related booking, attachments, mentor reply and visibility. |
+| 42 | REPORT | Collection | Stores user reports on a mentor, booking, review, course, AI interview question or evaluation, or job post: reason code, description, evidence, status, resolution and resolver. |
+| 43 | MODERATION_ITEM | Collection | Stores a moderation queue item (from a report, an incomplete AI evaluation, a course pre-screen or a job post report): type, status, priority, references, content snapshot, assigned moderator and resolution. |
+| 44 | NOTIFICATION | Collection | Stores in-app notifications per user with type, title, body, read flag and links to the related record. |
+| 45 | ACTIVITY | Collection | Stores the activity feed shown on a user's dashboard: type, description and reference. |
+| 46 | USER_EVENT | Collection | Stores page and action analytics events per user: route, action, duration and client session. |
+| 47 | SECURITY_LOG | Collection | Stores security and audit events (prompt injection attempts, rate-limit hits, suspicious AI output, admin, moderator, company moderator and mentor actions): type, details, IP address and user agent. |
+| 48 | COST_EVENT | Collection | Stores the cost ledger of paid AI and media calls: kind, model, cost in USD and VND and cache hit. |
+| 49 | SEPAY_WEBHOOK_EVENT | Collection | Stores each SePay bank-transfer webhook received: SePay ID (unique), amount, order reference, matched record, processing status and timing. |
+| 50 | ACHIEVEMENT | Collection | Stores the platform achievements and news published on the public achievements page. |
 
 ### 3. Detailed Design
 
