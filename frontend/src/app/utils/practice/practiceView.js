@@ -61,6 +61,15 @@ export function canJoinRound(round, now = Date.now()) {
   return now >= start - 15 * 60_000 && now <= end + 60 * 60_000;
 }
 
+/** Công ty ghi "ứng viên vắng" được sau giờ bắt đầu bao nhiêu phút (khớp backend `CANDIDATE_NO_SHOW_GRACE_MINUTES`). */
+export const CANDIDATE_NO_SHOW_GRACE_MINUTES = 5;
+
+/** Đã qua giờ bắt đầu ít nhất `CANDIDATE_NO_SHOW_GRACE_MINUTES` phút (công ty ghi ứng viên vắng được). */
+export function candidateNoShowAllowed(round, now = Date.now()) {
+  const start = slotStartMs(round?.date, round?.timeSlot);
+  return Number.isFinite(start) && now >= start + CANDIDATE_NO_SHOW_GRACE_MINUTES * 60_000;
+}
+
 /** Đã tới giờ bắt đầu (công ty ghi kết quả được). */
 export function roundStarted(round, now = Date.now()) {
   const start = slotStartMs(round?.date, round?.timeSlot);

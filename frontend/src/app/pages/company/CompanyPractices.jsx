@@ -4,7 +4,7 @@ import {
   AlertTriangle, CalendarClock, CheckCircle2, ClipboardCheck, Copy, FileText, Link2, Loader2, Presentation, RefreshCw, Send, UserX, Video,
 } from "lucide-react";
 import { companyPracticeApi } from "../../api/companyPracticesApi.js";
-import { PRACTICE_STATUS, ROUND_OUTCOME, ROUND_STATUS, canJoinRound, formatPracticeDay, roundStarted } from "../../utils/practice/practiceView.js";
+import { PRACTICE_STATUS, ROUND_OUTCOME, ROUND_STATUS, candidateNoShowAllowed, canJoinRound, formatPracticeDay, roundStarted } from "../../utils/practice/practiceView.js";
 import { PageBreadcrumb } from "../../components/shared/PageBreadcrumb.jsx";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
 import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
@@ -307,7 +307,7 @@ export function CompanyPracticeDetail() {
                   <button type="button" className={btn} disabled={busy} onClick={() => guestLink(r)}><Link2 className="size-3" />{links[r.id] || r.guestLinkExpiresAt ? "Tạo lại link khách" : "Tạo link khách"}</button>
                   {roundStarted(r) && <button type="button" className={btn} onClick={() => setGrading(grading === r.id ? null : r.id)}><ClipboardCheck className="size-3" />Ghi kết quả</button>}
                   <button type="button" className={btn} disabled={busy} onClick={() => noShow(r, "company")}><UserX className="size-3" />Công ty vắng</button>
-                  {roundStarted(r) && <button type="button" className={btn} disabled={busy} onClick={() => noShow(r, "candidate")}><UserX className="size-3" />Ứng viên vắng</button>}
+                  {candidateNoShowAllowed(r) && <button type="button" className={btn} disabled={busy} onClick={() => noShow(r, "candidate")}><UserX className="size-3" />Ứng viên vắng</button>}
                 </div>
               )}
               {links[r.id] && (

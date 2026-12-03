@@ -22,8 +22,9 @@ import { User } from "../models/User.js";
 import { httpError } from "../utils/apiErrors.js";
 import { isBookingAtOrPastStart, parseBookingEndMs, parseBookingStartMs } from "../utils/bookingSchedule.js";
 
-/** Chờ sau giờ bắt đầu trước khi công ty ghi ứng viên vắng (cùng mức booking mentor). */
-export const CANDIDATE_NO_SHOW_GRACE_MS = 15 * 60 * 1000;
+/** Chờ sau giờ bắt đầu trước khi công ty ghi ứng viên vắng (03/12/2026: 5 phút như phỏng vấn thật; booking mentor vẫn 15 phút). */
+export const CANDIDATE_NO_SHOW_GRACE_MINUTES = 5;
+export const CANDIDATE_NO_SHOW_GRACE_MS = CANDIDATE_NO_SHOW_GRACE_MINUTES * 60 * 1000;
 import { resolveStoredUploadUrl } from "../utils/resolveStoredUploadUrl.js";
 import { companyNetFromRound, tryCreditCompanyForRound } from "./companyPracticeEarningsService.js";
 import { notifyCompanyPractice } from "./companyPracticeNotify.js";
@@ -292,7 +293,7 @@ export async function recordRoundNoShow(companyId, userId, practiceId, roundId, 
   // `processBookingNoShow`): trước đây công ty ghi được ngay lúc tới giờ, ứng viên vào trễ vài phút là mất vòng.
   const startMs = parseBookingStartMs(round.date, round.timeSlot);
   if (Number.isFinite(startMs) && Date.now() < startMs + CANDIDATE_NO_SHOW_GRACE_MS) {
-    throw httpError(409, "Chỉ ghi ứng viên vắng sau khi vòng đã bắt đầu tối thiểu 15 phút.");
+    throw httpError(409, `Chỉ ghi ứng viên vắng sau khi vòng đã bắt đầu tối thiểu ${CANDIDATE_NO_SHOW_GRACE_MINUTES} phút.`);
   }
   const now = new Date();
   const updated = await CompanyPracticeRound.findOneAndUpdate(
