@@ -13,6 +13,7 @@ import {
   Video,
   X,
   RotateCcw,
+  Presentation,
 } from "lucide-react";
 import { Navbar } from "../../components/layout/Navbar";
 import { CUSTOMER_SHELL_GUTTER, CUSTOMER_SHELL_MAX } from "../../components/layout/customerShellLayout";
@@ -30,6 +31,7 @@ import { trackAction } from "../../utils/analytics/analyticsApi.js";
 import { usePageAnalytics } from "../../hooks/usePageAnalytics.js";
 import { createSubscriptionTransferPending, fetchTransferStatus } from "../../api/paymentsApi.js";
 import { validateCoupon } from "../../api/couponsApi.js";
+import { candidatePracticeApi } from "../../api/companyPracticesApi.js";
 import { toastApiError, toastApiSuccess } from "../../utils/shared/apiToast.js";
 import {
   getSubscriptionChargeAmount,
@@ -672,6 +674,8 @@ function DiscountedPrice({ baseTotal, discountedTotal, fmt, size = "text-lg" }) 
 function OrderLineItem({
   isBooking,
   isCourse,
+  isPractice,
+  practiceInfo,
   bookingMentor,
   courseInfo,
   plan,
@@ -684,6 +688,26 @@ function OrderLineItem({
   discountedTotal,
   fmt,
 }) {
+  if (isPractice) {
+    return (
+      <div className={`${checkoutCard} flex items-center gap-3.5 p-3.5 sm:p-4`}>
+        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-violet-500/15 text-violet-300">
+          <Presentation className="h-6 w-6" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm sm:text-base font-bold leading-snug text-white">
+            {practiceInfo ? `Gói luyện phỏng vấn: ${practiceInfo.job?.title || "Tin tuyển dụng"}` : "Đang tải gói luyện…"}
+          </p>
+          {practiceInfo && (
+            <p className={`mt-0.5 ${labelMuted}`}>
+              {practiceInfo.job?.company?.name || "Doanh nghiệp"} · {practiceInfo.rounds?.length || 0} vòng · trọn gói
+            </p>
+          )}
+        </div>
+        <DiscountedPrice baseTotal={baseTotal} discountedTotal={discountedTotal} fmt={fmt} size="text-base sm:text-lg" />
+      </div>
+    );
+  }
   if (isCourse) {
     return (
       <div className={`${checkoutCard} flex items-center gap-3.5 p-3.5 sm:p-4`}>
@@ -1069,11 +1093,41 @@ export function Checkout() {
   const isBooking = searchParams.get("type") === "booking";
   const isCourse = searchParams.get("type") === "course";
   const courseId = searchParams.get("courseId") ?? "";
-  const isPlanCheckout = Boolean(searchParams.get("plan"));
-  const isPaidCheckout = isBooking || isCourse || isPlanCheckout;
+  /* CP-13a: gói luyện công ty đi cùng màn thanh toán với mentor / gói Pro (API CP-06). */
+  const isPractice = searchParams.get("type") === "company_practice";
+  const practiceId = searchParams.get("practiceId") ?? "";
+  const isPlanCheckout = !isPractice && Boolean(searchParams.get("plan"));
+  const isPaidCheckout = isBooking || isCourse || isPlanCheckout || isPractice;
   const mentorId = searchParams.get("mentorId") ?? "";
   const [bookingMentor, setBookingMentor] = React.useState(null);
   const [courseInfo, setCourseInfo] = React.useState(null);
+  const [practiceInfo, setPracticeInfo] = React.useState(null);
+
+  React.useEffect(() => {
+    if (!isPractice) return undefined;
+    if (!practiceId) {
+      navigate("/company-practices", { replace: true });
+      return undefined;
+    }
+    let cancelled = false;
+    candidatePracticeApi.get(practiceId).then((res) => {
+      if (cancelled) return;
+      if (!res.success || !res.practice) {
+        toastApiError(res.error || "Không tải được gói luyện.");
+        navigate("/company-practices", { replace: true });
+        return;
+      }
+      // Gói đã trả / đã hủy thì không còn gì để thanh toán: quay về trang gói.
+      if (res.practice.status !== "pending_payment") {
+        navigate(`/company-practices/${encodeURIComponent(practiceId)}`, { replace: true });
+        return;
+      }
+      setPracticeInfo(res.practice);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isPractice, practiceId, navigate]);
 
   React.useEffect(() => {
     trackAction("checkout_open", "/checkout", {
@@ -1151,8 +1205,9 @@ export function Checkout() {
   const price = getSubscriptionChargeAmount(planKey, billing);
   const courseUrlPrice = Number(searchParams.get("price") ?? "0");
   const coursePriceNum = isCourse ? Number((courseInfo?.price ?? courseUrlPrice) || 0) : 0;
-  const baseTotal = isBooking ? bookingPrice : isCourse ? coursePriceNum : price;
-  const total = isBooking ? bookingPrice : isCourse ? coursePriceNum : price;
+  const practicePrice = isPractice ? Number(practiceInfo?.totalAmount || 0) : 0;
+  const baseTotal = isPractice ? practicePrice : isBooking ? bookingPrice : isCourse ? coursePriceNum : price;
+  const total = baseTotal;
 
   /* Ưu đãi Pro/Elite (-5%/-10%) khi booking mentor / mua khóa học — chỉ là ước tính hiển thị
      trước khi xác nhận; số tiền thật (QR/ledger) luôn lấy từ server sau khi tạo đơn (xem serverTotalAmount). */
@@ -1356,6 +1411,29 @@ export function Checkout() {
       const q = searchParams.toString();
       navigate(`/login?redirect=${encodeURIComponent(`/checkout?${q}`)}`);
       return { ok: false };
+    }
+
+    if (isPractice) {
+      setCardError("");
+      if (!practiceInfo) {
+        setCardError("Đang tải gói luyện…");
+        return { ok: false };
+      }
+      const apiRes = await candidatePracticeApi.checkout(practiceId);
+      const pay = apiRes.success ? apiRes.payment : null;
+      if (!pay?.orderRef) {
+        const msg = apiRes.error || "Không tạo được mã chuyển khoản cho gói luyện.";
+        setCardError(msg);
+        toastApiError(msg);
+        return { ok: false };
+      }
+      setTransferOrderNum(pay.orderRef);
+      setServerTotalAmount(pay.amount);
+      applyPaymentExpiryFromApi(setPaymentExpiresAtMs, setPaymentExpired, pay.paymentExpiresAt);
+      if (pay.timeoutMinutes) setTransferTimeoutMinutes(pay.timeoutMinutes);
+      setAppStep("awaiting_transfer");
+      if (!silent) toastApiSuccess("Đã tạo mã chuyển khoản. Quét QR, khi tiền vào gói luyện sẽ tự kích hoạt.");
+      return { ok: true };
     }
 
     if (isPlanCheckout) {
@@ -1622,13 +1700,14 @@ export function Checkout() {
   const hasBank = Boolean(BANK_TRANSFER.bankName && BANK_TRANSFER.accountNumber);
   const showBankQr = payMode === PAY_MODE.BANK && payAmount > 0;
   /** Booking / khóa / gói cước: màn gọn chỉ còn khối chuyển khoản (QR + STK), không layout 2 cột cũ. */
-  const transferFocus = showBankQr && (isBooking || isCourse || isPlanCheckout);
+  const transferFocus = showBankQr && (isBooking || isCourse || isPlanCheckout || isPractice);
   const orderCreated = appStep === "awaiting_transfer";
   const paymentConfirmed = appStep === "paid";
   const stepCurrent = paymentConfirmed || orderCreated ? 2 : 1;
 
   const resolvePaidRedirect = (apiRedirect) => {
     if (apiRedirect) return apiRedirect;
+    if (isPractice && practiceId) return `/company-practices/${encodeURIComponent(practiceId)}`;
     if (isCourse && courseId) return `/courses/${encodeURIComponent(courseId)}/learn`;
     if (isBooking && bankBookingId) return `/session/${encodeURIComponent(bankBookingId)}`;
     if (isPlanCheckout) return "/dashboard?planUpgraded=1";
@@ -1662,7 +1741,9 @@ export function Checkout() {
       }
     }
 
-    const toastMsg = pollResult?.sepayAuto
+    const toastMsg = isPractice
+      ? "Đã nhận thanh toán. Vòng 1 của gói luyện đã mở để chọn giờ."
+      : pollResult?.sepayAuto
       ? isPlanCheckout
         ? `Chuyển khoản thành công! Gói ${plan.name} đã được kích hoạt.`
         : isCourse
@@ -1675,14 +1756,18 @@ export function Checkout() {
     if (isPlanCheckout) {
       clearPlanCheckoutSession(planKey, billing);
     }
-    const successSubtitle = isPlanCheckout
+    const successSubtitle = isPractice
+      ? "Gói luyện đã được kích hoạt. Vòng 1 đã mở để bạn chọn giờ theo lịch doanh nghiệp."
+      : isPlanCheckout
       ? `Gói ${plan.name} đã được kích hoạt sau chuyển khoản.`
       : isCourse
         ? "Khóa học đã sẵn sàng, bạn có thể vào học ngay."
         : isBooking
           ? "Buổi mentor đã được xác nhận sau chuyển khoản."
           : "Chuyển khoản đã được xác nhận thành công.";
-    const primaryCta = isCourse
+    const primaryCta = isPractice
+      ? "Đặt lịch vòng 1"
+      : isCourse
       ? "Vào học ngay"
       : isBooking
         ? "Xem buổi hẹn"
@@ -1760,6 +1845,7 @@ export function Checkout() {
     if (!showBankQr || !isLoggedIn() || payBlocked || orderCreated || autoOrderStartedRef.current || paymentExpired) return;
     if (!preCheckoutConfirmed) return; // chờ user xác nhận ở bước "Xác nhận đơn hàng"
     if (isCourse && !courseInfo) return;
+    if (isPractice && !practiceInfo) return;
     if (isBooking && (!bookingMentor || !bookingDate || !bookingTime)) return;
     autoOrderStartedRef.current = true;
     (async () => {
@@ -1775,6 +1861,8 @@ export function Checkout() {
     preCheckoutConfirmed,
     isCourse,
     courseInfo,
+    isPractice,
+    practiceInfo,
     isBooking,
     bookingMentor,
     bookingDate,
@@ -1848,7 +1936,7 @@ export function Checkout() {
     paymentExpired,
   ]);
 
-  if (isCourse) {
+  if (isCourse || (isPractice && !practiceInfo)) {
     return (
       <div className={`${pageShell} flex min-h-svh flex-col`}>
         <Navbar variant="customer" />
@@ -1856,7 +1944,9 @@ export function Checkout() {
           <div className="uiverse-payment-card-wrap w-full">
             <div className="cart-payment-main-card p-8 text-center flex flex-col items-center gap-4">
               <span className="inline-block h-8 w-8 animate-spin rounded-full border-2 border-violet-500/20 border-t-violet-400" />
-              <p className="text-sm font-semibold text-slate-200">Đang chuyển đến màn hình thanh toán khóa học…</p>
+              <p className="text-sm font-semibold text-slate-200">
+                {isPractice ? "Đang tải gói luyện…" : "Đang chuyển đến màn hình thanh toán khóa học…"}
+              </p>
             </div>
           </div>
         </main>
@@ -1868,7 +1958,7 @@ export function Checkout() {
   /* Cuối đường dẫn: "Xác nhận đơn hàng" ở bước 1; "Xác nhận đơn hàng › Thanh toán" ở bước 2,
      bấm "Xác nhận đơn hàng" để quay lại (bỏ đơn đang chờ như khi đơn hết hạn, mã CK mới sinh khi bấm Tiếp tục). */
   const canBackToConfirm = preCheckoutConfirmed && !paymentConfirmed;
-  const hasCrumbParents = (isBooking && bookingMentor) || (isCourse && courseInfo);
+  const hasCrumbParents = (isBooking && bookingMentor) || (isCourse && courseInfo) || (isPractice && practiceInfo);
   const hideSoloCrumb = !hasCrumbParents && !preCheckoutConfirmed;
   const breadcrumbTail = canBackToConfirm ? (
     <>
@@ -1942,6 +2032,28 @@ export function Checkout() {
               <span className="text-slate-500">›</span>
               {breadcrumbTail}
             </>
+          ) : isPractice && practiceInfo ? (
+            <>
+              <button
+                data-button-surface="none"
+                type="button"
+                onClick={() => navigate("/company-practices")}
+                className="hover:text-white transition-colors"
+              >
+                Gói luyện với doanh nghiệp
+              </button>
+              <span className="text-slate-500">›</span>
+              <button
+                data-button-surface="none"
+                type="button"
+                onClick={() => navigate(`/company-practices/${encodeURIComponent(practiceId)}`)}
+                className="hover:text-white transition-colors truncate max-w-[200px]"
+              >
+                {practiceInfo.job?.title || "Gói luyện"}
+              </button>
+              <span className="text-slate-500">›</span>
+              {breadcrumbTail}
+            </>
           ) : isCourse && courseInfo ? (
             <>
               <button
@@ -1983,13 +2095,17 @@ export function Checkout() {
                 <header className="mb-4 shrink-0 border-b border-white/10 pb-3 sm:pb-3.5">
                   <StepBar current={0} steps={STEPS_BOOKING} />
                   <p className="text-center text-xs text-slate-300 sm:text-sm">
-                    Kiểm tra thông tin, áp mã giảm giá (nếu có) trước khi chuyển sang bước chuyển khoản.
+                    {isPractice
+                      ? "Kiểm tra gói luyện trước khi chuyển sang bước chuyển khoản."
+                      : "Kiểm tra thông tin, áp mã giảm giá (nếu có) trước khi chuyển sang bước chuyển khoản."}
                   </p>
                 </header>
 
                 <OrderLineItem
                   isBooking={isBooking}
                   isCourse={isCourse}
+                  isPractice={isPractice}
+                  practiceInfo={practiceInfo}
                   bookingMentor={bookingMentor}
                   courseInfo={courseInfo}
                   plan={plan}
@@ -2003,6 +2119,8 @@ export function Checkout() {
                   fmt={fmt}
                 />
 
+                {/* Gói luyện công ty chưa nhận mã giảm giá (API CP-06 tính đúng giá công ty đặt). */}
+                {!isPractice && (
                 <div className="mt-3.5 rounded-2xl border border-white/10 bg-white/[0.02] p-3.5 sm:p-4">
                   <div className="mb-2 flex items-center gap-2">
                     <Tag className="h-3.5 w-3.5 text-violet-400" />
@@ -2061,6 +2179,7 @@ export function Checkout() {
                     </div>
                   )}
                 </div>
+                )}
 
                 <div className="mt-4 flex items-center justify-between gap-4 border-t border-white/10 pt-3.5 sm:pt-4">
                   <div>
@@ -2070,6 +2189,7 @@ export function Checkout() {
                   <button
                     type="button"
                     onClick={() => setPreCheckoutConfirmed(true)}
+                    disabled={isPractice && !practiceInfo}
                     data-checkout-primary
                     className="relative group overflow-hidden inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 via-indigo-600 to-purple-600 px-7 text-sm sm:text-base font-bold text-white shadow-lg shadow-violet-600/30 transition-all duration-300 hover:scale-[1.02] hover:shadow-violet-600/50 active:scale-[0.98]"
                   >
@@ -2166,16 +2286,28 @@ export function Checkout() {
                                 ) : (
                                   <Video size={16} />
                                 )
+                              ) : isPractice ? (
+                                <Presentation size={16} />
                               ) : (
                                 <Tag size={16} />
                               )}
                             </div>
                             <div className="cart-order-item-info">
-                              <span className="cart-order-item-title" title={isBooking ? bookingMentor?.name : plan?.name}>
+                              <span
+                                className="cart-order-item-title"
+                                title={isBooking ? bookingMentor?.name : isPractice ? practiceInfo?.job?.title : plan?.name}
+                              >
                                 {isBooking
                                   ? `${sessionTypeLabel(bookingSessionType)} · ${bookingMentor?.name || "Mentor"}`
-                                  : plan?.name || "Gói ProInterview"}
+                                  : isPractice
+                                    ? `Gói luyện: ${practiceInfo?.job?.title || "Tin tuyển dụng"}`
+                                    : plan?.name || "Gói ProInterview"}
                               </span>
+                              {isPractice && practiceInfo && (
+                                <span className="text-[11px] text-slate-400">
+                                  {practiceInfo.job?.company?.name || "Doanh nghiệp"} · {practiceInfo.rounds?.length || 0} vòng
+                                </span>
+                              )}
                               {isBooking && (bookingDate || bookingTime) && (
                                 <span className="text-[11px] text-slate-400">
                                   {[bookingDate, bookingTime].filter(Boolean).join(" · ")}
@@ -2205,6 +2337,8 @@ export function Checkout() {
                               navigate(`/mentors/${mentorId}/book`);
                             } else if (isPlanCheckout) {
                               navigate("/pricing");
+                            } else if (isPractice) {
+                              navigate(`/company-practices/${encodeURIComponent(practiceId)}`);
                             } else {
                               navigate(-1);
                             }
@@ -2249,6 +2383,8 @@ export function Checkout() {
                   <OrderLineItem
                     isBooking={isBooking}
                     isCourse={isCourse}
+                    isPractice={isPractice}
+                    practiceInfo={practiceInfo}
                     bookingMentor={bookingMentor}
                     courseInfo={courseInfo}
                     plan={plan}
