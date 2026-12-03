@@ -607,3 +607,116 @@ export async function sendBookingReminderEmailToMentor(
     }
   }
 })();
+
+function practiceDetailRows(rows) {
+  return `
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"
+          style="border-radius: 14px; background: #faf8ff; border: 1px solid rgba(128,55,244,0.12); margin-bottom: 8px;">
+          <tr>
+            <td style="padding: 20px 24px;">
+              <table width="100%" cellspacing="0" cellpadding="0" border="0">
+                ${rows
+                  .filter(([, v]) => v)
+                  .map(
+                    ([k, v]) => `<tr>
+                  <td style="padding: 6px 0; font-size: 13px; color: ${BRAND.textMuted}; width: 130px; vertical-align: top;">${escapeHtml(k)}</td>
+                  <td style="padding: 6px 0; font-size: 14px; font-weight: 600; color: ${BRAND.text};">${escapeHtml(v)}</td>
+                </tr>`,
+                  )
+                  .join("")}
+              </table>
+            </td>
+          </tr>
+        </table>`;
+}
+
+async function sendPracticeMail(label, mailOptions) {
+  try {
+    const transporter = await getTransporter();
+    const info = await transporter.sendMail(mailOptions);
+    return { ok: true, info };
+  } catch (error) {
+    console.error(`[emailService] ${label}:`, error?.message || error);
+    return { ok: false, error: error.message };
+  }
+}
+
+/**
+ * Gói luyện công ty: HR xếp (hoặc đổi) lịch một vòng → ứng viên phải xác nhận hoặc báo không tham gia
+ * trước giờ hẹn; không trả lời thì vòng bị huỷ, không hoàn tiền.
+ */
+export async function sendPracticeRoundProposedEmail(
+  to,
+  { candidateName, companyName, jobTitle, roundLabel, date, timeSlot, durationMinutes, note, practiceId, isChange },
+) {
+  if (!to) return { ok: false, error: "Thiếu email người nhận." };
+  const url = `${frontendUrl()}/company-practices/${encodeURIComponent(practiceId || "")}`;
+  const company = companyName || "Doanh nghiệp";
+  const mailOptions = createBrandedMailOptions({
+    to,
+    subject: `[ProInterview] ${isChange ? "Lịch mới" : "Lịch phỏng vấn"} ${roundLabel} – ${company}: cần bạn xác nhận`,
+    preheader: `${roundLabel} lúc ${timeSlot} ngày ${date}. Xác nhận tham gia hoặc báo bận trước giờ hẹn.`,
+    eyebrow: isChange ? "Doanh nghiệp đổi lịch" : "Lịch phỏng vấn mới",
+    title: "Xác nhận lịch phỏng vấn",
+    bodyHtml: `
+        <p style="margin: 0 0 16px;">Chào <strong>${escapeHtml(candidateName || "bạn")}</strong>,</p>
+        <p style="margin: 0 0 20px; color: ${BRAND.textMuted};">
+          ${escapeHtml(company)} đã ${isChange ? "đổi" : "xếp"} lịch cho ${escapeHtml(roundLabel)} trong gói luyện phỏng vấn
+          <strong>${escapeHtml(jobTitle || "")}</strong>.
+        </p>
+        ${practiceDetailRows([
+          ["Vòng", roundLabel],
+          ["Ngày", date],
+          ["Giờ bắt đầu", timeSlot],
+          ["Thời lượng", durationMinutes ? `${durationMinutes} phút` : ""],
+          ["Ghi chú của HR", note],
+        ])}
+        <p style="margin: 16px 0 0; padding: 12px 16px; border-radius: 12px; background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; font-size: 14px;">
+          <strong>Bạn cần trả lời trước giờ hẹn:</strong> bấm "Xác nhận tham gia", hoặc "Không tham gia được" kèm lý do để doanh nghiệp xếp lịch khác.
+          Nếu tới giờ hẹn bạn chưa trả lời, vòng này sẽ bị huỷ và <strong>không được hoàn tiền</strong>.
+        </p>`,
+    ctaLabel: "Trả lời lịch phỏng vấn",
+    ctaUrl: url,
+    fallbackUrl: url,
+    footerNote: "Phòng phỏng vấn mở trên ProInterview từ 15 phút trước giờ bắt đầu, sau khi bạn xác nhận.",
+  });
+  return sendPracticeMail("sendPracticeRoundProposedEmail", mailOptions);
+}
+
+/** Gói luyện công ty: ứng viên xác nhận / báo không tham gia lịch HR xếp → báo Company Moderator. */
+export async function sendPracticeRoundResponseEmail(
+  to,
+  { moderatorName, candidateName, jobTitle, roundLabel, date, timeSlot, accepted, reason, practiceId },
+) {
+  if (!to) return { ok: false, error: "Thiếu email người nhận." };
+  const url = `${frontendUrl()}/company/practices/${encodeURIComponent(practiceId || "")}`;
+  const who = candidateName || "Ứng viên";
+  const mailOptions = createBrandedMailOptions({
+    to,
+    subject: accepted
+      ? `[ProInterview] ${who} đã xác nhận ${roundLabel} (${timeSlot} ${date})`
+      : `[ProInterview] ${who} không tham gia được ${roundLabel}: cần xếp lịch khác`,
+    preheader: accepted
+      ? `Lịch ${roundLabel} lúc ${timeSlot} ngày ${date} đã chốt.`
+      : `Lý do: ${reason || ""}`,
+    eyebrow: accepted ? "Lịch đã chốt" : "Cần xếp lịch khác",
+    title: accepted ? "Ứng viên đã xác nhận lịch" : "Ứng viên không tham gia được",
+    bodyHtml: `
+        <p style="margin: 0 0 16px;">Chào <strong>${escapeHtml(moderatorName || "bạn")}</strong>,</p>
+        <p style="margin: 0 0 20px; color: ${BRAND.textMuted};">
+          ${escapeHtml(who)} ${accepted ? "đã xác nhận tham gia" : "đã báo không tham gia được"} ${escapeHtml(roundLabel)}
+          của gói luyện <strong>${escapeHtml(jobTitle || "")}</strong>.
+        </p>
+        ${practiceDetailRows([
+          ["Vòng", roundLabel],
+          ["Giờ đã xếp", `${timeSlot} ngày ${date}`],
+          ["Lý do", accepted ? "" : reason],
+        ])}
+        ${accepted ? "" : `<p style="margin: 16px 0 0; color: ${BRAND.textMuted};">Vòng đã quay về "Chờ xếp lịch". Vui lòng xếp một giờ khác cho ứng viên.</p>`}`,
+    ctaLabel: accepted ? "Xem gói luyện" : "Xếp lịch khác",
+    ctaUrl: url,
+    fallbackUrl: url,
+    footerNote: "Bạn nhận email này vì là Company Moderator của doanh nghiệp trên ProInterview.",
+  });
+  return sendPracticeMail("sendPracticeRoundResponseEmail", mailOptions);
+}

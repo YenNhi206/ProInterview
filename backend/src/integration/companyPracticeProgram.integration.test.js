@@ -1,7 +1,7 @@
 /**
  * CP-04 (CM-05): Company Moderator khai báo quy trình luyện phỏng vấn của job.
  * Xong khi: 403/404 khác công ty; job `closed` / `hidden` hoặc công ty `suspended` không bật bán (Q7, Q20);
- * thiếu lịch → 400; bật bán khi `enabled = true` bắt buộc price > 0, ≥ 1 vòng, đã khai báo lịch.
+ * bật bán khi `enabled = true` bắt buộc price > 0, ≥ 1 vòng. Lịch không còn bắt buộc: HR tự xếp giờ từng vòng (đề xuất (aq)).
  */
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -77,19 +77,20 @@ describe("CP-04 khai báo quy trình", () => {
     assert.equal((await put(user, job._id, FULL)).status, 403);
   });
 
-  it("bật bán thiếu giá / vòng / lịch → 400 (từng điều kiện)", async () => {
+  it("bật bán thiếu giá / vòng → 400 (từng điều kiện); không khai báo lịch vẫn bật bán được", async () => {
     const job = await newPracticeJob(companyA, { practiceProgram: {} });
     const cases = [
       [{ ...FULL, price: 0 }, /giá trọn gói/],
       [{ ...FULL, rounds: [] }, /ít nhất 1 vòng/],
-      [{ ...FULL, availableSlots: {}, recurringSchedule: [] }, /Khai báo lịch/],
-      [{ ...FULL, availableSlots: { "05/12/2026": [] }, recurringSchedule: [{ dayOfWeek: 1, slots: [] }] }, /Khai báo lịch/],
     ];
     for (const [body, re] of cases) {
       const res = await put(modA, job._id, body);
       assert.equal(res.status, 400);
       assert.match(res.body.error, re);
     }
+    const noSchedule = await put(modA, job._id, { ...FULL, availableSlots: {}, recurringSchedule: [], blockedDates: [] });
+    assert.equal(noSchedule.status, 200, JSON.stringify(noSchedule.body));
+    assert.equal(noSchedule.body.program.enabled, true);
     // Tắt bán thì lưu nháp được dù thiếu.
     const draft = await put(modA, job._id, { enabled: false, rounds: [{ name: "HR" }] });
     assert.equal(draft.status, 200);

@@ -8,7 +8,7 @@
  * Quy tắc (Q8, Q9, Q13):
  *   - chỉ ghi khi vòng `scheduled` và đã tới giờ bắt đầu; ghi có điều kiện `status: scheduled` (hai lần ghi cùng lúc chỉ một lần thắng);
  *   - vòng có rubric (rubric `approved` của job) phải chấm đủ mọi tiêu chí 0–5; tên / shrmKey / trọng số chụp lúc chấm;
- *   - công ty vắng: vòng về `open` để ứng viên đặt lại, không tính; ứng viên vắng: vòng `done`, `not_passed`;
+ *   - công ty vắng: vòng về `open` để HR xếp lại, không tính; ứng viên vắng: vòng `done`, `not_passed`;
  *   - vòng `done` → ghi có công ty (`tryCreditCompanyForRound`), mở vòng kế (`locked → open`); vòng cuối → gói `completed`.
  * Q17: `flagStalePracticeRounds` (trong `bookingStaleSweepJob`) gắn `staleFlaggedAt` cho vòng quá 48 giờ sau giờ kết thúc
  *   chưa có kết quả, nhắc Company Moderator và báo Admin.
@@ -109,6 +109,10 @@ function nextActionOf(practice, rounds) {
   if (due) return { type: "record_outcome", roundId: String(due._id) };
   const upcoming = rounds.find((r) => r.status === "scheduled");
   if (upcoming) return { type: "upcoming", roundId: String(upcoming._id) };
+  const proposed = rounds.find((r) => r.status === "proposed");
+  if (proposed) return { type: "waiting_confirm", roundId: String(proposed._id) };
+  const open = rounds.find((r) => r.status === "open");
+  if (open) return { type: "schedule_round", roundId: String(open._id) };
   return { type: "waiting_candidate" };
 }
 
@@ -212,7 +216,7 @@ export async function afterRoundDone(practice, round) {
     { new: true },
   ).lean();
   if (!next) {
-    const remaining = await CompanyPracticeRound.countDocuments({ practiceId: practice._id, status: { $in: ["locked", "open", "scheduled"] } });
+    const remaining = await CompanyPracticeRound.countDocuments({ practiceId: practice._id, status: { $in: ["locked", "open", "proposed", "scheduled"] } });
     if (remaining === 0) {
       await CompanyPractice.updateOne({ _id: practice._id, status: "active" }, { $set: { status: "completed", completedAt: new Date() } });
     }
@@ -252,7 +256,7 @@ export async function recordRoundOutcome(companyId, userId, practiceId, roundId,
 }
 
 /**
- * Công ty vắng (Q13, Q17 phương án 1): vòng `scheduled → open`, xoá giờ hẹn và link khách để ứng viên đặt lại.
+ * Công ty vắng (Q13, Q17 phương án 1): vòng `scheduled → open`, xoá giờ hẹn và link khách để HR xếp lại.
  * Dùng chung cho Company Moderator và Admin (CP-09b).
  */
 export async function reopenRoundAsCompanyNoShow(practice, round, { by = "company" } = {}) {

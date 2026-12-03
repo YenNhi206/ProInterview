@@ -46,7 +46,8 @@ export async function findCandidateBookingConflict(
   if (!mongoose.isValidObjectId(String(userId || ""))) return null;
   const filter = { userId, status: { $in: ACTIVE_BOOKING_STATUSES } };
   if (excludeBookingId) filter._id = { $ne: excludeBookingId };
-  const roundFilter = { candidateId: userId, status: "scheduled" };
+  // Vòng HR đã xếp nhưng ứng viên chưa trả lời (`proposed`) cũng giữ giờ của ứng viên.
+  const roundFilter = { candidateId: userId, status: { $in: ["proposed", "scheduled"] } };
   if (excludeRoundId) roundFilter._id = { $ne: excludeRoundId };
   const [rows, rounds] = await Promise.all([
     Booking.find(filter)

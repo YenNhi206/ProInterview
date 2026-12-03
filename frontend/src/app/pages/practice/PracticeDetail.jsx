@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import {
-  Building2, CalendarPlus, CheckCircle2, Clock, CreditCard, Layers, Loader2, PartyPopper, RefreshCw, Video, Wallet, X, XCircle,
+  Building2, CalendarClock, CheckCircle2, Clock, CreditCard, Layers, Loader2, PartyPopper, RefreshCw, Send, Video, Wallet, X, XCircle,
 } from "lucide-react";
 import { candidatePracticeApi } from "../../api/companyPracticesApi.js";
 import {
@@ -14,63 +14,57 @@ import "../../../styles/mentorship-requests.css";
 import "../../../styles/learning-paths.css";
 
 /** CP-13b: chọn khung giờ cho vòng đang mở (lịch doanh nghiệp, đã bỏ giờ người khác đặt). */
-function RoundSlotPicker({ practice, round, onDone, onCancel }) {
-  const [state, setState] = useState({ loading: true, error: "", days: [] });
-  const [pick, setPick] = useState(null);
+/**
+ * Đề xuất (aq): doanh nghiệp đã xếp lịch → ứng viên xác nhận, hoặc báo không tham gia kèm lý do để được xếp giờ khác.
+ * Không trả lời tới giờ hẹn thì vòng bị huỷ, không hoàn tiền (backend `expireUnansweredProposals`).
+ */
+function RoundResponse({ practice, round, onDone }) {
+  const [declining, setDeclining] = useState(false);
+  const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    let active = true;
-    candidatePracticeApi.slots(practice.id, round.id, 21).then((res) => {
-      if (!active) return;
-      setState({ loading: false, error: res.success ? "" : res.error, days: res.success ? res.days || [] : [] });
-    });
-    return () => { active = false; };
-  }, [practice.id, round.id]);
-
-  async function submit() {
-    if (!pick) return;
+  async function send(accept) {
+    if (!accept && reason.trim().length < 5) return setError("Nhập lý do (ít nhất 5 ký tự) để doanh nghiệp xếp giờ khác.");
     setBusy(true);
     setError("");
-    const res = await candidatePracticeApi.schedule(practice.id, round.id, pick);
+    const res = await candidatePracticeApi.respond(practice.id, round.id, accept ? { accept: true } : { accept: false, reason: reason.trim() });
     setBusy(false);
     if (!res.success) return setError(res.error);
-    onDone(`Đã đặt vòng ${round.order} lúc ${pick.timeSlot} ngày ${pick.date}.`);
+    onDone(accept
+      ? `Đã xác nhận vòng ${round.order} lúc ${round.timeSlot} ngày ${round.date}. Phòng mở từ 15 phút trước giờ bắt đầu.`
+      : `Đã báo doanh nghiệp bạn không tham gia được. Doanh nghiệp sẽ xếp giờ khác.`);
   }
 
   return (
-    <div className="lp-picker mt-3">
-      {state.loading && <p className="lp-field-hint" role="status">Đang tải lịch doanh nghiệp…</p>}
-      {state.error && <div className="mr-error" role="alert">{state.error}</div>}
-      {!state.loading && !state.error && state.days.length === 0 && (
-        <p className="lp-field-hint">Doanh nghiệp chưa mở khung giờ nào trong 3 tuần tới. Thử lại sau hoặc liên hệ hỗ trợ.</p>
-      )}
-      <div className="grid gap-3">
-        {state.days.map((d) => (
-          <div key={d.date}>
-            <p className="mb-1 text-xs font-bold text-slate-300">{formatPracticeDay(d.date)}</p>
-            <div className="flex flex-wrap gap-2">
-              {d.slots.map((t) => {
-                const on = pick?.date === d.date && pick?.timeSlot === t;
-                return (
-                  <button key={t} type="button" data-button-surface="none" onClick={() => setPick({ date: d.date, timeSlot: t })}
-                    className={`rounded-full border px-3 py-1 text-sm ${on ? "border-[#93f72b] bg-[#93f72b]/15 text-white" : "border-white/15 text-slate-300 hover:border-white/40"}`}>
-                    {t}
-                  </button>
-                );
-              })}
-            </div>
+    <div className="mt-3 rounded-2xl border border-violet-400/30 bg-violet-500/10 p-3 text-sm">
+      <p className="font-bold text-white">
+        <CalendarClock size={15} className="mr-1 inline" />Doanh nghiệp xếp lịch: {round.timeSlot} · {formatPracticeDay(round.date)} ({round.date})
+      </p>
+      {round.proposalNote && <p className="mt-1 text-slate-300">Ghi chú: {round.proposalNote}</p>}
+      <p className="mt-2 text-xs text-amber-200">Trả lời trước giờ hẹn. Nếu tới giờ hẹn bạn chưa trả lời, vòng này bị huỷ và không được hoàn tiền.</p>
+      {declining ? (
+        <div className="mt-3">
+          <label className="block text-xs text-slate-300">Lý do không tham gia
+            <textarea rows={2} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ví dụ: trùng lịch học, có thể tham gia sau 18:00 các ngày thường"
+              className="mt-1 w-full rounded-xl border border-white/15 bg-white/[0.04] px-3 py-2 text-sm text-white focus:border-violet-400 focus:outline-none" />
+          </label>
+          <div className="lp-picker-actions">
+            <button type="button" data-button-surface="none" className="mr-secondary" disabled={busy} onClick={() => { setDeclining(false); setError(""); }}>Quay lại</button>
+            <button type="button" data-button-surface="none" className="mr-primary" disabled={busy} onClick={() => send(false)}>
+              {busy ? <Loader2 size={15} className="lp-spin" /> : <Send size={15} />}Gửi lý do
+            </button>
           </div>
-        ))}
-      </div>
+        </div>
+      ) : (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button type="button" data-button-surface="none" className="mr-primary" disabled={busy} onClick={() => send(true)}>
+            {busy ? <Loader2 size={15} className="lp-spin" /> : <CheckCircle2 size={15} />}Xác nhận tham gia
+          </button>
+          <button type="button" data-button-surface="none" className="mr-secondary" disabled={busy} onClick={() => setDeclining(true)}><XCircle size={15} />Không tham gia được</button>
+        </div>
+      )}
       {error && <div className="mr-error mt-2" role="alert">{error}</div>}
-      <div className="lp-picker-actions">
-        <button type="button" data-button-surface="none" className="mr-secondary" onClick={onCancel} disabled={busy}>Huỷ</button>
-        <button type="button" data-button-surface="none" className="mr-primary" disabled={!pick || busy} onClick={submit}>
-          {busy ? <Loader2 size={15} className="lp-spin" /> : <CalendarPlus size={15} />}Đặt lịch {pick ? `${pick.timeSlot} ${pick.date}` : ""}
-        </button>
-      </div>
     </div>
   );
 }
@@ -97,7 +91,7 @@ function RoundResult({ round }) {
 }
 
 /**
- * CP-13a/b: chi tiết gói luyện của ứng viên. pending_payment → chuyển khoản (CP-06) → active → đặt lịch
+ * CP-13a/b: chi tiết gói luyện của ứng viên. pending_payment → chuyển khoản (CP-06) → active → HR xếp lịch, ứng viên xác nhận (đề xuất (aq))
  * vòng đang mở (CP-07, tuần tự) → vào phòng → xem kết quả từng vòng (CP-08).
  */
 export function PracticeDetail() {
@@ -107,7 +101,6 @@ export function PracticeDetail() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [picking, setPicking] = useState(null);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async (quiet = false) => {
@@ -121,7 +114,7 @@ export function PracticeDetail() {
   useEffect(() => { load(); }, [load]);
   const prev = useRef(null);
   useEffect(() => {
-    if (prev.current === "pending_payment" && practice?.status === "active") setNotice("Đã nhận thanh toán. Đặt lịch vòng 1 ngay bên dưới.");
+    if (prev.current === "pending_payment" && practice?.status === "active") setNotice("Đã nhận thanh toán. Doanh nghiệp sẽ xếp lịch vòng 1 và gửi bạn xác nhận.");
     prev.current = practice?.status ?? null;
   }, [practice?.status]);
 
@@ -195,7 +188,7 @@ export function PracticeDetail() {
 
       <section className="mr-panel lp-block" aria-labelledby="cp-rounds-title">
         <div className="lp-block-heading"><div><span className="mr-eyebrow">Quy trình</span><h2 id="cp-rounds-title">Các vòng phỏng vấn</h2></div></div>
-        {practice.status === "active" && <p className="lp-shares">Làm lần lượt: vòng sau mở khi vòng trước có kết quả (đạt hay chưa đạt). Doanh nghiệp vắng mặt thì vòng mở lại để bạn đặt giờ khác.</p>}
+        {practice.status === "active" && <p className="lp-shares">Làm lần lượt: vòng sau mở khi vòng trước có kết quả (đạt hay chưa đạt). Doanh nghiệp xếp lịch từng vòng; bạn xác nhận tham gia, hoặc báo không tham gia kèm lý do để được xếp giờ khác.</p>}
         <ol className="grid gap-3">
           {practice.rounds.map((r) => (
             <li key={r.id} className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
@@ -209,12 +202,16 @@ export function PracticeDetail() {
               </p>
               {r.description && <p className="mt-2 text-sm text-slate-300">{r.description}</p>}
 
-              {practice.status === "active" && r.status === "open" && (picking === r.id ? (
-                <RoundSlotPicker practice={practice} round={r} onCancel={() => setPicking(null)}
-                  onDone={(msg) => { setPicking(null); setNotice(msg); load(true); }} />
-              ) : (
-                <button type="button" data-button-surface="none" className="mr-primary mt-3" onClick={() => setPicking(r.id)}><CalendarPlus size={15} />Chọn giờ cho vòng này</button>
-              ))}
+              {practice.status === "active" && r.status === "open" && (
+                <p className="lp-field-hint mt-2">
+                  {r.lastDecline
+                    ? `Bạn đã báo không tham gia lịch ${r.lastDecline.timeSlot} ngày ${r.lastDecline.date} (${r.lastDecline.reason}). Doanh nghiệp đang xếp giờ khác.`
+                    : "Doanh nghiệp đang xếp lịch cho vòng này. Bạn sẽ nhận thông báo và email để xác nhận."}
+                </p>
+              )}
+              {practice.status === "active" && r.status === "proposed" && (
+                <RoundResponse practice={practice} round={r} onDone={(msg) => { setNotice(msg); load(true); }} />
+              )}
               {r.status === "scheduled" && (
                 canJoinRound(r) ? (
                   <button type="button" data-button-surface="none" className="mr-primary mt-3" onClick={() => navigate(`/practice-meeting/${practice.id}/${r.id}`)}><Video size={15} />Vào phòng phỏng vấn</button>

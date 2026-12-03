@@ -8,12 +8,17 @@ const { Schema } = mongoose;
  * không tạo `Booking` (quyết định F1). Mọi vòng là buổi gặp live 1-1 với người của công ty (Q2).
  *
  * State machine (docs/STATE_MACHINES.md mục 20):
- *   locked → open (gói active và vòng trước có kết quả, Q8) → scheduled (ứng viên đặt lịch, CP-07)
+ *   locked → open (gói active và vòng trước có kết quả, Q8) → proposed (HR xếp lịch) → scheduled (ứng viên xác nhận, đề xuất (aq));
+ *   proposed → open (ứng viên báo không tham gia, kèm lý do) | done/not_passed (tới giờ mà chưa trả lời)
  *   scheduled → done (ghi kết quả; ứng viên vắng = done + not_passed, CP-08)
  *   scheduled → open (công ty vắng, Q13; hoặc Admin chọn phương án 1 của Q17, CP-09b)
  *   locked | open | scheduled → cancelled (huỷ gói, hoặc Admin chọn phương án 2 của Q17)
  */
-export const COMPANY_PRACTICE_ROUND_STATUSES = ["locked", "open", "scheduled", "done", "cancelled"];
+/**
+ * `open`: chờ Company Moderator xếp lịch · `proposed`: HR đã gửi giờ, chờ ứng viên xác nhận ·
+ * `scheduled`: ứng viên đã xác nhận, lịch đã chốt (phòng họp, nhắc lịch, ghi kết quả chỉ dùng trạng thái này).
+ */
+export const COMPANY_PRACTICE_ROUND_STATUSES = ["locked", "open", "proposed", "scheduled", "done", "cancelled"];
 export const COMPANY_PRACTICE_ROUND_OUTCOMES = ["passed", "not_passed"];
 export const ROUND_SLOT_SCHEDULED_UNIQUE_INDEX = "slot_scheduled_unique";
 
@@ -78,7 +83,27 @@ const companyPracticeRoundSchema = new Schema(
     /** Giờ hẹn, cùng định dạng `Booking.date` / `Booking.timeSlot`; rỗng khi chưa đặt lịch. */
     date: { type: String, trim: true, default: "" },
     timeSlot: { type: String, trim: true, default: "" },
+    /** Lúc lịch được chốt (ứng viên xác nhận). */
     scheduledAt: { type: Date },
+    /** HR xếp lịch: lúc gửi, người gửi, ghi chú cho ứng viên (chuẩn bị gì, ai phỏng vấn…). */
+    proposedAt: { type: Date, default: null },
+    proposedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
+    proposalNote: { type: String, trim: true, default: "", maxlength: 1000 },
+    /** Các lần ứng viên báo không tham gia giờ HR xếp, kèm lý do (mới nhất ở cuối). */
+    declines: {
+      type: [
+        new Schema(
+          {
+            date: { type: String, default: "" },
+            timeSlot: { type: String, default: "" },
+            reason: { type: String, trim: true, default: "", maxlength: 500 },
+            at: { type: Date, default: Date.now },
+          },
+          { _id: false },
+        ),
+      ],
+      default: [],
+    },
     /** CP-07: đã nhắc lịch (~1 giờ trước giờ bắt đầu); đặt có điều kiện để không nhắc trùng. */
     reminderSentAt: { type: Date, default: null },
 

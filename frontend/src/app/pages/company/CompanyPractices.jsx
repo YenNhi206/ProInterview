@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import {
-  AlertTriangle, CheckCircle2, ClipboardCheck, Copy, FileText, Link2, Loader2, Presentation, RefreshCw, UserX, Video,
+  AlertTriangle, CalendarClock, CheckCircle2, ClipboardCheck, Copy, FileText, Link2, Loader2, Presentation, RefreshCw, Send, UserX, Video,
 } from "lucide-react";
 import { companyPracticeApi } from "../../api/companyPracticesApi.js";
 import { PRACTICE_STATUS, ROUND_OUTCOME, ROUND_STATUS, canJoinRound, formatPracticeDay, roundStarted } from "../../utils/practice/practiceView.js";
@@ -17,8 +17,60 @@ const NEXT_ACTION = {
   record_outcome_overdue: "Quá 48 giờ chưa ghi kết quả",
   record_outcome: "Cần ghi kết quả",
   upcoming: "Có vòng sắp diễn ra",
-  waiting_candidate: "Chờ ứng viên đặt lịch",
+  schedule_round: "Cần xếp lịch",
+  waiting_confirm: "Chờ ứng viên xác nhận lịch",
+  waiting_candidate: "Chưa có việc cần làm",
 };
+
+/** "2026-12-05" (input date) ↔ "05/12/2026" (backend). */
+const toDdMm = (iso) => (iso ? iso.split("-").reverse().join("/") : "");
+const toIso = (ddmm) => (ddmm ? ddmm.split("/").reverse().join("-") : "");
+
+/**
+ * Đề xuất (aq): HR xếp / đổi lịch một vòng. Ứng viên nhận thông báo + email, phải xác nhận trước giờ hẹn;
+ * báo không tham gia (kèm lý do) thì vòng quay về "Chờ xếp lịch".
+ */
+function ScheduleForm({ practiceId, round, onSaved, onCancel }) {
+  const [date, setDate] = useState(toIso(round.status === "proposed" ? round.date : ""));
+  const [time, setTime] = useState(round.status === "proposed" ? round.timeSlot : "");
+  const [note, setNote] = useState(round.status === "proposed" ? round.proposalNote || "" : "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const isChange = round.status === "proposed";
+
+  async function submit(e) {
+    e.preventDefault();
+    if (!date || !time) return setError("Chọn ngày và giờ bắt đầu.");
+    setBusy(true);
+    setError("");
+    const res = await companyPracticeApi.proposeSchedule(practiceId, round.id, { date: toDdMm(date), timeSlot: time, note: note.trim() });
+    setBusy(false);
+    if (!res.success) return setError(res.error);
+    onSaved(`${isChange ? "Đã đổi" : "Đã gửi"} lịch vòng ${round.order} (${time} ngày ${toDdMm(date)}). Ứng viên nhận thông báo và email để xác nhận.`);
+  }
+
+  return (
+    <form onSubmit={submit} className="mt-3 space-y-2 rounded-lg border border-slate-800 bg-[#120c22] p-3">
+      <div className="grid gap-2 sm:grid-cols-2">
+        <label className="text-xs text-slate-400">Ngày
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={`${inputCls} mt-1`} required />
+        </label>
+        <label className="text-xs text-slate-400">Giờ bắt đầu ({round.durationMinutes} phút)
+          <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className={`${inputCls} mt-1`} required />
+        </label>
+      </div>
+      <label className="block text-xs text-slate-400">Ghi chú cho ứng viên (không bắt buộc)
+        <textarea rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ví dụ: người phỏng vấn, nội dung cần chuẩn bị" className={`${inputCls} mt-1`} />
+      </label>
+      <p className="text-xs text-slate-500">Ứng viên phải xác nhận trước giờ hẹn; không trả lời thì vòng bị huỷ, không hoàn tiền.</p>
+      {error && <p className="text-xs text-rose-300" role="alert">{error}</p>}
+      <div className="flex flex-wrap justify-end gap-2">
+        {onCancel && <button type="button" className={btn} onClick={onCancel} disabled={busy}>Huỷ</button>}
+        <button type="submit" className={primary} disabled={busy}>{busy ? <Loader2 className="size-3 animate-spin" /> : <Send className="size-3" />}{isChange ? "Gửi lịch mới" : "Gửi lịch cho ứng viên"}</button>
+      </div>
+    </form>
+  );
+}
 
 /** CP-12b (CM-06): danh sách gói luyện ứng viên đã mua của công ty. */
 export function CompanyPractices() {
@@ -144,6 +196,7 @@ export function CompanyPracticeDetail() {
   const [practice, setPractice] = useState(null);
   const [state, setState] = useState({ loading: true, error: "", notice: "" });
   const [grading, setGrading] = useState(null);
+  const [scheduling, setScheduling] = useState(null);
   const [links, setLinks] = useState({});
   const [busy, setBusy] = useState(false);
 
@@ -155,6 +208,7 @@ export function CompanyPracticeDetail() {
   useEffect(() => { load(); }, [load]);
 
   const done = (next, notice) => { setPractice(next); setGrading(null); setState((s) => ({ ...s, notice, error: "" })); };
+  const afterSchedule = (notice) => { setScheduling(null); setState((s) => ({ ...s, notice, error: "" })); load(); };
 
   async function guestLink(round) {
     setBusy(true);
@@ -168,7 +222,7 @@ export function CompanyPracticeDetail() {
     const ok = await confirmDialog({
       title: party === "company" ? "Ghi nhận công ty vắng mặt?" : "Ghi nhận ứng viên vắng mặt?",
       message: party === "company"
-        ? "Vòng sẽ mở lại để ứng viên đặt giờ khác. Công ty không nhận thêm tiền cho lần này."
+        ? "Vòng quay về chờ xếp lịch để bạn xếp giờ khác. Công ty không nhận thêm tiền cho lần này."
         : "Vòng tính là đã xong với kết quả Chưa đạt; vòng sau sẽ mở cho ứng viên.",
       confirmLabel: "Ghi nhận",
       tone: "danger",
@@ -178,7 +232,7 @@ export function CompanyPracticeDetail() {
     const res = await companyPracticeApi.recordNoShow(id, round.id, party);
     setBusy(false);
     if (!res.success) return setState((s) => ({ ...s, error: res.error }));
-    done(res.practice, party === "company" ? "Đã mở lại vòng cho ứng viên đặt giờ khác." : "Đã ghi ứng viên vắng mặt.");
+    done(res.practice, party === "company" ? "Đã mở lại vòng. Xếp giờ khác cho ứng viên." : "Đã ghi ứng viên vắng mặt.");
   }
 
   if (state.loading) return <p className="flex items-center gap-2 text-slate-300" role="status"><Loader2 className="size-4 animate-spin" />Đang tải…</p>;
@@ -215,11 +269,28 @@ export function CompanyPracticeDetail() {
                 <p className="font-semibold text-white">Vòng {r.order}: {r.name} <span className="text-xs font-normal text-slate-400">· {r.durationMinutes} phút</span></p>
                 <span className="text-xs text-slate-300">{ROUND_STATUS[r.status]}{r.outcome ? ` · ${ROUND_OUTCOME[r.outcome]}` : ""}</span>
               </div>
-              {r.status === "scheduled" && <p className="mt-1 text-xs text-slate-400">{r.timeSlot} · {formatPracticeDay(r.date)} ({r.date})</p>}
+              {(r.status === "scheduled" || r.status === "proposed") && <p className="mt-1 text-xs text-slate-400">{r.timeSlot} · {formatPracticeDay(r.date)} ({r.date})</p>}
+              {r.status === "proposed" && (
+                <p className="mt-1 inline-flex items-center gap-1 text-xs text-violet-300"><CalendarClock className="size-3" />Đã gửi lịch, chờ ứng viên xác nhận. Tới giờ hẹn mà chưa trả lời thì vòng tự huỷ.</p>
+              )}
+              {r.status === "proposed" && r.proposalNote && <p className="mt-1 text-xs text-slate-400">Ghi chú đã gửi: {r.proposalNote}</p>}
+              {r.status === "open" && r.lastDecline && (
+                <p className="mt-1 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-xs text-amber-200">
+                  Ứng viên không tham gia được lịch {r.lastDecline.timeSlot} ngày {r.lastDecline.date}. Lý do: {r.lastDecline.reason}
+                </p>
+              )}
               {r.staleFlaggedAt && r.status === "scheduled" && <p className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-rose-300"><AlertTriangle className="size-3" />Quá 48 giờ chưa ghi kết quả — Admin đã được báo.</p>}
-              {r.noShowBy === "company" && r.status === "open" && <p className="mt-1 text-xs text-amber-300">Công ty vắng ở lần hẹn trước ({r.companyNoShowCount} lần). Chờ ứng viên đặt lại.</p>}
+              {r.noShowBy === "company" && r.status === "open" && <p className="mt-1 text-xs text-amber-300">Công ty vắng ở lần hẹn trước ({r.companyNoShowCount} lần). Xếp lịch lại cho ứng viên.</p>}
               <p className="mt-1 text-xs text-slate-500">Phần công ty: {formatVnd(r.companyNet)}{r.earningsClearedAt ? " · đã vào số dư khả dụng" : r.earningsCreditedAt ? " · đang chờ 3 ngày" : ""}</p>
 
+              {practice.status === "active" && (r.status === "open" || r.status === "proposed") && (
+                scheduling === r.id || (r.status === "open" && scheduling === null) ? (
+                  <ScheduleForm practiceId={practice.id} round={r} onSaved={afterSchedule}
+                    onCancel={r.status === "proposed" || scheduling === r.id ? () => setScheduling(null) : null} />
+                ) : (
+                  <div className="mt-3"><button type="button" className={btn} onClick={() => setScheduling(r.id)}><CalendarClock className="size-3" />{r.status === "proposed" ? "Đổi lịch" : "Xếp lịch"}</button></div>
+                )
+              )}
               {r.status === "scheduled" && (
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button type="button" className={primary} disabled={!canJoinRound(r)} title={canJoinRound(r) ? "" : "Mở từ 15 phút trước giờ bắt đầu"}

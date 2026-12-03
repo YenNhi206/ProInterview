@@ -35,8 +35,9 @@ export const PRACTICE_STATUS_LABEL = {
 };
 export const ROUND_STATUS_LABEL = {
   locked: "Chưa mở",
-  open: "Đặt lịch được",
-  scheduled: "Đã đặt lịch",
+  open: "Chờ xếp lịch",
+  proposed: "Chờ xác nhận",
+  scheduled: "Đã chốt lịch",
   done: "Đã có kết quả",
   cancelled: "Đã huỷ",
 };
@@ -62,6 +63,11 @@ export function roundDTO(round) {
     statusLabel: ROUND_STATUS_LABEL[round.status] ?? round.status,
     date: round.date || "",
     timeSlot: round.timeSlot || "",
+    proposedAt: round.proposedAt ?? null,
+    proposalNote: round.proposalNote || "",
+    /** Lần gần nhất ứng viên báo không tham gia (giờ đã xếp + lý do), để HR xếp lại. */
+    lastDecline: round.declines?.length ? round.declines[round.declines.length - 1] : null,
+    declineCount: round.declines?.length ?? 0,
     outcome: round.outcome ?? null,
     shareAmount: round.shareAmount,
     hasRubric: Boolean(round.rubricId),

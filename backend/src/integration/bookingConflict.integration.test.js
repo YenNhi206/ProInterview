@@ -311,4 +311,12 @@ describe("CP-03: vòng luyện công ty giữ giờ của ứng viên", () => {
     assert.equal(vsRound.kind, "company_practice_round");
     assert.equal(await conflict.findCandidateBookingConflict(mentee._id, { date, timeSlot: "14:30", excludeRoundId: round._id }), null);
   });
+
+  it("vòng HR đã xếp nhưng ứng viên chưa xác nhận (proposed) cũng giữ giờ; vòng open / done thì không", async () => {
+    const date = day(34);
+    await practiceRound(mentee, date, "10:00", { status: "proposed" });
+    assert.equal((await conflict.findCandidateBookingConflict(mentee._id, { date, timeSlot: "10:30" })).kind, "company_practice_round");
+    await practiceRound(mentee, date, "16:00", { status: "done" });
+    assert.equal(await conflict.findCandidateBookingConflict(mentee._id, { date, timeSlot: "16:00" }), null);
+  });
 });

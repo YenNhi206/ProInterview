@@ -105,7 +105,7 @@ export function AdminCompanyPractices() {
   const resolveRound = (p, r, action) => setDialog({
     title: action === "reopen" ? "Mở lại vòng (coi là công ty vắng)" : "Huỷ vòng và hoàn tiền",
     description: action === "reopen"
-      ? "Vòng về trạng thái đặt lịch được để ứng viên đặt lại; công ty không nhận thêm tiền."
+      ? "Vòng về trạng thái chờ xếp lịch để công ty xếp lại; công ty không nhận thêm tiền."
       : `Hoàn ${formatVnd(r.shareAmount)} cho ứng viên, mở vòng sau. Công ty không nhận tiền vòng này.`,
     label: "Lý do (ít nhất 5 ký tự)", confirmLabel: action === "reopen" ? "Mở lại vòng" : "Huỷ vòng",
     onSubmit: async (reason) => {

@@ -573,11 +573,16 @@ stateDiagram-v2
 stateDiagram-v2
     [*] --> locked : Tạo cùng gói
     locked --> open : Gói active và vòng trước có kết quả (Q8)
-    open --> scheduled : Ứng viên đặt khung giờ của job
+    open --> proposed : HR xếp lịch (giờ do công ty tự sắp)
+    proposed --> proposed : HR đổi lịch trước khi ứng viên trả lời
+    proposed --> scheduled : Ứng viên xác nhận tham gia
+    proposed --> open : Ứng viên báo không tham gia (kèm lý do)
+    proposed --> done : Tới giờ hẹn chưa trả lời<br/>(not_passed, không hoàn tiền)
     scheduled --> done : Company Mod ghi kết quả<br/>(ứng viên vắng = done + not_passed)
     scheduled --> open : Công ty vắng (Q13)<br/>hoặc Admin chọn phương án 1 của Q17
     locked --> cancelled : Huỷ gói
     open --> cancelled : Huỷ gói
+    proposed --> cancelled : Huỷ gói
     scheduled --> cancelled : Huỷ gói / Admin chọn phương án 2 của Q17
     done --> [*]
     cancelled --> [*]
@@ -586,9 +591,12 @@ stateDiagram-v2
 | Chuyển | Hàm / endpoint | Task |
 |:-------|:---------------|:-----|
 | `locked` → `open` | khi gói sang `active` (vòng 1) và khi vòng trước sang `done` | CP-06, CP-08 |
-| `open` → `scheduled` | ứng viên đặt lịch vòng | CP-07 |
+| `open` / `proposed` → `proposed` | HR xếp / đổi lịch: `proposeRoundSchedule`, `POST /api/company/practices/:id/rounds/:rid/schedule` | CP-07, đề xuất (aq) |
+| `proposed` → `scheduled` | ứng viên xác nhận: `respondRoundSchedule` `{ accept: true }` | CP-07, đề xuất (aq) |
+| `proposed` → `open` | ứng viên báo không tham gia `{ accept: false, reason }`; lý do lưu ở `declines[]` | CP-07, đề xuất (aq) |
+| `proposed` → `done` | tới giờ hẹn chưa trả lời: `expireUnansweredProposals` trong `bookingStaleSweepJob` (`not_passed`, `noShowBy: candidate`, công ty vẫn được ghi tiền) | đề xuất (aq) |
 | `scheduled` → `done` | Company Mod ghi `outcome`, điểm rubric, nhận xét, `interviewerName` | CP-08 |
 | `scheduled` → `open` | công ty vắng; Admin xử lý vòng gắn cờ `staleFlaggedAt` (Q17, phương án 1) | CP-08, CP-09b |
 | → `cancelled` | huỷ gói; Q17 phương án 2 (hoàn `shareAmount` vòng đó, mở vòng sau) | CP-09b |
 
-`outcome`: `passed` hoặc `not_passed`; không có học lại (Q8). **Đã code (CP-02):** chỉ model và index. **CP-09b (Q17):** Admin `resolveFlaggedRound` — `reopen` (`scheduled → open`, như công ty vắng) hoặc `cancel_round` (`scheduled → cancelled`, hoàn `shareAmount`, mở vòng sau). **CP-08:** `scheduled → done` qua `recordRoundOutcome` / ứng viên vắng `recordRoundNoShow(candidate)`, rồi `afterRoundDone` (ghi có công ty `tryCreditCompanyForRound`, vòng kế `locked → open`, vòng cuối → gói `completed`); công ty vắng `scheduled → open` qua `reopenRoundAsCompanyNoShow` (`noShowBy`, `companyNoShowCount`); Q17 `flagStalePracticeRounds` trong `bookingStaleSweepJob` gắn `staleFlaggedAt` sau 48 giờ (`companyPracticeOutcomeService.js`). **CP-07:** `open → scheduled` qua `scheduleRound` (`companyPracticeRoundsService.js`, cập nhật có điều kiện `status: open`); nhắc lịch ~1 giờ trước qua `runPracticeRoundReminders` trong `bookingReminderJob`. Unique `{practiceId, order}`; partial unique `slot_scheduled_unique` trên `{jobPostId, date, timeSlot}` khi `status: scheduled` (mỗi khung giờ của job 1 vòng). Chưa có hàm nào ghi `status`.
+`outcome`: `passed` hoặc `not_passed`; không có học lại (Q8). **Đã code (CP-02):** chỉ model và index. **CP-09b (Q17):** Admin `resolveFlaggedRound` — `reopen` (`scheduled → open`, như công ty vắng) hoặc `cancel_round` (`scheduled → cancelled`, hoàn `shareAmount`, mở vòng sau). **CP-08:** `scheduled → done` qua `recordRoundOutcome` / ứng viên vắng `recordRoundNoShow(candidate)`, rồi `afterRoundDone` (ghi có công ty `tryCreditCompanyForRound`, vòng kế `locked → open`, vòng cuối → gói `completed`); công ty vắng `scheduled → open` qua `reopenRoundAsCompanyNoShow` (`noShowBy`, `companyNoShowCount`); Q17 `flagStalePracticeRounds` trong `bookingStaleSweepJob` gắn `staleFlaggedAt` sau 48 giờ (`companyPracticeOutcomeService.js`). **CP-07, đề xuất (aq) 03/12/2026:** HR xếp lịch `open | proposed → proposed` qua `proposeRoundSchedule`, ứng viên trả lời qua `respondRoundSchedule` (`proposed → scheduled` hoặc `proposed → open`), lịch không trả lời tới giờ hẹn → `done` qua `expireUnansweredProposals` (`companyPracticeRoundsService.js`; mọi cập nhật có điều kiện theo `status` và giờ hẹn). Vòng `proposed` cũng giữ giờ của ứng viên trong `findCandidateBookingConflict`; nhắc lịch ~1 giờ trước qua `runPracticeRoundReminders` trong `bookingReminderJob`. Unique `{practiceId, order}`; partial unique `slot_scheduled_unique` trên `{jobPostId, date, timeSlot}` khi `status: scheduled` (mỗi khung giờ của job 1 vòng). Chưa có hàm nào ghi `status`.

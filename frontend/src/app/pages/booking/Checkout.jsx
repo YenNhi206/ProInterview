@@ -1766,7 +1766,7 @@ export function Checkout() {
           ? "Buổi mentor đã được xác nhận sau chuyển khoản."
           : "Chuyển khoản đã được xác nhận thành công.";
     const primaryCta = isPractice
-      ? "Đặt lịch vòng 1"
+      ? "Xem gói luyện"
       : isCourse
       ? "Vào học ngay"
       : isBooking

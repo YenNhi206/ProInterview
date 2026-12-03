@@ -132,7 +132,6 @@ function assertSellable(job, program) {
   }
   if (!(program.price > 0)) throw httpError(400, "Nhập giá trọn gói lớn hơn 0 trước khi mở bán.");
   if (!program.rounds.length) throw httpError(400, "Thêm ít nhất 1 vòng phỏng vấn trước khi mở bán.");
-  if (!hasDeclaredSchedule(program)) throw httpError(400, "Khai báo lịch (khung giờ theo ngày hoặc theo tuần) trước khi mở bán.");
 }
 
 /** Chuẩn hoá lịch: ngày dd/mm/yyyy, khung giờ HH:mm, bỏ trùng, gộp thứ trùng. */

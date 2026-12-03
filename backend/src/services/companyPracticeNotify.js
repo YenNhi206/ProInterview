@@ -5,13 +5,25 @@
  * Lỗi gửi chỉ ghi log, không làm hỏng luồng chính (gọi kèm `.catch`).
  */
 import { User } from "../models/User.js";
+import { Company } from "../models/Company.js";
 import { deliverNotification } from "./notificationDeliveryService.js";
+import { isMailConfigured, sendPracticeRoundProposedEmail, sendPracticeRoundResponseEmail } from "./emailService.js";
 import { logger } from "../config/logger.js";
 
 const vnd = (n) => `${Math.round(Number(n) || 0).toLocaleString("vi-VN")}₫`;
 
 async function companyModerators(companyId) {
-  return User.find({ role: "company_moderator", companyId }).select("_id").lean();
+  return User.find({ role: "company_moderator", companyId }).select("_id name email").lean();
+}
+
+/** Email kèm thông báo (giống đặt mentor). Chưa cấu hình SMTP thì bỏ qua; lỗi gửi chỉ ghi log. */
+async function mailEach(users, send, ctx) {
+  if (!isMailConfigured()) return;
+  for (const u of users) {
+    if (!u?.email) continue;
+    const res = await send(u).catch((err) => ({ ok: false, error: err?.message }));
+    if (!res?.ok) logger.warn("company_practice_mail_failed", { ...ctx, userId: String(u._id), error: res?.error });
+  }
 }
 
 async function admins() {
@@ -30,7 +42,7 @@ const candidateUrl = (practice) => `/company-practices/${practice._id}`;
 const companyUrl = (practice) => `/company/practices/${practice._id}`;
 
 /**
-* @param {"purchased"|"paid"|"scheduled"|"reminder"|"result"|"flagged"|"cancelled"|"round_cancelled"|"payout_requested"|"payout_paid"|"payout_rejected"} event
+* @param {"purchased"|"paid"|"proposed"|"confirmed"|"declined"|"unanswered"|"reminder"|"result"|"flagged"|"cancelled"|"round_cancelled"|"payout_requested"|"payout_paid"|"payout_rejected"} event
  * @param {{ practice?: object, round?: object, payout?: object, companyId?: unknown, note?: string }} ctx
  */
 export async function notifyCompanyPractice(event, ctx = {}) {
@@ -39,7 +51,8 @@ export async function notifyCompanyPractice(event, ctx = {}) {
     ? { companyPracticeId: practice._id, jobPostId: practice.jobPostId, companyId: practice.companyId, ...(round ? { companyPracticeRoundId: round._id } : {}) }
     : {};
   const logCtx = { event, practiceId: practice ? String(practice._id) : "", roundId: round ? String(round._id) : "" };
-  const mods = practice ? (await companyModerators(practice.companyId)).map((u) => u._id) : [];
+  const modUsers = practice ? await companyModerators(practice.companyId) : [];
+  const mods = modUsers.map((u) => u._id);
   const roundLabel = round ? `vòng ${round.order} "${round.name}"` : "";
 
   switch (event) {
@@ -55,24 +68,84 @@ export async function notifyCompanyPractice(event, ctx = {}) {
       await sendAll([practice.candidateId], {
         type: "company_practice_paid",
         title: "Đã nhận thanh toán gói luyện",
-        body: `Gói luyện "${practice.jobTitle}" (${vnd(practice.totalAmount)}) đã được kích hoạt. Bạn có thể đặt lịch vòng 1.`,
+        body: `Gói luyện "${practice.jobTitle}" (${vnd(practice.totalAmount)}) đã được kích hoạt. Doanh nghiệp sẽ xếp lịch vòng 1 và gửi bạn xác nhận.`,
         metadata: { ...meta, actionUrl: candidateUrl(practice) },
       }, logCtx);
       await sendAll(mods, {
         type: "company_practice_paid",
         title: "Ứng viên đã thanh toán gói luyện",
-        body: `Gói luyện "${practice.jobTitle}" đã được thanh toán. Ứng viên sẽ đặt lịch vòng 1 theo khung giờ công ty mở.`,
+        body: `Gói luyện "${practice.jobTitle}" đã được thanh toán. Vui lòng xếp lịch vòng 1 cho ứng viên.`,
         metadata: { ...meta, actionUrl: companyUrl(practice) },
       }, logCtx);
       return;
-    case "scheduled":
+    case "proposed": {
+      // HR xếp / đổi lịch → ứng viên phải xác nhận hoặc báo bận trước giờ hẹn.
+      const isChange = Boolean(ctx.isChange);
+      await sendAll([practice.candidateId], {
+        type: "company_practice_round_proposed",
+        title: isChange ? "Doanh nghiệp đổi lịch vòng luyện" : "Doanh nghiệp đã xếp lịch vòng luyện",
+        body: `${roundLabel} của gói "${practice.jobTitle}" lúc ${round.timeSlot} ngày ${round.date} (${round.durationMinutes} phút). Xác nhận tham gia hoặc báo không tham gia trước giờ hẹn; không trả lời thì vòng bị huỷ và không hoàn tiền.`,
+        metadata: { ...meta, actionUrl: candidateUrl(practice) },
+      }, logCtx);
+      const candidate = await User.findById(practice.candidateId).select("_id name email").lean();
+      const company = practice.companyId ? await Company.findById(practice.companyId).select("name").lean() : null;
+      await mailEach([candidate], (u) => sendPracticeRoundProposedEmail(u.email, {
+        candidateName: u.name,
+        companyName: company?.name,
+        jobTitle: practice.jobTitle,
+        roundLabel: `Vòng ${round.order}: ${round.name}`,
+        date: round.date,
+        timeSlot: round.timeSlot,
+        durationMinutes: round.durationMinutes,
+        note: round.proposalNote,
+        practiceId: String(practice._id),
+        isChange,
+      }), logCtx);
+      return;
+    }
+    case "confirmed":
+    case "declined": {
+      const accepted = event === "confirmed";
+      const candidate = await User.findById(practice.candidateId).select("name").lean();
+      const who = candidate?.name || "Ứng viên";
+      const reason = String(ctx.reason || "");
       await sendAll(mods, {
-        type: "company_practice_round_scheduled",
-        title: "Ứng viên đã đặt lịch vòng luyện",
-        body: `${roundLabel} của gói "${practice.jobTitle}" lúc ${round.timeSlot} ngày ${round.date} (${round.durationMinutes} phút).`,
+        type: accepted ? "company_practice_round_confirmed" : "company_practice_round_declined",
+        title: accepted ? "Ứng viên đã xác nhận lịch" : "Ứng viên không tham gia được, cần xếp lịch khác",
+        body: accepted
+          ? `${who} đã xác nhận ${roundLabel} của gói "${practice.jobTitle}" lúc ${ctx.timeSlot} ngày ${ctx.date}.`
+          : `${who} không tham gia được ${roundLabel} của gói "${practice.jobTitle}" lúc ${ctx.timeSlot} ngày ${ctx.date}. Lý do: ${reason}`,
+        metadata: { ...meta, actionUrl: companyUrl(practice) },
+      }, logCtx);
+      await mailEach(modUsers, (u) => sendPracticeRoundResponseEmail(u.email, {
+        moderatorName: u.name,
+        candidateName: who,
+        jobTitle: practice.jobTitle,
+        roundLabel: `Vòng ${round.order}: ${round.name}`,
+        date: ctx.date,
+        timeSlot: ctx.timeSlot,
+        accepted,
+        reason,
+        practiceId: String(practice._id),
+      }), logCtx);
+      return;
+    }
+    case "unanswered": {
+      const when = `${ctx.timeSlot} ngày ${ctx.date}`;
+      await sendAll([practice.candidateId], {
+        type: "company_practice_round_result",
+        title: "Vòng luyện bị huỷ do chưa xác nhận lịch",
+        body: `Bạn chưa xác nhận lịch ${roundLabel} của gói "${practice.jobTitle}" (${when}) trước giờ hẹn nên vòng bị huỷ, không hoàn tiền.`,
+        metadata: { ...meta, actionUrl: candidateUrl(practice) },
+      }, logCtx);
+      await sendAll(mods, {
+        type: "company_practice_round_result",
+        title: "Ứng viên không xác nhận lịch",
+        body: `Ứng viên không xác nhận ${roundLabel} của gói "${practice.jobTitle}" (${when}) trước giờ hẹn. Vòng được ghi "Chưa đạt".`,
         metadata: { ...meta, actionUrl: companyUrl(practice) },
       }, logCtx);
       return;
+    }
     case "reminder": {
       const body = `${roundLabel} của gói "${practice.jobTitle}" bắt đầu lúc ${round.timeSlot} ngày ${round.date} (khoảng 1 giờ nữa).`;
       await sendAll([practice.candidateId], {
@@ -102,14 +175,14 @@ export async function notifyCompanyPractice(event, ctx = {}) {
       await sendAll([practice.candidateId], {
         type: "company_practice_round_result",
         title: "Doanh nghiệp vắng mặt ở vòng luyện",
-        body: `${roundLabel} của gói "${practice.jobTitle}" chưa diễn ra do doanh nghiệp vắng mặt. Vòng đã mở lại, bạn đặt lịch lại miễn phí.`,
+        body: `${roundLabel} của gói "${practice.jobTitle}" chưa diễn ra do doanh nghiệp vắng mặt. Doanh nghiệp sẽ xếp lịch lại, bạn không mất thêm phí.`,
         metadata: { ...meta, actionUrl: candidateUrl(practice) },
       }, logCtx);
       if (ctx.by === "admin") {
         await sendAll(mods, {
           type: "company_practice_round_result",
           title: "Admin ghi nhận công ty vắng mặt",
-          body: `${roundLabel} của gói "${practice.jobTitle}" được Admin mở lại để ứng viên đặt lịch lại (công ty không nhận thêm tiền).`,
+          body: `${roundLabel} của gói "${practice.jobTitle}" được Admin mở lại, vui lòng xếp lịch lại cho ứng viên (công ty không nhận thêm tiền).`,
           metadata: { ...meta, actionUrl: companyUrl(practice) },
         }, logCtx);
       }

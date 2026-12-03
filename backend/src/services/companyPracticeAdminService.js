@@ -148,7 +148,7 @@ async function cancelPractice(practice, { adminUserId, reason, kind = "admin_can
   ).lean();
   if (!claimed) throw httpError(409, "Gói vừa được cập nhật bởi thao tác khác. Vui lòng tải lại.");
   await CompanyPracticeRound.updateMany(
-    { practiceId: practice._id, status: { $in: ["locked", "open", "scheduled"] } },
+    { practiceId: practice._id, status: { $in: ["locked", "open", "proposed", "scheduled"] } },
     { $set: { status: "cancelled", cancelledAt: now, cancelReason: reason, guestLink: {} } },
   );
   let refundAmount = 0;
@@ -213,7 +213,7 @@ export async function resolveFlaggedRound(practiceId, roundId, { action, reason,
     { $set: { status: "open" } },
   );
   if (!next) {
-    const remaining = await CompanyPracticeRound.countDocuments({ practiceId: practice._id, status: { $in: ["locked", "open", "scheduled"] } });
+    const remaining = await CompanyPracticeRound.countDocuments({ practiceId: practice._id, status: { $in: ["locked", "open", "proposed", "scheduled"] } });
     if (remaining === 0) await CompanyPractice.updateOne({ _id: practice._id, status: "active" }, { $set: { status: "completed", completedAt: now } });
   }
   await notifyCompanyPractice("round_cancelled", { practice, round: cancelled, refundAmount, note: text }).catch(() => {});
