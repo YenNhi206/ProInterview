@@ -73,7 +73,6 @@ const MENTOR = {
       icon: Wallet,
       items: [
         { id: "payout_update", label: "Cập nhật tài chính & thu nhập", description: "Thông báo thu nhập, quyết toán và chuyển khoản từ hệ thống.", icon: Wallet },
-        { id: "peer_review_course", label: "Đánh giá chéo khóa học", description: "Có khóa học đồng nghiệp cần bạn thực hiện thẩm định.", icon: ClipboardCheck },
       ],
     },
   ],

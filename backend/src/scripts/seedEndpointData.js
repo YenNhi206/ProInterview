@@ -19,7 +19,6 @@ import { Subscription } from "../models/Subscription.js";
 import { Report } from "../models/Report.js";
 import { Activity } from "../models/Activity.js";
 import { CourseQA } from "../models/CourseQA.js";
-import { MentorPeerReview } from "../models/MentorPeerReview.js";
 import { CVAnalysis } from "../models/CVAnalysis.js";
 import { InterviewSession } from "../models/InterviewSession.js";
 import { createMentorProfileForUser, syncMentorProfileFromUser } from "../services/mentorProfileService.js";
@@ -1205,16 +1204,6 @@ async function main() {
     upvotes: 5,
     isPinned: true,
   });
-  await upsertDoc(MentorPeerReview, { reviewerId: mentors.secondary._id, courseId: courses.backend._id }, {
-    reviewerId: mentors.secondary._id,
-    courseId: courses.backend._id,
-    contentRating: 5,
-    qualityRating: 4,
-    priceValueRating: 4,
-    feedback: "Very practical backend interview course. Consider adding one more distributed systems case study.",
-    isCompleted: true,
-    isVisibleToOwner: true,
-  });
 
   for (const courseId of [courses.backend._id, courses.systemDesign._id, courses.cvCareer._id]) {
     const course = await Course.findById(courseId);
@@ -1387,7 +1376,6 @@ async function main() {
       subscriptions: await Subscription.countDocuments(),
       activities: await Activity.countDocuments(),
       courseQAs: await CourseQA.countDocuments(),
-      mentorPeerReviews: await MentorPeerReview.countDocuments(),
     },
   };
 

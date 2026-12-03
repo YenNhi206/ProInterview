@@ -50,7 +50,6 @@ import { CourseLearning } from "./pages/courses/CourseLearning";
 import { MyCourses } from "./pages/courses/MyCourses";
 import { MentorCourseManagement } from "./pages/mentor/MentorCourseManagement";
 import { MentorCourseEdit } from "./pages/mentor/MentorCourseEdit";
-import { MentorPeerReview } from "./pages/mentor/MentorPeerReview";
 import { MentorArea } from "./pages/mentor/MentorArea";
 import { MentorSessionFeedback } from "./pages/mentor/MentorSessionFeedback";
 import { MentorLearningPaths } from "./pages/mentor/MentorLearningPaths";
@@ -227,7 +226,6 @@ export const router = createBrowserRouter([
               { path: "meeting-detail/:sessionId", Component: MentorMeetingDetail },
               { path: "courses", Component: MentorCourseManagement },
               { path: "courses/:id/edit", Component: MentorCourseEdit },
-              { path: "peer-review", Component: MentorPeerReview },
               { path: "meeting/:sessionId", loader: ({ params }) => redirect(`/meeting/${params.sessionId}`) },
             ],
           },

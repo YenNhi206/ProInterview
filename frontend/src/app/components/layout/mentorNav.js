@@ -16,7 +16,6 @@ export const MENTOR_MAIN_NAV = [
   { title: "Lộ trình học", url: "/mentor/learning-paths", icon: Route },
   { title: "Lịch họp", url: "/mentor/schedule", icon: Calendar },
   { title: "Khóa học", url: "/mentor/courses", icon: GraduationCap },
-  { title: "Đánh giá chéo", url: "/mentor/peer-review", icon: ClipboardList },
   { title: "Tài chính", url: "/mentor/finance", icon: CircleDollarSign },
   { title: "Phân tích", url: "/mentor/analytics", icon: TrendingUp },
   { title: "Đánh giá", url: "/mentor/reviews", icon: Star },
@@ -35,7 +34,6 @@ export const MENTOR_NAV_GROUPS = [
     items: [
       { title: "Lộ trình học", url: "/mentor/learning-paths", icon: Route },
       { title: "Khóa học", url: "/mentor/courses", icon: GraduationCap },
-      { title: "Đánh giá chéo", url: "/mentor/peer-review", icon: ClipboardList },
     ],
   },
   {
