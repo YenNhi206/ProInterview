@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import {
-  Building2, CalendarClock, CheckCircle2, Clock, CreditCard, Layers, Loader2, PartyPopper, RefreshCw, Send, Video, Wallet, X, XCircle,
+  Building2, CheckCircle2, Clock, Mail, CreditCard, Layers, Loader2, PartyPopper, RefreshCw, Send, Video, Wallet, X, XCircle,
 } from "lucide-react";
 import { candidatePracticeApi } from "../../api/companyPracticesApi.js";
 import {
@@ -10,6 +10,7 @@ import {
 import { formatVnd } from "../../utils/shared/formatVnd.js";
 import { PageBreadcrumb } from "../../components/shared/PageBreadcrumb.jsx";
 import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
+import { getUser } from "../../utils/auth/auth.js";
 import "../../../styles/mentorship-requests.css";
 import "../../../styles/learning-paths.css";
 
@@ -36,36 +37,71 @@ function RoundResponse({ practice, round, onDone }) {
       : `Đã báo doanh nghiệp bạn không tham gia được. Doanh nghiệp sẽ xếp giờ khác.`);
   }
 
+  const company = practice.job?.company?.name || "Doanh nghiệp";
+  const candidateName = getUser()?.name || "bạn";
+  const row = "grid grid-cols-[110px_1fr] gap-3 py-2 sm:grid-cols-[140px_1fr]";
+
   return (
-    <div className="mt-3 rounded-2xl border border-violet-400/30 bg-violet-500/10 p-3 text-sm">
-      <p className="font-bold text-white">
-        <CalendarClock size={15} className="mr-1 inline" />Doanh nghiệp xếp lịch: {round.timeSlot} · {formatPracticeDay(round.date)} ({round.date})
-      </p>
-      {round.proposalNote && <p className="mt-1 text-slate-300">Ghi chú: {round.proposalNote}</p>}
-      <p className="mt-2 text-xs text-amber-200">Trả lời trước giờ hẹn. Nếu tới giờ hẹn bạn chưa trả lời, vòng này bị huỷ và không được hoàn tiền.</p>
-      {declining ? (
-        <div className="mt-3">
-          <label className="block text-xs text-slate-300">Lý do không tham gia
-            <textarea rows={2} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ví dụ: trùng lịch học, có thể tham gia sau 18:00 các ngày thường"
-              className="mt-1 w-full rounded-xl border border-white/15 bg-white/[0.04] px-3 py-2 text-sm text-white focus:border-violet-400 focus:outline-none" />
-          </label>
-          <div className="lp-picker-actions">
-            <button type="button" data-button-surface="none" className="mr-secondary" disabled={busy} onClick={() => { setDeclining(false); setError(""); }}>Quay lại</button>
-            <button type="button" data-button-surface="none" className="mr-primary" disabled={busy} onClick={() => send(false)}>
-              {busy ? <Loader2 size={15} className="lp-spin" /> : <Send size={15} />}Gửi lý do
-            </button>
+    <article className="mt-3 overflow-hidden rounded-2xl border border-white/10 bg-[#120c22] text-sm text-slate-300" aria-label={`Thư mời phỏng vấn vòng ${round.order}`}>
+      {/* Phần đầu thư: người gửi, tiêu đề */}
+      <header className="border-b border-white/10 bg-white/[0.03] px-4 py-3 sm:px-5">
+        <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-violet-300"><Mail size={13} />Thư mời phỏng vấn</p>
+        <h3 className="mt-1 text-base font-bold text-white sm:text-lg">
+          {company} mời bạn tham gia Vòng {round.order}: {round.name}
+        </h3>
+        <p className="mt-0.5 text-xs text-slate-500">Từ: Bộ phận tuyển dụng {company} · qua ProInterview</p>
+      </header>
+
+      <div className="space-y-3 px-4 py-4 sm:px-5">
+        <p>Chào <strong className="text-white">{candidateName}</strong>,</p>
+        <p>
+          Cảm ơn bạn đã đăng ký gói luyện phỏng vấn vị trí <strong className="text-white">{practice.job?.title}</strong>.
+          {" "}{company} trân trọng mời bạn tham gia buổi phỏng vấn với thông tin như sau:
+        </p>
+
+        <dl className="divide-y divide-white/10 rounded-xl border border-white/10 bg-white/[0.02] px-4">
+          <div className={row}><dt className="text-slate-500">Vòng</dt><dd className="font-semibold text-white">Vòng {round.order}: {round.name}</dd></div>
+          <div className={row}><dt className="text-slate-500">Thời gian</dt><dd className="font-semibold text-white">{round.timeSlot} · {formatPracticeDay(round.date)} ({round.date})</dd></div>
+          <div className={row}><dt className="text-slate-500">Thời lượng</dt><dd className="font-semibold text-white">{round.durationMinutes} phút</dd></div>
+          <div className={row}><dt className="text-slate-500">Hình thức</dt><dd className="font-semibold text-white">Phỏng vấn video trên ProInterview (phòng mở trước 15 phút)</dd></div>
+          {round.description && <div className={row}><dt className="text-slate-500">Nội dung</dt><dd>{round.description}</dd></div>}
+          {round.proposalNote && <div className={row}><dt className="text-slate-500">Lời nhắn HR</dt><dd className="whitespace-pre-line">{round.proposalNote}</dd></div>}
+        </dl>
+
+        <p>
+          Vui lòng xác nhận tham gia. Nếu thời gian này chưa phù hợp, hãy cho chúng tôi biết lý do để sắp xếp lịch khác.
+        </p>
+        <p className="rounded-xl border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+          Hạn trả lời: trước <strong>{round.timeSlot} ngày {round.date}</strong>. Nếu tới giờ hẹn bạn chưa trả lời, vòng này sẽ bị huỷ và không được hoàn tiền.
+        </p>
+        <p className="text-slate-400">Trân trọng,<br /><span className="font-semibold text-slate-200">Bộ phận tuyển dụng {company}</span></p>
+      </div>
+
+      <footer className="border-t border-white/10 bg-white/[0.02] px-4 py-3 sm:px-5">
+        {declining ? (
+          <div>
+            <label className="block text-xs text-slate-300">Lý do không tham gia (gửi tới {company})
+              <textarea rows={3} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ví dụ: trùng lịch học, có thể tham gia sau 18:00 các ngày thường"
+                className="mt-1 w-full rounded-xl border border-white/15 bg-white/[0.04] px-3 py-2 text-sm text-white focus:border-violet-400 focus:outline-none" />
+            </label>
+            <div className="mt-2 flex flex-wrap justify-end gap-2">
+              <button type="button" data-button-surface="none" className="mr-secondary" disabled={busy} onClick={() => { setDeclining(false); setError(""); }}>Quay lại</button>
+              <button type="button" data-button-surface="none" className="mr-primary" disabled={busy} onClick={() => send(false)}>
+                {busy ? <Loader2 size={15} className="lp-spin" /> : <Send size={15} />}Gửi lý do
+              </button>
+            </div>
           </div>
-        </div>
-      ) : (
-        <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" data-button-surface="none" className="mr-primary" disabled={busy} onClick={() => send(true)}>
-            {busy ? <Loader2 size={15} className="lp-spin" /> : <CheckCircle2 size={15} />}Xác nhận tham gia
-          </button>
-          <button type="button" data-button-surface="none" className="mr-secondary" disabled={busy} onClick={() => setDeclining(true)}><XCircle size={15} />Không tham gia được</button>
-        </div>
-      )}
-      {error && <div className="mr-error mt-2" role="alert">{error}</div>}
-    </div>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            <button type="button" data-button-surface="none" className="mr-primary" disabled={busy} onClick={() => send(true)}>
+              {busy ? <Loader2 size={15} className="lp-spin" /> : <CheckCircle2 size={15} />}Xác nhận tham gia
+            </button>
+            <button type="button" data-button-surface="none" className="mr-secondary" disabled={busy} onClick={() => setDeclining(true)}><XCircle size={15} />Không tham gia được</button>
+          </div>
+        )}
+        {error && <div className="mr-error mt-2" role="alert">{error}</div>}
+      </footer>
+    </article>
   );
 }
 
