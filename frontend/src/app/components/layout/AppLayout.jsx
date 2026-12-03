@@ -35,18 +35,12 @@ export function AppLayout() {
   const isModerator = user?.role === "moderator";
   const isHome = location.pathname === "/" || location.pathname === "";
   const pathNorm = location.pathname.replace(/^\/+/, "");
-  const isAbout = pathNorm === "about";
-  const isLegalDoc = pathNorm === "terms" || pathNorm === "privacy";
   const hideNavbar = pathNorm === "interview/room";
   const hideFooter = hideNavbar;
   const showSiteFooter = !isMentor && !hideFooter;
   const [promoModalOpen, setPromoModalOpen] = useState(false);
   const [promoModalPulse, setPromoModalPulse] = useState(0);
-  const ambientModifier = isLegalDoc
-    ? " app-shell-ambient--legal"
-    : light
-      ? ""
-      : " app-shell-ambient--commerce commerce-theme";
+  const ambientModifier = light ? "" : " app-shell-ambient--commerce commerce-theme";
 
   useEffect(() => {
     document.title = resolveDocumentTitle(location.pathname);
@@ -68,12 +62,9 @@ export function AppLayout() {
     : "bg-transparent text-white commerce-theme";
 
   const shellClass =
-    `pi-typography-shell app-user-shell relative min-h-svh w-full max-w-full min-w-0 antialiased selection:bg-violet-100 selection:text-violet-900 ${isLegalDoc
-      ? "overflow-x-hidden bg-slate-50 text-slate-900"
-      : isAbout
-        ? "bg-[#F9F6F0] text-slate-900"
-        : `${isHome ? "overflow-x-clip" : "overflow-x-hidden"} ${shellThemeClass}`
-    }`;
+    `pi-typography-shell app-user-shell relative min-h-svh w-full max-w-full min-w-0 antialiased selection:bg-violet-100 selection:text-violet-900 ${
+      isHome ? "overflow-x-clip" : "overflow-x-hidden"
+    } ${shellThemeClass}`;
 
   const shellStyle = {
     fontFamily: "'Lexend', 'Plus Jakarta Sans', system-ui, sans-serif",
@@ -84,7 +75,7 @@ export function AppLayout() {
       className={`app-shell-ambient${ambientModifier}${light ? " mw-light-ambient" : ""}`}
       aria-hidden
     >
-      {!light && !isLegalDoc && (
+      {!light && (
         <>
           <span className="commerce-glow commerce-glow--top-left" />
           <span className="commerce-glow commerce-glow--top-right" />
@@ -107,7 +98,7 @@ export function AppLayout() {
   return (
     <WorkspaceThemeContext.Provider value={theme}>
       <SelectThemeContext.Provider value={light ? "light" : "dark"}>
-        <div className={`${shellClass}${!light && !isLegalDoc ? " commerce-theme" : ""}`} style={shellStyle}>
+        <div className={`${shellClass}${!light ? " commerce-theme" : ""}`} style={shellStyle}>
           {pageAmbient}
           <div
             className="relative z-[1] flex min-h-svh w-full max-w-full min-w-0 flex-col"
