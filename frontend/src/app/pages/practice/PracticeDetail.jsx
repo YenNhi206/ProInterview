@@ -17,7 +17,7 @@ import "../../../styles/learning-paths.css";
 
 /** CP-13b: chọn khung giờ cho vòng đang mở (lịch doanh nghiệp, đã bỏ giờ người khác đặt). */
 /**
- * Đề xuất (aq): doanh nghiệp đã xếp lịch → ứng viên xác nhận, hoặc báo không tham gia kèm lý do để được xếp giờ khác.
+ * Đề xuất (as): doanh nghiệp đã xếp lịch → ứng viên xác nhận, hoặc báo không tham gia kèm lý do để được xếp giờ khác.
  * Không trả lời tới giờ hẹn thì vòng bị huỷ, không hoàn tiền (backend `expireUnansweredProposals`).
  */
 function RoundResponse({ practice, round, onDone }) {
@@ -135,7 +135,7 @@ function RoundResult({ round }) {
 }
 
 /**
- * CP-13a/b: chi tiết gói luyện của ứng viên. pending_payment → chuyển khoản (CP-06) → active → HR xếp lịch, ứng viên xác nhận (đề xuất (aq))
+ * CP-13a/b: chi tiết gói luyện của ứng viên. pending_payment → chuyển khoản (CP-06) → active → HR xếp lịch, ứng viên xác nhận (đề xuất (as))
  * vòng đang mở (CP-07, tuần tự) → vào phòng → xem kết quả từng vòng (CP-08).
  */
 export function PracticeDetail() {

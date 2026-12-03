@@ -71,7 +71,7 @@ companyRouter.get("/practices", asyncHandler(async (req, res) => {
 companyRouter.get("/practices/:id", asyncHandler(async (req, res) => {
   res.json({ success: true, practice: await practiceOutcome.getCompanyPractice(req.companyId, req.params.id) });
 }));
-// HR xếp / đổi lịch vòng → ứng viên xác nhận (đề xuất (aq)).
+// HR xếp / đổi lịch vòng → ứng viên xác nhận (đề xuất (as)).
 companyRouter.post("/practices/:id/rounds/:rid/schedule", asyncHandler(async (req, res) => {
   res.json({ success: true, round: await practiceRounds.proposeRoundSchedule(req.companyId, req.userId, req.params.id, req.params.rid, req.body) });
 }));

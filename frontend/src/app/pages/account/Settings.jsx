@@ -9,11 +9,9 @@ import {
   UserCheck,
   ArrowUpRight,
   LogOut,
-  Sparkles,
   AlertCircle,
   RefreshCw,
   User,
-  Sliders,
   Check,
   Lock,
   Smartphone,
@@ -79,7 +77,7 @@ function ToggleSwitch({ enabled, onChange, disabled, labelledBy, describedBy }) 
       onClick={() => onChange(!enabled)}
       className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 transition-all duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0e0c22] ${
         enabled
-          ? "border-violet-400/60 bg-gradient-to-r from-violet-600 via-indigo-600 to-fuchsia-600 shadow-[0_0_14px_rgba(124,58,237,0.5)]"
+          ? "border-[#c4b5fd]/50 bg-[#8037f4] shadow-[0_0_14px_rgba(128,55,244,0.45)]"
           : "border-white/15 bg-slate-800/80 hover:border-white/30"
       } ${disabled ? "opacity-40 cursor-not-allowed" : ""}`}
     >
@@ -214,9 +212,9 @@ function NotificationsTab({ config, push, toggle, saving, userEmail }) {
         {restCards}
 
         {/* Sync & Channels Card */}
-        <div className="p-4 sm:p-5 rounded-3xl border border-white/10 bg-gradient-to-r from-violet-950/30 via-[#130f30]/80 to-indigo-950/30 backdrop-blur-2xl flex items-center justify-between gap-4 shadow-lg">
+        <div className="p-4 sm:p-5 rounded-3xl border border-white/10 bg-[#18113c]/85 backdrop-blur-2xl flex items-center justify-between gap-4 shadow-lg">
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="size-10 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0 shadow-[0_0_14px_rgba(16,185,129,0.2)]">
+            <div className="size-10 rounded-2xl bg-[#93f72b]/15 border border-[#93f72b]/35 flex items-center justify-center text-[#93f72b] shrink-0 shadow-[0_0_14px_rgba(147,247,43,0.18)]">
               <CheckCircle size={18} strokeWidth={2.2} />
             </div>
             <div className="min-w-0">
@@ -224,8 +222,8 @@ function NotificationsTab({ config, push, toggle, saving, userEmail }) {
               <p className="text-xs text-slate-400 truncate mt-0.5">{userEmail || "Tự động gửi thông báo theo thời gian thực"}</p>
             </div>
           </div>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">
-            <span className="size-2 rounded-full bg-emerald-400 animate-pulse" />
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#93f72b]/15 text-[#93f72b] border border-[#93f72b]/35 shrink-0">
+            <span className="size-2 rounded-full bg-[#93f72b] animate-pulse" />
             Thời gian thực
           </span>
         </div>
@@ -579,8 +577,8 @@ export function Settings() {
             <div>
               <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-white flex items-center gap-3">
                 Cài đặt tài khoản
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-violet-300 bg-violet-500/20 border border-violet-400/30 px-3 py-1 rounded-full">
-                  <Sliders size={12} />
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#8037f4]/35 bg-[#8037f4]/20 px-3 py-1 text-xs font-bold text-[#c4b5fd] [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-[#efe9fc] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">
+                  <User size={13} strokeWidth={1.85} />
                   {isCandidate ? "Học viên" : roleLabel(role)}
                 </span>
               </h1>
@@ -681,8 +679,8 @@ export function Settings() {
                       Chưa lưu
                     </span>
                   ) : saved ? (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs font-bold">
-                      <CheckCircle size={14} className="text-emerald-400" />
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#93f72b]/15 text-[#93f72b] border border-[#93f72b]/35 text-xs font-bold">
+                      <CheckCircle size={14} className="text-[#93f72b]" />
                       Đã lưu
                     </span>
                   ) : null}
@@ -712,7 +710,7 @@ export function Settings() {
                       </>
                     ) : (
                       <>
-                        <Sparkles size={14} />
+                        <Check size={14} strokeWidth={2} />
                         Lưu thay đổi
                       </>
                     )}

@@ -31,9 +31,9 @@
 .cv-history-page .cv-history-button { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; flex-shrink: 0; gap: 8px; padding: 9px 16px; border: 1px solid rgba(205, 190, 233, 0.32); border-radius: 7px; background: transparent; color: #e0d2f3; font-size: 13px; font-weight: 500; line-height: 1.5; text-align: center; text-decoration: none; }
 .cv-history-page .cv-history-button:hover { background: rgba(195, 169, 231, 0.1); border-color: var(--cv-accent); color: #f4edff; }
 .cv-history-button svg { flex-shrink: 0; }
-.cv-history-page .cv-history-button--primary { border: 1.5px solid #67e8f9; color: #cffafe; font-weight: 600; }
-.cv-history-page .cv-history-button--primary:hover { background: rgba(103, 232, 249, 0.08); border-color: #a5f3fc; color: #ecfeff; }
-.cv-history-page .cv-history-button--primary:focus-visible { outline-color: #67e8f9; }
+.cv-history-page .cv-history-button--primary { border: 1.5px solid #93f72b; background: #93f72b; color: #131f00; font-weight: 700; }
+.cv-history-page .cv-history-button--primary:hover { background: #a8ff4e; border-color: #b8ff78; color: #131f00; }
+.cv-history-page .cv-history-button--primary:focus-visible { outline-color: #93f72b; }
 .cv-history-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 20px; }
 .cv-history-tabs { display: flex; flex-shrink: 0; gap: 3px; padding: 4px; border: 1px solid var(--cv-line); border-radius: 9px; background: rgba(19, 17, 43, 0.48); }
 .cv-history-tabs button { position: relative; isolation: isolate; display: flex; min-height: 36px; align-items: center; justify-content: center; gap: 8px; padding: 7px 14px; border-radius: 6px; color: #beb4d1; font-size: 13px; font-weight: 500; line-height: 1.5; white-space: nowrap; }

@@ -320,11 +320,25 @@ describe("V4 C-07: ứng viên đóng yêu cầu mentor ở mọi bước trư�
     assert.match(saved.cancelReason, /trước khi thanh toán/);
   });
 
-  it("chờ thanh toán, đã lấy mã CK nhưng chưa báo chuyển: đóng được, giao dịch CK → cancelled", async () => {
+  it("chờ thanh toán, mã CK còn hạn: không đóng được (409), lộ trình báo pendingTransfer; mã hết hạn: đóng được, giao dịch CK → cancelled", async () => {
     const { request, lp } = await proposedPath();
     assert.equal((await api(mentee, `/${lp.id}/accept`, "POST", { version: 1 })).status, 200);
+    assert.equal((await api(mentee, `/${lp.id}`)).learningPath.pendingTransfer, null, "chưa lấy mã → không có pendingTransfer");
     const checkout = await api(mentee, `/${lp.id}/checkout`, "POST");
     assert.equal(checkout.status, 200, checkout.error);
+
+    // Đề xuất (ar): /checkout không có nút "Tôi đã chuyển khoản" → mã còn hạn thì chặn đóng.
+    const live = await close(mentee, request._id);
+    assert.equal(live.status, 409);
+    assert.match(live.error, /còn hạn/);
+    const detail = (await api(mentee, `/${lp.id}`)).learningPath;
+    assert.equal(detail.status, "pending_payment");
+    assert.equal(detail.pendingTransfer.orderRef, checkout.payment.orderRef);
+    assert.equal(detail.pendingTransfer.submitted, false);
+    assert.ok(detail.pendingTransfer.paymentExpiresAt);
+
+    await models.Payment.updateOne({ type: "learning_path", referenceId: lp.id }, { $set: { paymentExpiresAt: new Date(Date.now() - 60_000) } });
+    assert.equal((await api(mentee, `/${lp.id}`)).learningPath.pendingTransfer, null, "mã hết hạn → pendingTransfer null");
     const res = await close(mentee, request._id);
     assert.equal(res.status, 200, res.error);
     assert.equal((await models.LearningPath.findById(lp.id).lean()).status, "cancelled");

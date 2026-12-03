@@ -18,7 +18,7 @@ export const candidatePracticeApi = {
   checkout: (id) => authedFetch(`/api/company-practices/${enc(id)}/checkout`, json("POST", {})),
   submitTransfer: (id) => authedFetch(`/api/company-practices/${enc(id)}/submit-transfer`, json("PATCH", {})),
   cancelUnpaid: (id) => authedFetch(`/api/company-practices/${enc(id)}/cancel`, json("POST", {})),
-  /** CP-07, đề xuất (aq): trả lời lịch HR xếp — `{ accept: true }` hoặc `{ accept: false, reason }`. */
+  /** CP-07, đề xuất (as): trả lời lịch HR xếp — `{ accept: true }` hoặc `{ accept: false, reason }`. */
   respond: (id, rid, payload) => authedFetch(`/api/company-practices/${enc(id)}/rounds/${enc(rid)}/respond`, json("POST", payload)),
   meeting: (id, rid) => authedFetch(`/api/company-practices/${enc(id)}/rounds/${enc(rid)}/meeting`),
 };
@@ -46,7 +46,7 @@ export const companyPracticeApi = {
     return authedFetch(`/api/company/practices${qs ? `?${qs}` : ""}`);
   },
   get: (id) => authedFetch(`/api/company/practices/${enc(id)}`),
-  /** Đề xuất (aq): HR xếp / đổi lịch vòng `{ date: "dd/mm/yyyy", timeSlot: "HH:mm", note? }`. */
+  /** Đề xuất (as): HR xếp / đổi lịch vòng `{ date: "dd/mm/yyyy", timeSlot: "HH:mm", note? }`. */
   proposeSchedule: (id, rid, payload) => authedFetch(`/api/company/practices/${enc(id)}/rounds/${enc(rid)}/schedule`, json("POST", payload)),
   recordOutcome: (id, rid, payload) => authedFetch(`/api/company/practices/${enc(id)}/rounds/${enc(rid)}/outcome`, json("PATCH", payload)),
   recordNoShow: (id, rid, party) => authedFetch(`/api/company/practices/${enc(id)}/rounds/${enc(rid)}/no-show`, json("POST", { party })),

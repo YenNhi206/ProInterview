@@ -3,7 +3,7 @@
  * Mua gói ở `POST /api/jobs/:id/practice` (CP-05).
  *
  * CP-06: thanh toán trọn gói qua đường ray CK + SePay (checkout, submit-transfer); ứng viên bỏ gói chưa thanh toán.
- * CP-07: trả lời lịch HR xếp cho vòng (xác nhận / không tham gia kèm lý do, đề xuất (aq)), vào phòng.
+ * CP-07: trả lời lịch HR xếp cho vòng (xác nhận / không tham gia kèm lý do, đề xuất (as)), vào phòng.
  */
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
@@ -69,7 +69,7 @@ companyPracticesRouter.post("/:id/cancel", mutationLimit, asyncHandler(async (re
 }));
 
 // CP-07: trả lời lịch HR xếp cho vòng đang mở (tuần tự, Q8), vào phòng JaaS của vòng.
-// Trả lời lịch HR xếp: { accept: true } hoặc { accept: false, reason } (đề xuất (aq)).
+// Trả lời lịch HR xếp: { accept: true } hoặc { accept: false, reason } (đề xuất (as)).
 companyPracticesRouter.post("/:id/rounds/:rid/respond", mutationLimit, asyncHandler(async (req, res) => {
   res.json({ success: true, round: await rounds.respondRoundSchedule(req.userId, req.params.id, req.params.rid, req.body) });
 }));

@@ -2,7 +2,7 @@
  * Company Interview Practice (GĐ 7) — hàm thuần dùng chung cho trang ứng viên, công ty, admin.
  * Trạng thái khớp backend: gói `pending_payment | active | completed | cancelled`,
  * vòng `locked | open | proposed | scheduled | done | cancelled`, kết quả `passed | not_passed`.
- * Xếp lịch (đề xuất (aq)): HR xếp giờ (`proposed`) → ứng viên xác nhận (`scheduled`) hoặc báo không tham gia (`open`).
+ * Xếp lịch (đề xuất (as)): HR xếp giờ (`proposed`) → ứng viên xác nhận (`scheduled`) hoặc báo không tham gia (`open`).
  */
 
 export const PRACTICE_STATUS = {

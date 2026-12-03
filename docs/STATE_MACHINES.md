@@ -319,7 +319,7 @@ Offer: `pending → withdrawn` (mentor rút). Chọn offer chỉ thành công kh
 | Chuyển | Hàm / endpoint |
 |:-------|:---------------|
 | `open → selected` | `selectOffer` — `POST /:id/offers/:offerId/select` |
-| `open / selected / assessing / path_proposed → closed` | `closeRequest` — `POST /:id/close` (chỉ chủ yêu cầu). Từ `selected` trở đi: lộ trình `draft / proposed / revision_requested / pending_payment` → `cancelled` (Payment CK `pending` → `cancelled`, `failureReason: candidate_closed_request`); buổi 0đ `pending / confirmed` → `cancelled`, `cancelledBy: user` (quyết định 13 tính là đã dùng); báo mentor. 409 khi lộ trình `active / completed` (hủy + hoàn qua Admin, LP-15), khi đã bấm "Tôi đã chuyển khoản" (`providerResponse.submittedAt`), hoặc buổi 0đ `in_progress` |
+| `open / selected / assessing / path_proposed → closed` | `closeRequest` — `POST /:id/close` (chỉ chủ yêu cầu). Từ `selected` trở đi: lộ trình `draft / proposed / revision_requested / pending_payment` → `cancelled` (Payment CK `pending` → `cancelled`, `failureReason: candidate_closed_request`); buổi 0đ `pending / confirmed` → `cancelled`, `cancelledBy: user` (quyết định 13 tính là đã dùng); báo mentor. 409 khi lộ trình `active / completed` (hủy + hoàn qua Admin, LP-15), khi đã bấm "Tôi đã chuyển khoản" (`providerResponse.submittedAt`), khi mã CK lộ trình còn hạn (đề xuất ar: `/checkout` không có nút báo chuyển, chờ mã hết hạn mới đóng được), hoặc buổi 0đ `in_progress` |
 | `selected / assessing → assessing` | `acceptAssessment` — `POST /:id/accept-assessment`: tạo Booking `assessment`, ghi `assessmentBookingId` (cập nhật có điều kiện, lỗi thì xóa booking vừa tạo). Chặn khi buổi 0đ hiện tại còn `pending/confirmed/in_progress` hoặc đã `completed` |
 | `assessing → path_proposed` | LP-07 |
 
@@ -591,12 +591,124 @@ stateDiagram-v2
 | Chuyển | Hàm / endpoint | Task |
 |:-------|:---------------|:-----|
 | `locked` → `open` | khi gói sang `active` (vòng 1) và khi vòng trước sang `done` | CP-06, CP-08 |
-| `open` / `proposed` → `proposed` | HR xếp / đổi lịch: `proposeRoundSchedule`, `POST /api/company/practices/:id/rounds/:rid/schedule` | CP-07, đề xuất (aq) |
-| `proposed` → `scheduled` | ứng viên xác nhận: `respondRoundSchedule` `{ accept: true }` | CP-07, đề xuất (aq) |
-| `proposed` → `open` | ứng viên báo không tham gia `{ accept: false, reason }`; lý do lưu ở `declines[]` | CP-07, đề xuất (aq) |
-| `proposed` → `done` | tới giờ hẹn chưa trả lời: `expireUnansweredProposals` trong `bookingStaleSweepJob` (`not_passed`, `noShowBy: candidate`, công ty vẫn được ghi tiền) | đề xuất (aq) |
+| `open` / `proposed` → `proposed` | HR xếp / đổi lịch: `proposeRoundSchedule`, `POST /api/company/practices/:id/rounds/:rid/schedule` | CP-07, đề xuất (as) |
+| `proposed` → `scheduled` | ứng viên xác nhận: `respondRoundSchedule` `{ accept: true }` | CP-07, đề xuất (as) |
+| `proposed` → `open` | ứng viên báo không tham gia `{ accept: false, reason }`; lý do lưu ở `declines[]` | CP-07, đề xuất (as) |
+| `proposed` → `done` | tới giờ hẹn chưa trả lời: `expireUnansweredProposals` trong `bookingStaleSweepJob` (`not_passed`, `noShowBy: candidate`, công ty vẫn được ghi tiền) | đề xuất (as) |
 | `scheduled` → `done` | Company Mod ghi `outcome`, điểm rubric, nhận xét, `interviewerName` | CP-08 |
 | `scheduled` → `open` | công ty vắng; Admin xử lý vòng gắn cờ `staleFlaggedAt` (Q17, phương án 1) | CP-08, CP-09b |
 | → `cancelled` | huỷ gói; Q17 phương án 2 (hoàn `shareAmount` vòng đó, mở vòng sau) | CP-09b |
 
-`outcome`: `passed` hoặc `not_passed`; không có học lại (Q8). **Đã code (CP-02):** chỉ model và index. **CP-09b (Q17):** Admin `resolveFlaggedRound` — `reopen` (`scheduled → open`, như công ty vắng) hoặc `cancel_round` (`scheduled → cancelled`, hoàn `shareAmount`, mở vòng sau). **CP-08:** `scheduled → done` qua `recordRoundOutcome` / ứng viên vắng `recordRoundNoShow(candidate)`, rồi `afterRoundDone` (ghi có công ty `tryCreditCompanyForRound`, vòng kế `locked → open`, vòng cuối → gói `completed`); công ty vắng `scheduled → open` qua `reopenRoundAsCompanyNoShow` (`noShowBy`, `companyNoShowCount`); Q17 `flagStalePracticeRounds` trong `bookingStaleSweepJob` gắn `staleFlaggedAt` sau 48 giờ (`companyPracticeOutcomeService.js`). **CP-07, đề xuất (aq) 03/12/2026:** HR xếp lịch `open | proposed → proposed` qua `proposeRoundSchedule`, ứng viên trả lời qua `respondRoundSchedule` (`proposed → scheduled` hoặc `proposed → open`), lịch không trả lời tới giờ hẹn → `done` qua `expireUnansweredProposals` (`companyPracticeRoundsService.js`; mọi cập nhật có điều kiện theo `status` và giờ hẹn). Vòng `proposed` cũng giữ giờ của ứng viên trong `findCandidateBookingConflict`; nhắc lịch ~1 giờ trước qua `runPracticeRoundReminders` trong `bookingReminderJob`. Unique `{practiceId, order}`; partial unique `slot_scheduled_unique` trên `{jobPostId, date, timeSlot}` khi `status: scheduled` (mỗi khung giờ của job 1 vòng). Chưa có hàm nào ghi `status`.
+`outcome`: `passed` hoặc `not_passed`; không có học lại (Q8). **Đã code (CP-02):** chỉ model và index. **CP-09b (Q17):** Admin `resolveFlaggedRound` — `reopen` (`scheduled → open`, như công ty vắng) hoặc `cancel_round` (`scheduled → cancelled`, hoàn `shareAmount`, mở vòng sau). **CP-08:** `scheduled → done` qua `recordRoundOutcome` / ứng viên vắng `recordRoundNoShow(candidate)`, rồi `afterRoundDone` (ghi có công ty `tryCreditCompanyForRound`, vòng kế `locked → open`, vòng cuối → gói `completed`); công ty vắng `scheduled → open` qua `reopenRoundAsCompanyNoShow` (`noShowBy`, `companyNoShowCount`); Q17 `flagStalePracticeRounds` trong `bookingStaleSweepJob` gắn `staleFlaggedAt` sau 48 giờ (`companyPracticeOutcomeService.js`). **CP-07, đề xuất (as) 03/12/2026:** HR xếp lịch `open | proposed → proposed` qua `proposeRoundSchedule`, ứng viên trả lời qua `respondRoundSchedule` (`proposed → scheduled` hoặc `proposed → open`), lịch không trả lời tới giờ hẹn → `done` qua `expireUnansweredProposals` (`companyPracticeRoundsService.js`; mọi cập nhật có điều kiện theo `status` và giờ hẹn). Vòng `proposed` cũng giữ giờ của ứng viên trong `findCandidateBookingConflict`; nhắc lịch ~1 giờ trước qua `runPracticeRoundReminders` trong `bookingReminderJob`. Unique `{practiceId, order}`; partial unique `slot_scheduled_unique` trên `{jobPostId, date, timeSlot}` khi `status: scheduled` (mỗi khung giờ của job 1 vòng). Chưa có hàm nào ghi `status`.
+
+---
+
+## 21. Rubric công ty — `CompanyRubric.status` (CO-07, CO-08)
+
+```mermaid
+stateDiagram-v2
+    [*] --> draft : Company Mod tạo rubric<br/>(version = version lớn nhất cùng roleCategory + 1)
+    draft --> draft : Company Mod sửa
+    draft --> pending_review : Company Mod gửi duyệt<br/>[≥ 1 tiêu chí, tổng trọng số = 100, đủ 6 mức 0–5]
+    rejected --> rejected : Company Mod sửa<br/>(giữ status)
+    rejected --> pending_review : Company Mod gửi duyệt lại
+    pending_review --> approved : Platform Mod duyệt
+    pending_review --> rejected : Platform Mod từ chối<br/>(bắt buộc lý do)
+    approved --> archived : Version khác cùng công ty + roleCategory<br/>được duyệt
+    archived --> [*]
+```
+
+| Chuyển | Hàm / endpoint | Task |
+|:-------|:---------------|:-----|
+| → `draft` | `POST /api/company/rubrics` (`createRubric`, `controllers/companyWorkspaceController.js`) | CO-07 |
+| `draft` / `rejected` → giữ nguyên (sửa) | `PATCH /api/company/rubrics/:id` (`updateRubric`); rubric `approved` / `archived` → 400, `pending_review` → 409 | CO-07 |
+| `draft` / `rejected` → `pending_review` | `POST /api/company/rubrics/:id/submit` (`submitRubric`): ghi `submittedAt` (AI-07), gọi `scheduleRubricReview` (CO-09); status khác → 409 | CO-07 |
+| `pending_review` → `approved` | `POST /api/moderator/rubrics/:id/approve` (`ModeratorRubricController.approve`), ghi `moderationNote` | CO-08 |
+| `approved` → `archived` | Cùng lời gọi `approve`: `updateMany` mọi rubric `approved` khác cùng `companyId` + `roleCategory` | CO-08 |
+| `pending_review` → `rejected` | `POST /api/moderator/rubrics/:id/reject` (`ModeratorRubricController.reject`); thiếu `comment` → 400 | CO-08 |
+
+**Đã code (CO-07, CO-08):** mỗi `companyId` + `roleCategory` tối đa 1 rubric `approved` (lưu trữ bản cũ ngay trước khi ghi bản mới; không có unique index). Sửa không đổi `status`: rubric bị từ chối sửa xong vẫn `rejected` cho tới khi gửi lại. Rubric `approved` / `archived` không sửa được, muốn đổi thì tạo bản nháp version mới. `approve` và `reject` tìm rubric theo id, **không kiểm `status` hiện tại**: gọi thẳng API vẫn duyệt / từ chối được rubric không ở `pending_review`; màn `/moderator/rubrics` chỉ liệt kê `pending_review` (mặc định của `list`). **CO-09:** `aiReview.status` (`pending → done | failed`) chỉ là gợi ý cho Platform Mod, không đổi `status` rubric; chạy lại bằng `POST /api/moderator/rubrics/:id/ai-review`.
+
+**Tác động:** chỉ rubric `approved` gắn được vào job (`assertRubricAttachable`, `jobPostsService.js`, JB-01) và vòng luyện (`assertRubricsAttachable`, `companyPracticeCompanyService.js`, CP-04). Đăng job nháp kiểm lại rubric, nên rubric đã `archived` sau khi gắn thì đăng bị 400. Câu doanh nghiệp chỉ vào phỏng vấn AI khi rubric của job còn `approved` (`eligibleCompanyQuestionsByJob`, JB-06). Miner ví dụ neo (AI-18) chỉ đọc rubric `approved`. Loại thông báo `rubric_approved`, `rubric_rejected` đã khai báo trong `NOTIFICATION_TYPE_GROUPS` nhưng chưa hàm nào gửi. Không job nào lọc theo status này.
+
+---
+
+## 22. Công ty — `Company.status` (CO-01)
+
+```mermaid
+stateDiagram-v2
+    [*] --> active : Admin tạo công ty
+    [*] --> suspended : Admin tạo công ty<br/>kèm status=suspended
+    active --> suspended : Admin tạm khóa<br/>(hủy mọi gói luyện đang chạy, Q20)
+    suspended --> active : Admin mở khóa
+```
+
+| Chuyển | Hàm / endpoint | Task |
+|:-------|:---------------|:-----|
+| → `active` (hoặc `suspended` nếu body gửi `status: "suspended"`) | `POST /api/admin/companies` (`createCompany`, `services/companyService.js`) | CO-01 |
+| `active` ⇄ `suspended` | `PATCH /api/admin/companies/:id/status { status }` (`AdminCompanyController.toggleStatus` → `setCompanyStatus`); giá trị khác `active` / `suspended` → 400 | CO-01 |
+| Hệ quả `→ suspended` | `cancelPracticesOfSuspendedCompany` (`services/companyPracticeAdminService.js`): gói `pending_payment` / `active` → `cancelled`, hoàn T − phần các vòng đã xong (mục 19) | CP-09b |
+
+`setCompanyStatus` ghi thẳng, không kiểm trạng thái cũ; gửi `suspended` lần nữa thì quét gói lại (không còn gói để hủy). Mở khóa không khôi phục gói đã hủy. Khi công ty `suspended`:
+- `requireCompanyModerator` trả 403 cho mọi route `/api/company/*`.
+- `findPublicJob` / `listPublicJobs` (`publicJobsService.js`) bỏ job của công ty: `GET /api/jobs/:id`, ứng tuyển (`POST /api/jobs/:id/apply`), mua gói luyện (`POST /api/jobs/:id/practice`) và báo cáo tin trả 404. `JobPost.status` giữ nguyên, mở khóa thì tin hiện lại.
+- Câu doanh nghiệp không vào phỏng vấn AI (`companyInterviewQuestionService.js`); job không vào gợi ý (`recommendationsService.js`) và job xem gần đây (`recentJobsService.js`).
+- Không tạo được lời mời Company Moderator (400); link mời cũ không nhận được (`verifyInviteToken` → 403).
+
+---
+
+## 23. Lời mời Company Moderator — `CompanyInvite.status` (CO-02)
+
+```mermaid
+stateDiagram-v2
+    [*] --> pending : Admin mời email<br/>[công ty active, chưa có Company Mod khác]
+    pending --> accepted : Người nhận đặt mật khẩu<br/>+ đồng ý điều khoản rubric
+    accepted --> pending : Tạo tài khoản lỗi<br/>(trả lời mời về)
+    pending --> revoked : Admin thu hồi
+    pending --> revoked : Admin mời lại cùng email<br/>(thay bằng lời mời mới)
+    pending --> expired : Mở link sau expiresAt (7 ngày)
+    accepted --> [*]
+    revoked --> [*]
+    expired --> [*]
+```
+
+| Chuyển | Hàm / endpoint | Task |
+|:-------|:---------------|:-----|
+| → `pending` | `POST /api/admin/companies/:id/invites` (`inviteCompanyModerator`, `services/companyService.js`): lưu `tokenHash`, `expiresAt` = now + 7 ngày. Công ty `suspended` hoặc email thuộc role khác / công ty khác → 400; công ty đã có Company Mod hoặc lời mời chờ nhận tới email khác → 409 | CO-02 |
+| `pending` → `revoked` (mời lại) | Cùng hàm trên: `updateMany` lời mời `pending` cùng công ty + email trước khi tạo lời mời mới | CO-02 |
+| `pending` → `revoked` | `POST /api/admin/companies/:id/invites/:inviteId/revoke` (`revokeCompanyInvite`, cập nhật có điều kiện `status: pending`); lời mời không còn `pending` → 409 | CO-02 |
+| `pending` → `expired` | `verifyInviteToken` khi now > `expiresAt`, gọi từ `GET /api/company-invites/verify/:token` và `POST /api/company-invites/accept`; trả 400 | CO-02 |
+| `pending` → `accepted` | `POST /api/company-invites/accept` (`acceptInvite`): bắt buộc `acceptRubricTerms: true` (400) đúng `termsVersion` hiện tại (409); giành lời mời bằng `findOneAndUpdate` có điều kiện `status: pending`, ghi `acceptedAt`, `rubricTermsAcceptedAt`, `rubricTermsVersion` | CO-02 |
+| `accepted` → `pending` | `acceptInvite`: tạo / cập nhật User `company_moderator` lỗi thì trả lời mời về `pending`, xóa các mốc đồng ý | CO-02 |
+
+`expired` chỉ được ghi khi có người mở link: không job nào quét, nên lời mời quá hạn chưa ai mở vẫn nằm ở `pending`; lời mời đó không chặn việc mời email khác (điều kiện `expiresAt > now` khi kiểm lời mời đang chờ). Nhận lời mời lần đầu của công ty còn ghi `Company.rubricSharingConsent` (chỉ khi `acceptedAt` đang `null`). Quyết định 7 (BR-36): mỗi công ty 1 Company Moderator; `assertNoOtherModerator` kiểm cả lúc mời và lúc nhận, tài khoản đã khóa (`isActive: false`) không tính.
+
+---
+
+## 24. Webhook SePay — `SepayWebhookEvent.status`
+
+```mermaid
+stateDiagram-v2
+    [*] --> ignored : transferType ≠ in<br/>(tiền ra)
+    [*] --> received : Tiền vào<br/>(ghi số tiền, orderRef, payload)
+    received --> unmatched : Không có mã PI… / không đơn chờ<br/>khớp mã + số tiền / khớp ≥ 2 đơn
+    received --> held_inactive_account : Khớp 1 đơn<br/>[tài khoản người trả đã đóng]
+    received --> failed : Khớp 1 đơn,<br/>hàm xác nhận trả lỗi
+    received --> processed : Khớp 1 đơn, xác nhận xong<br/>(ghi processingMs, QA-04)
+    unmatched --> received : SePay gửi lại cùng sepayId
+    failed --> received : SePay gửi lại cùng sepayId
+    received --> received : Gửi lại khi đơn là giỏ hàng<br/>(chạy tiếp lần trước dở dang)
+    processed --> [*]
+    held_inactive_account --> [*]
+```
+
+| Chuyển | Hàm / endpoint | Task |
+|:-------|:---------------|:-----|
+| Mọi chuyển | `handleSepayWebhook` → `upsertSepayLog` (`findOneAndUpdate` upsert theo `sepayId`), `services/sepayWebhookService.js` — `POST /api/payments/webhook/sepay` | — |
+| → `ignored` | `transferType` khác `in`; ghi thẳng, không qua `received` | — |
+| `received` → `unmatched` | `parsePiOrderFromText` không ra mã (`no_order_ref`); `findPendingTargets` + `amountsMatch` không còn đơn nào (`no_match`) hoặc còn > 1 đơn (`ambiguous`) | — |
+| `received` → `held_inactive_account` | `holdIfPayerInactive` (`services/heldPaymentService.js`): Payment `pending` → `held_inactive_account`, không mở quyền | — |
+| `received` → `failed` / `processed` | `autoConfirmTarget` gọi hàm xác nhận theo `entityType` (giỏ hàng, booking, nhóm booking, khóa học, gói Pro, `learning_path` LP-10, `company_practice` CP-06); `processed` ghi `receivedAt`, `processedAt`, `processingMs` | QA-04 |
+| `unmatched` / `failed` → `received` | Lần gọi sau cùng `sepayId` chạy lại từ đầu (chỉ `processed`, `held_inactive_account` và `received` không phải giỏ hàng bị coi là trùng) | — |
+
+Webhook gửi lại khi bản ghi đang `processed` / `held_inactive_account` trả 200 `idempotent: true`, **không ghi gì** (không chuyển `ignored`). Bản ghi `received` của đơn không phải giỏ hàng (lần trước dừng giữa chừng) cũng bị coi là trùng nên không tự chạy lại; đơn đó chờ admin xác nhận tay. Lỗi trước khi ghi log (MongoDB chưa sẵn sàng 503, sai API key 401, thiếu id giao dịch 400) không tạo bản ghi. Mọi trường hợp đã ghi log đều trả HTTP 200 cho SePay. `npm run qa:sepay-reconcile` (QA-04) đọc 20 bản ghi `processed` mới nhất. Không job nào lọc theo status này.

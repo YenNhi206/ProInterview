@@ -1,7 +1,7 @@
 /**
  * CP-04 (CM-05): Company Moderator khai báo quy trình luyện phỏng vấn của job.
  * Xong khi: 403/404 khác công ty; job `closed` / `hidden` hoặc công ty `suspended` không bật bán (Q7, Q20);
- * bật bán khi `enabled = true` bắt buộc price > 0, ≥ 1 vòng. Lịch không còn bắt buộc: HR tự xếp giờ từng vòng (đề xuất (aq)).
+ * bật bán khi `enabled = true` bắt buộc price > 0, ≥ 1 vòng. Lịch không còn bắt buộc: HR tự xếp giờ từng vòng (đề xuất (as)).
  */
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";

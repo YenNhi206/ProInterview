@@ -6,7 +6,7 @@ import {
   CreditCard,
   Video,
   BookOpen,
-  Sparkles,
+  Crown,
   Filter,
   RefreshCw,
   FileText,
@@ -46,33 +46,30 @@ const types = {
 const typeIcons = {
   booking: {
     icon: Video,
-    color: "text-violet-300",
-    bg: "bg-violet-500/20 ring-violet-500/30",
-    glow: "shadow-[0_0_20px_rgba(139,92,246,0.25)]",
+    color: "text-[#c4b5fd]",
+    bg: "bg-[#8037f4]/15",
   },
   course: {
     icon: BookOpen,
-    color: "text-sky-300",
-    bg: "bg-sky-500/20 ring-sky-500/30",
-    glow: "shadow-[0_0_20px_rgba(56,189,248,0.25)]",
+    color: "text-[#93f72b]",
+    bg: "bg-[#93f72b]/12",
   },
   subscription: {
-    icon: Sparkles,
-    color: "text-amber-300",
-    bg: "bg-amber-500/20 ring-amber-500/30",
-    glow: "shadow-[0_0_20px_rgba(245,158,11,0.25)]",
+    icon: Crown,
+    color: "text-[#c4b5fd]",
+    bg: "bg-[#8037f4]/15",
   },
 };
 
 const statuses = {
   pending: { label: "Chờ thanh toán", cls: "bg-amber-500/15 text-amber-300 border-amber-500/30", dot: "bg-amber-400" },
-  success: { label: "Đã thanh toán", cls: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30", dot: "bg-emerald-400" },
+  success: { label: "Đã thanh toán", cls: "bg-[#93f72b]/15 text-[#93f72b] border-[#93f72b]/35", dot: "bg-[#93f72b]" },
   failed: { label: "Thất bại", cls: "bg-rose-500/15 text-rose-300 border-rose-500/30", dot: "bg-rose-400" },
   cancelled: { label: "Đã hủy", cls: "bg-slate-500/20 text-slate-300 border-slate-500/30", dot: "bg-slate-400" },
   refund_pending: { label: "Chờ hoàn tiền", cls: "bg-amber-500/15 text-amber-300 border-amber-500/30", dot: "bg-amber-400" },
-  refunded: { label: "Đã hoàn tiền", cls: "bg-sky-500/15 text-sky-300 border-sky-500/30", dot: "bg-sky-400" },
-  partial_refund: { label: "Hoàn một phần", cls: "bg-sky-500/15 text-sky-300 border-sky-500/30", dot: "bg-sky-400" },
-  held_inactive_account: { label: "Đang đối soát", cls: "bg-violet-500/15 text-violet-300 border-violet-500/30", dot: "bg-violet-400" },
+  refunded: { label: "Đã hoàn tiền", cls: "bg-violet-400/10 text-violet-200 border-violet-400/30", dot: "bg-[#c4b5fd]" },
+  partial_refund: { label: "Hoàn một phần", cls: "bg-violet-400/10 text-violet-200 border-violet-400/30", dot: "bg-[#c4b5fd]" },
+  held_inactive_account: { label: "Đang đối soát", cls: "bg-violet-400/15 text-[#c4b5fd] border-violet-400/30", dot: "bg-[#c4b5fd]" },
 };
 
 const STATUS_TABS = [
@@ -396,7 +393,7 @@ function PendingPaymentModal({ payment, onClose, onRefresh }) {
           <button
             type="button"
             onClick={onRefresh}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 via-indigo-600 to-purple-600 px-4 py-2.5 text-xs font-bold text-white shadow-lg shadow-violet-600/30 hover:brightness-110 active:scale-[0.98] transition-all cursor-pointer"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#8037f4] hover:bg-[#6d28d9] px-4 py-2.5 text-xs font-bold text-white shadow-lg shadow-[#8037f4]/30 active:scale-[0.98] transition-all cursor-pointer"
           >
             <RotateCcw className="size-3.5" />
             Tôi đã chuyển khoản — Kiểm tra trạng thái
@@ -539,13 +536,13 @@ export function PaymentHistory() {
           >
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-3">
-                <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-violet-100 to-indigo-200">
+                <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white">
                   Lịch sử thanh toán
                 </h1>
 
                 {totalCount > 0 && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/40 bg-violet-500/20 px-3 py-0.5 text-xs font-bold text-violet-200 shadow-[0_0_12px_rgba(139,92,246,0.3)]">
-                    <span className="size-1.5 rounded-full bg-violet-400 animate-pulse" />
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#8037f4]/40 bg-[#8037f4]/20 px-3 py-0.5 text-xs font-bold text-[#c4b5fd] shadow-[0_0_12px_rgba(128,55,244,0.3)]">
+                    <span className="size-1.5 rounded-full bg-[#93f72b] animate-pulse" />
                     {totalCount} giao dịch
                   </span>
                 )}
@@ -577,26 +574,24 @@ export function PaymentHistory() {
                 visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: "easeOut" } },
               }}
               whileHover={{ y: -3, transition: { duration: 0.2 } }}
-              className="relative overflow-hidden rounded-2xl border border-emerald-400/30 bg-gradient-to-br from-[#0c2424]/90 via-[#0e1c2b]/85 to-[#0b1324]/90 p-5 shadow-[0_12px_32px_rgba(5,15,25,0.4)] backdrop-blur-xl transition-all duration-300 hover:border-emerald-400/50 hover:shadow-[0_16px_40px_rgba(16,185,129,0.22)]"
+              className="relative overflow-hidden rounded-2xl border border-[#93f72b]/30 bg-[#18113c]/85 p-5 shadow-[0_12px_32px_rgba(10,8,30,0.4)] backdrop-blur-xl transition-all duration-300 hover:border-[#93f72b]/50 hover:shadow-[0_16px_40px_rgba(147,247,43,0.16)]"
             >
-              <div className="pointer-events-none absolute -right-6 -top-6 h-28 w-28 rounded-full bg-emerald-500/15 blur-2xl" />
+              <div className="pointer-events-none absolute -right-6 -top-6 h-28 w-28 rounded-full bg-[#93f72b]/12 blur-2xl" />
               <div className="flex items-center justify-between gap-3 mb-3">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-                  <span className="p-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/30">
-                    <Wallet size={15} />
-                  </span>
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-300 inline-flex items-center gap-2">
+                  <Wallet size={16} strokeWidth={1.85} className="text-[#93f72b]" />
                   Chi tiêu thành công
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
-                  <Sparkles size={11} /> Đã thanh toán
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#93f72b]/35 bg-[#93f72b]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#93f72b]">
+                  <CheckCircle2 size={11} strokeWidth={2} /> Đã thanh toán
                 </span>
               </div>
               <div className="flex items-baseline gap-2">
-                <span className="text-3xl sm:text-4xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-emerald-100 to-teal-200 tabular-nums">
+                <span className="text-3xl sm:text-4xl font-black tracking-tight text-white tabular-nums">
                   {formatVnd(metrics.successAmount)}
                 </span>
               </div>
-              <p className="mt-2 text-xs text-emerald-300/70 font-medium">
+              <p className="mt-2 text-xs text-[#93f72b]/85 font-medium">
                 {metrics.successCount > 0
                   ? `${metrics.successCount} giao dịch hoàn tất thành công`
                   : "Chưa có giao dịch hoàn tất trên trang"}
@@ -610,32 +605,30 @@ export function PaymentHistory() {
                 visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: "easeOut" } },
               }}
               whileHover={{ y: -3, transition: { duration: 0.2 } }}
-              className="relative overflow-hidden rounded-2xl border border-violet-400/30 bg-gradient-to-br from-[#23174a]/90 via-[#18133b]/85 to-[#120f2e]/90 p-5 shadow-[0_12px_32px_rgba(10,8,30,0.4)] backdrop-blur-xl transition-all duration-300 hover:border-violet-400/50 hover:shadow-[0_16px_40px_rgba(124,58,237,0.22)]"
+              className="relative overflow-hidden rounded-2xl border border-[#8037f4]/35 bg-[#18113c]/85 p-5 shadow-[0_12px_32px_rgba(10,8,30,0.4)] backdrop-blur-xl transition-all duration-300 hover:border-[#8037f4]/60 hover:shadow-[0_16px_40px_rgba(128,55,244,0.22)]"
             >
-              <div className="pointer-events-none absolute -right-6 -top-6 h-28 w-28 rounded-full bg-violet-500/15 blur-2xl" />
+              <div className="pointer-events-none absolute -right-6 -top-6 h-28 w-28 rounded-full bg-[#8037f4]/20 blur-2xl" />
               <div className="flex items-center justify-between gap-3 mb-3">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-                  <span className="p-1.5 rounded-lg bg-violet-500/20 text-violet-300 ring-1 ring-violet-400/30">
-                    <CheckCircle2 size={15} />
-                  </span>
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-300 inline-flex items-center gap-2">
+                  <CheckCircle2 size={16} strokeWidth={1.85} className="text-[#c4b5fd]" />
                   Giao dịch hoàn tất
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full border border-violet-400/30 bg-violet-500/20 px-2.5 py-0.5 text-[10px] font-bold text-violet-300">
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#8037f4]/35 bg-[#8037f4]/20 px-2.5 py-0.5 text-[10px] font-bold text-[#c4b5fd]">
                   {metrics.rate}% tỉ lệ
                 </span>
               </div>
               <div className="flex items-baseline gap-2">
-                <span className="text-3xl sm:text-4xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-violet-200 to-indigo-200 tabular-nums">
+                <span className="text-3xl sm:text-4xl font-black tracking-tight text-white tabular-nums">
                   <AnimatedNumber value={metrics.successCount} />
                 </span>
-                <span className="text-sm font-bold text-violet-300/70">
+                <span className="text-sm font-bold text-[#c4b5fd]/80">
                   / {data?.payments?.length || 0} đơn đang xem
                 </span>
               </div>
               <div className="mt-3">
                 <div className="h-1.5 w-full rounded-full bg-slate-900/80 overflow-hidden border border-white/5">
                   <motion.div
-                    className="h-full rounded-full bg-gradient-to-r from-violet-500 via-indigo-400 to-emerald-400 shadow-[0_0_10px_rgba(124,58,237,0.5)]"
+                    className="h-full rounded-full bg-[#8037f4] shadow-[0_0_10px_rgba(128,55,244,0.5)]"
                     initial={{ width: 0 }}
                     animate={{ width: `${metrics.rate}%` }}
                     transition={{ duration: 0.85, ease: "easeOut" }}
@@ -651,14 +644,12 @@ export function PaymentHistory() {
                 visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: "easeOut" } },
               }}
               whileHover={{ y: -3, transition: { duration: 0.2 } }}
-              className="relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#1b193b]/90 via-[#13112c]/85 to-[#0e0c24]/90 p-5 shadow-[0_12px_32px_rgba(10,8,30,0.4)] backdrop-blur-xl transition-all duration-300 hover:border-violet-400/40"
+              className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#18113c]/85 p-5 shadow-[0_12px_32px_rgba(10,8,30,0.4)] backdrop-blur-xl transition-all duration-300 hover:border-[#8037f4]/50"
             >
-              <div className="pointer-events-none absolute -right-6 -top-6 h-28 w-28 rounded-full bg-indigo-500/15 blur-2xl" />
+              <div className="pointer-events-none absolute -right-6 -top-6 h-28 w-28 rounded-full bg-[#8037f4]/15 blur-2xl" />
               <div className="flex items-center justify-between gap-3 mb-3">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-                  <span className="p-1.5 rounded-lg bg-indigo-500/20 text-indigo-300 ring-1 ring-indigo-400/30">
-                    <Receipt size={15} />
-                  </span>
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-300 inline-flex items-center gap-2">
+                  <Receipt size={16} strokeWidth={1.85} className="text-[#c4b5fd]" />
                   Hóa đơn & Dịch vụ
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/10 px-2 py-0.5 text-[10px] font-bold text-slate-300">
@@ -674,9 +665,9 @@ export function PaymentHistory() {
               <div className="pt-3">
                 <Link
                   to="/courses"
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-violet-400/40 border-t-white/45 bg-gradient-to-b from-violet-500/80 via-violet-600/70 to-indigo-700/80 px-4 py-2.5 text-xs font-bold text-white shadow-[0_4px_16px_rgba(124,58,237,0.45),inset_0_1px_1px_rgba(255,255,255,0.3)] backdrop-blur-md hover:brightness-110 active:scale-[0.98] transition-all"
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#c4b5fd]/30 bg-[#8037f4] hover:bg-[#6d28d9] px-4 py-2.5 text-xs font-bold text-white shadow-[0_4px_16px_rgba(128,55,244,0.4)] active:scale-[0.98] transition-all"
                 >
-                  <Sparkles size={14} />
+                  <BookOpen size={14} strokeWidth={1.85} />
                   Khám phá thêm khóa học
                 </Link>
               </div>
@@ -750,7 +741,7 @@ export function PaymentHistory() {
               {/* Refresh button */}
               <button
                 type="button"
-                className="inline-flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-2xl border border-white/15 border-t-white/30 bg-gradient-to-b from-white/[0.12] via-white/[0.05] to-transparent shadow-[0_8px_32px_rgba(5,3,20,0.5),inset_0_1px_1px_rgba(255,255,255,0.15)] backdrop-blur-2xl text-slate-300 hover:text-white hover:border-white/30 hover:shadow-[0_0_20px_rgba(124,58,237,0.3)] active:scale-95 transition-all cursor-pointer"
+                className="inline-flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-2xl border border-white/15 border-t-white/30 bg-gradient-to-b from-white/[0.12] via-white/[0.05] to-transparent shadow-[0_8px_32px_rgba(5,3,20,0.5),inset_0_1px_1px_rgba(255,255,255,0.15)] backdrop-blur-2xl text-slate-300 hover:text-white hover:border-white/30 hover:shadow-[0_0_20px_rgba(128,55,244,0.3)] active:scale-95 transition-all cursor-pointer"
                 onClick={() => setRevision((n) => n + 1)}
                 title="Tải lại danh sách"
                 aria-label="Tải lại danh sách"
@@ -785,7 +776,7 @@ export function PaymentHistory() {
               transition={{ duration: 0.35 }}
               className="payment-history-empty rounded-3xl border border-dashed border-violet-500/30 bg-violet-950/20 py-16 px-6 text-center backdrop-blur-xl"
             >
-              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-violet-900/40 text-violet-300 ring-4 ring-violet-500/20 shadow-[0_0_24px_rgba(139,92,246,0.3)]">
+              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#8037f4]/20 text-[#c4b5fd] ring-4 ring-[#8037f4]/20 shadow-[0_0_24px_rgba(128,55,244,0.3)]">
                 <Receipt className="h-8 w-8" />
               </div>
               <h3 className="text-lg font-black text-white">Chưa có giao dịch phù hợp</h3>
@@ -797,7 +788,7 @@ export function PaymentHistory() {
                   <button
                     type="button"
                     onClick={resetFilters}
-                    className="inline-flex items-center gap-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold text-xs px-4 py-2.5 shadow-lg transition-all cursor-pointer"
+                    className="inline-flex items-center gap-2 rounded-xl bg-[#8037f4] hover:bg-[#6d28d9] text-white font-bold text-xs px-4 py-2.5 shadow-lg transition-all cursor-pointer"
                   >
                     <RotateCcw size={14} />
                     Xem tất cả giao dịch
@@ -813,9 +804,9 @@ export function PaymentHistory() {
               {data.payments.map((row, index) => {
                 const typeInfo = typeIcons[row.type] || {
                   icon: CreditCard,
-                  color: "text-violet-300",
-                  bg: "bg-violet-500/20 ring-violet-500/30",
-                  glow: "shadow-[0_0_20px_rgba(139,92,246,0.25)]",
+                  color: "text-[#c4b5fd]",
+                  bg: "bg-[#8037f4]/20 ring-[#8037f4]/35",
+                  glow: "shadow-[0_0_20px_rgba(128,55,244,0.25)]",
                 };
                 const IconComponent = typeInfo.icon || CreditCard;
                 const isPaid = row.status === "success";
@@ -845,7 +836,7 @@ export function PaymentHistory() {
                         setSelectedPendingPayment(row);
                       }
                     }}
-                    className={`group relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-[#181538]/75 via-[#13112c]/80 to-[#0e0c22]/90 p-5 sm:p-6 shadow-[0_8px_30px_rgba(0,0,0,0.35)] backdrop-blur-2xl hover:border-violet-400/40 hover:shadow-[0_16px_40px_rgba(124,58,237,0.2)] hover:-translate-y-0.5 transition-all duration-300 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between ${
+                    className={`group relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-[#181538]/75 via-[#13112c]/80 to-[#0e0c22]/90 p-5 sm:p-6 shadow-[0_8px_30px_rgba(0,0,0,0.35)] backdrop-blur-2xl hover:border-violet-400/40 hover:shadow-[0_16px_40px_rgba(128,55,244,0.2)] hover:-translate-y-0.5 transition-all duration-300 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between ${
                       row.status === "pending" && !isExpiredPending ? "cursor-pointer" : ""
                     }`}
                   >
@@ -855,9 +846,9 @@ export function PaymentHistory() {
                     {/* Left: Glowing Icon + Details */}
                     <div className="flex items-center gap-4 min-w-0 flex-1 relative z-10">
                       <div
-                        className={`flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl ${typeInfo.bg} ${typeInfo.glow} ring-1 ring-white/15 transition-transform duration-300 group-hover:scale-105`}
+                        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-[12px] border border-white/10 ${typeInfo.bg} transition-transform duration-300 group-hover:scale-105`}
                       >
-                        <IconComponent className={`h-6 w-6 ${typeInfo.color}`} strokeWidth={2.2} />
+                        <IconComponent className={`h-5 w-5 ${typeInfo.color}`} strokeWidth={1.85} />
                       </div>
 
                       <div className="min-w-0 flex-1 space-y-1.5">
@@ -890,7 +881,7 @@ export function PaymentHistory() {
                     {/* Right: Price, Status Badge & PDF Actions */}
                     <div className="flex flex-col sm:items-end gap-3 shrink-0 pt-3 border-t border-dashed border-white/10 sm:border-0 sm:pt-0 relative z-10">
                       <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto">
-                        <strong className="text-xl sm:text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white via-violet-100 to-indigo-200 tracking-tight tabular-nums">
+                        <strong className="text-xl sm:text-2xl font-black text-white tracking-tight tabular-nums">
                           {formatVnd(row.amount)}
                         </strong>
 
@@ -923,7 +914,7 @@ export function PaymentHistory() {
                               }
                               setSelectedPendingPayment(row);
                             }}
-                            className="inline-flex items-center gap-1.5 rounded-xl border border-violet-400/40 border-t-white/50 bg-gradient-to-b from-violet-500/85 via-violet-600/75 to-indigo-700/85 px-4 py-2 text-xs font-bold text-white shadow-[0_4px_16px_rgba(124,58,237,0.45),inset_0_1px_1px_rgba(255,255,255,0.35)] backdrop-blur-md hover:brightness-110 active:scale-[0.98] transition-all cursor-pointer"
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-[#c4b5fd]/30 bg-[#8037f4] hover:bg-[#6d28d9] px-4 py-2 text-xs font-bold text-white shadow-[0_4px_16px_rgba(128,55,244,0.4)] active:scale-[0.98] transition-all cursor-pointer"
                           >
                             <CreditCard className="size-3.5" />
                             Thanh toán ngay

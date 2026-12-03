@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router";
-import { CalendarPlus, CheckCircle2, ExternalLink, Layers, MessageSquareWarning, PartyPopper, RefreshCw, Send, Wallet } from "lucide-react";
+import { Link, useNavigate, useParams } from "react-router";
+import { CalendarPlus, CheckCircle2, CreditCard, ExternalLink, Layers, MessageSquareWarning, PartyPopper, RefreshCw, Send, Wallet } from "lucide-react";
 import { acceptLearningPath, getLearningPath, requestLearningPathRevision } from "../../api/learningPathsApi.js";
 import { competenciesApi } from "../../api/competenciesApi.js";
 import { closeMentorshipRequest } from "../../api/mentorshipRequestsApi.js";
@@ -9,7 +9,6 @@ import { CANDIDATE_NEXT_STEP, CANDIDATE_PATH_STATUS, pathProgress } from "../../
 import { schedulableSession } from "../../utils/learningPath/learningPathTimeline.js";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
 import { LearningPathTimeline } from "../../components/learningPath/LearningPathTimeline.jsx";
-import { PathPaymentPanel } from "../../components/learningPath/PathPaymentPanel.jsx";
 import { SessionSchedulePicker } from "../../components/learningPath/SessionSchedulePicker.jsx";
 import "../../../styles/mentorship-requests.css";
 import "../../../styles/learning-paths.css";
@@ -22,6 +21,7 @@ import { PageBreadcrumb } from "../../components/shared/PageBreadcrumb.jsx";
  */
 export function LearningPathDetail() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [path, setPath] = useState(null);
   const [framework, setFramework] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -46,11 +46,18 @@ export function LearningPathDetail() {
   }, [id]);
 
   useEffect(() => { load(); }, [load]);
+  // Đề xuất (ar): mã CK còn hạn thì ẩn "Đóng yêu cầu mentor"; tới lúc mã hết hạn tải lại để hiện lại.
+  const transferExpiresAt = path?.pendingTransfer?.paymentExpiresAt;
+  useEffect(() => {
+    if (!transferExpiresAt) return undefined;
+    const ms = new Date(transferExpiresAt).getTime() - Date.now() + 1500;
+    const timer = setTimeout(() => load(true), Math.max(1000, Math.min(ms, 2_147_000_000)));
+    return () => clearTimeout(timer);
+  }, [transferExpiresAt, load]);
   useEffect(() => {
     competenciesApi.getFramework().then((res) => res.success && setFramework(res.framework));
   }, []);
   // Khi tiền về (SePay / admin), lộ trình chuyển sang active trong lúc trang đang mở.
-  const poll = useCallback(() => load(true), [load]);
   const prevStatus = useRef(null);
   useEffect(() => {
     if (prevStatus.current === "pending_payment" && path?.status === "active") {
@@ -90,7 +97,7 @@ export function LearningPathDetail() {
   async function declinePath() {
     if (!(await confirmDialog({
       title: "Không theo lộ trình này?",
-      message: "Yêu cầu mentor sẽ đóng và lộ trình chưa thanh toán bị hủy; mentor nhận thông báo. Nếu bạn đã chuyển khoản nhưng chưa bấm \"Tôi đã chuyển khoản\", hãy liên hệ hỗ trợ thay vì hủy.",
+      message: "Yêu cầu mentor sẽ đóng và lộ trình chưa thanh toán bị hủy; mentor nhận thông báo. Nếu bạn đã chuyển khoản mà lộ trình chưa chuyển sang \"Đang học\", đừng hủy: chờ vài phút hoặc liên hệ hỗ trợ để đối soát.",
       confirmLabel: "Đóng yêu cầu",
       tone: "danger",
     }))) return;
@@ -111,6 +118,7 @@ export function LearningPathDetail() {
   const progress = pathProgress(path.sessions);
   const openSession = schedulableSession(path.sessions);
   const originalCount = path.sessions.filter((s) => Number(s.attempt) === 1).length;
+  const goCheckout = () => navigate(`/checkout?type=learning_path&pathId=${encodeURIComponent(path.id)}`);
 
   const renderAction = (s) => {
     if (path.status !== "active") return null;
@@ -190,7 +198,10 @@ export function LearningPathDetail() {
             <div className="lp-picker-actions">
               <button type="button" data-button-surface="none" className="mr-secondary" disabled={busy} onClick={() => setRevisionOpen(true)}><MessageSquareWarning size={15} />Yêu cầu sửa</button>
               <button type="button" data-button-surface="none" className="mr-primary" disabled={busy}
-                onClick={() => run(() => acceptLearningPath(path.id, path.version), "Bạn đã chấp nhận lộ trình. Thanh toán để bắt đầu học.")}>
+                onClick={async () => {
+                  // Chấp nhận xong đi thẳng tới màn thanh toán chung, như mua gói luyện / đặt mentor.
+                  if (await run(() => acceptLearningPath(path.id, path.version), "Bạn đã chấp nhận lộ trình. Thanh toán để bắt đầu học.")) goCheckout();
+                }}>
                 <CheckCircle2 size={15} />Chấp nhận lộ trình
               </button>
             </div>
@@ -205,9 +216,28 @@ export function LearningPathDetail() {
         </div>
       )}
 
-      {path.status === "pending_payment" && <PathPaymentPanel path={path} onPoll={poll} />}
+      {path.status === "pending_payment" && (
+        /* Thanh toán qua /checkout như đặt mentor, gói Pro, gói luyện (xác nhận đơn, QR, đếm ngược, tự kiểm tra tiền về). */
+        <section className="mr-panel lp-block lp-pay" aria-labelledby="lp-pay-title">
+          <div className="lp-block-heading">
+            <div><span className="mr-eyebrow">Bước 2</span><h2 id="lp-pay-title">Thanh toán trọn gói {formatVnd(path.totalAmount)}</h2></div>
+          </div>
+          <p className="lp-shares">Trả một lần cho cả {originalCount} buổi. Buổi học lại lần đầu miễn phí. Sau khi tiền về, bạn đặt lịch từng buổi theo giờ rảnh của mentor.</p>
+          <button type="button" data-button-surface="none" className="mr-primary lp-pay-start" onClick={goCheckout}>
+            <CreditCard size={15} />Thanh toán
+          </button>
+        </section>
+      )}
 
-      {["proposed", "revision_requested", "pending_payment"].includes(path.status) && (
+      {path.status === "pending_payment" && path.pendingTransfer ? (
+        <p className="lp-field-hint" role="status">
+          Đang chờ xác nhận chuyển khoản mã <strong>{path.pendingTransfer.orderRef}</strong>
+          {path.pendingTransfer.paymentExpiresAt
+            ? ` (mã còn hạn tới ${new Date(path.pendingTransfer.paymentExpiresAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })})`
+            : ""}
+          . Nếu bạn đã chuyển tiền, lộ trình tự chuyển sang &quot;Đang học&quot; khi tiền về. Không thanh toán nữa thì đóng yêu cầu mentor được sau khi mã hết hạn.
+        </p>
+      ) : ["proposed", "revision_requested", "pending_payment"].includes(path.status) && (
         <p className="lp-field-hint">
           Không muốn tiếp tục với lộ trình này?{" "}
           <button type="button" data-button-surface="none" className="mr-text-button" disabled={busy} onClick={declinePath}>

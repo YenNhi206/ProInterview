@@ -14,6 +14,7 @@ import {
   X,
   RotateCcw,
   Presentation,
+  Layers,
 } from "lucide-react";
 import { Navbar } from "../../components/layout/Navbar";
 import { CUSTOMER_SHELL_GUTTER, CUSTOMER_SHELL_MAX } from "../../components/layout/customerShellLayout";
@@ -32,6 +33,7 @@ import { usePageAnalytics } from "../../hooks/usePageAnalytics.js";
 import { createSubscriptionTransferPending, fetchTransferStatus } from "../../api/paymentsApi.js";
 import { validateCoupon } from "../../api/couponsApi.js";
 import { candidatePracticeApi } from "../../api/companyPracticesApi.js";
+import { checkoutLearningPath, getLearningPath } from "../../api/learningPathsApi.js";
 import { toastApiError, toastApiSuccess } from "../../utils/shared/apiToast.js";
 import {
   getSubscriptionChargeAmount,
@@ -671,11 +673,18 @@ function DiscountedPrice({ baseTotal, discountedTotal, fmt, size = "text-lg" }) 
   );
 }
 
+/** Số buổi gốc của lộ trình (không tính buổi học lại / bổ sung). */
+function learningPathSessionCount(path) {
+  return (path?.sessions || []).filter((s) => Number(s.attempt) === 1).length;
+}
+
 function OrderLineItem({
   isBooking,
   isCourse,
   isPractice,
   practiceInfo,
+  isLearningPath,
+  pathInfo,
   bookingMentor,
   courseInfo,
   plan,
@@ -688,6 +697,26 @@ function OrderLineItem({
   discountedTotal,
   fmt,
 }) {
+  if (isLearningPath) {
+    return (
+      <div className={`${checkoutCard} flex items-center gap-3.5 p-3.5 sm:p-4`}>
+        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-violet-500/15 text-violet-300">
+          <Layers className="h-6 w-6" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm sm:text-base font-bold leading-snug text-white">
+            {pathInfo ? `Lộ trình học: ${pathInfo.request?.position || pathInfo.goal || "Lộ trình với mentor"}` : "Đang tải lộ trình…"}
+          </p>
+          {pathInfo && (
+            <p className={`mt-0.5 ${labelMuted}`}>
+              Mentor {pathInfo.mentor?.name || ""} · {learningPathSessionCount(pathInfo)} buổi · trọn gói
+            </p>
+          )}
+        </div>
+        <DiscountedPrice baseTotal={baseTotal} discountedTotal={discountedTotal} fmt={fmt} size="text-base sm:text-lg" />
+      </div>
+    );
+  }
   if (isPractice) {
     return (
       <div className={`${checkoutCard} flex items-center gap-3.5 p-3.5 sm:p-4`}>
@@ -1096,12 +1125,43 @@ export function Checkout() {
   /* CP-13a: gói luyện công ty đi cùng màn thanh toán với mentor / gói Pro (API CP-06). */
   const isPractice = searchParams.get("type") === "company_practice";
   const practiceId = searchParams.get("practiceId") ?? "";
-  const isPlanCheckout = !isPractice && Boolean(searchParams.get("plan"));
-  const isPaidCheckout = isBooking || isCourse || isPlanCheckout || isPractice;
+  /* LP-19b: lộ trình học trả trọn gói cũng đi qua màn này (API LP-10), giống gói luyện. */
+  const isLearningPath = searchParams.get("type") === "learning_path";
+  const pathId = searchParams.get("pathId") ?? "";
+  const isPlanCheckout = !isPractice && !isLearningPath && Boolean(searchParams.get("plan"));
+  const isPaidCheckout = isBooking || isCourse || isPlanCheckout || isPractice || isLearningPath;
   const mentorId = searchParams.get("mentorId") ?? "";
   const [bookingMentor, setBookingMentor] = React.useState(null);
   const [courseInfo, setCourseInfo] = React.useState(null);
   const [practiceInfo, setPracticeInfo] = React.useState(null);
+  const [pathInfo, setPathInfo] = React.useState(null);
+
+  React.useEffect(() => {
+    if (!isLearningPath) return undefined;
+    if (!pathId) {
+      navigate("/learning-paths", { replace: true });
+      return undefined;
+    }
+    let cancelled = false;
+    getLearningPath(pathId)
+      .then(({ learningPath }) => {
+        if (cancelled) return;
+        // Chưa chấp nhận / đã trả / đã hủy thì không có gì để thanh toán: quay về trang lộ trình.
+        if (learningPath?.status !== "pending_payment") {
+          navigate(`/learning-paths/${encodeURIComponent(pathId)}`, { replace: true });
+          return;
+        }
+        setPathInfo(learningPath);
+      })
+      .catch((e) => {
+        if (cancelled) return;
+        toastApiError(e?.message || "Không tải được lộ trình.");
+        navigate("/learning-paths", { replace: true });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isLearningPath, pathId, navigate]);
 
   React.useEffect(() => {
     if (!isPractice) return undefined;
@@ -1206,7 +1266,8 @@ export function Checkout() {
   const courseUrlPrice = Number(searchParams.get("price") ?? "0");
   const coursePriceNum = isCourse ? Number((courseInfo?.price ?? courseUrlPrice) || 0) : 0;
   const practicePrice = isPractice ? Number(practiceInfo?.totalAmount || 0) : 0;
-  const baseTotal = isPractice ? practicePrice : isBooking ? bookingPrice : isCourse ? coursePriceNum : price;
+  const pathPrice = isLearningPath ? Number(pathInfo?.totalAmount || 0) : 0;
+  const baseTotal = isLearningPath ? pathPrice : isPractice ? practicePrice : isBooking ? bookingPrice : isCourse ? coursePriceNum : price;
   const total = baseTotal;
 
   /* Ưu đãi Pro/Elite (-5%/-10%) khi booking mentor / mua khóa học — chỉ là ước tính hiển thị
@@ -1411,6 +1472,34 @@ export function Checkout() {
       const q = searchParams.toString();
       navigate(`/login?redirect=${encodeURIComponent(`/checkout?${q}`)}`);
       return { ok: false };
+    }
+
+    if (isLearningPath) {
+      setCardError("");
+      if (!pathInfo) {
+        setCardError("Đang tải lộ trình…");
+        return { ok: false };
+      }
+      let pay = null;
+      let apiError = "";
+      try {
+        pay = (await checkoutLearningPath(pathId))?.payment ?? null;
+      } catch (e) {
+        apiError = e?.message || "";
+      }
+      if (!pay?.orderRef) {
+        const msg = apiError || "Không tạo được mã chuyển khoản cho lộ trình.";
+        setCardError(msg);
+        toastApiError(msg);
+        return { ok: false };
+      }
+      setTransferOrderNum(pay.orderRef);
+      setServerTotalAmount(pay.amount);
+      applyPaymentExpiryFromApi(setPaymentExpiresAtMs, setPaymentExpired, pay.paymentExpiresAt);
+      if (pay.timeoutMinutes) setTransferTimeoutMinutes(pay.timeoutMinutes);
+      setAppStep("awaiting_transfer");
+      if (!silent) toastApiSuccess("Đã tạo mã chuyển khoản. Quét QR, khi tiền vào lộ trình sẽ tự bắt đầu.");
+      return { ok: true };
     }
 
     if (isPractice) {
@@ -1700,13 +1789,14 @@ export function Checkout() {
   const hasBank = Boolean(BANK_TRANSFER.bankName && BANK_TRANSFER.accountNumber);
   const showBankQr = payMode === PAY_MODE.BANK && payAmount > 0;
   /** Booking / khóa / gói cước: màn gọn chỉ còn khối chuyển khoản (QR + STK), không layout 2 cột cũ. */
-  const transferFocus = showBankQr && (isBooking || isCourse || isPlanCheckout || isPractice);
+  const transferFocus = showBankQr && (isBooking || isCourse || isPlanCheckout || isPractice || isLearningPath);
   const orderCreated = appStep === "awaiting_transfer";
   const paymentConfirmed = appStep === "paid";
   const stepCurrent = paymentConfirmed || orderCreated ? 2 : 1;
 
   const resolvePaidRedirect = (apiRedirect) => {
     if (apiRedirect) return apiRedirect;
+    if (isLearningPath && pathId) return `/learning-paths/${encodeURIComponent(pathId)}`;
     if (isPractice && practiceId) return `/company-practices/${encodeURIComponent(practiceId)}`;
     if (isCourse && courseId) return `/courses/${encodeURIComponent(courseId)}/learn`;
     if (isBooking && bankBookingId) return `/session/${encodeURIComponent(bankBookingId)}`;
@@ -1741,7 +1831,9 @@ export function Checkout() {
       }
     }
 
-    const toastMsg = isPractice
+    const toastMsg = isLearningPath
+      ? "Đã nhận thanh toán. Buổi 1 của lộ trình đã mở để đặt lịch."
+      : isPractice
       ? "Đã nhận thanh toán. Vòng 1 của gói luyện đã mở để chọn giờ."
       : pollResult?.sepayAuto
       ? isPlanCheckout
@@ -1756,7 +1848,9 @@ export function Checkout() {
     if (isPlanCheckout) {
       clearPlanCheckoutSession(planKey, billing);
     }
-    const successSubtitle = isPractice
+    const successSubtitle = isLearningPath
+      ? "Lộ trình đã bắt đầu. Buổi 1 đã mở để bạn đặt lịch theo giờ rảnh của mentor."
+      : isPractice
       ? "Gói luyện đã được kích hoạt. Vòng 1 đã mở để bạn chọn giờ theo lịch doanh nghiệp."
       : isPlanCheckout
       ? `Gói ${plan.name} đã được kích hoạt sau chuyển khoản.`
@@ -1765,7 +1859,9 @@ export function Checkout() {
         : isBooking
           ? "Buổi mentor đã được xác nhận sau chuyển khoản."
           : "Chuyển khoản đã được xác nhận thành công.";
-    const primaryCta = isPractice
+    const primaryCta = isLearningPath
+      ? "Đặt lịch buổi 1"
+      : isPractice
       ? "Xem gói luyện"
       : isCourse
       ? "Vào học ngay"
@@ -1846,6 +1942,7 @@ export function Checkout() {
     if (!preCheckoutConfirmed) return; // chờ user xác nhận ở bước "Xác nhận đơn hàng"
     if (isCourse && !courseInfo) return;
     if (isPractice && !practiceInfo) return;
+    if (isLearningPath && !pathInfo) return;
     if (isBooking && (!bookingMentor || !bookingDate || !bookingTime)) return;
     autoOrderStartedRef.current = true;
     (async () => {
@@ -1863,6 +1960,8 @@ export function Checkout() {
     courseInfo,
     isPractice,
     practiceInfo,
+    isLearningPath,
+    pathInfo,
     isBooking,
     bookingMentor,
     bookingDate,
@@ -1936,7 +2035,7 @@ export function Checkout() {
     paymentExpired,
   ]);
 
-  if (isCourse || (isPractice && !practiceInfo)) {
+  if (isCourse || (isPractice && !practiceInfo) || (isLearningPath && !pathInfo)) {
     return (
       <div className={`${pageShell} flex min-h-svh flex-col`}>
         <Navbar variant="customer" />
@@ -1945,7 +2044,7 @@ export function Checkout() {
             <div className="cart-payment-main-card p-8 text-center flex flex-col items-center gap-4">
               <span className="inline-block h-8 w-8 animate-spin rounded-full border-2 border-violet-500/20 border-t-violet-400" />
               <p className="text-sm font-semibold text-slate-200">
-                {isPractice ? "Đang tải gói luyện…" : "Đang chuyển đến màn hình thanh toán khóa học…"}
+                {isLearningPath ? "Đang tải lộ trình…" : isPractice ? "Đang tải gói luyện…" : "Đang chuyển đến màn hình thanh toán khóa học…"}
               </p>
             </div>
           </div>
@@ -1958,7 +2057,7 @@ export function Checkout() {
   /* Cuối đường dẫn: "Xác nhận đơn hàng" ở bước 1; "Xác nhận đơn hàng › Thanh toán" ở bước 2,
      bấm "Xác nhận đơn hàng" để quay lại (bỏ đơn đang chờ như khi đơn hết hạn, mã CK mới sinh khi bấm Tiếp tục). */
   const canBackToConfirm = preCheckoutConfirmed && !paymentConfirmed;
-  const hasCrumbParents = (isBooking && bookingMentor) || (isCourse && courseInfo) || (isPractice && practiceInfo);
+  const hasCrumbParents = (isBooking && bookingMentor) || (isCourse && courseInfo) || (isPractice && practiceInfo) || (isLearningPath && pathInfo);
   const hideSoloCrumb = !hasCrumbParents && !preCheckoutConfirmed;
   const breadcrumbTail = canBackToConfirm ? (
     <>
@@ -2032,6 +2131,28 @@ export function Checkout() {
               <span className="text-slate-500">›</span>
               {breadcrumbTail}
             </>
+          ) : isLearningPath && pathInfo ? (
+            <>
+              <button
+                data-button-surface="none"
+                type="button"
+                onClick={() => navigate("/learning-paths")}
+                className="hover:text-white transition-colors"
+              >
+                Lộ trình học của tôi
+              </button>
+              <span className="text-slate-500">›</span>
+              <button
+                data-button-surface="none"
+                type="button"
+                onClick={() => navigate(`/learning-paths/${encodeURIComponent(pathId)}`)}
+                className="hover:text-white transition-colors truncate max-w-[200px]"
+              >
+                {pathInfo.request?.position || "Lộ trình"}
+              </button>
+              <span className="text-slate-500">›</span>
+              {breadcrumbTail}
+            </>
           ) : isPractice && practiceInfo ? (
             <>
               <button
@@ -2095,7 +2216,9 @@ export function Checkout() {
                 <header className="mb-4 shrink-0 border-b border-white/10 pb-3 sm:pb-3.5">
                   <StepBar current={0} steps={STEPS_BOOKING} />
                   <p className="text-center text-xs text-slate-300 sm:text-sm">
-                    {isPractice
+                    {isLearningPath
+                      ? "Kiểm tra lộ trình trước khi chuyển sang bước chuyển khoản."
+                      : isPractice
                       ? "Kiểm tra gói luyện trước khi chuyển sang bước chuyển khoản."
                       : "Kiểm tra thông tin, áp mã giảm giá (nếu có) trước khi chuyển sang bước chuyển khoản."}
                   </p>
@@ -2106,6 +2229,8 @@ export function Checkout() {
                   isCourse={isCourse}
                   isPractice={isPractice}
                   practiceInfo={practiceInfo}
+                  isLearningPath={isLearningPath}
+                  pathInfo={pathInfo}
                   bookingMentor={bookingMentor}
                   courseInfo={courseInfo}
                   plan={plan}
@@ -2119,8 +2244,8 @@ export function Checkout() {
                   fmt={fmt}
                 />
 
-                {/* Gói luyện công ty chưa nhận mã giảm giá (API CP-06 tính đúng giá công ty đặt). */}
-                {!isPractice && (
+                {/* Gói luyện công ty và lộ trình chưa nhận mã giảm giá (API CP-06 / LP-10 tính đúng giá đã chốt). */}
+                {!isPractice && !isLearningPath && (
                 <div className="mt-3.5 rounded-2xl border border-white/10 bg-white/[0.02] p-3.5 sm:p-4">
                   <div className="mb-2 flex items-center gap-2">
                     <Tag className="h-3.5 w-3.5 text-violet-400" />
@@ -2189,7 +2314,7 @@ export function Checkout() {
                   <button
                     type="button"
                     onClick={() => setPreCheckoutConfirmed(true)}
-                    disabled={isPractice && !practiceInfo}
+                    disabled={(isPractice && !practiceInfo) || (isLearningPath && !pathInfo)}
                     data-checkout-primary
                     className="relative group overflow-hidden inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 via-indigo-600 to-purple-600 px-7 text-sm sm:text-base font-bold text-white shadow-lg shadow-violet-600/30 transition-all duration-300 hover:scale-[1.02] hover:shadow-violet-600/50 active:scale-[0.98]"
                   >
@@ -2286,6 +2411,8 @@ export function Checkout() {
                                 ) : (
                                   <Video size={16} />
                                 )
+                              ) : isLearningPath ? (
+                                <Layers size={16} />
                               ) : isPractice ? (
                                 <Presentation size={16} />
                               ) : (
@@ -2295,14 +2422,21 @@ export function Checkout() {
                             <div className="cart-order-item-info">
                               <span
                                 className="cart-order-item-title"
-                                title={isBooking ? bookingMentor?.name : isPractice ? practiceInfo?.job?.title : plan?.name}
+                                title={isBooking ? bookingMentor?.name : isLearningPath ? pathInfo?.request?.position : isPractice ? practiceInfo?.job?.title : plan?.name}
                               >
                                 {isBooking
                                   ? `${sessionTypeLabel(bookingSessionType)} · ${bookingMentor?.name || "Mentor"}`
-                                  : isPractice
+                                  : isLearningPath
+                                    ? `Lộ trình: ${pathInfo?.request?.position || "Lộ trình học"}`
+                                    : isPractice
                                     ? `Gói luyện: ${practiceInfo?.job?.title || "Tin tuyển dụng"}`
                                     : plan?.name || "Gói ProInterview"}
                               </span>
+                              {isLearningPath && pathInfo && (
+                                <span className="text-[11px] text-slate-400">
+                                  Mentor {pathInfo.mentor?.name || ""} · {learningPathSessionCount(pathInfo)} buổi
+                                </span>
+                              )}
                               {isPractice && practiceInfo && (
                                 <span className="text-[11px] text-slate-400">
                                   {practiceInfo.job?.company?.name || "Doanh nghiệp"} · {practiceInfo.rounds?.length || 0} vòng
@@ -2337,6 +2471,8 @@ export function Checkout() {
                               navigate(`/mentors/${mentorId}/book`);
                             } else if (isPlanCheckout) {
                               navigate("/pricing");
+                            } else if (isLearningPath) {
+                              navigate(`/learning-paths/${encodeURIComponent(pathId)}`);
                             } else if (isPractice) {
                               navigate(`/company-practices/${encodeURIComponent(practiceId)}`);
                             } else {
@@ -2385,6 +2521,8 @@ export function Checkout() {
                     isCourse={isCourse}
                     isPractice={isPractice}
                     practiceInfo={practiceInfo}
+                    isLearningPath={isLearningPath}
+                    pathInfo={pathInfo}
                     bookingMentor={bookingMentor}
                     courseInfo={courseInfo}
                     plan={plan}

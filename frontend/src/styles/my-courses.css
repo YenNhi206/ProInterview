@@ -70,25 +70,25 @@ html[data-workspace-theme="light"] .my-courses-page .my-courses-header p {
 
 @keyframes uiverse-radar-violet {
   0% {
-    box-shadow: 0 0 0 0 rgba(168, 85, 247, 0.7);
+    box-shadow: 0 0 0 0 rgba(196, 181, 253, 0.7);
   }
   70% {
-    box-shadow: 0 0 0 7px rgba(168, 85, 247, 0);
+    box-shadow: 0 0 0 7px rgba(196, 181, 253, 0);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(168, 85, 247, 0);
+    box-shadow: 0 0 0 0 rgba(196, 181, 253, 0);
   }
 }
 
-@keyframes uiverse-radar-emerald {
+@keyframes uiverse-radar-lime {
   0% {
-    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+    box-shadow: 0 0 0 0 rgba(147, 247, 43, 0.7);
   }
   70% {
-    box-shadow: 0 0 0 7px rgba(16, 185, 129, 0);
+    box-shadow: 0 0 0 7px rgba(147, 247, 43, 0);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+    box-shadow: 0 0 0 0 rgba(147, 247, 43, 0);
   }
 }
 
@@ -155,26 +155,20 @@ html[data-workspace-theme="light"] .my-courses-page .my-courses-header p {
 }
 
 .uiverse-stat-card-violet::before {
-  background: linear-gradient(135deg, rgba(168, 85, 247, 0.6), rgba(99, 102, 241, 0.2), rgba(139, 92, 246, 0.5));
+  background: linear-gradient(135deg, rgba(128, 55, 244, 0.6), rgba(196, 181, 253, 0.2), rgba(128, 55, 244, 0.45));
 }
-.uiverse-stat-card-emerald::before {
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.6), rgba(20, 184, 166, 0.2), rgba(52, 211, 153, 0.5));
-}
-.uiverse-stat-card-sky::before {
-  background: linear-gradient(135deg, rgba(56, 189, 248, 0.6), rgba(99, 102, 241, 0.2), rgba(129, 140, 248, 0.5));
+.uiverse-stat-card-lime::before {
+  background: linear-gradient(135deg, rgba(147, 247, 43, 0.55), rgba(128, 55, 244, 0.2), rgba(147, 247, 43, 0.4));
 }
 
 .uiverse-stat-card:hover {
   transform: translateY(-4px);
 }
 .uiverse-stat-card-violet:hover {
-  box-shadow: 0 16px 40px -10px rgba(124, 58, 237, 0.35), 0 0 20px -2px rgba(168, 85, 247, 0.2);
+  box-shadow: 0 16px 40px -10px rgba(128, 55, 244, 0.35), 0 0 20px -2px rgba(196, 181, 253, 0.2);
 }
-.uiverse-stat-card-emerald:hover {
-  box-shadow: 0 16px 40px -10px rgba(16, 185, 129, 0.32), 0 0 20px -2px rgba(16, 185, 129, 0.2);
-}
-.uiverse-stat-card-sky:hover {
-  box-shadow: 0 16px 40px -10px rgba(99, 102, 241, 0.3), 0 0 20px -2px rgba(56, 189, 248, 0.2);
+.uiverse-stat-card-lime:hover {
+  box-shadow: 0 16px 40px -10px rgba(147, 247, 43, 0.22), 0 0 20px -2px rgba(147, 247, 43, 0.16);
 }
 
 /* Floating Icon Animation */
@@ -210,7 +204,7 @@ html[data-workspace-theme="light"] .my-courses-page .my-courses-header p {
   inset: 0;
   border-radius: inherit;
   padding: 1.5px;
-  background: linear-gradient(135deg, rgba(168, 85, 247, 0.3), transparent 45%, rgba(99, 102, 241, 0.25));
+  background: linear-gradient(135deg, rgba(128, 55, 244, 0.32), transparent 45%, rgba(196, 181, 253, 0.2));
   -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
@@ -221,13 +215,13 @@ html[data-workspace-theme="light"] .my-courses-page .my-courses-header p {
 
 .uiverse-course-card:hover {
   transform: translateY(-6px);
-  border-color: rgba(168, 85, 247, 0.35);
-  box-shadow: 0 20px 45px -12px rgba(124, 58, 237, 0.25), 0 0 25px -4px rgba(99, 102, 241, 0.18);
+  border-color: rgba(128, 55, 244, 0.45);
+  box-shadow: 0 20px 45px -12px rgba(128, 55, 244, 0.28), 0 0 25px -4px rgba(196, 181, 253, 0.16);
 }
 
 .uiverse-course-card:hover::before {
   opacity: 1;
-  background: linear-gradient(135deg, rgba(192, 132, 252, 0.8), rgba(129, 140, 248, 0.5), rgba(56, 189, 248, 0.6));
+  background: linear-gradient(135deg, rgba(196, 181, 253, 0.75), rgba(128, 55, 244, 0.55), rgba(147, 247, 43, 0.45));
 }
 
 /* Play button overlay on hover */
@@ -281,16 +275,16 @@ html[data-workspace-theme="light"] .my-courses-page .my-courses-header p {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #c084fc;
+  background: #c4b5fd;
   animation: uiverse-radar-violet 2s infinite;
 }
 
-.uiverse-radar-dot-emerald {
+.uiverse-radar-dot-lime {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #34d399;
-  animation: uiverse-radar-emerald 2s infinite;
+  background: #93f72b;
+  animation: uiverse-radar-lime 2s infinite;
 }
 
 .uiverse-radar-dot-amber {
@@ -342,6 +336,63 @@ html[data-workspace-theme="light"] .my-courses-page .my-courses-header p {
 .uiverse-beam-btn:hover::after {
   left: 140%;
   transition: left 0.75s ease-in-out;
+}
+
+.uiverse-cover-vignette {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, #0e0c22 0%, transparent 60%, rgba(0, 0, 0, 0.3) 100%);
+  pointer-events: none;
+}
+
+:root[data-workspace-theme="light"] .uiverse-cover-vignette,
+html[data-workspace-theme="light"] .uiverse-cover-vignette {
+  background: linear-gradient(to top, rgba(109, 40, 217, 0.08) 0%, transparent 55%);
+}
+
+:root[data-workspace-theme="light"] .uiverse-stat-card,
+html[data-workspace-theme="light"] .uiverse-stat-card {
+  background: rgba(255, 255, 255, 0.96) !important;
+  border-color: #ddd3f5 !important;
+  box-shadow: 0 10px 28px -12px rgba(109, 40, 217, 0.14) !important;
+}
+
+:root[data-workspace-theme="light"] .uiverse-stat-card::before,
+html[data-workspace-theme="light"] .uiverse-stat-card::before {
+  opacity: 0.25;
+}
+
+:root[data-workspace-theme="light"] .uiverse-course-card,
+html[data-workspace-theme="light"] .uiverse-course-card {
+  background: #ffffff;
+  border: 1px solid #ddd3f5;
+  box-shadow: 0 10px 28px -10px rgba(109, 40, 217, 0.12);
+}
+
+:root[data-workspace-theme="light"] .uiverse-course-card::before,
+html[data-workspace-theme="light"] .uiverse-course-card::before {
+  opacity: 0.22;
+}
+
+:root[data-workspace-theme="light"] .uiverse-course-card:hover,
+html[data-workspace-theme="light"] .uiverse-course-card:hover {
+  border-color: rgba(128, 55, 244, 0.45);
+  box-shadow: 0 18px 38px -12px rgba(128, 55, 244, 0.2);
+}
+
+:root[data-workspace-theme="light"] .uiverse-radar-dot-lime,
+html[data-workspace-theme="light"] .uiverse-radar-dot-lime {
+  background: #4d7c0f;
+}
+
+:root[data-workspace-theme="light"] .uiverse-radar-dot-violet,
+html[data-workspace-theme="light"] .uiverse-radar-dot-violet {
+  background: #8037f4;
+}
+
+:root[data-workspace-theme="light"] .uiverse-radar-dot-amber,
+html[data-workspace-theme="light"] .uiverse-radar-dot-amber {
+  background: #b45309;
 }
 
 /* Media Queries & Accessibility */

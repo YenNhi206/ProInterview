@@ -16,6 +16,9 @@ Mỗi sơ đồ chia **làn (swimlane)** theo tác nhân bằng `subgraph`. Hìn
 | 7 | [Xử lý hàng đợi kiểm định HITL](#7-moderator-xử-lý-hàng-đợi-kiểm-định-hitl) | Moderator · Backend |
 | 8 | [Thu nhập & rút tiền mentor](#8-thu-nhập--rút-tiền-mentor) | Job · Mentor · Admin |
 | 9 | [Đăng nhập & làm mới phiên](#9-đăng-nhập--làm-mới-phiên) | Người dùng · Backend |
+| 10 | [Lộ trình học với mentor](#10-lộ-trình-học-với-mentor-learning-path) | Mentor · Ứng viên · SePay/Admin |
+| 11 | [Gói luyện quy trình công ty](#11-gói-luyện-quy-trình-công-ty-company-practice) | Company Moderator · Ứng viên · SePay/Admin · Job |
+| 12 | [Tin tuyển dụng và ứng tuyển](#12-tin-tuyển-dụng-và-ứng-tuyển) | Company Moderator · Ứng viên · Platform Moderator · Job |
 
 ---
 
@@ -357,3 +360,116 @@ flowchart TD
     Z --> END([Kết thúc])
     X --> END
 ```
+
+---
+
+## 10. Lộ trình học với mentor (Learning Path)
+
+```mermaid
+flowchart TD
+    subgraph MT["Mentor"]
+        A1([Bắt đầu: buổi đánh giá 0đ đã completed]) --> A2[Soạn lộ trình: buổi, năng lực, giá T<br/>POST /api/learning-paths]
+        A2 --> A3[POST /:id/propose]
+        A3 --> A4{"Đủ buổi, có giá?"}
+        A4 -- Không --> A4x[/400/] --> A2
+    end
+    subgraph UV["Ứng viên"]
+        A4 -- Có --> U1{"Đồng ý lộ trình?"}
+        U1 -- Yêu cầu sửa --> U2[POST /:id/request-revision] --> A2
+        U1 -- Chấp nhận --> U3[POST /:id/accept<br/>pending_payment]
+        U3 --> U4[POST /:id/checkout → chuyển khoản<br/>PATCH /:id/submit-transfer]
+    end
+    subgraph PAY["Xác nhận thanh toán"]
+        U4 --> W1{"SePay webhook khớp mã PI?"}
+        W1 -- Có --> W3[LearningPath active]
+        W1 -- Không --> W2[Admin xác nhận<br/>confirm-learning-path-transfer] --> W3
+    end
+    subgraph SS["Từng buổi"]
+        W3 --> S1[Ứng viên đặt buổi<br/>POST /:id/sessions/:sid/schedule]
+        S1 --> S2{"Buổi trước đạt, giờ trống?"}
+        S2 -- Không --> S2x[/400 · 409/]
+        S2 -- Có --> S3[Học buổi → mentor ghi kết quả<br/>PATCH /:id/sessions/:sid/outcome]
+        S3 --> S4{"outcome"}
+        S4 -- "passed, còn buổi" --> S1
+        S4 -- "not_passed" --> S5[Học lại 0đ / buổi bổ sung có phí] --> S1
+        S4 -- "passed, buổi cuối" --> END([completed])
+    end
+    W3 -. "Admin hủy (LP-15)" .-> X1[POST /api/admin/learning-paths/:id/cancel<br/>hoàn phần chưa học] --> END
+```
+
+Hủy hoặc vắng một buổi đưa buổi về `planned`, không hoàn tiền từng buổi (LP-22). Chi tiết: [STATE_MACHINES.md §13, §14](STATE_MACHINES.md#13-lộ-trình-học--learningpathstatus-capstone-fa26).
+
+---
+
+## 11. Gói luyện quy trình công ty (Company Practice)
+
+```mermaid
+flowchart TD
+    subgraph CM["Company Moderator"]
+        C1([Bắt đầu]) --> C2[Khai báo vòng, giá, lịch, rubric<br/>PUT /api/company/jobs/:id/practice-program]
+        C2 --> C3{"Hợp lệ?"}
+        C3 -- Không --> C3x[/400/] --> C2
+    end
+    subgraph UV["Ứng viên"]
+        C3 -- Có --> U1[Mua gói: chọn CV + consent<br/>POST /api/jobs/:id/practice]
+        U1 --> U2{"Hợp lệ?"}
+        U2 -- Không --> U2x[/400 · 404 · 409/]
+        U2 -- Có --> U3[Gói pending_payment<br/>checkout → chuyển khoản]
+    end
+    subgraph PAY["Xác nhận thanh toán"]
+        U3 --> W1{"SePay webhook khớp mã PI?"}
+        W1 -- Có --> W3[Gói active · vòng 1 open]
+        W1 -- Không --> W2[Admin xác nhận<br/>confirm-company-practice-transfer] --> W3
+    end
+    subgraph RD["Từng vòng"]
+        W3 --> R1[Ứng viên đặt lịch vòng<br/>POST .../rounds/:rid/schedule]
+        R1 --> R2{"Company Mod ghi"}
+        R2 -- "Kết quả / ứng viên vắng" --> R3[Vòng done · ghi có công ty<br/>vòng kế open]
+        R2 -- "Công ty vắng" --> R1
+        R3 --> R4{"Còn vòng?"}
+        R4 -- Còn --> R1
+        R4 -- Hết --> END([completed])
+    end
+    W3 -. "Admin hủy / khóa công ty" .-> X1[Gói cancelled<br/>hoàn T − phần vòng đã xong] --> END
+```
+
+Vòng quá 48 giờ chưa có kết quả bị `bookingStaleSweepJob` gắn cờ để Admin xử lý. Không dùng `Booking` (quyết định F1). Chi tiết: [STATE_MACHINES.md §19, §20](STATE_MACHINES.md#19-gói-luyện-quy-trình-công-ty--companypracticestatus-cp-02-đơn-v4).
+
+---
+
+## 12. Tin tuyển dụng và ứng tuyển
+
+```mermaid
+flowchart TD
+    subgraph CM["Company Moderator"]
+        C1([Bắt đầu]) --> C2[Soạn tin draft<br/>POST /api/company/jobs]
+        C2 --> C3{"Đăng tin hợp lệ?<br/>PATCH /:id/status"}
+        C3 -- Không --> C3x[/400/] --> C2
+        C3 -- Có --> C4[published]
+    end
+    subgraph UV["Ứng viên"]
+        C4 --> U1[Xem tin<br/>GET /api/jobs/:id]
+        U1 --> U2{"Chọn"}
+        U2 -- Ứng tuyển --> U3[POST /api/jobs/:id/apply]
+        U3 --> U4{"Hợp lệ?"}
+        U4 -- Không --> U4x[/400 · 404 · 409/]
+        U4 -- Có --> U5[Application submitted]
+        U5 -. "Rút đơn" .-> U6[PATCH /api/applications/:id/withdraw]
+        U2 -- Báo cáo tin --> P1[POST /api/reports]
+    end
+    subgraph CA["Company Moderator — xử lý đơn"]
+        U5 --> A1[Xem đơn → viewed]
+        A1 --> A2[shortlisted / rejected<br/>báo ứng viên]
+    end
+    subgraph PM["Platform Moderator"]
+        P1 --> P2[ModerationItem job_post_report]
+        P2 --> P3{"Quyết định"}
+        P3 -- dismiss --> END([Kết thúc])
+        P3 -- hide_job --> P4[Tin hidden · báo công ty] --> END
+    end
+    J1[[bookingStaleSweepJob]] -. "quá closesAt" .-> J2[Tin closed]
+    A2 --> END
+    U6 --> END
+```
+
+Tin bị ẩn hoặc đóng chỉ chặn đơn mới; đơn đã nộp vẫn được xử lý và rút được. Chi tiết: [STATE_MACHINES.md §15, §18](STATE_MACHINES.md#15-tin-tuyển-dụng--jobpoststatus-capstone-fa26).
