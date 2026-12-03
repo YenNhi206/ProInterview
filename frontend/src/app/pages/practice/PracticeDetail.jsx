@@ -188,7 +188,9 @@ export function PracticeDetail() {
     <div className="mr-page lp-page lp-detail">
       <PageBreadcrumb className="mb-4" items={[{ label: "Gói luyện với doanh nghiệp", to: "/company-practices" }]} current={practice.job.title} />
 
-      <header className="mr-panel mr-detail-overview">
+      {/* Một ô duy nhất: tổng quan gói, bước thanh toán (nếu có) và các vòng — không chia nhiều ô. */}
+      <section className="mr-panel mr-detail-overview">
+      <header>
         <div className="mr-meta">
           <span className={`mr-status ${practice.status}`}><span className="mr-status-dot" />{PRACTICE_STATUS[practice.status] || practice.status}</span>
           <button type="button" data-button-surface="none" className="mr-secondary lp-refresh" onClick={() => load()}><RefreshCw size={14} />Làm mới</button>
@@ -206,13 +208,13 @@ export function PracticeDetail() {
         </p>
       </header>
 
-      {error && <div className="mr-error" role="alert">{error}</div>}
-      {notice && <div className="mr-notice" role="status"><CheckCircle2 size={18} />{notice}</div>}
+      {error && <div className="mr-error mt-4" role="alert">{error}</div>}
+      {notice && <div className="mr-notice mt-4" role="status"><CheckCircle2 size={18} />{notice}</div>}
 
       {practice.status === "pending_payment" && (
         <>
           {/* Thanh toán qua /checkout như đặt mentor, gói Pro (QR, đếm ngược, tự kiểm tra tiền về). */}
-          <section className="mr-panel lp-block lp-pay" aria-labelledby="cp-pay-title">
+          <section className="lp-block lp-pay mt-6 border-t border-white/10 pt-6" aria-labelledby="cp-pay-title">
             <div className="lp-block-heading">
               <div><span className="mr-eyebrow">Bước 1</span><h2 id="cp-pay-title">Thanh toán trọn gói {formatVnd(practice.totalAmount)}</h2></div>
             </div>
@@ -226,10 +228,10 @@ export function PracticeDetail() {
         </>
       )}
       {practice.status === "completed" && (
-        <div className="mr-notice lp-done" role="status"><PartyPopper size={18} />Bạn đã đi hết quy trình phỏng vấn của {practice.job.company?.name || "doanh nghiệp"}. Có thể ứng tuyển ngay trên trang tin.</div>
+        <div className="mr-notice lp-done mt-4" role="status"><PartyPopper size={18} />Bạn đã đi hết quy trình phỏng vấn của {practice.job.company?.name || "doanh nghiệp"}. Có thể ứng tuyển ngay trên trang tin.</div>
       )}
 
-      <section className="mr-panel lp-block" aria-labelledby="cp-rounds-title">
+      <div className="lp-block mt-6 border-t border-white/10 pt-6" aria-labelledby="cp-rounds-title">
         <div className="lp-block-heading"><div><span className="mr-eyebrow">Quy trình</span><h2 id="cp-rounds-title">Các vòng phỏng vấn</h2></div></div>
         {practice.status === "active" && <p className="lp-shares">Làm lần lượt: vòng sau mở khi vòng trước có kết quả (đạt hay chưa đạt). Doanh nghiệp xếp lịch từng vòng; bạn xác nhận tham gia, hoặc báo không tham gia kèm lý do để được xếp giờ khác.</p>}
         <ol className="grid gap-3">
@@ -266,6 +268,7 @@ export function PracticeDetail() {
             </li>
           )))}
         </ol>
+      </div>
       </section>
     </div>
   );
