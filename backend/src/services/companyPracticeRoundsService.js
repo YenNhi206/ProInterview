@@ -150,7 +150,8 @@ export async function respondRoundSchedule(userId, practiceId, roundId, body = {
   const updated = await CompanyPracticeRound.findOneAndUpdate(
     { _id: round._id, status: "proposed", ...when },
     {
-      $set: { status: "open", date: "", timeSlot: "", proposedAt: null, proposalNote: "" },
+      // Giữ `proposalNote` để HR xếp lại không phải gõ lại; giờ cũ nằm ở `declines[]`.
+      $set: { status: "open", date: "", timeSlot: "", proposedAt: null },
       $push: { declines: { ...when, reason, at: new Date() } },
     },
     { new: true },

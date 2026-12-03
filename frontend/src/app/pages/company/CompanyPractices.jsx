@@ -31,9 +31,11 @@ const toIso = (ddmm) => (ddmm ? ddmm.split("/").reverse().join("-") : "");
  * báo không tham gia (kèm lý do) thì vòng quay về "Chờ xếp lịch".
  */
 function ScheduleForm({ practiceId, round, onSaved, onCancel }) {
-  const [date, setDate] = useState(toIso(round.status === "proposed" ? round.date : ""));
-  const [time, setTime] = useState(round.status === "proposed" ? round.timeSlot : "");
-  const [note, setNote] = useState(round.status === "proposed" ? round.proposalNote || "" : "");
+  // Đổi lịch / ứng viên vừa báo không tham gia: điền sẵn lần gửi trước, HR chỉ sửa chỗ cần đổi.
+  const prev = round.status === "proposed" ? { date: round.date, timeSlot: round.timeSlot } : round.lastDecline;
+  const [date, setDate] = useState(toIso(prev?.date || ""));
+  const [time, setTime] = useState(prev?.timeSlot || "");
+  const [note, setNote] = useState(round.proposalNote || "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const isChange = round.status === "proposed";

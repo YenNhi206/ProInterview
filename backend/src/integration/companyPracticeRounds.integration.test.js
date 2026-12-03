@@ -112,7 +112,7 @@ describe("CP-07 HR xếp lịch, ứng viên xác nhận", () => {
   it("ứng viên báo không tham gia phải có lý do; vòng về chờ xếp lịch, HR thấy lý do và xếp lại", async () => {
     const job = await jobWithSlots();
     const { user, practiceId, rounds } = await activePractice(job);
-    await propose(practiceId, rounds[0]._id, { date: D3, timeSlot: "09:00" });
+    await propose(practiceId, rounds[0]._id, { date: D3, timeSlot: "09:00", note: "Phỏng vấn với trưởng nhóm" });
     assert.equal((await respond(user, practiceId, rounds[0]._id, { accept: false })).status, 400);
     assert.equal((await respond(user, practiceId, rounds[0]._id, { accept: false, reason: "ok" })).status, 400);
     const no = await respond(user, practiceId, rounds[0]._id, { accept: false, reason: "Trùng lịch thi cuối kỳ" });
@@ -121,6 +121,7 @@ describe("CP-07 HR xếp lịch, ứng viên xác nhận", () => {
     assert.equal(no.body.round.date, "");
     assert.equal(no.body.round.lastDecline.reason, "Trùng lịch thi cuối kỳ");
     assert.equal(no.body.round.lastDecline.timeSlot, "09:00");
+    assert.equal(no.body.round.proposalNote, "Phỏng vấn với trưởng nhóm", "giữ ghi chú để HR xếp lại không phải gõ lại");
     assert.ok(await M.Notification.exists({ userId: mod._id, type: "company_practice_round_declined" }));
 
     const detail = await call(mod, `/api/company/practices/${practiceId}`);
