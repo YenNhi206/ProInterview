@@ -28,6 +28,7 @@ export const CANDIDATE_NO_SHOW_GRACE_MS = CANDIDATE_NO_SHOW_GRACE_MINUTES * 60 *
 import { resolveStoredUploadUrl } from "../utils/resolveStoredUploadUrl.js";
 import { companyNetFromRound, tryCreditCompanyForRound } from "./companyPracticeEarningsService.js";
 import { notifyCompanyPractice } from "./companyPracticeNotify.js";
+import { actorNameOf, formatEventTime, joinedCurrentSlot, logRoundEvent } from "./companyPracticeRoundEvents.js";
 import { PRACTICE_STATUS_LABEL, roundDTO } from "./companyPracticeService.js";
 import { logger } from "../config/logger.js";
 import { scheduleCompetencyRecompute } from "./competencyProfileService.js";
@@ -251,6 +252,11 @@ export async function recordRoundOutcome(companyId, userId, practiceId, roundId,
     { new: true },
   ).lean();
   if (!updated) throw httpError(409, "Vòng vừa đổi trạng thái. Vui lòng tải lại trang.");
+  await logRoundEvent(round._id, {
+    type: "outcome_recorded", actorRole: "company", actorId: userId, actorName: await actorNameOf(userId),
+    date: round.date, timeSlot: round.timeSlot,
+    detail: `${outcome === "passed" ? "Đạt" : "Chưa đạt"} · Người phỏng vấn: ${interviewerName}`,
+  });
   await afterRoundDone(practice, updated);
   await notifyCompanyPractice("result", { practice, round: updated }).catch(() => {});
   return getCompanyPractice(companyId, practice._id);
@@ -260,7 +266,7 @@ export async function recordRoundOutcome(companyId, userId, practiceId, roundId,
  * Công ty vắng (Q13, Q17 phương án 1): vòng `scheduled → open`, xoá giờ hẹn và link khách để HR xếp lại.
  * Dùng chung cho Company Moderator và Admin (CP-09b).
  */
-export async function reopenRoundAsCompanyNoShow(practice, round, { by = "company" } = {}) {
+export async function reopenRoundAsCompanyNoShow(practice, round, { by = "company", actorId = null, detail = "" } = {}) {
   const now = new Date();
   const updated = await CompanyPracticeRound.findOneAndUpdate(
     { _id: round._id, status: "scheduled" },
@@ -274,6 +280,10 @@ export async function reopenRoundAsCompanyNoShow(practice, round, { by = "compan
     { new: true },
   ).lean();
   if (!updated) throw httpError(409, "Vòng vừa đổi trạng thái. Vui lòng tải lại trang.");
+  await logRoundEvent(round._id, {
+    type: "company_no_show", actorRole: by === "admin" ? "admin" : "company", actorId, actorName: await actorNameOf(actorId),
+    date: round.date, timeSlot: round.timeSlot, detail,
+  });
   await notifyCompanyPractice("company_no_show", { practice, round, by }).catch(() => {});
   return updated;
 }
@@ -284,10 +294,20 @@ export async function recordRoundNoShow(companyId, userId, practiceId, roundId, 
   if (round.status !== "scheduled") throw httpError(409, "Chỉ ghi vắng mặt cho vòng đã đặt lịch và chưa có kết quả.");
   const party = String(body?.party ?? "");
   if (party === "company") {
-    await reopenRoundAsCompanyNoShow(practice, round, { by: "company" });
+    // Người của công ty (HR hoặc khách) đã vào phòng đúng giờ hẹn này thì không phải "công ty vắng".
+    const companyJoin = joinedCurrentSlot(round, ["company", "guest"]);
+    if (companyJoin) {
+      throw httpError(409, `Người của công ty (${companyJoin.actorName || "HR"}) đã vào phòng lúc ${formatEventTime(companyJoin.at)}, không ghi công ty vắng được.`);
+    }
+    await reopenRoundAsCompanyNoShow(practice, round, { by: "company", actorId: userId });
     return getCompanyPractice(companyId, practice._id);
   }
   if (party !== "candidate") throw httpError(400, "Chọn bên vắng mặt: công ty hoặc ứng viên.");
+  // Ứng viên đã vào phòng đúng giờ hẹn này → không ghi vắng được (chặn công ty ghi đại).
+  const candidateJoin = joinedCurrentSlot(round, ["candidate"]);
+  if (candidateJoin) {
+    throw httpError(409, `Ứng viên đã vào phòng lúc ${formatEventTime(candidateJoin.at)}, không ghi ứng viên vắng được. Có tranh chấp thì liên hệ Admin.`);
+  }
   if (!isBookingAtOrPastStart(round)) throw httpError(409, "Chưa tới giờ bắt đầu vòng, chưa ghi ứng viên vắng được.");
   // Ứng viên vắng = vòng không đạt và công ty vẫn được ghi tiền, nên chờ như booking mentor (15 phút sau giờ bắt đầu,
   // `processBookingNoShow`): trước đây công ty ghi được ngay lúc tới giờ, ứng viên vào trễ vài phút là mất vòng.
@@ -307,6 +327,10 @@ export async function recordRoundNoShow(companyId, userId, practiceId, roundId, 
     { new: true },
   ).lean();
   if (!updated) throw httpError(409, "Vòng vừa đổi trạng thái. Vui lòng tải lại trang.");
+  await logRoundEvent(round._id, {
+    type: "candidate_no_show", actorRole: "company", actorId: userId, actorName: await actorNameOf(userId),
+    date: round.date, timeSlot: round.timeSlot, detail: "Ứng viên chưa vào phòng",
+  });
   await afterRoundDone(practice, updated);
   await notifyCompanyPractice("result", { practice, round: updated }).catch(() => {});
   return getCompanyPractice(companyId, practice._id);
@@ -326,6 +350,7 @@ export async function flagStalePracticeRounds(now = new Date()) {
     const res = await CompanyPracticeRound.updateOne({ _id: round._id, status: "scheduled", staleFlaggedAt: null }, { $set: { staleFlaggedAt: now } });
     if (res.modifiedCount !== 1) continue;
     flagged += 1;
+    await logRoundEvent(round._id, { type: "flagged", actorRole: "system", date: round.date, timeSlot: round.timeSlot, at: now });
     const practice = await CompanyPractice.findById(round.practiceId).lean();
     if (practice) await notifyCompanyPractice("flagged", { practice, round }).catch(() => {});
   }

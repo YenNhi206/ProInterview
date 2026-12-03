@@ -89,6 +89,28 @@ const companyPracticeRoundSchema = new Schema(
     proposedAt: { type: Date, default: null },
     proposedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
     proposalNote: { type: String, trim: true, default: "", maxlength: 1000 },
+    /**
+     * Lịch sử vòng (ai làm gì, lúc nào) để xử lý tranh chấp; ghi qua `logRoundEvent`
+     * (`services/companyPracticeRoundEvents.js`), không ghi tay.
+     */
+    events: {
+      type: [
+        new Schema(
+          {
+            type: { type: String, required: true },
+            at: { type: Date, default: Date.now },
+            actorRole: { type: String, enum: ["candidate", "company", "guest", "admin", "system"], required: true },
+            actorId: { type: Schema.Types.ObjectId, ref: "User", default: null },
+            actorName: { type: String, default: "" },
+            date: { type: String, default: "" },
+            timeSlot: { type: String, default: "" },
+            detail: { type: String, default: "", maxlength: 1000 },
+          },
+          { _id: false },
+        ),
+      ],
+      default: [],
+    },
     /** Các lần ứng viên báo không tham gia giờ HR xếp, kèm lý do (mới nhất ở cuối). */
     declines: {
       type: [

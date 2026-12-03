@@ -27,6 +27,7 @@ import { candidateConflictMessage, findCandidateBookingConflict } from "./bookin
 import { buildJaasMeetingLaunch, proInterviewJaasRoomSlug } from "./jaasService.js";
 import { loadPracticeForCandidate, roundDTO } from "./companyPracticeService.js";
 import { notifyCompanyPractice } from "./companyPracticeNotify.js";
+import { actorNameOf, logRoundEvent } from "./companyPracticeRoundEvents.js";
 
 /** Xếp lịch trước ít nhất 60 phút để ứng viên kịp trả lời. */
 export const PRACTICE_MIN_LEAD_MINUTES = 60;
@@ -109,6 +110,10 @@ export async function proposeRoundSchedule(companyId, userId, practiceId, roundI
     { new: true },
   ).lean();
   if (!updated) throw httpError(409, "Vòng vừa đổi trạng thái. Vui lòng tải lại trang.");
+  await logRoundEvent(round._id, {
+    type: isChange ? "rescheduled" : "proposed", actorRole: "company", actorId: userId, actorName: await actorNameOf(userId),
+    date, timeSlot, detail: note,
+  });
   await notifyCompanyPractice("proposed", { practice, round: updated, isChange }).catch(() => {});
   return roundDTO(updated);
 }
@@ -143,6 +148,7 @@ export async function respondRoundSchedule(userId, practiceId, roundId, body = {
       throw err;
     }
     if (!updated) throw httpError(409, "Lịch vừa được doanh nghiệp thay đổi. Vui lòng tải lại trang.");
+    await logRoundEvent(round._id, { type: "confirmed", actorRole: "candidate", actorId: userId, actorName: await actorNameOf(userId), ...when });
     await notifyCompanyPractice("confirmed", { practice, round: updated, ...when }).catch(() => {});
     return roundDTO(updated);
   }
@@ -160,6 +166,7 @@ export async function respondRoundSchedule(userId, practiceId, roundId, body = {
     { new: true },
   ).lean();
   if (!updated) throw httpError(409, "Lịch vừa được doanh nghiệp thay đổi. Vui lòng tải lại trang.");
+  await logRoundEvent(round._id, { type: "declined", actorRole: "candidate", actorId: userId, actorName: await actorNameOf(userId), ...when, detail: reason });
   await notifyCompanyPractice("declined", { practice, round: updated, ...when, reason }).catch(() => {});
   return roundDTO(updated);
 }
@@ -189,6 +196,7 @@ export async function expireUnansweredProposals(now = Date.now()) {
     ).lean();
     if (!updated) continue;
     expired += 1;
+    await logRoundEvent(round._id, { type: "unanswered", actorRole: "system", date: round.date, timeSlot: round.timeSlot, at });
     await afterRoundDone(practice, updated);
     await notifyCompanyPractice("unanswered", { practice, round: updated, date: round.date, timeSlot: round.timeSlot }).catch(() => {});
   }
@@ -230,6 +238,7 @@ function meetingInfo(practice, round) {
 export async function candidateRoundMeeting(user, practiceId, roundId) {
   const { practice, round } = await loadRoundForCandidate(user._id, practiceId, roundId);
   assertJoinable(round);
+  await logRoundEvent(round._id, { type: "joined", actorRole: "candidate", actorId: user._id, actorName: user.name, date: round.date, timeSlot: round.timeSlot });
   return { round: meetingInfo(practice, round), meeting: meetingLaunch(round, { id: user._id, name: user.name, email: user.email, avatar: user.avatar }, { asModerator: false }) };
 }
 
@@ -237,6 +246,7 @@ export async function candidateRoundMeeting(user, practiceId, roundId) {
 export async function companyRoundMeeting(companyId, user, practiceId, roundId) {
   const { practice, round } = await loadRoundForCompany(companyId, practiceId, roundId);
   assertJoinable(round);
+  await logRoundEvent(round._id, { type: "joined", actorRole: "company", actorId: user._id, actorName: user.name, date: round.date, timeSlot: round.timeSlot });
   return { round: meetingInfo(practice, round), meeting: meetingLaunch(round, { id: user._id, name: user.name, email: user.email, avatar: user.avatar }, { asModerator: true }) };
 }
 
@@ -259,6 +269,7 @@ export async function issueGuestLink(companyId, userId, practiceId, roundId) {
     { $set: { guestLink: { tokenHash: hashToken(token), expiresAt, issuedAt, issuedBy: userId } } },
   );
   if (res.modifiedCount !== 1) throw httpError(409, "Vòng vừa đổi trạng thái. Vui lòng tải lại trang.");
+  await logRoundEvent(round._id, { type: "guest_link_issued", actorRole: "company", actorId: userId, actorName: await actorNameOf(userId), date: round.date, timeSlot: round.timeSlot });
   return {
     url: `${frontendBase()}/practice-meeting/guest?token=${encodeURIComponent(token)}`,
     token,
@@ -282,6 +293,7 @@ export async function guestRoundMeeting(token, { name } = {}) {
   }
   const practice = await CompanyPractice.findById(round.practiceId).select("jobTitle").lean();
   const displayName = String(name ?? "").trim().slice(0, 80) || "Người phỏng vấn";
+  await logRoundEvent(round._id, { type: "joined", actorRole: "guest", actorName: displayName, date: round.date, timeSlot: round.timeSlot, detail: "Vào bằng link khách" });
   return {
     round: meetingInfo(practice ?? { _id: round.practiceId }, round),
     meeting: meetingLaunch(round, { id: `guest-${round._id}`, name: displayName, email: "" }, { asModerator: true }),
@@ -308,6 +320,7 @@ export async function runPracticeRoundReminders({ now = Date.now(), windowMin = 
     if (claim.modifiedCount !== 1) continue;
     const practice = await CompanyPractice.findById(round.practiceId).lean();
     if (!practice) continue;
+    await logRoundEvent(round._id, { type: "reminder_sent", actorRole: "system", date: round.date, timeSlot: round.timeSlot });
     await notifyCompanyPractice("reminder", { practice, round }).catch(() => {});
     sent += 1;
   }

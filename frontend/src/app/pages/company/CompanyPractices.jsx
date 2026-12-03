@@ -8,6 +8,7 @@ import { PRACTICE_STATUS, ROUND_OUTCOME, ROUND_STATUS, candidateNoShowAllowed, c
 import { PageBreadcrumb } from "../../components/shared/PageBreadcrumb.jsx";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
 import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
+import { RoundHistory } from "../../components/practice/RoundHistory.jsx";
 
 const card = "rounded-2xl border border-slate-800 bg-[#120c22]/60 p-5 backdrop-blur-xl";
 const inputCls = "w-full rounded-lg border border-slate-800 bg-[#120c22] px-3 py-2 text-sm text-white focus:border-violet-500 focus:outline-none";
@@ -320,6 +321,7 @@ export function CompanyPracticeDetail() {
                 </div>
               )}
               {grading === r.id && <OutcomeForm practiceId={practice.id} round={r} onSaved={done} />}
+              <RoundHistory events={r.events} />
               {r.status === "done" && r.feedback?.summary && (
                 <div className="mt-2 text-xs text-slate-300">
                   <p>{r.interviewerName ? `${r.interviewerName}: ` : ""}{r.feedback.summary}</p>

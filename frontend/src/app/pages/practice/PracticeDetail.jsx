@@ -11,6 +11,7 @@ import { formatVnd } from "../../utils/shared/formatVnd.js";
 import { PageBreadcrumb } from "../../components/shared/PageBreadcrumb.jsx";
 import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 import { getUser } from "../../utils/auth/auth.js";
+import { RoundHistory } from "../../components/practice/RoundHistory.jsx";
 import "../../../styles/mentorship-requests.css";
 import "../../../styles/learning-paths.css";
 
@@ -265,6 +266,7 @@ export function PracticeDetail() {
                 ) : <p className="lp-field-hint mt-2">Nút vào phòng mở từ 15 phút trước giờ bắt đầu.</p>
               )}
               <RoundResult round={r} />
+              <RoundHistory events={r.events} />
             </li>
           )))}
         </ol>

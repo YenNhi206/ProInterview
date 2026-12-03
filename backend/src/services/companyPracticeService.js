@@ -26,6 +26,7 @@ import { planLearningPathMoney } from "../utils/learningPathMoney.js";
 import { runInTransaction } from "../helpers/dbHelper.js";
 import { httpError } from "../utils/apiErrors.js";
 import { notifyCompanyPractice } from "./companyPracticeNotify.js";
+import { roundEventDTO } from "./companyPracticeRoundEvents.js";
 
 export const PRACTICE_STATUS_LABEL = {
   pending_payment: "Chờ thanh toán",
@@ -70,6 +71,8 @@ export function roundDTO(round) {
     declineCount: round.declines?.length ?? 0,
     /** Các giờ ứng viên đã báo không tham gia — HR không xếp lại đúng giờ đó. */
     declinedSlots: (round.declines ?? []).map((d) => ({ date: d.date, timeSlot: d.timeSlot })),
+    /** Lịch sử vòng (cũ → mới) để hai bên và Admin đối chiếu khi có tranh chấp. */
+    events: (round.events ?? []).map(roundEventDTO),
     outcome: round.outcome ?? null,
     shareAmount: round.shareAmount,
     hasRubric: Boolean(round.rubricId),
