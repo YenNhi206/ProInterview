@@ -42,10 +42,13 @@ function RoundResponse({ practice, round, onDone }) {
   const row = "grid grid-cols-[110px_1fr] gap-3 py-2 sm:grid-cols-[140px_1fr]";
 
   return (
-    <article className="mt-3 overflow-hidden rounded-2xl border border-white/10 bg-[#120c22] text-sm text-slate-300" aria-label={`Thư mời phỏng vấn vòng ${round.order}`}>
+    <article className="overflow-hidden rounded-2xl border border-violet-400/25 bg-[#120c22] text-sm text-slate-300" aria-label={`Thư mời phỏng vấn vòng ${round.order}`}>
       {/* Phần đầu thư: người gửi, tiêu đề */}
       <header className="border-b border-white/10 bg-white/[0.03] px-4 py-3 sm:px-5">
-        <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-violet-300"><Mail size={13} />Thư mời phỏng vấn</p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-violet-300"><Mail size={13} />Thư mời phỏng vấn</p>
+          <span className={`mr-status ${round.status}`}><span className="mr-status-dot" />{ROUND_STATUS[round.status] || round.status}</span>
+        </div>
         <h3 className="mt-1 text-base font-bold text-white sm:text-lg">
           {company} mời bạn tham gia Vòng {round.order}: {round.name}
         </h3>
@@ -226,7 +229,12 @@ export function PracticeDetail() {
         <div className="lp-block-heading"><div><span className="mr-eyebrow">Quy trình</span><h2 id="cp-rounds-title">Các vòng phỏng vấn</h2></div></div>
         {practice.status === "active" && <p className="lp-shares">Làm lần lượt: vòng sau mở khi vòng trước có kết quả (đạt hay chưa đạt). Doanh nghiệp xếp lịch từng vòng; bạn xác nhận tham gia, hoặc báo không tham gia kèm lý do để được xếp giờ khác.</p>}
         <ol className="grid gap-3">
-          {practice.rounds.map((r) => (
+          {practice.rounds.map((r) => (practice.status === "active" && r.status === "proposed" ? (
+            // Vòng chờ xác nhận: thư mời thay luôn ô vòng (không lồng 2 ô).
+            <li key={r.id}>
+              <RoundResponse practice={practice} round={r} onDone={(msg) => { setNotice(msg); load(true); }} />
+            </li>
+          ) : (
             <li key={r.id} className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-bold text-white">Vòng {r.order}: {r.name}</p>
@@ -245,9 +253,6 @@ export function PracticeDetail() {
                     : "Doanh nghiệp đang xếp lịch cho vòng này. Bạn sẽ nhận thông báo và email để xác nhận."}
                 </p>
               )}
-              {practice.status === "active" && r.status === "proposed" && (
-                <RoundResponse practice={practice} round={r} onDone={(msg) => { setNotice(msg); load(true); }} />
-              )}
               {r.status === "scheduled" && (
                 canJoinRound(r) ? (
                   <button type="button" data-button-surface="none" className="mr-primary mt-3" onClick={() => navigate(`/practice-meeting/${practice.id}/${r.id}`)}><Video size={15} />Vào phòng phỏng vấn</button>
@@ -255,7 +260,7 @@ export function PracticeDetail() {
               )}
               <RoundResult round={r} />
             </li>
-          ))}
+          )))}
         </ol>
       </section>
     </div>
