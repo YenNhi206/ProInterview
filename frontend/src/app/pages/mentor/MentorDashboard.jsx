@@ -648,7 +648,7 @@ export function MentorDashboard() {
                   onClick={() => setActiveTab("all")}
                   className={`rounded-full px-3.5 py-1 text-xs font-bold transition-all ${
                     activeTab === "all"
-                      ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-sm shadow-violet-600/30 [html[data-workspace-theme=dark]_&]:bg-none [html[data-workspace-theme=dark]_&]:bg-[#93f72b] [html[data-workspace-theme=dark]_&]:text-slate-950"
+                      ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-sm shadow-violet-600/30 [html[data-workspace-theme=dark]_&]:bg-[#93f72b] [html[data-workspace-theme=dark]_&]:text-slate-950"
                       : "bg-white/5 text-slate-400 hover:text-white [html[data-workspace-theme=light]_&]:bg-slate-100 [html[data-workspace-theme=light]_&]:text-slate-600 [html[data-workspace-theme=light]_&]:hover:bg-violet-50 [html[data-workspace-theme=light]_&]:hover:text-violet-700"
                   }`}
                 >
@@ -659,7 +659,7 @@ export function MentorDashboard() {
                   onClick={() => setActiveTab("upcoming")}
                   className={`rounded-full px-3.5 py-1 text-xs font-bold transition-all ${
                     activeTab === "upcoming"
-                      ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-sm shadow-violet-600/30 [html[data-workspace-theme=dark]_&]:bg-none [html[data-workspace-theme=dark]_&]:bg-[#93f72b] [html[data-workspace-theme=dark]_&]:text-slate-950"
+                      ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-sm shadow-violet-600/30 [html[data-workspace-theme=dark]_&]:bg-[#93f72b] [html[data-workspace-theme=dark]_&]:text-slate-950"
                       : "bg-white/5 text-slate-400 hover:text-white [html[data-workspace-theme=light]_&]:bg-slate-100 [html[data-workspace-theme=light]_&]:text-slate-600 [html[data-workspace-theme=light]_&]:hover:bg-violet-50 [html[data-workspace-theme=light]_&]:hover:text-violet-700"
                   }`}
                 >
@@ -670,7 +670,7 @@ export function MentorDashboard() {
                   onClick={() => setActiveTab("completed")}
                   className={`rounded-full px-3.5 py-1 text-xs font-bold transition-all ${
                     activeTab === "completed"
-                      ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-sm shadow-violet-600/30 [html[data-workspace-theme=dark]_&]:bg-none [html[data-workspace-theme=dark]_&]:bg-[#93f72b] [html[data-workspace-theme=dark]_&]:text-slate-950"
+                      ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-sm shadow-violet-600/30 [html[data-workspace-theme=dark]_&]:bg-[#93f72b] [html[data-workspace-theme=dark]_&]:text-slate-950"
                       : "bg-white/5 text-slate-400 hover:text-white [html[data-workspace-theme=light]_&]:bg-slate-100 [html[data-workspace-theme=light]_&]:text-slate-600 [html[data-workspace-theme=light]_&]:hover:bg-violet-50 [html[data-workspace-theme=light]_&]:hover:text-violet-700"
                   }`}
                 >
@@ -840,7 +840,7 @@ export function MentorDashboard() {
             >
               {/* Header: Menu Nhanh */}
               <div className="flex items-center gap-3 border-b border-white/10 [html[data-workspace-theme=light]_&]:border-slate-100 pb-4">
-                <div className="size-10 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white [html[data-workspace-theme=dark]_&]:bg-none [html[data-workspace-theme=dark]_&]:bg-[#93f72b] [html[data-workspace-theme=dark]_&]:text-slate-950 flex items-center justify-center shrink-0 shadow-sm">
+                <div className="size-10 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white [html[data-workspace-theme=dark]_&]:bg-[#93f72b] [html[data-workspace-theme=dark]_&]:text-slate-950 flex items-center justify-center shrink-0 shadow-sm">
                   <LayoutGrid size={20} />
                 </div>
                 <div>
@@ -947,7 +947,7 @@ export function MentorDashboard() {
               <button
                 type="button"
                 onClick={() => navigate("/mentor/finance")}
-                className="mt-4 w-full rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white hover:from-violet-500 hover:to-indigo-500 shadow-md shadow-violet-600/30 border border-violet-400/30 [html[data-workspace-theme=dark]_&]:bg-none [html[data-workspace-theme=dark]_&]:bg-[#93f72b] [html[data-workspace-theme=dark]_&]:text-slate-950 [html[data-workspace-theme=dark]_&]:border-transparent [html[data-workspace-theme=dark]_&]:hover:bg-[#82e022] py-2.5 text-xs font-bold transition active:scale-[0.98]"
+                className="mt-4 w-full rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white hover:from-violet-500 hover:to-indigo-500 shadow-md shadow-violet-600/30 border border-violet-400/30 [html[data-workspace-theme=dark]_&]:bg-[#93f72b] [html[data-workspace-theme=dark]_&]:text-slate-950 [html[data-workspace-theme=dark]_&]:border-transparent [html[data-workspace-theme=dark]_&]:hover:bg-[#82e022] py-2.5 text-xs font-bold transition active:scale-[0.98]"
               >
                 Rút tiền về tài khoản →
               </button>
