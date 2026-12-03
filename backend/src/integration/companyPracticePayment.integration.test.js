@@ -196,7 +196,21 @@ describe("CP-06 doanh thu không cộng trùng", () => {
 describe("CP-06 ứng viên bỏ gói chưa thanh toán", () => {
   it("bỏ gói pending_payment: gói + vòng huỷ, giao dịch CK huỷ, mua lại được; gói active không bỏ được", async () => {
     const { user, job, practice } = await bought();
-    await checkout(user, practice.id);
+    assert.equal((await call(user, `/api/company-practices/${practice.id}`)).body.practice.pendingTransfer, null, "chưa lấy mã → không có pendingTransfer");
+    const code = await checkout(user, practice.id);
+
+    // Đề xuất (as): mã CK còn hạn → không bỏ được, chi tiết gói báo pendingTransfer.
+    const live = await call(user, `/api/company-practices/${practice.id}/cancel`, "POST");
+    assert.equal(live.status, 409);
+    assert.match(live.body.error, /còn hạn/);
+    const detail = (await call(user, `/api/company-practices/${practice.id}`)).body.practice;
+    assert.equal(detail.status, "pending_payment");
+    assert.equal(detail.pendingTransfer.orderRef, code.body.payment.orderRef);
+    assert.equal(detail.pendingTransfer.submitted, false);
+    assert.ok(detail.pendingTransfer.paymentExpiresAt);
+
+    await M.Payment.updateOne({ type: "company_practice", referenceId: practice.id }, { $set: { paymentExpiresAt: new Date(Date.now() - 60_000) } });
+    assert.equal((await call(user, `/api/company-practices/${practice.id}`)).body.practice.pendingTransfer, null, "mã hết hạn → pendingTransfer null");
     const res = await call(user, `/api/company-practices/${practice.id}/cancel`, "POST");
     assert.equal(res.status, 200);
     assert.equal(res.body.practice.status, "cancelled");
@@ -210,6 +224,19 @@ describe("CP-06 ứng viên bỏ gói chưa thanh toán", () => {
     const { body } = await checkout(paid.user, paid.practice.id);
     await webhook(body.payment.orderRef, PRICE);
     assert.equal((await call(paid.user, `/api/company-practices/${paid.practice.id}/cancel`, "POST")).status, 409);
+  });
+
+  it("đã bấm \"Tôi đã chuyển khoản\": không bỏ được (409) kể cả khi mã đã hết hạn, gói giữ nguyên", async () => {
+    const { user, practice } = await bought();
+    await checkout(user, practice.id);
+    assert.equal((await call(user, `/api/company-practices/${practice.id}/submit-transfer`, "PATCH")).status, 200);
+    await M.Payment.updateOne({ type: "company_practice", referenceId: practice.id }, { $set: { paymentExpiresAt: new Date(Date.now() - 60_000) } });
+    const res = await call(user, `/api/company-practices/${practice.id}/cancel`, "POST");
+    assert.equal(res.status, 409);
+    assert.match(res.body.error, /báo chuyển khoản/);
+    assert.equal((await M.CompanyPractice.findById(practice.id).lean()).status, "pending_payment");
+    assert.equal((await M.Payment.findOne({ type: "company_practice", referenceId: practice.id }).lean()).status, "pending");
+    assert.equal((await call(user, `/api/company-practices/${practice.id}`)).body.practice.pendingTransfer.submitted, true);
   });
 
   it("GET /me liệt kê gói của mình", async () => {
