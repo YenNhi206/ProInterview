@@ -150,7 +150,7 @@
 .lp-next-step { margin: 14px 0 17px !important; font-size: 12px; color: #d7c9e6; }
 
 /* ---------- LP-19 / LP-21: chi tiết lộ trình, timeline buổi, đặt lịch, thanh toán, chấm buổi ---------- */
-.lp-detail { display: flex; flex-direction: column; gap: 20px; max-width: 980px; }
+.lp-detail { display: flex; flex-direction: column; gap: 20px; }
 .lp-detail > .mr-back { margin-bottom: 0; }
 .lp-detail .mr-error, .lp-detail .mr-notice { margin-bottom: 0; }
 .lp-detail-title { font-size: clamp(22px, 3vw, 30px) !important; overflow-wrap: anywhere; }
