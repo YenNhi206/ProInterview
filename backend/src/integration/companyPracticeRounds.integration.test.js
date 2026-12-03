@@ -128,6 +128,9 @@ describe("CP-07 HR xếp lịch, ứng viên xác nhận", () => {
     assert.equal(detail.body.practice.nextAction.type, "schedule_round");
     assert.equal(detail.body.practice.rounds[0].lastDecline.reason, "Trùng lịch thi cuối kỳ");
 
+    const same = await propose(practiceId, rounds[0]._id, { date: D3, timeSlot: "09:00" });
+    assert.equal(same.status, 409, "không xếp lại đúng giờ ứng viên đã từ chối");
+    assert.match(same.body.error, /đã báo không tham gia/);
     const again = await propose(practiceId, rounds[0]._id, { date: D3, timeSlot: "14:00" });
     assert.equal(again.status, 200);
     assert.equal((await call(mod, `/api/company/practices/${practiceId}`)).body.practice.nextAction.type, "waiting_confirm");

@@ -40,10 +40,13 @@ function ScheduleForm({ practiceId, round, onSaved, onCancel }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const isChange = round.status === "proposed";
+  /** Giờ ứng viên đã báo không tham gia (backend cũng chặn). */
+  const declinedAgain = Boolean(date && time) && (round.declinedSlots ?? []).some((d) => d.date === toDdMm(date) && d.timeSlot === time);
 
   async function submit(e) {
     e.preventDefault();
     if (!date || !time) return setError("Chọn ngày và giờ bắt đầu.");
+    if (declinedAgain) return;
     setBusy(true);
     setError("");
     const res = await companyPracticeApi.proposeSchedule(practiceId, round.id, { date: toDdMm(date), timeSlot: time, note: note.trim() });
@@ -62,6 +65,9 @@ function ScheduleForm({ practiceId, round, onSaved, onCancel }) {
           <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className={`${inputCls} mt-1`} required />
         </label>
       </div>
+      {declinedAgain && (
+        <p className="text-xs font-semibold text-rose-300" role="alert">Ứng viên đã báo không tham gia được {time} ngày {toDdMm(date)}. Chọn ngày hoặc giờ khác.</p>
+      )}
       <label className="block text-xs text-slate-400">Ghi chú cho ứng viên (không bắt buộc)
         <textarea rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ví dụ: người phỏng vấn, nội dung cần chuẩn bị" className={`${inputCls} mt-1`} />
       </label>
@@ -69,7 +75,7 @@ function ScheduleForm({ practiceId, round, onSaved, onCancel }) {
       {error && <p className="text-xs text-rose-300" role="alert">{error}</p>}
       <div className="flex flex-wrap justify-end gap-2">
         {onCancel && <button type="button" className={btn} onClick={onCancel} disabled={busy}>Huỷ</button>}
-        <button type="submit" className={primary} disabled={busy}>{busy ? <Loader2 className="size-3 animate-spin" /> : <Send className="size-3" />}{isChange ? "Gửi lịch mới" : "Gửi lịch cho ứng viên"}</button>
+        <button type="submit" className={primary} disabled={busy || declinedAgain}>{busy ? <Loader2 className="size-3 animate-spin" /> : <Send className="size-3" />}{isChange ? "Gửi lịch mới" : "Gửi lịch cho ứng viên"}</button>
       </div>
     </form>
   );

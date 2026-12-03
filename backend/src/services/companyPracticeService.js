@@ -68,6 +68,8 @@ export function roundDTO(round) {
     /** Lần gần nhất ứng viên báo không tham gia (giờ đã xếp + lý do), để HR xếp lại. */
     lastDecline: round.declines?.length ? round.declines[round.declines.length - 1] : null,
     declineCount: round.declines?.length ?? 0,
+    /** Các giờ ứng viên đã báo không tham gia — HR không xếp lại đúng giờ đó. */
+    declinedSlots: (round.declines ?? []).map((d) => ({ date: d.date, timeSlot: d.timeSlot })),
     outcome: round.outcome ?? null,
     shareAmount: round.shareAmount,
     hasRubric: Boolean(round.rubricId),

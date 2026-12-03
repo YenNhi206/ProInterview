@@ -84,6 +84,9 @@ export async function proposeRoundSchedule(companyId, userId, practiceId, roundI
   if (!isBookingSlotInFuture(date, timeSlot, Date.now() + PRACTICE_MIN_LEAD_MINUTES * 60_000)) {
     throw httpError(400, `Chọn giờ bắt đầu cách hiện tại ít nhất ${PRACTICE_MIN_LEAD_MINUTES} phút để ứng viên kịp xác nhận.`);
   }
+  if ((round.declines ?? []).some((d) => d.date === date && d.timeSlot === timeSlot)) {
+    throw httpError(409, "Ứng viên đã báo không tham gia được giờ này. Chọn giờ khác.");
+  }
   const sameSlot = await CompanyPracticeRound.exists({
     _id: { $ne: round._id }, jobPostId: round.jobPostId, date, timeSlot, status: { $in: ["proposed", "scheduled"] },
   });
