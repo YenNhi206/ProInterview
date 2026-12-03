@@ -18,4 +18,3 @@ Gọi HTTP tới backend Express (`/api/*`). Dùng `authFetch` từ `utils/auth/
 | `dashboardApi.js` | Dashboard stats |
 | `uploadApi.js` | File upload |
 | `reviewsApi.js` / `reportsApi.js` | Reviews & reports |
-| `achievementsApi.js` | Achievements |

@@ -100,7 +100,7 @@ flowchart TB
 | Mentor & đặt lịch | `/api/mentors`, `/api/mentor`, `/api/bookings`, `/api/mentorship-requests`, `/api/reviews`, `/api/reports` |
 | Khóa học & bán hàng | `/api/courses`, `/api/enrollments`, `/api/cart`, `/api/coupons`, `/api/plans`, `/api/payments` |
 | AI | `/api/cv` (CRUD + proxy Python), `/api/interviews`, `/api/ai` |
-| Vận hành | `/api/admin`, `/api/moderator`, `/api/upload`, `/api/achievements`, `/api/public` |
+| Vận hành | `/api/admin`, `/api/moderator`, `/api/upload`, `/api/public` |
 | Chỉ dev | `/api/mock` (tắt khi `NODE_ENV=production`) |
 
 ---

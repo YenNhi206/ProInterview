@@ -1,6 +1,6 @@
 # Activity Diagrams — ProInterview
 
-> Cập nhật: 2026-11-01 · nguồn: `backend/src/controllers`, `services`, `jobs` và các trang FE tương ứng.
+> Cập nhật: 2026-12-03 · nguồn: `backend/src/controllers`, `services`, `jobs` và các trang FE tương ứng.
 > Trạng thái của từng thực thể trong các luồng này: [STATE_MACHINES.md](STATE_MACHINES.md).
 
 Mỗi sơ đồ chia **làn (swimlane)** theo tác nhân bằng `subgraph`. Hình thoi = rẽ nhánh; nhánh lỗi ghi mã HTTP trả về.
@@ -35,7 +35,7 @@ flowchart TD
     subgraph BE["Backend /api/interviews"]
         B1{"Còn lượt phỏng vấn?<br/>quota.interviewUsed < limit"}
         B1 -- Không --> B1x[/403 Hết lượt miễn phí/]
-        B1 -- Có --> B2[Tạo InterviewSession<br/>status=in_progress<br/>3 câu baseline cố định]
+        B1 -- Có --> B2[Tạo InterviewSession<br/>status=in_progress<br/>3 câu baseline cố định<br/>+ câu doanh nghiệp nếu có job, JB-06]
         B2 --> B3[Lấy video avatar pregen<br/>cho 3 câu — xem sơ đồ 2]
     end
 
@@ -46,7 +46,7 @@ flowchart TD
         R1[Avatar đọc câu i] --> R2[Ứng viên trả lời<br/>ghi âm + camera]
         R2 --> R3[STT → transcript<br/>analyze-face → behavioralData]
         R3 --> R4[PATCH /sessions/:id<br/>lưu answers i]
-        R4 --> R5{"Đã xong 3 câu baseline?"}
+        R4 --> R5{"Đã xong các câu có sẵn?<br/>baseline + câu doanh nghiệp"}
         R5 -- Chưa --> R1
         R5 -- Rồi --> R6{"Gói Pro còn hạn?<br/>starter_pro / elite_pro"}
         R6 -- Không --> R9
@@ -57,7 +57,7 @@ flowchart TD
     end
 
     subgraph FU["Sinh follow-up (chỉ Pro)"]
-        R7[POST generate-followup-questions] --> F1{"Đã có 5 câu?"}
+        R7[POST generate-followup-questions] --> F1{"Đã có câu follow-up?<br/>followUpQuestionsOf, source=llm_followup"}
         F1 -- Có --> F4
         F1 -- Chưa --> F2[LLM sinh 2 câu<br/>từ CV/JD + 3 câu trả lời thật]
         F2 --> F3[applyDeprecationPolicy<br/>trùng câu deprecated → sinh lại ≤ 2 lần]
@@ -91,7 +91,7 @@ flowchart TD
     end
 ```
 
-**Chưa làm (bước 7 của S1):** FE chưa hiện nút "Báo sai", nhãn "Đang chờ kiểm định" khi `evaluationIncomplete`, và điểm moderator thay điểm AI khi có `moderatorOverride`. Backend đã trả đủ các trường này.
+**Bước 7 của S1 (N-10):** trang Feedback có nút "Báo sai" (`ReportAiResultDialog.jsx`), nhãn "Đang chờ kiểm định" và ưu tiên điểm moderator khi có `moderatorOverride` (`utils/interview/feedbackModeration.js`). Câu doanh nghiệp còn được chấm theo rubric công ty (JB-07, `answers[i].rubricScoring`, xem [STATE_MACHINES.md §8](STATE_MACHINES.md#8-buổi-phỏng-vấn-ai--interviewsessionstatus-và-đánh-giá-từng-câu)).
 
 ---
 
@@ -121,6 +121,8 @@ flowchart TD
 
 Khi pregen nhiều câu, `pregenerateVideos` gọi câu đầu trước làm phép thử; chỉ khi thành công mới chạy song song các câu còn lại — D-ID đang lỗi thì không tốn credit cho cả loạt.
 
+Sơ đồ trên là provider mặc định `AVATAR_PROVIDER=did`. Với `AVATAR_PROVIDER=elevenlabs` (AI-15, `services/avatarProviders/elevenLabsVideoProvider.js`), bước D-ID thay bằng ElevenLabs video (`POST /v1/flows/video`, nhận ảnh + audio), không có Azure TTS dự phòng, link gốc chỉ cache 30 phút; mỗi provider có circuit breaker riêng (`avatarProviders/circuitBreaker.js`).
+
 ---
 
 ## 3. Phân tích CV/JD
@@ -135,22 +137,26 @@ flowchart TD
     end
     subgraph BE["Backend — cvMatch.js (proxy)"]
         A5 --> B1{"mode"}
-        B1 -- jd --> B2["/analyze → /analyze/full<br/>→ /analyze/suggestions<br/>theo tier của gói"]
+        B1 -- jd --> B2["/analyze/suggestions → /analyze/full<br/>→ /analyze theo tier của gói<br/>(FE thử bậc thấp hơn khi lỗi)"]
         B1 -- field --> B3["/analyze/field"]
+        B2 --> B4[startAnalysisRun<br/>CVAnalysis status=processing<br/>dùng lại analysisId nếu FE gửi]
+        B3 --> B4
     end
     subgraph PY["Python FastAPI"]
-        B2 --> P1[Trích text PDF · trích kỹ năng<br/>chấm khớp · LLM gợi ý]
-        B3 --> P1
-        P1 --> P2{"Python/LLM phản hồi?"}
-        P2 -- Không --> P3[/503 analyzer unreachable/]
+        B4 --> P1[Trích text PDF · trích kỹ năng<br/>chấm khớp · LLM gợi ý]
+        P1 --> P2{"Python/LLM phản hồi 2xx?"}
     end
-    P2 -- Có --> F1[FE hiển thị: điểm khớp,<br/>kỹ năng thiếu, bullet viết lại]
-    F1 --> F2[POST /api/cv/analyses<br/>lưu CVAnalysis status=completed]
+    P2 -- Không --> P3[finishAnalysisRun: status=failed + error<br/>trả 503 / 502 kèm analysisId]
+    P2 -- Có --> P4{"Trừ được 1 lượt quota?"}
+    P4 -- Không --> P5[/status=failed · 403 quota_exceeded/]
+    P4 -- Có --> P6[finishAnalysisRun: status=completed<br/>quotaCharged=true, trả analysisId]
+    P6 --> F1[FE hiển thị: điểm khớp,<br/>kỹ năng thiếu, bullet viết lại]
+    F1 --> F2[POST /api/cv/analyses với analysisId<br/>ghi kết quả đầy đủ vào cùng bản ghi]
     F2 --> F3[Xem lại ở /cv-analysis/history]
     F3 --> F4([Kết thúc])
 ```
 
-`CVAnalysis.status` hiện chỉ được ghi `completed` (lúc FE lưu kết quả). `processing` / `failed` có trong schema nhưng chưa dùng — muốn theo dõi job treo cần ghi bản ghi `processing` trước khi gọi Python.
+N-11: mỗi lần phân tích là **một** bản ghi `CVAnalysis`. `startAnalysisRun` (`services/cvAnalysisRunService.js`) mở bản ghi `processing` trước khi gọi Python; `finishAnalysisRun` ghi `completed` (trừ 1 lượt, `quotaCharged`) hoặc `failed` (kèm `error`, `meta.processingTimeMs`). FE gửi lại `analysisId` khi thử bậc thấp hơn và khi `POST /api/cv/analyses`. Chế độ theo lĩnh vực rơi về dữ liệu dự phòng khi API lỗi (`fallbackTriggered`) và vẫn lưu vào bản ghi đó. Bản ghi `processing` / `failed` không hiện trong lịch sử và không tính thống kê (`CV_ANALYSIS_DONE_FILTER`). Chuyển trạng thái: [STATE_MACHINES.md §17](STATE_MACHINES.md#17-phân-tích-cv--cvanalysisstatus-n-11).
 
 ---
 
@@ -165,8 +171,8 @@ flowchart TD
         U4 --> U5[POST /api/bookings]
     end
     subgraph BE["Backend"]
-        U5 --> B1{"Slot còn trống?<br/>unique mentorId+date+timeSlot"}
-        B1 -- Không --> B1x[/409 Khung giờ đã có người đặt/]
+        U5 --> B1{"Slot còn trống?<br/>unique mentorId+date+timeSlot<br/>+ ứng viên không trùng giờ<br/>findCandidateBookingConflict"}
+        B1 -- Không --> B1x[/409 Khung giờ đã có người đặt<br/>hoặc ứng viên đã có lịch khác/]
         B1 -- Có --> B2{"Rebook credit đủ?"}
         B2 -- Có --> B3[status=confirmed<br/>paymentStatus=paid]
         B2 -- Không --> B4[status=pending<br/>tạo paymentRef + Payment pending]
@@ -343,9 +349,9 @@ flowchart TD
     B -- Email --> C[POST /api/auth/login]
     B -- Google --> G[POST /api/auth/google<br/>verify ID token]
     C --> C1{"Đang bị khóa?<br/>lockUntil > now"}
-    C1 -- Có --> C2[/403 tài khoản bị khóa tạm/]
+    C1 -- Có --> C2[/429 tài khoản tạm khóa/]
     C1 -- Không --> C3{"Mật khẩu đúng?"}
-    C3 -- Sai --> C4[failedLoginAttempts++<br/>vượt ngưỡng → lockUntil] --> C2
+    C3 -- Sai --> C4[failedLoginAttempts++<br/>vượt ngưỡng → lockUntil] --> C5[/401 sai email hoặc mật khẩu/]
     C3 -- Đúng --> T
     G --> T[Phát access JWT 15m claim tv<br/>+ refresh token sessionId:secret<br/>lưu hash vào authSessions ≤ 10]
     T --> U[FE lưu localStorage<br/>gọi API kèm Bearer]
