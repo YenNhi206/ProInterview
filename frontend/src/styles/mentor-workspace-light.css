@@ -559,14 +559,15 @@
    color: var(--mw-text);
  }
 
- :root[data-workspace-theme="light"] .mr-page :is(input, select, textarea) {
+ :root[data-workspace-theme="light"] .mr-page :is(input:not([type="file"]):not([type="hidden"]), select, textarea) {
    background: var(--mw-surface);
    border: 1px solid var(--mw-border);
    color: #1e1b2e;
  }
 
- :root[data-workspace-theme="light"] .mr-page :is(input, select, textarea):focus {
-   box-shadow: 0 0 12px rgba(30, 27, 46, 0.12);
+ :root[data-workspace-theme="light"] .mr-page :is(input:not([type="file"]):not([type="hidden"]), select, textarea):focus {
+   border-color: #8037f4;
+   box-shadow: 0 0 0 3px rgba(128, 55, 244, 0.14);
  }
 
  :root[data-workspace-theme="light"] .mr-divider {
@@ -819,12 +820,15 @@
  }
 
  :root[data-workspace-theme="light"] .mr-page-new .mr-form {
-   border-color: var(--mw-border);
-   background: var(--mw-surface);
+   border-color: #ddd3f5;
+   background: rgba(255, 255, 255, 0.96);
+   box-shadow: 0 12px 32px rgba(109, 40, 217, 0.08);
  }
 
- :root[data-workspace-theme="light"] .mr-page-new .mr-form :is(input, select, textarea) {
-   border-color: var(--mw-border);
+ :root[data-workspace-theme="light"] .mr-page-new .mr-form :is(input:not([type="file"]):not([type="hidden"]), select, textarea) {
+   border-color: #ddd3f5;
+   background: #faf8ff;
+   color: #1e1b2e;
  }
 
  :root[data-workspace-theme="light"] .mr-page-new .mr-privacy {
@@ -832,7 +836,8 @@
  }
 
  :root[data-workspace-theme="light"] .mr-page-new .mr-upload {
-   background: var(--mw-surface);
+   border-color: #ddd3f5;
+   background: #faf8ff;
  }
 
  :root[data-workspace-theme="light"] .mr-cancel {

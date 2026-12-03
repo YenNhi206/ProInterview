@@ -352,10 +352,10 @@ export function AdminFinance() {
                   {vnd(bookingSummary.paidCollectedAmount)}
                 </p>
               </div>
-              <div className="rounded-2xl border border-sky-200 bg-sky-50/80 p-4">
-                <p className="text-[10px] font-black uppercase tracking-widest text-sky-900">Chờ hoàn cho học viên</p>
-                <p className="mt-1 text-2xl font-black text-sky-950">{bookingSummary.refundPendingCount}</p>
-                <p className="mt-1 text-sm font-semibold text-sky-900">
+              <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-4">
+                <p className="text-[10px] font-black uppercase tracking-widest text-amber-900">Chờ hoàn cho học viên</p>
+                <p className="mt-1 text-2xl font-black text-amber-950">{bookingSummary.refundPendingCount}</p>
+                <p className="mt-1 text-sm font-semibold text-amber-900">
                   {vnd(bookingSummary.refundPendingAmount)}
                 </p>
               </div>
@@ -510,7 +510,7 @@ const PAYOUT_STATUS_STYLES = {
   approved: {
     Icon: Banknote,
     label: "Chờ chuyển khoản",
-    tone: "border-sky-300 bg-sky-100 text-sky-950",
+    tone: "border-[#ddd3f5] bg-[#efe9fc] text-[#6d28d9]",
   },
   paid: {
     Icon: CheckCircle,
@@ -1535,9 +1535,9 @@ export function AdminContentQuestions() {
           <p className="text-[10px] font-black uppercase tracking-widest text-emerald-900">Đã hoàn thành</p>
           <p className="mt-1 text-2xl font-black text-emerald-950">{completed}</p>
         </div>
-        <div className="rounded-2xl border border-sky-200 bg-sky-50/80 p-4">
-          <p className="text-[10px] font-black uppercase tracking-widest text-sky-900">Phân tích CV</p>
-          <p className="mt-1 text-2xl font-black text-sky-950">{stats?.cvAnalyses ?? 0}</p>
+        <div className="rounded-2xl border border-[#ddd3f5] bg-[#efe9fc]/80 p-4">
+          <p className="text-[10px] font-black uppercase tracking-widest text-[#6d28d9]">Phân tích CV</p>
+          <p className="mt-1 text-2xl font-black text-[#23252f]">{stats?.cvAnalyses ?? 0}</p>
         </div>
         <div className="rounded-2xl border border-teal-200 bg-teal-50/80 p-4">
           <p className="text-[10px] font-black uppercase tracking-widest text-teal-900">Khóa đã xuất bản</p>
@@ -1665,7 +1665,7 @@ export function AdminContentQuestions() {
                               row.plan === "elite_pro"
                                 ? "border-violet-200 bg-violet-50 text-violet-800"
                                 : row.plan === "starter_pro"
-                                  ? "border-sky-200 bg-sky-50 text-sky-800"
+                                  ? "border-[#ddd3f5] bg-[#efe9fc] text-[#6d28d9]"
                                   : "border-amber-200 bg-amber-50 text-amber-800"
                             }`}
                           >
@@ -1679,7 +1679,7 @@ export function AdminContentQuestions() {
                                 statusKey === "completed"
                                   ? "border-emerald-200 bg-emerald-50 text-emerald-800"
                                   : statusKey === "in_progress"
-                                    ? "border-sky-200 bg-sky-50 text-sky-800"
+                                    ? "border-[#ddd3f5] bg-[#efe9fc] text-[#6d28d9]"
                                     : statusKey === "abandoned"
                                       ? "border-rose-200 bg-rose-50 text-rose-700"
                                       : "border-slate-200 bg-slate-50 text-slate-600"

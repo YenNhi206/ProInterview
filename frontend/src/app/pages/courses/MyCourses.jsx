@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { Link, useNavigate } from "react-router";
 import { AccountReveal } from "../../components/account/AccountMotion";
-import { AlertCircle, ArrowUpRight, BookOpen, CheckCircle2, Play, RefreshCw, Trophy, Target, Sparkles, GraduationCap, Clock } from "lucide-react";
+import { AlertCircle, ArrowUpRight, Award, BarChart3, BookOpen, CheckCircle2, Play, RefreshCw, GraduationCap, Clock } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { enrollmentApi } from "../../api/enrollmentApi.js";
 import { toastApiError } from "../../utils/shared/apiToast.js";
@@ -60,9 +60,14 @@ function CourseCover({ src }) {
 
   if (!src || failed) {
     return (
-      <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-violet-950/40 via-slate-900/60 to-indigo-950/40 text-violet-400/60" aria-hidden="true">
+      <div
+        className="w-full h-full flex flex-col items-center justify-center bg-[#18113c] text-[#c4b5fd]/60 [html[data-workspace-theme=light]_&]:!bg-[#f3efff] [html[data-workspace-theme=light]_&]:text-[#8037f4]/60"
+        aria-hidden="true"
+      >
         <BookOpen size={42} strokeWidth={1.3} />
-        <span className="text-[11px] font-semibold text-slate-400 mt-2">ProInterview Course</span>
+        <span className="text-[11px] font-semibold text-slate-400 mt-2 [html[data-workspace-theme=light]_&]:text-[#6d28d9]/75">
+          ProInterview Course
+        </span>
       </div>
     );
   }
@@ -99,10 +104,10 @@ function CourseCard({ item, index }) {
       className="uiverse-course-card group"
     >
       {/* Thumbnail with overlay & badge & Uiverse play overlay */}
-      <div className="relative aspect-video overflow-hidden bg-slate-950">
+      <div className="relative aspect-video overflow-hidden bg-slate-950 [html[data-workspace-theme=light]_&]:bg-[#f3efff]">
         <CourseCover src={course.thumbnail} />
-        {/* Soft dark vignette */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0e0c22] via-transparent to-black/30 pointer-events-none" />
+        {/* Soft vignette */}
+        <div className="uiverse-cover-vignette" />
 
         {/* Uiverse Floating Play button on hover */}
         <div className="uiverse-cover-play-wrap">
@@ -114,21 +119,21 @@ function CourseCard({ item, index }) {
         {/* Status Badge with Uiverse Radar Pulse */}
         <div className="absolute top-3 left-3 z-10 pointer-events-none">
           {hasPaidAccess && isCompleted && (
-            <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold bg-[#0c2420]/80 text-emerald-300 border border-emerald-400/40 backdrop-blur-md shadow-[0_0_14px_rgba(16,185,129,0.35)]">
-              <span className="uiverse-radar-dot-emerald" />
+            <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold bg-[#162409]/85 text-[#93f72b] border border-[#93f72b]/45 backdrop-blur-md shadow-[0_0_14px_rgba(147,247,43,0.28)] [html[data-workspace-theme=light]_&]:!bg-[#ecfccb] [html[data-workspace-theme=light]_&]:border-[#7fd925] [html[data-workspace-theme=light]_&]:!text-[#365314] [html[data-workspace-theme=light]_&]:shadow-sm">
+              <span className="uiverse-radar-dot-lime" />
               <CheckCircle2 size={13} aria-hidden="true" />
               Hoàn thành
             </span>
           )}
           {hasPaidAccess && !isCompleted && (
-            <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold bg-[#201542]/80 text-violet-200 border border-violet-400/50 backdrop-blur-md shadow-[0_0_14px_rgba(168,85,247,0.35)]">
+            <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold bg-[#201542]/80 text-[#c4b5fd] border border-[#8037f4]/50 backdrop-blur-md shadow-[0_0_14px_rgba(128,55,244,0.35)] [html[data-workspace-theme=light]_&]:!bg-white/95 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:!text-[#6d28d9] [html[data-workspace-theme=light]_&]:shadow-sm">
               <span className="uiverse-radar-dot-violet" />
               <Play size={10} className="fill-current" aria-hidden="true" />
               Đang học
             </span>
           )}
           {!hasPaidAccess && (
-            <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold bg-[#2c1d0c]/80 text-amber-300 border border-amber-400/40 backdrop-blur-md shadow-[0_0_14px_rgba(245,158,11,0.3)]">
+            <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold bg-[#2c1d0c]/80 text-amber-300 border border-amber-400/40 backdrop-blur-md shadow-[0_0_14px_rgba(245,158,11,0.3)] [html[data-workspace-theme=light]_&]:!bg-amber-50/95 [html[data-workspace-theme=light]_&]:border-amber-300 [html[data-workspace-theme=light]_&]:!text-amber-800 [html[data-workspace-theme=light]_&]:shadow-sm">
               <span className="uiverse-radar-dot-amber" />
               <Clock size={12} aria-hidden="true" />
               Chờ thanh toán
@@ -140,12 +145,12 @@ function CourseCard({ item, index }) {
       {/* Card Content Body */}
       <div className="p-5 flex-1 flex flex-col justify-between">
         <div>
-          <h2 className="text-base sm:text-lg font-bold text-white tracking-tight line-clamp-2 leading-snug group-hover:text-violet-200 transition-colors">
+          <h2 className="text-base sm:text-lg font-bold text-white tracking-tight line-clamp-2 leading-snug group-hover:text-violet-200 transition-colors [html[data-workspace-theme=light]_&]:text-[#1a1b23] [html[data-workspace-theme=light]_&]:group-hover:text-[#6d28d9]">
             <Link to={courseDetailUrl} onClick={(e) => e.stopPropagation()}>{course.title}</Link>
           </h2>
 
-          <div className="flex items-center gap-2 mt-2 mb-4 text-xs text-slate-300 font-medium">
-            <GraduationCap size={14} className="text-violet-400 shrink-0" />
+          <div className="flex items-center gap-2 mt-2 mb-4 text-xs text-slate-300 font-medium [html[data-workspace-theme=light]_&]:text-[#5b5772]">
+            <GraduationCap size={14} className="text-violet-400 shrink-0 [html[data-workspace-theme=light]_&]:text-[#8037f4]" />
             <span className="truncate">{course.mentorName}</span>
           </div>
         </div>
@@ -154,18 +159,18 @@ function CourseCard({ item, index }) {
         <div className="mt-auto pt-2">
           {hasPaidAccess ? (
             <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs text-slate-300 font-medium">
+              <div className="flex items-center justify-between text-xs text-slate-300 font-medium [html[data-workspace-theme=light]_&]:text-[#5b5772]">
                 <span>{completedCount} / {course.lessonsCount} bài học</span>
-                <span className="font-bold text-violet-300 tabular-nums">
+                <span className="font-bold text-violet-300 tabular-nums [html[data-workspace-theme=light]_&]:text-[#6d28d9]">
                   <AnimatedNumber value={progressPct} duration={0.8} />%
                 </span>
               </div>
-              <div className="h-2.5 w-full rounded-full bg-slate-950/80 border border-white/10 overflow-hidden p-0.5 shadow-inner">
+              <div className="h-2.5 w-full rounded-full bg-slate-950/80 border border-white/10 overflow-hidden p-0.5 shadow-inner [html[data-workspace-theme=light]_&]:!bg-[#efe9fc] [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:shadow-none">
                 <motion.div
                   className={`h-full rounded-full uiverse-shimmer-bar ${
                     isCompleted
-                      ? "bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.55)]"
-                      : "bg-gradient-to-r from-violet-500 via-indigo-500 to-violet-300 shadow-[0_0_12px_rgba(124,58,237,0.55)]"
+                      ? "bg-[#93f72b] shadow-[0_0_12px_rgba(147,247,43,0.45)] [html[data-workspace-theme=light]_&]:bg-[#65a30d] [html[data-workspace-theme=light]_&]:shadow-none"
+                      : "bg-[#8037f4] shadow-[0_0_12px_rgba(128,55,244,0.5)]"
                   }`}
                   initial={{ width: 0 }}
                   animate={{ width: `${Math.max(5, progressPct)}%` }}
@@ -174,22 +179,23 @@ function CourseCard({ item, index }) {
               </div>
             </div>
           ) : (
-            <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-200 text-xs font-medium flex items-center gap-2">
-              <AlertCircle size={14} className="text-amber-400 shrink-0" />
+            <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-200 text-xs font-medium flex items-center gap-2 [html[data-workspace-theme=light]_&]:border-amber-200 [html[data-workspace-theme=light]_&]:bg-amber-50 [html[data-workspace-theme=light]_&]:text-amber-800">
+              <AlertCircle size={14} className="text-amber-400 shrink-0 [html[data-workspace-theme=light]_&]:text-amber-600" />
               <span>Hoàn tất thanh toán để bắt đầu học.</span>
             </div>
           )}
 
           {/* Action Row */}
-          <div className="flex items-center justify-between gap-2.5 mt-4 pt-3.5 border-t border-white/10">
+          <div className="flex items-center justify-between gap-2.5 mt-4 pt-3.5 border-t border-white/10 [html[data-workspace-theme=light]_&]:border-[#ece6fb]">
             {hasPaidAccess ? (
               <Link
                 to={courseLearnUrl}
                 onClick={(e) => e.stopPropagation()}
+                data-on-brand={isCompleted ? undefined : true}
                 className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold transition-all uiverse-beam-btn active:scale-[0.98] ${
                   isCompleted
-                    ? "border border-emerald-400/35 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25 shadow-[0_0_12px_rgba(16,185,129,0.2)]"
-                    : "bg-gradient-to-r from-violet-600 via-indigo-600 to-violet-500 text-white shadow-[0_4px_16px_rgba(124,58,237,0.35)] hover:brightness-110"
+                    ? "border border-[#93f72b]/40 bg-[#93f72b]/15 text-[#93f72b] hover:bg-[#93f72b]/25 shadow-[0_0_12px_rgba(147,247,43,0.2)] [html[data-workspace-theme=light]_&]:border-[#7fd925]/60 [html[data-workspace-theme=light]_&]:!bg-[#ecfccb] [html[data-workspace-theme=light]_&]:!text-[#365314] [html[data-workspace-theme=light]_&]:hover:!bg-[#d9f99d] [html[data-workspace-theme=light]_&]:shadow-none"
+                    : "bg-[#8037f4] hover:bg-[#6d28d9] text-white shadow-[0_4px_16px_rgba(128,55,244,0.35)] [html[data-workspace-theme=light]_&]:text-white"
                 }`}
               >
                 <Play size={13} className="fill-current" aria-hidden="true" />
@@ -199,7 +205,7 @@ function CourseCard({ item, index }) {
               <Link
                 to={courseDetailUrl}
                 onClick={(e) => e.stopPropagation()}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-violet-600 via-indigo-600 to-violet-500 px-4 py-2.5 text-xs font-bold text-white shadow-[0_4px_16px_rgba(124,58,237,0.35)] hover:brightness-110 active:scale-[0.98] transition-all uiverse-beam-btn"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#93f72b] hover:bg-[#a8ff4e] px-4 py-2.5 text-xs font-bold text-[#131f00] shadow-[0_4px_16px_rgba(147,247,43,0.25)] active:scale-[0.98] transition-all uiverse-beam-btn"
               >
                 Thanh toán ngay
               </Link>
@@ -208,7 +214,7 @@ function CourseCard({ item, index }) {
             <Link
               to={courseDetailUrl}
               onClick={(e) => e.stopPropagation()}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] hover:bg-white/[0.12] hover:border-violet-400/40 px-3.5 py-2.5 text-xs font-bold text-slate-200 hover:text-white shadow-sm transition-all active:scale-[0.98] group/btn"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] hover:bg-white/[0.12] hover:border-violet-400/40 px-3.5 py-2.5 text-xs font-bold text-slate-200 hover:text-white shadow-sm transition-all active:scale-[0.98] group/btn [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:text-[#23252f] [html[data-workspace-theme=light]_&]:hover:border-[#8037f4] [html[data-workspace-theme=light]_&]:hover:bg-[#f6f3fc] [html[data-workspace-theme=light]_&]:hover:text-[#6d28d9]"
               aria-label={`Chi tiết khóa học ${course.title}`}
             >
               <span>Chi tiết</span>
@@ -347,8 +353,8 @@ export function MyCourses() {
           </motion.header>
 
           {/* Ambient Glow Orbs behind header & scoreboard */}
-          <div className="pointer-events-none absolute -top-10 left-1/4 h-72 w-72 rounded-full bg-violet-600/15 blur-[100px]" />
-          <div className="pointer-events-none absolute top-20 right-1/4 h-64 w-64 rounded-full bg-indigo-600/15 blur-[100px]" />
+          <div className="pointer-events-none absolute -top-10 left-1/4 h-72 w-72 rounded-full bg-[#8037f4]/15 blur-[100px] [html[data-workspace-theme=light]_&]:opacity-30" />
+          <div className="pointer-events-none absolute top-20 right-1/4 h-64 w-64 rounded-full bg-[#93f72b]/10 blur-[100px] [html[data-workspace-theme=light]_&]:opacity-20" />
 
           {/* Prominent Hero Metrics Scoreboard */}
           <div className="my-7 relative z-10">
@@ -371,36 +377,36 @@ export function MyCourses() {
                     hidden: { opacity: 0, y: 20 },
                     visible: { opacity: 1, y: 0, transition: { duration: 0.45, ease: "easeOut" } },
                   }}
-                  className="uiverse-stat-card uiverse-stat-card-violet bg-gradient-to-br from-[#23174a]/90 via-[#18133b]/85 to-[#120f2e]/90 p-5 shadow-[0_12px_32px_rgba(10,8,30,0.4)] flex flex-col justify-between"
+                  className="uiverse-stat-card uiverse-stat-card-violet bg-[#18113c]/85 border border-white/10 p-5 shadow-[0_12px_32px_rgba(10,8,30,0.4)] flex flex-col justify-between"
                 >
-                  <div className="pointer-events-none absolute -right-6 -top-6 h-28 w-28 rounded-full bg-violet-500/25 blur-2xl uiverse-ambient-orb" />
+                  <div className="pointer-events-none absolute -right-6 -top-6 h-28 w-28 rounded-full bg-[#8037f4]/25 blur-2xl uiverse-ambient-orb" />
                   <div>
                     <div className="flex items-center justify-between gap-3 mb-3">
-                      <span className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-                        <span className="p-2 rounded-xl bg-violet-500/20 text-violet-300 ring-1 ring-violet-400/30 uiverse-floating-icon">
-                          <Target size={15} />
-                        </span>
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2 [html[data-workspace-theme=light]_&]:text-[#4b4763]">
+                        <BarChart3 size={15} strokeWidth={1.85} className="text-[#c4b5fd] shrink-0 [html[data-workspace-theme=light]_&]:text-[#8037f4]" aria-hidden="true" />
                         Tiến độ trung bình
                       </span>
                       <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                        avgProgress >= 80 ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30" :
-                        avgProgress >= 40 ? "bg-sky-500/20 text-sky-300 border border-sky-500/30" :
-                        "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+                        avgProgress >= 80
+                          ? "bg-[#93f72b]/15 text-[#93f72b] border border-[#93f72b]/30 [html[data-workspace-theme=light]_&]:!bg-[#ecfccb] [html[data-workspace-theme=light]_&]:border-[#7fd925] [html[data-workspace-theme=light]_&]:!text-[#365314]"
+                          : avgProgress >= 40
+                          ? "bg-[#8037f4]/20 text-[#c4b5fd] border border-[#8037f4]/40 [html[data-workspace-theme=light]_&]:!bg-[#efe9fc] [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:!text-[#6d28d9]"
+                          : "bg-amber-500/20 text-amber-300 border border-amber-500/30 [html[data-workspace-theme=light]_&]:!bg-amber-50 [html[data-workspace-theme=light]_&]:border-amber-200 [html[data-workspace-theme=light]_&]:!text-amber-800"
                       }`}>
                         {avgProgress >= 80 ? "Xuất sắc" : avgProgress >= 40 ? "Tiến triển tốt" : "Đang bắt đầu"}
                       </span>
                     </div>
                     <div className="flex items-baseline gap-2">
-                      <span className="text-4xl sm:text-5xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-violet-200 to-indigo-200 tabular-nums">
+                      <span className="text-4xl sm:text-5xl font-black tracking-tight text-white tabular-nums [html[data-workspace-theme=light]_&]:text-[#1a1b23]">
                         <AnimatedNumber value={avgProgress} duration={1.1} />
                       </span>
-                      <span className="text-sm font-bold text-violet-300/70">% hoàn thành</span>
+                      <span className="text-sm font-bold text-[#c4b5fd] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">% hoàn thành</span>
                     </div>
                   </div>
                   <div className="mt-4">
-                    <div className="h-2.5 w-full rounded-full bg-slate-950/80 overflow-hidden p-0.5 border border-white/5 shadow-inner">
+                    <div className="h-2.5 w-full rounded-full bg-slate-950/80 overflow-hidden p-0.5 border border-white/5 shadow-inner [html[data-workspace-theme=light]_&]:!bg-[#efe9fc] [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:shadow-none">
                       <motion.div
-                        className="h-full rounded-full bg-gradient-to-r from-violet-500 via-indigo-500 to-violet-300 shadow-[0_0_12px_rgba(124,58,237,0.6)] uiverse-shimmer-bar"
+                        className="h-full rounded-full bg-[#8037f4] shadow-[0_0_12px_rgba(128,55,244,0.6)] uiverse-shimmer-bar"
                         initial={{ width: 0 }}
                         animate={{ width: `${Math.max(5, avgProgress)}%` }}
                         transition={{ duration: 0.85, ease: "easeOut", delay: 0.2 }}
@@ -415,32 +421,30 @@ export function MyCourses() {
                     hidden: { opacity: 0, y: 20 },
                     visible: { opacity: 1, y: 0, transition: { duration: 0.45, ease: "easeOut" } },
                   }}
-                  className="uiverse-stat-card uiverse-stat-card-emerald bg-gradient-to-br from-[#0e2927]/90 via-[#0d2027]/85 to-[#0f1729]/90 p-5 shadow-[0_12px_32px_rgba(10,8,30,0.4)] flex flex-col justify-between"
+                  className="uiverse-stat-card uiverse-stat-card-lime bg-[#18113c]/85 border border-white/10 p-5 shadow-[0_12px_32px_rgba(10,8,30,0.4)] flex flex-col justify-between"
                 >
-                  <div className="pointer-events-none absolute -right-6 -top-6 h-28 w-28 rounded-full bg-emerald-500/25 blur-2xl uiverse-ambient-orb" />
+                  <div className="pointer-events-none absolute -right-6 -top-6 h-28 w-28 rounded-full bg-[#93f72b]/15 blur-2xl uiverse-ambient-orb" />
                   <div>
                     <div className="flex items-center justify-between gap-3 mb-3">
-                      <span className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-                        <span className="p-2 rounded-xl bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/30 uiverse-floating-icon">
-                          <Trophy size={15} />
-                        </span>
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2 [html[data-workspace-theme=light]_&]:text-[#4b4763]">
+                        <Award size={15} strokeWidth={1.85} className="text-[#93f72b] shrink-0 [html[data-workspace-theme=light]_&]:text-[#4d7c0f]" aria-hidden="true" />
                         Đã hoàn thành
                       </span>
-                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
-                        <Sparkles size={11} /> Tốt nghiệp
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[#93f72b]/35 bg-[#93f72b]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#93f72b] [html[data-workspace-theme=light]_&]:!bg-[#ecfccb] [html[data-workspace-theme=light]_&]:border-[#7fd925] [html[data-workspace-theme=light]_&]:!text-[#365314]">
+                        <CheckCircle2 size={11} aria-hidden="true" /> Tốt nghiệp
                       </span>
                     </div>
                     <div className="flex items-baseline gap-2">
-                      <span className="text-4xl sm:text-5xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-emerald-200 to-teal-200 tabular-nums">
+                      <span className="text-4xl sm:text-5xl font-black tracking-tight text-white tabular-nums [html[data-workspace-theme=light]_&]:text-[#1a1b23]">
                         <AnimatedNumber value={groups.completed.length} duration={1.1} />
                       </span>
-                      <span className="text-sm font-bold text-emerald-300/70">/ {paidCourses.length} khóa học</span>
+                      <span className="text-sm font-bold text-[#93f72b]/85 [html[data-workspace-theme=light]_&]:text-[#4d7c0f]">/ {paidCourses.length} khóa học</span>
                     </div>
                   </div>
                   <div className="mt-4">
-                    <div className="h-2.5 w-full rounded-full bg-slate-950/80 overflow-hidden p-0.5 border border-white/5 shadow-inner">
+                    <div className="h-2.5 w-full rounded-full bg-slate-950/80 overflow-hidden p-0.5 border border-white/5 shadow-inner [html[data-workspace-theme=light]_&]:!bg-[#efe9fc] [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:shadow-none">
                       <motion.div
-                        className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-200 shadow-[0_0_12px_rgba(16,185,129,0.6)] uiverse-shimmer-bar"
+                        className="h-full rounded-full bg-[#93f72b] shadow-[0_0_12px_rgba(147,247,43,0.5)] uiverse-shimmer-bar [html[data-workspace-theme=light]_&]:bg-[#65a30d] [html[data-workspace-theme=light]_&]:shadow-none"
                         initial={{ width: 0 }}
                         animate={{ width: `${paidCourses.length ? Math.round((groups.completed.length / paidCourses.length) * 100) : 0}%` }}
                         transition={{ duration: 0.85, ease: "easeOut", delay: 0.3 }}
@@ -455,31 +459,30 @@ export function MyCourses() {
                     hidden: { opacity: 0, y: 20 },
                     visible: { opacity: 1, y: 0, transition: { duration: 0.45, ease: "easeOut" } },
                   }}
-                  className="uiverse-stat-card uiverse-stat-card-sky bg-gradient-to-br from-[#19173d]/90 via-[#131230]/85 to-[#0f0e24]/90 p-5 shadow-[0_12px_32px_rgba(10,8,30,0.4)] sm:col-span-2 lg:col-span-1 flex flex-col justify-between"
+                  className="uiverse-stat-card uiverse-stat-card-violet bg-[#18113c]/85 border border-white/10 p-5 shadow-[0_12px_32px_rgba(10,8,30,0.4)] sm:col-span-2 lg:col-span-1 flex flex-col justify-between"
                 >
-                  <div className="pointer-events-none absolute -right-6 -top-6 h-28 w-28 rounded-full bg-sky-500/25 blur-2xl uiverse-ambient-orb" />
+                  <div className="pointer-events-none absolute -right-6 -top-6 h-28 w-28 rounded-full bg-[#8037f4]/20 blur-2xl uiverse-ambient-orb" />
                   <div>
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-                        <span className="p-2 rounded-xl bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/30 uiverse-floating-icon">
-                          <GraduationCap size={15} />
-                        </span>
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2 [html[data-workspace-theme=light]_&]:text-[#4b4763]">
+                        <GraduationCap size={15} strokeWidth={1.85} className="text-[#c4b5fd] shrink-0 [html[data-workspace-theme=light]_&]:text-[#8037f4]" aria-hidden="true" />
                         Tổng khóa học
                       </span>
-                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Thư viện</span>
+                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider [html[data-workspace-theme=light]_&]:text-[#6b6785]">Thư viện</span>
                     </div>
                     <div className="flex items-baseline gap-2">
-                      <span className="text-3xl sm:text-4xl font-black text-white tabular-nums">
+                      <span className="text-3xl sm:text-4xl font-black text-white tabular-nums [html[data-workspace-theme=light]_&]:text-[#1a1b23]">
                         <AnimatedNumber value={enrolledCourses.length} duration={0.9} />
                       </span>
-                      <span className="text-xs text-slate-400 font-medium">({groups.learning.length} khóa đang học)</span>
+                      <span className="text-xs text-slate-400 font-medium [html[data-workspace-theme=light]_&]:text-[#5b5772]">({groups.learning.length} khóa đang học)</span>
                     </div>
                   </div>
 
                   <div className="pt-4">
                     <Link
                       to="/courses"
-                      className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 via-indigo-600 to-violet-500 px-4 py-2.5 text-xs font-bold text-white shadow-[0_4px_16px_rgba(124,58,237,0.35)] hover:brightness-110 active:scale-[0.98] transition-all uiverse-beam-btn"
+                      data-on-brand
+                      className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#8037f4] hover:bg-[#6d28d9] px-4 py-2.5 text-xs font-bold text-white shadow-[0_4px_16px_rgba(128,55,244,0.35)] active:scale-[0.98] transition-all uiverse-beam-btn [html[data-workspace-theme=light]_&]:text-white"
                     >
                       <BookOpen size={15} />
                       Khám phá thêm khóa học
@@ -499,7 +502,7 @@ export function MyCourses() {
           >
             {/* Apple & Uiverse-style Floating Glass Segmented Dock */}
             <div
-              className="relative flex items-center p-1 sm:p-1.5 rounded-2xl border border-white/15 bg-gradient-to-b from-[#1c183d]/85 via-[#14122e]/90 to-[#0e0c24]/95 shadow-[0_8px_32px_rgba(5,3,20,0.5),inset_0_1px_1px_rgba(255,255,255,0.12)] backdrop-blur-2xl w-full sm:w-auto"
+              className="relative flex items-center p-1 sm:p-1.5 rounded-2xl border border-white/15 bg-gradient-to-b from-[#1c183d]/85 via-[#14122e]/90 to-[#0e0c24]/95 shadow-[0_8px_32px_rgba(5,3,20,0.5),inset_0_1px_1px_rgba(255,255,255,0.12)] backdrop-blur-2xl w-full sm:w-auto [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-none [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:shadow-sm"
               role="tablist"
               aria-label="Lọc khóa học"
             >
@@ -518,14 +521,14 @@ export function MyCourses() {
                     onKeyDown={(event) => handleTabKeyDown(event, index)}
                     className={`relative flex-1 sm:flex-initial px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 sm:gap-2.5 select-none outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
                       isSelected
-                        ? "text-white font-bold"
-                        : "text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]"
+                        ? "text-white font-bold [html[data-workspace-theme=light]_&]:text-[#6d28d9]"
+                        : "text-slate-400 hover:text-slate-200 hover:bg-white/[0.04] [html[data-workspace-theme=light]_&]:text-[#5b5772] [html[data-workspace-theme=light]_&]:hover:bg-[#f6f3fc] [html[data-workspace-theme=light]_&]:hover:text-[#23252f]"
                     }`}
                   >
                     {isSelected && (
                       <motion.div
                         layoutId="my-courses-segmented-dock"
-                        className="absolute inset-0 rounded-xl bg-gradient-to-b from-white/[0.18] via-white/[0.08] to-transparent border border-white/20 border-t-white/35 shadow-[0_4px_16px_rgba(0,0,0,0.45),0_1px_2px_rgba(0,0,0,0.3),inset_0_1px_1px_rgba(255,255,255,0.25)] backdrop-blur-md"
+                        className="absolute inset-0 rounded-xl bg-gradient-to-b from-white/[0.18] via-white/[0.08] to-transparent border border-white/20 border-t-white/35 shadow-[0_4px_16px_rgba(0,0,0,0.45),0_1px_2px_rgba(0,0,0,0.3),inset_0_1px_1px_rgba(255,255,255,0.25)] backdrop-blur-md [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:!bg-none [html[data-workspace-theme=light]_&]:!bg-[#efe9fc] [html[data-workspace-theme=light]_&]:shadow-none"
                         transition={{ type: "spring", stiffness: 450, damping: 35 }}
                       />
                     )}
@@ -534,8 +537,8 @@ export function MyCourses() {
                       <span
                         className={`relative z-10 inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums transition-colors duration-200 ${
                           isSelected
-                            ? "bg-violet-400/25 text-violet-200 border border-violet-400/40 shadow-[0_0_10px_rgba(167,139,250,0.3)]"
-                            : "bg-white/5 text-slate-400 border border-white/5"
+                            ? "bg-violet-400/25 text-violet-200 border border-violet-400/40 shadow-[0_0_10px_rgba(167,139,250,0.3)] [html[data-workspace-theme=light]_&]:!bg-[#8037f4] [html[data-workspace-theme=light]_&]:border-[#8037f4] [html[data-workspace-theme=light]_&]:!text-white [html[data-workspace-theme=light]_&]:shadow-none"
+                            : "bg-white/5 text-slate-400 border border-white/5 [html[data-workspace-theme=light]_&]:!bg-[#f6f3fc] [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:text-[#5b5772]"
                         }`}
                       >
                         {groups[item.id].length}
@@ -550,7 +553,8 @@ export function MyCourses() {
             <div className="flex items-center gap-3 ml-auto">
               {!loading && !error && enrolledCourses.length > 0 && (
                 <Link
-                  className="inline-flex items-center gap-2 h-[46px] px-5 rounded-2xl bg-gradient-to-r from-violet-600 via-indigo-600 to-violet-500 text-white shadow-[0_4px_20px_rgba(124,58,237,0.4)] hover:brightness-110 active:scale-95 text-xs sm:text-sm font-bold transition-all uiverse-beam-btn group"
+                  data-on-brand
+                  className="inline-flex items-center gap-2 h-[46px] px-5 rounded-2xl bg-[#8037f4] hover:bg-[#6d28d9] text-white shadow-[0_4px_20px_rgba(128,55,244,0.4)] active:scale-95 text-xs sm:text-sm font-bold transition-all uiverse-beam-btn group [html[data-workspace-theme=light]_&]:text-white"
                   to="/courses"
                 >
                   <span>Khám phá khóa học</span>
@@ -562,7 +566,7 @@ export function MyCourses() {
 
               <motion.button
                 type="button"
-                className="relative flex items-center justify-center h-[46px] w-[46px] rounded-2xl border border-white/15 bg-gradient-to-b from-[#1c183d]/85 via-[#14122e]/90 to-[#0e0c24]/95 shadow-[0_8px_32px_rgba(5,3,20,0.5),inset_0_1px_1px_rgba(255,255,255,0.12)] backdrop-blur-2xl text-violet-300 hover:text-white hover:border-violet-400/50 hover:shadow-[0_8px_32px_rgba(5,3,20,0.5),0_0_20px_rgba(167,139,250,0.3)] transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed group shrink-0"
+                className="relative flex items-center justify-center h-[46px] w-[46px] rounded-2xl border border-white/15 bg-gradient-to-b from-[#1c183d]/85 via-[#14122e]/90 to-[#0e0c24]/95 shadow-[0_8px_32px_rgba(5,3,20,0.5),inset_0_1px_1px_rgba(255,255,255,0.12)] backdrop-blur-2xl text-violet-300 hover:text-white hover:border-violet-400/50 hover:shadow-[0_8px_32px_rgba(5,3,20,0.5),0_0_20px_rgba(167,139,250,0.3)] transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed group shrink-0 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-none [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:text-[#6d28d9] [html[data-workspace-theme=light]_&]:shadow-sm [html[data-workspace-theme=light]_&]:hover:border-[#8037f4] [html[data-workspace-theme=light]_&]:hover:bg-[#f6f3fc] [html[data-workspace-theme=light]_&]:hover:text-[#6d28d9]"
                 onClick={loadData}
                 disabled={loading}
                 aria-label="Tải lại khóa học"
@@ -606,20 +610,20 @@ export function MyCourses() {
 
             {!loading && !error && filtered.length === 0 && (
               <motion.div
-                className="flex min-h-[360px] flex-col items-center justify-center p-12 text-center rounded-2xl border border-white/10 bg-gradient-to-b from-[#181538]/60 via-[#13112c]/70 to-[#0e0c22]/80 shadow-2xl backdrop-blur-xl relative overflow-hidden"
+                className="flex min-h-[360px] flex-col items-center justify-center p-12 text-center rounded-2xl border border-white/10 bg-gradient-to-b from-[#181538]/60 via-[#13112c]/70 to-[#0e0c22]/80 shadow-2xl backdrop-blur-xl relative overflow-hidden [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:!bg-none [html[data-workspace-theme=light]_&]:!bg-white [html[data-workspace-theme=light]_&]:shadow-sm"
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.35, ease: "easeOut" }}
               >
-                <div className="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 w-48 h-48 bg-violet-600/15 rounded-full blur-3xl uiverse-ambient-orb" />
-                <span className="w-16 h-16 rounded-2xl bg-violet-500/15 border border-violet-400/30 flex items-center justify-center text-violet-300 mb-4 shadow-[0_0_24px_rgba(124,58,237,0.3)] uiverse-floating-icon">
+                <div className="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 w-48 h-48 bg-violet-600/15 rounded-full blur-3xl uiverse-ambient-orb [html[data-workspace-theme=light]_&]:opacity-30" />
+                <span className="w-16 h-16 rounded-2xl bg-[#8037f4]/15 border border-[#8037f4]/30 flex items-center justify-center text-[#c4b5fd] mb-4 [html[data-workspace-theme=light]_&]:bg-[#efe9fc] [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:text-[#8037f4]">
                   <BookOpen size={28} strokeWidth={1.6} aria-hidden="true" />
                 </span>
-                <h2 className="text-xl font-bold text-white mb-2 tracking-tight">{emptyState.title}</h2>
-                <p className="text-sm text-slate-300 max-w-md leading-relaxed">{emptyState.description}</p>
+                <h2 className="text-xl font-bold text-white mb-2 tracking-tight [html[data-workspace-theme=light]_&]:text-[#1a1b23]">{emptyState.title}</h2>
+                <p className="text-sm text-slate-300 max-w-md leading-relaxed [html[data-workspace-theme=light]_&]:text-[#5b5772]">{emptyState.description}</p>
                 {enrolledCourses.length === 0 ? (
                   <Link
-                    className="inline-flex items-center gap-2 mt-6 px-6 py-3 rounded-xl bg-gradient-to-r from-violet-600 via-indigo-600 to-violet-500 text-white text-xs font-bold shadow-[0_4px_16px_rgba(124,58,237,0.35)] hover:brightness-110 transition-all uiverse-beam-btn"
+                    className="inline-flex items-center gap-2 mt-6 px-6 py-3 rounded-xl bg-[#93f72b] hover:bg-[#a8ff4e] text-[#131f00] text-xs font-bold shadow-[0_4px_16px_rgba(147,247,43,0.3)] transition-all uiverse-beam-btn"
                     to="/courses"
                   >
                     <span>Khám phá khóa học</span>

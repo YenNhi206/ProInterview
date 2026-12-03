@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import {
   ListFilter,
+  ArrowLeft,
   ArrowRight,
   Briefcase,
   CheckCircle2,
@@ -13,6 +14,7 @@ import {
   MessageSquare,
   Plus,
   RefreshCw,
+  Upload,
   Users,
   Search,
   Award,
@@ -25,6 +27,17 @@ import {
 import { motion, AnimatePresence } from "motion/react";
 import { mentorshipBackTarget } from "../../utils/mentor/mentorshipNavigation.js";
 import { getUser } from "../../utils/auth/auth.js";
+import {
+  CUSTOMER_SHELL_GUTTER,
+  CUSTOMER_SHELL_MAX,
+} from "../../components/layout/customerShellLayout";
+import {
+  CUSTOMER_PAGE_TITLE_ACCENT,
+  CUSTOMER_PAGE_TITLE_BASE,
+  CUSTOMER_PAGE_TITLE_CLASS,
+} from "../../components/layout/CustomerPageHeader";
+import { AppSelect } from "../../components/ui/AppSelect";
+import { useWorkspaceTheme } from "../../hooks/useWorkspaceTheme.js";
 import {
   listMentorshipDocuments,
   listMentorshipRequests,
@@ -141,6 +154,10 @@ export function MentorshipRequests() {
   const requestTitle = request?.title || location.state?.title || "";
 
   const [documentMode, setDocumentMode] = useState({ cv: "upload", jd: "upload" });
+  const [sessionType, setSessionType] = useState("mock_interview");
+  const [savedDocChoice, setSavedDocChoice] = useState({ cv: "", jd: "" });
+  const [selectedFiles, setSelectedFiles] = useState({ cv: "", jd: "" });
+  const { resolved: resolvedTheme } = useWorkspaceTheme(true);
 
   // JB-12: yêu cầu mentor gắn job (`/mentor-requests/new?jobPostId=`), JD lấy từ mô tả job.
   const jobPostId = isNew ? readJobPostId(new URLSearchParams(location.search)) : "";
@@ -272,6 +289,13 @@ export function MentorshipRequests() {
       form.set("jd", new File([jobToJdText(jobPost)], jdFileName(jobPost.title), { type: "text/plain" }));
     }
     for (const kind of ["cv", "jd"]) {
+      if (documentMode[kind] === "saved") {
+        if (!form.get(`${kind}Source`)) {
+          setError(`Vui lòng chọn ${kind.toUpperCase()} đã lưu trước khi đăng nhu cầu.`);
+          return;
+        }
+        continue;
+      }
       if (form.get(`${kind}Source`)) continue;
       const file = form.get(kind);
       if (
@@ -349,29 +373,30 @@ export function MentorshipRequests() {
   const mentorStats = useMemo(() => mentorRequestStats(summaryRows.open, summaryRows.mine), [summaryRows]);
 
   const content = (
-    <div className={`mr-page ${mentor ? "mr-page-mentor" : ""} ${isNew ? "mr-page-new" : requestId ? "mr-page-detail" : ""}`}>
+    <div className={`mr-page ${mentor ? "mr-page-mentor" : "mr-page-customer"} ${isNew ? "mr-page-new" : requestId ? "mr-page-detail" : ""}`}>
       {/* Top Header */}
       <header className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           {!isListView && backTarget ? (
             <nav
               aria-label="Đường dẫn điều hướng"
-              className="mb-3.5 flex flex-wrap items-center gap-2 text-sm sm:text-base font-medium text-slate-300"
+              className="mb-3.5 flex flex-wrap items-center gap-2 text-sm sm:text-base font-medium text-slate-300 [html[data-workspace-theme=light]_&]:text-[#5b5772]"
             >
               <Link
                 to={backTarget.to}
                 title={`Quay lại ${backTarget.label}`}
-                className="mr-breadcrumb-link"
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-[#c4b5fd] transition hover:border-[#8037f4]/50 hover:bg-[#8037f4]/15 hover:text-white [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:text-[#6d28d9] [html[data-workspace-theme=light]_&]:hover:border-[#8037f4]/40 [html[data-workspace-theme=light]_&]:hover:bg-[#efe9fc]"
               >
+                <ArrowLeft size={13} strokeWidth={2} aria-hidden />
                 {backTarget.label}
               </Link>
-              {requestId && requestTitle ? (
+              {requestId && !isNew && requestTitle ? (
                 <>
                   <span className="text-slate-500" aria-hidden>
                     ›
                   </span>
                   <span
-                    className="max-w-[260px] truncate font-semibold text-slate-100 sm:max-w-md"
+                    className="max-w-[260px] truncate font-semibold text-slate-100 sm:max-w-md [html[data-workspace-theme=light]_&]:text-[#23252f]"
                     title={requestTitle}
                   >
                     {requestTitle}
@@ -380,20 +405,16 @@ export function MentorshipRequests() {
               ) : null}
             </nav>
           ) : null}
-          <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-[#93f72b] shadow-[0_0_8px_rgba(147,247,43,0.8)]" />
-            <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#93f72b]">
-              {mentor ? "Kết nối 1:1 với mentee" : "Đồng hành cùng chuyên gia"}
-            </span>
-          </div>
-          <h1 className="font-headline mt-2 text-3xl font-black tracking-tight text-white sm:text-4xl">
+          <h1 className={mentor ? "font-headline text-3xl font-black tracking-tight text-white sm:text-4xl" : `font-headline ${CUSTOMER_PAGE_TITLE_CLASS}`}>
             {isNew ? (
               <>
-                Đăng nhu cầu <span className="text-[#93f72b]">tìm Mentor</span>
+                <span className={CUSTOMER_PAGE_TITLE_BASE}>Đăng nhu cầu</span>{" "}
+                <span className={CUSTOMER_PAGE_TITLE_ACCENT}>tìm Mentor</span>
               </>
             ) : requestId ? (
               <>
-                Chi tiết <span className="text-[#93f72b]">nhu cầu</span>
+                <span className={mentor ? "text-white" : CUSTOMER_PAGE_TITLE_BASE}>Chi tiết</span>{" "}
+                <span className={mentor ? "text-[#93f72b]" : CUSTOMER_PAGE_TITLE_ACCENT}>nhu cầu</span>
               </>
             ) : mentor ? (
               <>
@@ -401,11 +422,12 @@ export function MentorshipRequests() {
               </>
             ) : (
               <>
-                Yêu cầu <span className="text-[#93f72b]">của tôi</span>
+                <span className={CUSTOMER_PAGE_TITLE_BASE}>Yêu cầu</span>{" "}
+                <span className={CUSTOMER_PAGE_TITLE_ACCENT}>của tôi</span>
               </>
             )}
           </h1>
-          <p className="mt-2 text-sm text-slate-400">
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300 [html[data-workspace-theme=light]_&]:text-[#5b5772]">
             {isNew
               ? "Chia sẻ mục tiêu nghề nghiệp và đính kèm hồ sơ để nhận đề nghị từ Mentor chuyên gia."
               : requestId
@@ -423,9 +445,9 @@ export function MentorshipRequests() {
               type="button"
               disabled={busy || loading}
               onClick={() => setReload((v) => v + 1)}
-              className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-[#160f26]/80 px-4 py-2.5 text-xs font-bold text-slate-300 backdrop-blur-xl transition hover:border-[#93f72b]/50 hover:bg-[#1a1230] hover:text-[#93f72b] disabled:opacity-50"
+              className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-4 text-xs font-bold text-slate-200 transition hover:border-[#8037f4]/45 hover:bg-white/[0.08] disabled:opacity-50 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:text-[#23252f] [html[data-workspace-theme=light]_&]:hover:border-[#8037f4]"
             >
-              <RefreshCw size={14} className={loading ? "animate-spin text-[#93f72b]" : ""} />
+              <RefreshCw size={14} strokeWidth={1.85} className={loading ? "animate-spin text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#8037f4]" : ""} />
               Làm mới
             </button>
           )}
@@ -433,9 +455,9 @@ export function MentorshipRequests() {
             <Link
               to={`${base}/new`}
               state={entryState}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#93f72b] px-5 py-2.5 text-xs font-bold text-slate-950 shadow-[0_0_20px_rgba(147,247,43,0.35)] transition hover:bg-[#a8ff4e]"
+              className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#b8ff78] bg-[#93f72b] px-5 text-xs font-bold text-[#131f00] shadow-[0_0_20px_rgba(147,247,43,0.28)] transition hover:bg-[#a8ff4e] [html[data-workspace-theme=light]_&]:border-[#7fd925]"
             >
-              <Plus size={16} />
+              <Plus size={16} strokeWidth={2} />
               Đăng nhu cầu mới
             </Link>
           )}
@@ -449,18 +471,18 @@ export function MentorshipRequests() {
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className="mb-6 flex items-center justify-between rounded-xl border border-rose-500/30 bg-rose-950/40 px-5 py-3.5 text-xs font-medium text-rose-200 backdrop-blur-xl"
+            className="mb-6 flex items-center justify-between gap-3 rounded-[16px] border border-rose-500/30 bg-rose-950/40 px-5 py-3.5 text-xs font-medium text-rose-200 backdrop-blur-xl [html[data-workspace-theme=light]_&]:border-rose-200 [html[data-workspace-theme=light]_&]:bg-rose-50 [html[data-workspace-theme=light]_&]:text-rose-700"
             role="alert"
           >
             <div className="flex items-center gap-2.5">
-              <AlertCircle size={16} className="text-rose-400" />
+              <AlertCircle size={16} strokeWidth={1.85} className="text-rose-400 [html[data-workspace-theme=light]_&]:text-rose-600" />
               <span>{error}</span>
             </div>
             <button
               type="button"
               onClick={() => setReload((v) => v + 1)}
               disabled={busy}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/20 bg-rose-500/10 px-3 py-1 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/20"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/25 bg-rose-500/10 px-3 py-1.5 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/20 [html[data-workspace-theme=light]_&]:border-rose-200 [html[data-workspace-theme=light]_&]:text-rose-700"
             >
               <RefreshCw size={12} /> Tải lại
             </button>
@@ -471,10 +493,10 @@ export function MentorshipRequests() {
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className="mb-6 flex items-center gap-2.5 rounded-xl border border-[#93f72b]/30 bg-[#93f72b]/10 px-5 py-3.5 text-xs font-semibold text-[#b8ff78] backdrop-blur-xl"
+            className="mb-6 flex items-center gap-2.5 rounded-[16px] border border-[#93f72b]/30 bg-[#93f72b]/10 px-5 py-3.5 text-xs font-semibold text-[#b8ff78] backdrop-blur-xl [html[data-workspace-theme=light]_&]:border-[#7fd925]/45 [html[data-workspace-theme=light]_&]:bg-[#ecfccb] [html[data-workspace-theme=light]_&]:text-[#365314]"
             role="status"
           >
-            <CheckCircle2 size={16} className="text-[#93f72b]" />
+            <CheckCircle2 size={16} strokeWidth={1.85} className="text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#4d7c0f]" />
             <span>{notice}</span>
           </motion.div>
         )}
@@ -482,25 +504,24 @@ export function MentorshipRequests() {
 
       {/* Loading Skeleton: chỉ lần tải đầu. Đổi tab ở danh sách thì tải tại chỗ (xem khối Requests Grid). */}
       {loading && !(isListView && listLoadedOnce.current) ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-white/10 bg-[#140c24]/80 p-16 text-center backdrop-blur-xl">
+        <div className="flex flex-col items-center justify-center rounded-[24px] border border-white/10 bg-[#18113c]/80 p-16 text-center backdrop-blur-2xl [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-white/95">
           <div className="relative mb-4">
-            <RefreshCw size={36} className="animate-spin text-[#93f72b]" />
-            <div className="absolute inset-0 rounded-full blur-md bg-[#93f72b]/30" />
+            <RefreshCw size={32} strokeWidth={1.85} className="animate-spin text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#8037f4]" />
           </div>
-          <p className="text-sm font-semibold text-slate-300">Đang tải danh sách nhu cầu…</p>
+          <p className="text-sm font-semibold text-slate-300 [html[data-workspace-theme=light]_&]:text-[#5b5772]">Đang tải danh sách nhu cầu…</p>
         </div>
       ) : isNew ? (
         /* Create Request View (Candidate only) */
         <form className="mr-form mr-panel" onSubmit={submitNew} key={jobPost?.id || "no-job"}>
           {jobPost ? (
-            <div className="mr-job-link flex items-start gap-3 rounded-2xl border border-[#93f72b]/30 bg-[#93f72b]/10 p-4">
-              <Briefcase size={18} className="mt-0.5 shrink-0 text-[#93f72b]" />
+            <div className="mr-job-link flex items-start gap-3 rounded-[16px] border border-[#93f72b]/30 bg-[#93f72b]/10 p-4 [html[data-workspace-theme=light]_&]:border-[#8037f4]/25 [html[data-workspace-theme=light]_&]:bg-[#efe9fc]">
+              <Briefcase size={18} strokeWidth={1.85} className="mt-0.5 shrink-0 text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#8037f4]" />
               <div className="min-w-0 text-sm">
-                <p className="font-bold text-white">
+                <p className="font-bold text-white [html[data-workspace-theme=light]_&]:text-[#1e1b2e]">
                   Gắn với job: {jobPost.title}
                   {jobPost.company?.name ? ` · ${jobPost.company.name}` : ""}
                 </p>
-                <p className="mt-0.5 text-xs text-slate-300">
+                <p className="mt-0.5 text-xs text-slate-300 [html[data-workspace-theme=light]_&]:text-[#5b5772]">
                   Mentor thấy job này và dựa vào năng lực job yêu cầu để đề xuất lộ trình.
                 </p>
               </div>
@@ -513,22 +534,25 @@ export function MentorshipRequests() {
           ) : null}
           <div className="mr-form-grid">
             <label>
-              Vị trí ứng tuyển
+              <span>Vị trí ứng tuyển</span>
               <input name="position" required maxLength={160} defaultValue={jobPost?.title || ""} placeholder="Ví dụ: Frontend Developer" />
             </label>
             <label>
-              Hình thức hỗ trợ
-              <select name="sessionType" required>
-                {Object.entries(TYPES).map(([key, label]) => (
-                  <option key={key} value={key}>
-                    {label}
-                  </option>
-                ))}
-              </select>
+              <span>Hình thức hỗ trợ</span>
+              <input type="hidden" name="sessionType" value={sessionType} />
+              <AppSelect
+                aria-label="Hình thức hỗ trợ"
+                theme={resolvedTheme}
+                size="default"
+                value={sessionType}
+                onValueChange={setSessionType}
+                triggerClassName="min-h-[44px] w-full rounded-xl border border-white/12 bg-[#100a28]/90 px-3.5 text-sm font-medium text-white transition hover:border-[#8037f4]/50 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-[#faf8ff] [html[data-workspace-theme=light]_&]:text-[#1e1b2e]"
+                options={Object.entries(TYPES).map(([key, label]) => ({ value: key, label }))}
+              />
             </label>
           </div>
           <label>
-            Bạn muốn Mentor giúp gì?
+            <span>Bạn muốn Mentor giúp gì?</span>
             <textarea
               name="description"
               required
@@ -544,11 +568,11 @@ export function MentorshipRequests() {
             </summary>
             <div className="mr-form-grid">
               <label>
-                Thời gian mong muốn
+                <span>Thời gian mong muốn</span>
                 <input name="availability" maxLength={500} placeholder="Ví dụ: Tối thứ 3 hoặc thứ 5 sau 19:30" />
               </label>
               <label>
-                Ngân sách dự kiến / buổi (VND)
+                <span>Ngân sách dự kiến / buổi (VND)</span>
                 <input
                   name="budget"
                   type="number"
@@ -562,61 +586,110 @@ export function MentorshipRequests() {
           </details>
 
           <div className="mr-document-section-heading">
-            <h2 className="text-lg font-bold text-white">CV & JD mục tiêu</h2>
-            <span className="flex items-center gap-1.5 text-xs text-slate-400">
-              <LockKeyhole size={13} className="text-[#93f72b]" /> Chỉ chia sẻ với Mentor bạn chọn
+            <h2 className="text-base font-bold text-white sm:text-lg [html[data-workspace-theme=light]_&]:text-[#1e1b2e]">
+              CV & JD mục tiêu
+            </h2>
+            <span className="inline-flex items-center gap-1.5 text-xs text-slate-400 [html[data-workspace-theme=light]_&]:text-[#5b5772]">
+              <LockKeyhole size={14} strokeWidth={1.85} className="text-[#c4b5fd] [html[data-workspace-theme=light]_&]:text-[#8037f4]" />
+              Chỉ chia sẻ với Mentor bạn chọn
             </span>
           </div>
 
           <div className="mr-form-grid">
             {["cv", "jd"].map((kind) => {
               const saved = documents.filter((doc) => doc.kind === kind);
+              const tabs = [
+                { key: "upload", label: "Tải file mới" },
+                { key: "saved", label: `Chọn ${kind.toUpperCase()} đã lưu` },
+                ...(kind === "jd" && jobPost ? [{ key: "job", label: "Lấy từ job" }] : []),
+              ];
               return (
                 <div className="mr-upload" key={kind}>
                   <div className="mr-document-heading">
-                    <FileText size={20} className="text-[#93f72b]" />
-                    <strong>{kind.toUpperCase()}</strong>
+                    <FileText size={17} strokeWidth={1.85} className="text-[#c4b5fd] [html[data-workspace-theme=light]_&]:text-[#8037f4]" />
+                    <strong className="text-white [html[data-workspace-theme=light]_&]:text-[#1e1b2e]">{kind.toUpperCase()}</strong>
                   </div>
-                  <div className="mr-document-tabs" role="group" aria-label={`Nguồn ${kind.toUpperCase()}`}>
-                    <button
-                      type="button"
-                      data-button-surface="none"
-                      aria-pressed={documentMode[kind] === "upload"}
-                      className={documentMode[kind] === "upload" ? "active" : ""}
-                      onClick={() => setDocumentMode((prev) => ({ ...prev, [kind]: "upload" }))}
-                    >
-                      Tải file mới
-                    </button>
-                    <button
-                      type="button"
-                      data-button-surface="none"
-                      aria-pressed={documentMode[kind] === "saved"}
-                      className={documentMode[kind] === "saved" ? "active" : ""}
-                      onClick={() => setDocumentMode((prev) => ({ ...prev, [kind]: "saved" }))}
-                    >
-                      Chọn {kind.toUpperCase()} đã lưu
-                    </button>
-                    {kind === "jd" && jobPost ? (
-                      <button
-                        type="button"
-                        data-button-surface="none"
-                        aria-pressed={documentMode.jd === "job"}
-                        className={documentMode.jd === "job" ? "active" : ""}
-                        onClick={() => setDocumentMode((prev) => ({ ...prev, jd: "job" }))}
-                      >
-                        Lấy từ job
-                      </button>
-                    ) : null}
+                  <div
+                    className="relative mb-4 flex w-full items-center gap-1 rounded-2xl border border-white/15 bg-gradient-to-b from-[#1c183d]/85 via-[#14122e]/90 to-[#0e0c24]/95 p-1 shadow-[0_8px_24px_rgba(5,3,20,0.45),inset_0_1px_1px_rgba(255,255,255,0.12)] backdrop-blur-2xl [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-none [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:shadow-sm"
+                    role="group"
+                    aria-label={`Nguồn ${kind.toUpperCase()}`}
+                  >
+                    {tabs.map((tab) => {
+                      const isSelected = documentMode[kind] === tab.key;
+                      return (
+                        <button
+                          key={tab.key}
+                          type="button"
+                          data-button-surface="none"
+                          aria-pressed={isSelected}
+                          onClick={() => setDocumentMode((prev) => ({ ...prev, [kind]: tab.key }))}
+                          className={`relative flex-1 rounded-xl px-3 py-2 text-center text-xs font-semibold transition-all duration-200 select-none ${
+                            isSelected
+                              ? "font-bold text-white [html[data-workspace-theme=light]_&]:text-[#6d28d9]"
+                              : "text-slate-400 hover:bg-white/[0.04] hover:text-slate-200 [html[data-workspace-theme=light]_&]:text-[#5b5772] [html[data-workspace-theme=light]_&]:hover:bg-[#f6f3fc] [html[data-workspace-theme=light]_&]:hover:text-[#23252f]"
+                          }`}
+                        >
+                          {isSelected ? (
+                            <motion.div
+                              layoutId={`mr-doc-tab-${kind}`}
+                              className="absolute inset-0 rounded-xl border border-white/20 border-t-white/35 bg-gradient-to-b from-white/[0.18] via-white/[0.08] to-transparent shadow-[0_4px_14px_rgba(0,0,0,0.4),inset_0_1px_1px_rgba(255,255,255,0.22)] backdrop-blur-md [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-none [html[data-workspace-theme=light]_&]:bg-[#efe9fc] [html[data-workspace-theme=light]_&]:shadow-none"
+                              transition={{ type: "spring", stiffness: 450, damping: 35 }}
+                            />
+                          ) : null}
+                          <span className="relative z-10">{tab.label}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                   {kind === "jd" && jobPost && documentMode.jd === "job" ? (
                     <p className="mr-document-hint">
                       JD được tạo từ mô tả, kỹ năng và năng lực yêu cầu của job “{jobPost.title}”.
                     </p>
                   ) : documentMode[kind] === "upload" ? (
-                    <label>
-                      Tệp từ máy tính
-                      <small className="mr-document-hint">PDF, DOC, DOCX, TXT · tối đa 5MB</small>
-                      <input name={kind} type="file" accept=".pdf,.doc,.docx,.txt" required />
+                    <label className="block">
+                      <span className="mb-1.5 block text-xs font-semibold text-slate-300 [html[data-workspace-theme=light]_&]:text-[#442268]">
+                        Tệp từ máy tính
+                      </span>
+                      <div
+                        className={`mr-file-dropzone relative flex items-center gap-3.5 rounded-xl border border-dashed px-4 py-3.5 transition ${
+                          selectedFiles[kind]
+                            ? "border-[#93f72b]/45 bg-[#93f72b]/[0.06] [html[data-workspace-theme=light]_&]:border-[#8037f4]/45 [html[data-workspace-theme=light]_&]:bg-[#efe9fc]/60"
+                            : "border-white/15 bg-white/[0.02] hover:border-[#8037f4]/50 hover:bg-white/[0.04] [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:hover:border-[#8037f4]"
+                        }`}
+                      >
+                        <Upload
+                          size={18}
+                          strokeWidth={1.85}
+                          className={
+                            selectedFiles[kind]
+                              ? "shrink-0 text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#8037f4]"
+                              : "shrink-0 text-[#c4b5fd] [html[data-workspace-theme=light]_&]:text-[#8037f4]"
+                          }
+                          aria-hidden
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-xs font-semibold text-white [html[data-workspace-theme=light]_&]:text-[#1e1b2e]">
+                            {selectedFiles[kind] || `Chọn tệp ${kind.toUpperCase()} từ máy tính`}
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-slate-400 [html[data-workspace-theme=light]_&]:text-[#5b5772]">
+                            PDF, DOC, DOCX, TXT · tối đa 5MB
+                          </p>
+                        </div>
+                        <span className="shrink-0 rounded-lg border border-white/15 bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold text-slate-200 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-[#f6f3fc] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">
+                          {selectedFiles[kind] ? "Đổi file" : "Chọn tệp"}
+                        </span>
+                        <input
+                          name={kind}
+                          type="file"
+                          accept=".pdf,.doc,.docx,.txt"
+                          required
+                          className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                          onChange={(e) => {
+                            const fileName = e.target.files?.[0]?.name || "";
+                            setSelectedFiles((prev) => ({ ...prev, [kind]: fileName }));
+                          }}
+                        />
+                      </div>
                     </label>
                   ) : documentsLoading ? (
                     <p className="mr-document-hint" role="status">
@@ -637,18 +710,24 @@ export function MentorshipRequests() {
                       </button>
                     </div>
                   ) : saved.length ? (
-                    <label>
-                      Chọn một phiên bản
-                      <select name={`${kind}Source`} required defaultValue="">
-                        <option value="" disabled>
-                          Chọn {kind.toUpperCase()} đã tải trước đây…
-                        </option>
-                        {saved.map((doc) => (
-                          <option key={doc.id} value={doc.id}>
-                            {doc.name} · {doc.source} · {date(doc.createdAt)}
-                          </option>
-                        ))}
-                      </select>
+                    <label className="block">
+                      <span className="mb-1.5 block text-xs font-semibold text-slate-300 [html[data-workspace-theme=light]_&]:text-[#442268]">
+                        Chọn một phiên bản
+                      </span>
+                      <input type="hidden" name={`${kind}Source`} value={savedDocChoice[kind]} />
+                      <AppSelect
+                        aria-label={`Chọn ${kind.toUpperCase()} đã lưu`}
+                        theme={resolvedTheme}
+                        size="default"
+                        value={savedDocChoice[kind]}
+                        placeholder={`Chọn ${kind.toUpperCase()} đã tải trước đây…`}
+                        onValueChange={(val) => setSavedDocChoice((prev) => ({ ...prev, [kind]: val }))}
+                        triggerClassName="min-h-[44px] w-full rounded-xl border border-white/12 bg-[#100a28]/90 px-3.5 text-xs font-medium text-white transition hover:border-[#8037f4]/50 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:text-[#1e1b2e]"
+                        options={saved.map((doc) => ({
+                          value: doc.id,
+                          label: `${doc.name} · ${doc.source} · ${date(doc.createdAt)}`,
+                        }))}
+                      />
                       <small className="mr-document-hint">
                         Yêu cầu mới sẽ giữ bản sao tài liệu bạn chọn (tối đa 5MB).
                       </small>
@@ -674,14 +753,19 @@ export function MentorshipRequests() {
           </div>
 
           <div className="mr-form-bottom">
-            <p className="text-xs text-slate-400">Mentor sẽ gửi đề nghị hỗ trợ dựa trên thông tin này.</p>
+            <p className="text-xs text-slate-400 [html[data-workspace-theme=light]_&]:text-[#5b5772]">
+              Mentor sẽ gửi đề nghị hỗ trợ dựa trên thông tin này.
+            </p>
             <div className="mr-form-actions">
-              <Link to={backTarget.to} className="mr-cancel">
+              <Link
+                to={backTarget.to}
+                className="inline-flex h-10 items-center justify-center rounded-xl border border-white/15 bg-white/[0.04] px-4 text-xs font-bold text-slate-300 transition hover:border-white/25 hover:bg-white/[0.08] hover:text-white [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:text-[#5b5772] [html[data-workspace-theme=light]_&]:hover:border-[#8037f4] [html[data-workspace-theme=light]_&]:hover:text-[#1e1b2e]"
+              >
                 Hủy bỏ
               </Link>
               <button
                 data-button-surface="none"
-                className="mr-primary"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[#b8ff78] bg-[#93f72b] px-5 text-xs font-bold text-[#131f00] shadow-[0_0_20px_rgba(147,247,43,0.28)] transition hover:bg-[#a8ff4e] disabled:cursor-not-allowed disabled:opacity-50 [html[data-workspace-theme=light]_&]:border-[#7fd925]"
                 disabled={
                   busy ||
                   ["cv", "jd"].some(
@@ -692,7 +776,7 @@ export function MentorshipRequests() {
                 }
               >
                 {busy ? "Đang gửi…" : "Đăng nhu cầu"}
-                <ArrowRight size={16} />
+                <ArrowRight size={15} strokeWidth={2} />
               </button>
             </div>
           </div>
@@ -1465,6 +1549,10 @@ export function MentorshipRequests() {
       {content}
     </MentorPageShell>
   ) : (
-    content
+    <div className="w-full bg-transparent text-white [html[data-workspace-theme=light]_&]:text-[#23252f]">
+      <div className={`${CUSTOMER_SHELL_GUTTER} pb-20 pt-8 sm:pt-12`}>
+        <div className={CUSTOMER_SHELL_MAX}>{content}</div>
+      </div>
+    </div>
   );
 }

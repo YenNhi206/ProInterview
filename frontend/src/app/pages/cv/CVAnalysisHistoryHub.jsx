@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { Link, useNavigate, useLocation, useSearchParams } from "react-router";
-import { AlertCircle, ArrowDownWideNarrow, ArrowUpRight, Briefcase, ChevronDown, FileText, Plus, RefreshCw, Search, X, Trophy, Target, Sparkles, FileCheck, CheckCircle2, Lightbulb } from "lucide-react";
+import { AlertCircle, ArrowDownWideNarrow, ArrowUpRight, Award, BarChart3, Briefcase, ChevronDown, FileText, Plus, RefreshCw, Search, X, FileCheck, CheckCircle2, Lightbulb } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { fetchCvAnalyses, fetchCvAnalysisById } from "../../api/cvApi.js";
 import { isLoggedIn, hasAuthCredentials } from "../../utils/auth/auth.js";
@@ -134,9 +134,9 @@ function AnalysisPreview({ item }) {
         <>
           {/* Executive AI Summary Box */}
           {detail.summary && (
-            <div className="relative overflow-hidden rounded-xl p-4 sm:p-5 bg-gradient-to-r from-violet-950/30 via-slate-900/60 to-indigo-950/30 border border-violet-400/20 shadow-inner">
-              <div className="flex items-center gap-2 mb-2 text-violet-300">
-                <Sparkles size={15} />
+            <div className="relative overflow-hidden rounded-xl p-4 sm:p-5 bg-[#18113c]/90 border border-[#8037f4]/30 shadow-inner">
+              <div className="flex items-center gap-2 mb-2 text-[#c4b5fd]">
+                <FileText size={15} strokeWidth={1.85} />
                 <span className="text-xs font-extrabold uppercase tracking-wider text-violet-200">Đánh giá tổng quan từ AI</span>
               </div>
               <p className="text-xs sm:text-sm text-slate-200 leading-relaxed font-normal">
@@ -153,11 +153,11 @@ function AnalysisPreview({ item }) {
                 <div>
                   <div className="flex items-center justify-between text-xs text-slate-300 font-bold mb-2">
                     <span>Tỷ lệ từ khóa khớp</span>
-                    <span className="text-violet-300 tabular-nums">{matched.length}/{total} ({pct}%)</span>
+                    <span className="text-[#c4b5fd] tabular-nums">{matched.length}/{total} ({pct}%)</span>
                   </div>
                   <div className="h-2 w-full rounded-full bg-slate-900 border border-white/10 overflow-hidden p-0.5">
                     <motion.div
-                      className="h-full rounded-full bg-gradient-to-r from-violet-500 via-indigo-500 to-emerald-400"
+                      className="h-full rounded-full bg-[#93f72b]"
                       initial={{ width: 0 }}
                       animate={{ width: pct + "%" }}
                       transition={{ duration: 0.7, ease: "easeOut" }}
@@ -170,21 +170,21 @@ function AnalysisPreview({ item }) {
               </div>
 
               {/* Card 2: Matched keywords */}
-              <div className="rounded-xl p-4 bg-emerald-950/20 border border-emerald-500/20">
+              <div className="rounded-xl p-4 bg-[#93f72b]/[0.06] border border-[#93f72b]/25">
                 <div className="flex items-center justify-between mb-2.5">
-                  <span className="text-xs font-bold text-emerald-300 uppercase tracking-wider flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-[#93f72b] uppercase tracking-wider flex items-center gap-1.5">
                     <CheckCircle2 size={14} />
                     Đã có ({matched.length})
                   </span>
                 </div>
                 <ul className="flex flex-wrap gap-1.5 list-none p-0 m-0">
                   {matched.slice(0, 6).map((word, index) => (
-                    <li key={word + "-" + index} className="px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-200 text-xs font-medium">
+                    <li key={word + "-" + index} className="px-2.5 py-1 rounded-lg bg-[#93f72b]/10 border border-[#93f72b]/25 text-[#93f72b] text-xs font-medium">
                       {word}
                     </li>
                   ))}
                   {matched.length > 6 && (
-                    <li className="px-2 py-1 text-xs text-emerald-400/80 font-medium">
+                    <li className="px-2 py-1 text-xs text-[#93f72b]/80 font-medium">
                       +{matched.length - 6} khác
                     </li>
                   )}
@@ -195,26 +195,26 @@ function AnalysisPreview({ item }) {
               </div>
 
               {/* Card 3: Missing keywords */}
-              <div className="rounded-xl p-4 bg-rose-950/20 border border-rose-500/20">
+              <div className="rounded-xl p-4 bg-[#8037f4]/[0.08] border border-[#8037f4]/25">
                 <div className="flex items-center justify-between mb-2.5">
-                  <span className="text-xs font-bold text-rose-300 uppercase tracking-wider flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-[#c4b5fd] uppercase tracking-wider flex items-center gap-1.5">
                     <AlertCircle size={14} />
                     Còn thiếu ({missing.length})
                   </span>
                 </div>
                 <ul className="flex flex-wrap gap-1.5 list-none p-0 m-0">
                   {missing.slice(0, 6).map((word, index) => (
-                    <li key={word + "-" + index} className="px-2.5 py-1 rounded-lg bg-rose-500/10 border border-rose-500/25 text-rose-200 text-xs font-medium">
+                    <li key={word + "-" + index} className="px-2.5 py-1 rounded-lg bg-white/5 border border-white/15 text-slate-200 text-xs font-medium">
                       {word}
                     </li>
                   ))}
                   {missing.length > 6 && (
-                    <li className="px-2 py-1 text-xs text-rose-400/80 font-medium">
+                    <li className="px-2 py-1 text-xs text-[#c4b5fd]/80 font-medium">
                       +{missing.length - 6} khác
                     </li>
                   )}
                   {missing.length === 0 && (
-                    <li className="text-xs text-emerald-300 font-medium">Đã phủ kín toàn bộ từ khóa!</li>
+                    <li className="text-xs text-[#93f72b] font-medium">Đã phủ kín toàn bộ từ khóa!</li>
                   )}
                 </ul>
               </div>
@@ -249,7 +249,7 @@ function AnalysisPreview({ item }) {
           </Link>
           <Link
             to={cvAnalysisResultPath(item.mode, item.id)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 via-indigo-600 to-violet-500 text-white shadow-[0_4px_16px_rgba(124,58,237,0.35)] hover:brightness-110 active:scale-95 text-xs font-bold transition-all group"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#8037f4] hover:bg-[#6d28d9] text-white shadow-[0_4px_16px_rgba(128,55,244,0.35)] active:scale-95 text-xs font-bold transition-all group"
           >
             <span>Xem kết quả</span>
             <span className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
@@ -289,10 +289,10 @@ function AnalysisRow({ item, expanded, onToggle, index }) {
           {/* Glowing Glass Score Medal */}
           <div className={`shrink-0 w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex flex-col items-center justify-center border backdrop-blur-xl shadow-lg transition-transform group-hover:scale-105 duration-200 ${
             scoreTier === "high"
-              ? "bg-gradient-to-br from-emerald-500/20 via-emerald-600/10 to-teal-500/10 border-emerald-400/35 text-emerald-300 shadow-[0_0_18px_rgba(16,185,129,0.25)]"
+              ? "bg-[#93f72b]/15 border-[#93f72b]/40 text-[#93f72b] shadow-[0_0_18px_rgba(147,247,43,0.18)]"
               : scoreTier === "mid"
-              ? "bg-gradient-to-br from-violet-500/25 via-indigo-600/15 to-violet-500/10 border-violet-400/35 text-violet-200 shadow-[0_0_18px_rgba(124,58,237,0.25)]"
-              : "bg-gradient-to-br from-amber-500/20 via-orange-600/10 to-amber-500/10 border-amber-400/35 text-amber-300 shadow-[0_0_18px_rgba(245,158,11,0.2)]"
+              ? "bg-[#8037f4]/20 border-[#8037f4]/45 text-[#c4b5fd] shadow-[0_0_18px_rgba(128,55,244,0.25)]"
+              : "bg-white/[0.06] border-white/15 text-slate-300"
           }`}>
             <span className="text-xl sm:text-2xl font-black tracking-tight leading-none tabular-nums">
               <AnimatedNumber value={item.matchScore} duration={0.8} />
@@ -307,8 +307,8 @@ function AnalysisRow({ item, expanded, onToggle, index }) {
             <div className="flex flex-wrap items-center gap-2 mb-1.5">
               <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${
                 item.mode === "field"
-                  ? "bg-sky-500/20 text-sky-300 border border-sky-400/30"
-                  : "bg-violet-500/20 text-violet-300 border border-violet-400/30"
+                  ? "bg-[#93f72b]/15 text-[#93f72b] border border-[#93f72b]/35"
+                  : "bg-[#8037f4]/20 text-[#c4b5fd] border border-[#8037f4]/40"
               }`}>
                 {item.mode === "field" ? "Theo ngành" : "CV + JD"}
               </span>
@@ -327,13 +327,13 @@ function AnalysisRow({ item, expanded, onToggle, index }) {
             <div className="flex flex-wrap items-center gap-2 mt-2">
               {item.cvFile && (
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[11px] sm:text-xs text-slate-300 font-medium max-w-[280px]" title={item.cvFile}>
-                  <FileText size={12} className="text-violet-400 shrink-0" aria-hidden="true" />
+                  <FileText size={12} className="text-[#c4b5fd] shrink-0" aria-hidden="true" />
                   <span className="truncate">{item.cvFile}</span>
                 </span>
               )}
               {item.jdFile && (
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[11px] sm:text-xs text-slate-300 font-medium max-w-[280px]" title={item.jdFile}>
-                  <Briefcase size={12} className="text-indigo-400 shrink-0" aria-hidden="true" />
+                  <Briefcase size={12} className="text-[#93f72b] shrink-0" aria-hidden="true" />
                   <span className="truncate">{item.jdFile}</span>
                 </span>
               )}
@@ -507,27 +507,25 @@ export function CVAnalysisHistoryHub() {
                   visible: { opacity: 1, y: 0, transition: { duration: 0.45, ease: "easeOut" } },
                 }}
                 whileHover={{ y: -4, transition: { duration: 0.2 } }}
-                className="relative overflow-hidden rounded-2xl border border-violet-400/30 bg-gradient-to-br from-[#23174a]/90 via-[#18133b]/85 to-[#120f2e]/90 p-5 shadow-[0_12px_32px_rgba(10,8,30,0.4)] backdrop-blur-xl transition-all duration-300 hover:border-violet-400/50 hover:shadow-[0_16px_40px_rgba(124,58,237,0.28)]"
+                className="relative overflow-hidden rounded-2xl border border-[#8037f4]/35 bg-[#18113c]/85 p-5 shadow-[0_12px_32px_rgba(10,8,30,0.4)] backdrop-blur-xl transition-all duration-300 hover:border-[#8037f4]/60 hover:shadow-[0_16px_40px_rgba(128,55,244,0.28)]"
               >
-                <div className="pointer-events-none absolute -right-6 -top-6 h-28 w-28 rounded-full bg-violet-500/20 blur-2xl" />
+                <div className="pointer-events-none absolute -right-6 -top-6 h-28 w-28 rounded-full bg-[#8037f4]/20 blur-2xl" />
                 <div className="flex items-center gap-3 mb-3">
                   <span className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-                    <span className="p-1.5 rounded-lg bg-violet-500/20 text-violet-300 ring-1 ring-violet-400/30">
-                      <Target size={15} />
-                    </span>
+                    <BarChart3 size={15} strokeWidth={1.85} className="text-[#c4b5fd] shrink-0" aria-hidden="true" />
                     Điểm trung bình
                   </span>
                 </div>
                 <div className="flex items-baseline gap-2">
-                  <span className="text-4xl sm:text-5xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-violet-200 to-indigo-200 tabular-nums">
+                  <span className="text-4xl sm:text-5xl font-black tracking-tight text-white tabular-nums">
                     <AnimatedNumber value={avgScore} duration={1.1} />
                   </span>
-                  <span className="text-sm font-bold text-violet-300/70">/ 100</span>
+                  <span className="text-sm font-bold text-[#c4b5fd]/80">/ 100</span>
                 </div>
                 <div className="mt-3.5">
                   <div className="h-2 w-full rounded-full bg-slate-900/80 overflow-hidden p-0.5 border border-white/5">
                     <motion.div
-                      className="h-full rounded-full bg-gradient-to-r from-violet-500 via-indigo-500 to-violet-300 shadow-[0_0_12px_rgba(124,58,237,0.5)]"
+                      className="h-full rounded-full bg-[#8037f4] shadow-[0_0_12px_rgba(128,55,244,0.5)]"
                       initial={{ width: 0 }}
                       animate={{ width: `${Math.max(5, avgScore)}%` }}
                       transition={{ duration: 0.85, ease: "easeOut", delay: 0.2 }}
@@ -543,27 +541,25 @@ export function CVAnalysisHistoryHub() {
                   visible: { opacity: 1, y: 0, transition: { duration: 0.45, ease: "easeOut" } },
                 }}
                 whileHover={{ y: -4, transition: { duration: 0.2 } }}
-                className="relative overflow-hidden rounded-2xl border border-emerald-400/30 bg-gradient-to-br from-[#0e2927]/90 via-[#0d2027]/85 to-[#0f1729]/90 p-5 shadow-[0_12px_32px_rgba(10,8,30,0.4)] backdrop-blur-xl transition-all duration-300 hover:border-emerald-400/50 hover:shadow-[0_16px_40px_rgba(16,185,129,0.28)]"
+                className="relative overflow-hidden rounded-2xl border border-[#93f72b]/30 bg-[#18113c]/85 p-5 shadow-[0_12px_32px_rgba(10,8,30,0.4)] backdrop-blur-xl transition-all duration-300 hover:border-[#93f72b]/50 hover:shadow-[0_16px_40px_rgba(147,247,43,0.16)]"
               >
-                <div className="pointer-events-none absolute -right-6 -top-6 h-28 w-28 rounded-full bg-emerald-500/20 blur-2xl" />
+                <div className="pointer-events-none absolute -right-6 -top-6 h-28 w-28 rounded-full bg-[#93f72b]/12 blur-2xl" />
                 <div className="flex items-center gap-3 mb-3">
                   <span className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-                    <span className="p-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/30">
-                      <Trophy size={15} />
-                    </span>
+                    <Award size={15} strokeWidth={1.85} className="text-[#93f72b] shrink-0" aria-hidden="true" />
                     Điểm cao nhất
                   </span>
                 </div>
                 <div className="flex items-baseline gap-2">
-                  <span className="text-4xl sm:text-5xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-emerald-200 to-teal-200 tabular-nums">
+                  <span className="text-4xl sm:text-5xl font-black tracking-tight text-white tabular-nums">
                     <AnimatedNumber value={bestScore} duration={1.1} />
                   </span>
-                  <span className="text-sm font-bold text-emerald-300/70">/ 100</span>
+                  <span className="text-sm font-bold text-[#93f72b]/85">/ 100</span>
                 </div>
                 <div className="mt-3.5">
                   <div className="h-2 w-full rounded-full bg-slate-900/80 overflow-hidden p-0.5 border border-white/5">
                     <motion.div
-                      className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-200 shadow-[0_0_12px_rgba(16,185,129,0.5)]"
+                      className="h-full rounded-full bg-[#93f72b] shadow-[0_0_12px_rgba(147,247,43,0.5)]"
                       initial={{ width: 0 }}
                       animate={{ width: `${Math.max(5, bestScore)}%` }}
                       transition={{ duration: 0.85, ease: "easeOut", delay: 0.3 }}
@@ -579,14 +575,12 @@ export function CVAnalysisHistoryHub() {
                   visible: { opacity: 1, y: 0, transition: { duration: 0.45, ease: "easeOut" } },
                 }}
                 whileHover={{ y: -4, transition: { duration: 0.2 } }}
-                className="relative overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-br from-[#19173d]/90 via-[#131230]/85 to-[#0f0e24]/90 p-5 shadow-[0_12px_32px_rgba(10,8,30,0.4)] backdrop-blur-xl sm:col-span-2 lg:col-span-1 flex flex-col justify-between transition-all duration-300 hover:border-white/25 hover:shadow-[0_16px_40px_rgba(99,102,241,0.2)]"
+                className="relative overflow-hidden rounded-2xl border border-white/15 bg-[#18113c]/85 p-5 shadow-[0_12px_32px_rgba(10,8,30,0.4)] backdrop-blur-xl sm:col-span-2 lg:col-span-1 flex flex-col justify-between transition-all duration-300 hover:border-[#8037f4]/50 hover:shadow-[0_16px_40px_rgba(128,55,244,0.2)]"
               >
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-                      <span className="p-1.5 rounded-lg bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/30">
-                        <FileCheck size={15} />
-                      </span>
+                      <FileCheck size={15} strokeWidth={1.85} className="text-[#c4b5fd] shrink-0" aria-hidden="true" />
                       Tổng lượt phân tích
                     </span>
                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Hồ sơ</span>
@@ -603,7 +597,7 @@ export function CVAnalysisHistoryHub() {
                   <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }} className="flex-1">
                     <Link
                       to={CV_JD_ANALYSIS_PATH}
-                      className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-2.5 text-xs font-bold text-white shadow-md hover:brightness-110 transition-all"
+                      className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#8037f4] hover:bg-[#6d28d9] px-4 py-2.5 text-xs font-bold text-white shadow-md transition-all"
                     >
                       <Plus size={15} />
                       CV + JD

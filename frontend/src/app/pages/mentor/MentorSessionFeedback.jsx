@@ -147,7 +147,7 @@ ${generalNotes || "Không có ghi chú thêm."}
                       className="w-24 h-24 rounded-[32px] mx-auto mb-6 object-cover ring-8 ring-slate-50 shadow-inner"
                     />
                     <h3 className="text-xl font-black text-slate-900 tracking-tight">{booking?.customerName}</h3>
-                    <p className="text-[10px] font-normal text-indigo-500 uppercase tracking-widest mt-2">Học viên</p>
+                    <p className="text-[10px] font-normal text-[#6d28d9] uppercase tracking-widest mt-2">Học viên</p>
                     
                     <div className="mt-8 pt-8 border-t border-slate-50 space-y-4">
                       <div className="text-left">
@@ -195,13 +195,13 @@ ${generalNotes || "Không có ghi chú thêm."}
                 </div>
 
                 {/* Detailed Analysis */}
-                <div className="bg-gradient-to-br from-slate-900 to-indigo-950 rounded-[2.5rem] p-12 shadow-2xl shadow-indigo-900/20 text-white">
-                  <h5 className="text-[10px] font-normal text-indigo-300 uppercase tracking-[0.3em] mb-8">PHÂN TÍCH CHI TIẾT</h5>
+                <div className="bg-[#18113c] border border-white/10 rounded-[2.5rem] p-12 shadow-xl text-white">
+                  <h5 className="text-[10px] font-normal text-[#c4b5fd] uppercase tracking-[0.3em] mb-8">PHÂN TÍCH CHI TIẾT</h5>
                   <textarea 
                     value={generalNotes}
                     onChange={(e) => setGeneralNotes(e.target.value)}
                     placeholder="Ghi chú bổ sung khác..."
-                    className="w-full h-60 bg-white/5 backdrop-blur-md rounded-3xl p-8 text-sm font-normal text-indigo-50 border border-white/10 focus:border-white/20 outline-none transition-all resize-none"
+                    className="w-full h-60 bg-white/5 backdrop-blur-md rounded-3xl p-8 text-sm font-normal text-white border border-white/10 focus:border-white/20 outline-none transition-all resize-none"
                   />
                 </div>
 
@@ -210,7 +210,7 @@ ${generalNotes || "Không có ghi chú thêm."}
                   <button
                     onClick={handleSubmit}
                     disabled={saving}
-                    className="px-12 py-5 rounded-[2rem] bg-indigo-600 text-white text-xs font-semibold uppercase tracking-[0.3em] shadow-2xl shadow-indigo-600/30 hover:bg-indigo-700 hover:-translate-y-1 transition-all disabled:opacity-50"
+                    className="px-12 py-5 rounded-[2rem] bg-[#93f72b] border border-[#b8ff78] text-[#131f00] text-xs font-semibold uppercase tracking-[0.3em] hover:bg-[#a8ff4e] hover:-translate-y-1 transition-all disabled:opacity-50"
                   >
                     {saving ? "Đang xử lý..." : "Xác nhận gửi báo cáo"}
                   </button>
