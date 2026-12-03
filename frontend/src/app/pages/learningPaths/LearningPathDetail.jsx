@@ -89,7 +89,7 @@ export function LearningPathDetail() {
   async function declinePath() {
     if (!(await confirmDialog({
       title: "Không theo lộ trình này?",
-      message: "Yêu cầu mentor sẽ đóng và lộ trình chưa thanh toán bị hủy; mentor nhận thông báo. Nếu bạn đã chuyển khoản nhưng chưa bấm \"Tôi đã chuyển khoản\", hãy liên hệ hỗ trợ thay vì hủy.",
+      message: "Yêu cầu mentor sẽ đóng và lộ trình chưa thanh toán bị hủy; mentor nhận thông báo. Nếu bạn đã chuyển khoản mà lộ trình chưa chuyển sang \"Đang học\", đừng hủy: chờ vài phút hoặc liên hệ hỗ trợ để đối soát.",
       confirmLabel: "Đóng yêu cầu",
       tone: "danger",
     }))) return;
