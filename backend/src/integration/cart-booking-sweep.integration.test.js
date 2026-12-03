@@ -311,3 +311,28 @@ it("does not cancel or flag bookings rescheduled while the sweep is running", as
     assert.equal(await models.Notification.countDocuments({ "metadata.bookingId": row._id }), 0);
   }
 });
+
+it("lịch sử thanh toán trả mã PI của đơn (giỏ hàng và khóa lẻ) thay vì mã nội bộ trf-…, kèm hạn chuyển khoản", async () => {
+  const f = await fixture([100000, 200000]);
+  const order = await checkout(f);
+  const single = await fixture([150000]);
+  const enrolled = await request(single.customer, `/api/courses/${single.courses[0]._id}/enroll`, "POST", { paymentMethod: "transfer" });
+  assert.equal(enrolled.status, 201, JSON.stringify(enrolled));
+
+  const cartRows = (await request(f.customer, "/api/payments/history?status=pending")).payments;
+  assert.equal(cartRows.length, 2);
+  for (const row of cartRows) {
+    assert.equal(row.orderRef, order.orderRef);
+    assert.equal(row.providerRef, order.orderRef, "providerRef trf-… được thay bằng mã đơn để hiển thị");
+    assert.equal(row.cartTotalAmount, order.totalAmount);
+    assert.ok(row.cartOrderId);
+    assert.ok(row.paymentExpiresAt);
+  }
+  const stored = await models.Payment.find({ userId: f.customer._id }).lean();
+  assert.ok(stored.every((p) => p.providerRef.startsWith("trf-")), "không ghi mã PI vào Payment.providerRef (unique index)");
+
+  const [row] = (await request(single.customer, "/api/payments/history?status=pending")).payments;
+  assert.equal(row.orderRef, enrolled.orderNum);
+  assert.equal(row.providerRef, enrolled.orderNum);
+  assert.equal(row.cartOrderId, null);
+});

@@ -1280,7 +1280,7 @@ Field presence trên `User`: `lastSeenAt` (heartbeat `/api/auth/presence` + `aut
 
 | Method | Endpoint | Quyền / nội dung |
 |---|---|---|
-| GET | `/api/payments/history?page=&limit=&type=&status=` | Chủ tài khoản; trả `payments`, `pagination`; khóa trong giỏ có `cartOrderId` |
+| GET | `/api/payments/history?page=&limit=&type=&status=` | Chủ tài khoản; trả `payments`, `pagination`; khóa trong giỏ có `cartOrderId`, `cartTotalAmount`. Mỗi dòng có `orderRef` (mã PI của đơn giỏ / ghi danh / booking để chuyển khoản lại) và `paymentExpiresAt`; `providerRef` nội bộ `trf-…` được thay bằng `orderRef` khi hiển thị (DB giữ nguyên) |
 | GET | `/api/payments/:id/invoice` | Chủ giao dịch hoặc admin; PDF của payment thành công |
 | GET | `/api/bookings/:id/invoice` | Chủ giao dịch hoặc admin; PDF booking đã thanh toán |
 | GET | `/api/enrollments/:id/invoice` | Chủ giao dịch hoặc admin; PDF học phí |
