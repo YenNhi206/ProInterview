@@ -46,6 +46,14 @@ export function LearningPathDetail() {
   }, [id]);
 
   useEffect(() => { load(); }, [load]);
+  // Đề xuất (ar): mã CK còn hạn thì ẩn "Đóng yêu cầu mentor"; tới lúc mã hết hạn tải lại để hiện lại.
+  const transferExpiresAt = path?.pendingTransfer?.paymentExpiresAt;
+  useEffect(() => {
+    if (!transferExpiresAt) return undefined;
+    const ms = new Date(transferExpiresAt).getTime() - Date.now() + 1500;
+    const timer = setTimeout(() => load(true), Math.max(1000, Math.min(ms, 2_147_000_000)));
+    return () => clearTimeout(timer);
+  }, [transferExpiresAt, load]);
   useEffect(() => {
     competenciesApi.getFramework().then((res) => res.success && setFramework(res.framework));
   }, []);
@@ -221,7 +229,15 @@ export function LearningPathDetail() {
         </section>
       )}
 
-      {["proposed", "revision_requested", "pending_payment"].includes(path.status) && (
+      {path.status === "pending_payment" && path.pendingTransfer ? (
+        <p className="lp-field-hint" role="status">
+          Đang chờ xác nhận chuyển khoản mã <strong>{path.pendingTransfer.orderRef}</strong>
+          {path.pendingTransfer.paymentExpiresAt
+            ? ` (mã còn hạn tới ${new Date(path.pendingTransfer.paymentExpiresAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })})`
+            : ""}
+          . Nếu bạn đã chuyển tiền, lộ trình tự chuyển sang &quot;Đang học&quot; khi tiền về. Không thanh toán nữa thì đóng yêu cầu mentor được sau khi mã hết hạn.
+        </p>
+      ) : ["proposed", "revision_requested", "pending_payment"].includes(path.status) && (
         <p className="lp-field-hint">
           Không muốn tiếp tục với lộ trình này?{" "}
           <button type="button" data-button-surface="none" className="mr-text-button" disabled={busy} onClick={declinePath}>
