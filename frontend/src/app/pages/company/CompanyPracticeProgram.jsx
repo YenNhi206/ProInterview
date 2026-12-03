@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import { ArrowDown, ArrowUp, Copy, Loader2, Plus, Presentation, Save, Trash2 } from "lucide-react";
 import { companyApi } from "../../api/companyApi.js";
 import { companyPracticeApi } from "../../api/companyPracticesApi.js";
 import { programFormError } from "../../utils/practice/practiceView.js";
+import { PageBreadcrumb } from "../../components/shared/PageBreadcrumb.jsx";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
 
 const card = "rounded-2xl border border-slate-800 bg-[#120c22]/60 p-5 backdrop-blur-xl";
@@ -102,8 +103,8 @@ export function CompanyPracticeProgram() {
   return (
     <div className="space-y-5 text-slate-200">
       <div>
-        <Link to="/company/jobs" className="text-xs font-semibold text-violet-300 hover:text-white">← Tin tuyển dụng</Link>
-        <h1 className="mt-1 flex items-center gap-2.5 text-2xl font-bold tracking-tight text-white"><Presentation className="size-6 text-violet-400" />Quy trình luyện phỏng vấn</h1>
+        <PageBreadcrumb className="mb-3" items={[{ label: "Tin tuyển dụng", to: "/company/jobs" }]} current={job?.title ? `${job.title} · Quy trình luyện` : "Quy trình luyện"} />
+        <h1 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight text-white"><Presentation className="size-6 text-violet-400" />Quy trình luyện phỏng vấn</h1>
         <p className="text-sm text-slate-400">{job?.title || ""} · Ứng viên mua trọn gói và luyện lần lượt từng vòng với người của công ty qua video.</p>
       </div>
 

@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { companyPracticeApi } from "../../api/companyPracticesApi.js";
 import { PRACTICE_STATUS, ROUND_OUTCOME, ROUND_STATUS, canJoinRound, formatPracticeDay, roundStarted } from "../../utils/practice/practiceView.js";
+import { PageBreadcrumb } from "../../components/shared/PageBreadcrumb.jsx";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
 import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 
@@ -243,8 +244,8 @@ export function CompanyPracticeDetail() {
   return (
     <div className="space-y-5 text-slate-200">
       <div>
-        <Link to="/company/practices" className="text-xs font-semibold text-violet-300 hover:text-white">← Gói luyện phỏng vấn</Link>
-        <h1 className="mt-1 text-2xl font-bold text-white">{practice.candidate?.name || "Ứng viên"} · {practice.jobTitle}</h1>
+        <PageBreadcrumb className="mb-3" items={[{ label: "Gói luyện phỏng vấn", to: "/company/practices" }]} current={practice.candidate?.name || "Ứng viên"} />
+        <h1 className="text-2xl font-bold text-white">{practice.candidate?.name || "Ứng viên"} · {practice.jobTitle}</h1>
         <p className="text-sm text-slate-400">{PRACTICE_STATUS[practice.status]} · {formatVnd(practice.totalAmount)} trọn gói · Công ty nhận {formatVnd(practice.companyNetTotal)}</p>
       </div>
       {state.error && <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200" role="alert">{state.error}</div>}
