@@ -14,13 +14,12 @@ import {
   AlertTriangle,
   ArrowUpRight,
   ShieldCheck,
-  Sparkles,
+  Crown,
   CheckCircle2,
   Sprout as Plant,
   Briefcase,
   GraduationCap,
   Award,
-  Trophy,
   Users,
   FileText,
   DollarSign,
@@ -603,8 +602,8 @@ export function Profile() {
             <div>
               <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-white flex items-center gap-3">
                 Hồ sơ cá nhân
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-400/30 px-3 py-1 rounded-full">
-                  <span className="size-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#8037f4]/35 bg-[#8037f4]/20 px-3 py-1 text-xs font-bold text-[#c4b5fd] [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-[#efe9fc] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">
+                  <User size={13} strokeWidth={1.85} />
                   {isMentor ? "Mentor" : "Học viên"}
                 </span>
               </h1>
@@ -691,7 +690,7 @@ export function Profile() {
                 
                 {/* Avatar with Glow and Upload Action */}
                 <div className="relative mx-auto mb-4 w-fit">
-                  <div className="relative size-28 sm:size-32 rounded-3xl p-1 bg-gradient-to-tr from-violet-600 via-indigo-500 to-fuchsia-500 shadow-[0_10px_35px_rgba(124,58,237,0.4)]">
+                  <div className="relative size-28 sm:size-32 rounded-3xl p-1 bg-gradient-to-tr from-[#8037f4] to-[#93f72b] shadow-[0_10px_35px_rgba(128,55,244,0.35)]">
                     <div className="size-full rounded-[22px] bg-slate-950 overflow-hidden flex items-center justify-center text-3xl font-black text-violet-200">
                       {avatarUrl && !avatarBroken ? (
                         <img
@@ -712,7 +711,7 @@ export function Profile() {
                     type="button"
                     disabled={avatarUploading}
                     onClick={() => avatarInputRef.current?.click()}
-                    className="absolute -bottom-1 -right-1 z-10 flex size-9 items-center justify-center rounded-2xl border border-white/25 border-t-white/50 bg-gradient-to-b from-violet-500/80 via-violet-600/90 to-indigo-700 shadow-[0_4px_16px_rgba(124,58,237,0.5),inset_0_1px_1px_rgba(255,255,255,0.4)] backdrop-blur-md text-white hover:brightness-110 active:scale-95 disabled:opacity-60 cursor-pointer transition-all"
+                    className="absolute -bottom-1 -right-1 z-10 flex size-9 items-center justify-center rounded-2xl border border-[#c4b5fd]/35 bg-[#8037f4] hover:bg-[#6d28d9] shadow-[0_4px_16px_rgba(128,55,244,0.45)] text-white active:scale-95 disabled:opacity-60 cursor-pointer transition-all"
                     title="Đổi ảnh đại diện"
                   >
                     {avatarUploading ? (
@@ -739,15 +738,15 @@ export function Profile() {
 
                 {/* Status Badges */}
                 <div className="flex flex-wrap items-center justify-center gap-2 mb-6">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/30 bg-violet-500/20 px-3 py-1 text-xs font-bold text-violet-300">
-                    <User size={13} />
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#8037f4]/35 bg-[#8037f4]/20 px-3 py-1 text-xs font-bold text-[#c4b5fd] [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-[#efe9fc] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">
+                    <User size={13} strokeWidth={1.85} />
                     {isMentor ? "Mentor" : "Học viên"}
                   </span>
 
                   {/* Gói Pro/Elite là quyền lợi của học viên; mentor không mua gói. */}
                   {!isMentor && (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-300">
-                      <planInfo.nameIcon size={13} />
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#93f72b]/35 bg-[#93f72b]/15 px-3 py-1 text-xs font-bold text-[#93f72b] [html[data-workspace-theme=light]_&]:border-[#7fd925]/45 [html[data-workspace-theme=light]_&]:bg-[#ecfccb] [html[data-workspace-theme=light]_&]:text-[#365314]">
+                      <planInfo.nameIcon size={13} strokeWidth={1.85} />
                       {planInfo.name}
                     </span>
                   )}
@@ -757,10 +756,10 @@ export function Profile() {
                 <div className="w-full rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-left space-y-3 mb-5">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-bold text-slate-200 flex items-center gap-1.5">
-                      <CheckCircle2 size={15} className="text-emerald-400" />
+                      <CheckCircle2 size={15} strokeWidth={1.85} className="text-[#93f72b]" />
                       Mức độ hoàn thiện
                     </span>
-                    <span className="font-black text-violet-300 text-sm tabular-nums">
+                    <span className="font-black text-[#c4b5fd] text-sm tabular-nums">
                       {completionPercentage}%
                     </span>
                   </div>
@@ -771,7 +770,7 @@ export function Profile() {
                       initial={{ width: 0 }}
                       animate={{ width: `${completionPercentage}%` }}
                       transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-                      className="h-full rounded-full bg-gradient-to-r from-violet-500 via-indigo-500 to-emerald-400 shadow-[0_0_12px_rgba(124,58,237,0.5)]"
+                      className="h-full rounded-full bg-gradient-to-r from-[#8037f4] to-[#93f72b] shadow-[0_0_12px_rgba(128,55,244,0.45)]"
                     />
                   </div>
 
@@ -788,11 +787,11 @@ export function Profile() {
                           {item.label}
                         </span>
                         {item.done ? (
-                          <span className="text-emerald-400 font-bold flex items-center gap-1">
+                          <span className="text-[#93f72b] font-bold flex items-center gap-1">
                             <Check size={11} strokeWidth={3} /> Đã có
                           </span>
                         ) : (
-                          <span className="text-violet-400 font-semibold hover:underline">
+                          <span className="text-[#c4b5fd] font-semibold hover:underline">
                             + Thêm
                           </span>
                         )}
@@ -822,9 +821,9 @@ export function Profile() {
                   {!planInfo.isPaid && (
                     <Link
                       to="/pricing"
-                      className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-violet-400/40 border-t-white/45 bg-gradient-to-b from-violet-500/80 via-violet-600/70 to-indigo-700/80 px-4 py-2.5 text-xs font-bold text-white shadow-[0_4px_16px_rgba(124,58,237,0.45),inset_0_1px_1px_rgba(255,255,255,0.3)] backdrop-blur-md hover:brightness-110 active:scale-[0.98] transition-all"
+                      className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#c4b5fd]/30 bg-[#8037f4] hover:bg-[#6d28d9] px-4 py-2.5 text-xs font-bold text-white shadow-[0_4px_16px_rgba(128,55,244,0.4)] active:scale-[0.98] transition-all"
                     >
-                      <Sparkles size={14} />
+                      <Crown size={14} strokeWidth={1.85} />
                       Nâng cấp Pro / Elite
                     </Link>
                   )}
@@ -876,9 +875,9 @@ export function Profile() {
                   <button
                     type="button"
                     onClick={() => document.getElementById("profile-verified-competencies")?.scrollIntoView({ behavior: "smooth" })}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/30 bg-emerald-500/15 px-3.5 py-1.5 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25 transition-all cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#93f72b]/35 bg-[#93f72b]/15 px-3.5 py-1.5 text-xs font-bold text-[#93f72b] hover:bg-[#93f72b]/25 transition-all cursor-pointer"
                   >
-                    <ShieldCheck size={13} />
+                    <ShieldCheck size={13} strokeWidth={1.85} />
                     Năng lực xác thực (SHRM)
                   </button>
                     </>
@@ -961,7 +960,7 @@ export function Profile() {
                           onChange={(e) => setForm({ ...form, email: e.target.value })}
                           placeholder="Nhập email..."
                         />
-                        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-lg">
+                        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-[#93f72b] bg-[#93f72b]/15 border border-[#93f72b]/30 px-2.5 py-1 rounded-lg">
                           Tài khoản chính
                         </span>
                       </div>
@@ -1036,7 +1035,7 @@ export function Profile() {
                   <div id="cv-section-skills">
                     <ProfileCvAccordionSection
                       title="Kỹ năng & chứng chỉ"
-                      icon={Sparkles}
+                      icon={Award}
                       isFilled={Boolean(cvProfile.skillsCerts?.trim())}
                       preview={cvProfile.skillsCerts?.trim()}
                       isOpen={openCvSections.skills}
@@ -1109,7 +1108,7 @@ export function Profile() {
                   <div id="cv-section-awards">
                     <ProfileCvAccordionSection
                       title="Giải thưởng & thành tích"
-                      icon={Trophy}
+                      icon={Medal}
                       badge="Tùy chọn"
                       isFilled={Boolean(cvProfile.awards?.trim())}
                       preview={cvProfile.awards?.trim()}
@@ -1207,8 +1206,8 @@ export function Profile() {
                     <div className="rounded-2xl border border-violet-500/30 bg-gradient-to-br from-violet-900/20 via-[#16103c]/60 to-[#0e0a26]/80 p-5 sm:p-6 shadow-lg">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
                         <div className="flex items-start gap-3.5">
-                          <div className="size-10 rounded-xl bg-violet-600/30 border border-violet-400/40 text-violet-200 flex items-center justify-center shrink-0">
-                            <Sparkles size={20} />
+                          <div className="size-10 rounded-xl bg-[#8037f4]/25 border border-[#8037f4]/40 text-[#c4b5fd] flex items-center justify-center shrink-0">
+                            <Briefcase size={20} strokeWidth={1.85} />
                           </div>
                           <div>
                             <div className="flex items-center gap-2">
@@ -1307,14 +1306,14 @@ export function Profile() {
                       type="button"
                       disabled={applying}
                       onClick={handleSidebarMentorRegister}
-                      className="w-full sm:flex-1 inline-flex items-center justify-center gap-2 rounded-xl border border-violet-400/40 border-t-white/50 bg-gradient-to-b from-violet-500/85 via-violet-600/75 to-indigo-700/85 shadow-[0_6px_24px_rgba(124,58,237,0.5),inset_0_1px_1px_rgba(255,255,255,0.35)] backdrop-blur-xl px-6 py-3.5 text-sm font-bold text-white hover:brightness-110 active:scale-[0.98] disabled:opacity-50 transition-all cursor-pointer"
+                      className="w-full sm:flex-1 inline-flex items-center justify-center gap-2 rounded-xl border border-[#c4b5fd]/30 bg-[#8037f4] hover:bg-[#6d28d9] shadow-[0_6px_24px_rgba(128,55,244,0.4)] px-6 py-3.5 text-sm font-bold text-white active:scale-[0.98] disabled:opacity-50 transition-all cursor-pointer"
                     >
                       {applying ? (
                         <div className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
                       ) : (
                         <>
-                          <Sparkles size={16} />
                           Đăng ký làm Mentor
+                          <ArrowUpRight size={16} strokeWidth={2} />
                         </>
                       )}
                     </motion.button>
@@ -1335,7 +1334,7 @@ export function Profile() {
                 exit={{ opacity: 0, y: 10, scale: 0.95 }}
                 className="fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-2xl border border-violet-500/40 bg-slate-900/95 px-6 py-4 font-bold text-xs uppercase tracking-widest text-white shadow-2xl backdrop-blur-md [html[data-workspace-theme=light]_&]:border-violet-200 [html[data-workspace-theme=light]_&]:!bg-white"
               >
-                <div className="rounded-full bg-emerald-400 p-1 text-slate-950">
+                <div className="rounded-full bg-[#93f72b] p-1 text-[#131f00]">
                   <Check size={14} />
                 </div>
                 Đã cập nhật ảnh đại diện
@@ -1347,7 +1346,7 @@ export function Profile() {
                 initial={{ opacity: 0, y: 20, scale: 0.95 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                className="fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-2xl border border-emerald-500/40 bg-slate-900/95 px-6 py-4 font-bold text-xs uppercase tracking-widest text-emerald-300 shadow-2xl backdrop-blur-md [html[data-workspace-theme=light]_&]:border-emerald-300 [html[data-workspace-theme=light]_&]:!bg-white [html[data-workspace-theme=light]_&]:!text-emerald-700"
+                className="fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-2xl border border-[#93f72b]/40 bg-slate-900/95 px-6 py-4 font-bold text-xs uppercase tracking-widest text-[#93f72b] shadow-2xl backdrop-blur-md [html[data-workspace-theme=light]_&]:border-[#7fd925]/45 [html[data-workspace-theme=light]_&]:!bg-white [html[data-workspace-theme=light]_&]:!text-[#365314]"
               >
                 <Check size={18} /> Đã cập nhật thành công hồ sơ
               </motion.div>
@@ -1358,9 +1357,9 @@ export function Profile() {
                 initial={{ opacity: 0, y: 20, scale: 0.95 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                className="fixed bottom-6 right-6 z-50 flex max-w-md items-center gap-4 rounded-2xl border border-violet-500/40 bg-slate-900/95 px-6 py-4 font-bold text-xs uppercase tracking-widest text-white shadow-2xl backdrop-blur-md [html[data-workspace-theme=light]_&]:border-violet-200 [html[data-workspace-theme=light]_&]:!bg-white"
+                className="fixed bottom-6 right-6 z-50 flex max-w-md items-center gap-4 rounded-2xl border border-[#8037f4]/40 bg-slate-900/95 px-6 py-4 font-bold text-xs uppercase tracking-widest text-white shadow-2xl backdrop-blur-md [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:!bg-white"
               >
-                <div className="rounded-full bg-emerald-400 p-1 text-slate-950">
+                <div className="rounded-full bg-[#93f72b] p-1 text-[#131f00]">
                   <Check size={14} />
                 </div>
                 <div>
@@ -1377,9 +1376,9 @@ export function Profile() {
                 initial={{ opacity: 0, y: 20, scale: 0.95 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                className="fixed bottom-6 right-6 z-50 flex max-w-md items-center gap-4 rounded-2xl border border-emerald-500/40 bg-slate-900/95 px-6 py-4 font-bold text-xs uppercase tracking-widest text-emerald-300 shadow-2xl backdrop-blur-md [html[data-workspace-theme=light]_&]:border-emerald-300 [html[data-workspace-theme=light]_&]:!bg-white [html[data-workspace-theme=light]_&]:!text-emerald-700"
+                className="fixed bottom-6 right-6 z-50 flex max-w-md items-center gap-4 rounded-2xl border border-[#93f72b]/40 bg-slate-900/95 px-6 py-4 font-bold text-xs uppercase tracking-widest text-[#93f72b] shadow-2xl backdrop-blur-md [html[data-workspace-theme=light]_&]:border-[#7fd925]/45 [html[data-workspace-theme=light]_&]:!bg-white [html[data-workspace-theme=light]_&]:!text-[#365314]"
               >
-                <div className="rounded-full bg-violet-500 p-1 text-white">
+                <div className="rounded-full bg-[#8037f4] p-1 text-white">
                   <Check size={14} />
                 </div>
                 <div>
@@ -1453,7 +1452,7 @@ export function Profile() {
                     type="button"
                     disabled={applying}
                     onClick={confirmResubmitMentor}
-                    className="w-full rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-5 py-3 text-xs font-bold text-white shadow-lg [html[data-workspace-theme=light]_&]:!text-white hover:brightness-110 active:scale-[0.99] disabled:opacity-50 transition-all sm:w-auto cursor-pointer"
+                    className="w-full rounded-xl bg-[#8037f4] hover:bg-[#6d28d9] px-5 py-3 text-xs font-bold text-white shadow-lg [html[data-workspace-theme=light]_&]:!text-white active:scale-[0.99] disabled:opacity-50 transition-all sm:w-auto cursor-pointer"
                   >
                     {applying ? "Đang gửi…" : "Gửi lại hồ sơ"}
                   </button>

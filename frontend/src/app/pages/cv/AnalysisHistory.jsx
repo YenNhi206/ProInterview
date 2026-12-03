@@ -69,9 +69,9 @@ function mapRow(item) {
 }
 
 function scoreTone(score) {
-  if (score >= 75) return { text: "text-lime-900", bg: "bg-lime-100 ring-lime-200/80" };
-  if (score >= 55) return { text: "text-[#630ed4]", bg: "bg-violet-100 ring-violet-200/80" };
-  return { text: "text-amber-800", bg: "bg-amber-100 ring-amber-200/80" };
+  if (score >= 75) return { text: "text-[#131f00]", bg: "bg-[#93f72b]/25 ring-[#7fd925]/60" };
+  if (score >= 55) return { text: "text-[#6d28d9]", bg: "bg-[#efe9fc] ring-[#ddd3f5]" };
+  return { text: "text-[#5b5772]", bg: "bg-[#f6f3fc] ring-[#ddd3f5]" };
 }
 
 export function AnalysisHistory() {
@@ -197,7 +197,7 @@ export function AnalysisHistory() {
           { icon: FileText, value: bestScore, label: "Điểm cao nhất" },
         ].map(({ icon: Icon, value, label }) => (
           <div key={label} className="flex flex-col items-center gap-1.5 px-4 py-6 sm:px-8 sm:py-7">
-            <Icon className="h-4 w-4 text-[#630ed4]" strokeWidth={2} />
+            <Icon className="h-4 w-4 text-[#8037f4]" strokeWidth={2} />
             <p className="text-xl font-extrabold text-violet-950 sm:text-2xl">{value}</p>
             <p className="text-center text-[10px] font-semibold text-violet-600 sm:text-[11px]">{label}</p>
           </div>
@@ -213,7 +213,7 @@ export function AnalysisHistory() {
             placeholder={searchPlaceholder}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full rounded-xl border border-violet-200 bg-violet-50/40 py-2.5 pl-10 pr-3 text-sm text-violet-950 placeholder:text-violet-400 focus:border-[#630ed4] focus:outline-none focus:ring-2 focus:ring-violet-200/80"
+            className="w-full rounded-xl border border-violet-200 bg-violet-50/40 py-2.5 pl-10 pr-3 text-sm text-violet-950 placeholder:text-violet-400 focus:border-[#6d28d9] focus:outline-none focus:ring-2 focus:ring-violet-200/80"
           />
         </div>
         <div className="inline-flex shrink-0 rounded-xl bg-violet-100/70 p-1">
@@ -230,7 +230,7 @@ export function AnalysisHistory() {
                 onClick={() => setSortBy(opt.value)}
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all sm:text-sm ${
                   active
-                    ? "bg-white text-[#630ed4] shadow-sm ring-1 ring-violet-200/80"
+                    ? "bg-white text-[#6d28d9] shadow-sm ring-1 ring-violet-200/80"
                     : "text-violet-600 hover:text-violet-900"
                 }`}
               >
@@ -248,7 +248,7 @@ export function AnalysisHistory() {
           <button
             type="button"
             onClick={loadRows}
-            className="shrink-0 font-bold text-[#630ed4] hover:underline"
+            className="shrink-0 font-bold text-[#6d28d9] hover:underline"
           >
             Thử lại
           </button>
@@ -307,7 +307,7 @@ export function AnalysisHistory() {
                   key={item.id}
                   className={`overflow-hidden rounded-2xl border transition-all ${
                     expanded
-                      ? "border-[#630ed4] shadow-md shadow-violet-500/10"
+                      ? "border-[#8037f4] shadow-md shadow-[#8037f4]/10"
                       : "border-violet-200/80 hover:border-violet-300"
                   }`}
                 >
@@ -316,16 +316,16 @@ export function AnalysisHistory() {
                     onClick={() => setSelectedId(expanded ? null : item.id)}
                     className="flex w-full items-start gap-3 px-4 py-4 text-left sm:gap-4 sm:px-5"
                   >
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-violet-100 ring-1 ring-violet-200/70">
-                      <FileText className="h-5 w-5 text-[#630ed4]" />
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#efe9fc] ring-1 ring-[#ddd3f5]">
+                      <FileText className="h-5 w-5 text-[#8037f4]" />
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="mb-1 flex flex-wrap items-center gap-2">
                         <span
                           className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
                             item.mode === "field"
-                              ? "bg-amber-100 text-amber-900"
-                              : "bg-violet-100 text-[#630ed4]"
+                              ? "bg-[#93f72b]/20 text-[#131f00]"
+                              : "bg-[#efe9fc] text-[#6d28d9]"
                           }`}
                         >
                           {item.mode === "field" ? item.field || "Theo ngành" : "CV + JD"}
@@ -441,7 +441,7 @@ export function AnalysisHistory() {
                               </span>
                               <div className="flex gap-2">
                                 <button type="button" onClick={() => navigate(cvAnalysisResultPath(item.mode, item.id))}
-                                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#a3e635] px-3 py-1.5 text-xs font-bold text-slate-900 transition hover:bg-[#84cc16]">
+                                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#93f72b] px-3 py-1.5 text-xs font-bold text-[#131f00] transition hover:bg-[#a8ff4e]">
                                   <Eye className="h-3 w-3" /> Xem đầy đủ
                                 </button>
                                 <button type="button"

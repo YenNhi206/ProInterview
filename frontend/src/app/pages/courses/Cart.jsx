@@ -9,7 +9,7 @@ import {
   Copy,
   Clock,
   AlertCircle,
-  Sparkles,
+  ShoppingBag,
   ShieldCheck,
   Tag,
   GraduationCap,
@@ -175,42 +175,53 @@ export function Cart() {
     <div className={`cart-page ${CUSTOMER_SHELL_GUTTER}`}>
       <div className={CUSTOMER_SHELL_MAX}>
         {/* Breadcrumb (Khóa học › Giỏ hàng — đồng bộ chuẩn CourseDetail) */}
-        <nav className="mb-4 flex flex-wrap items-center gap-2 text-sm sm:text-base font-medium text-slate-300">
-          <Link to="/courses" className="hover:text-white transition-colors">
+        <nav className="mb-4 flex flex-wrap items-center gap-2 text-sm sm:text-base font-medium text-slate-300 [html[data-workspace-theme=light]_&]:text-[#5b5772]">
+          <Link to="/courses" className="hover:text-white transition-colors [html[data-workspace-theme=light]_&]:hover:text-[#6d28d9]">
             Khóa học
           </Link>
           <span className="text-slate-500">›</span>
           {orderId ? (
             <>
-              <Link to="/cart" className="hover:text-white transition-colors">
+              <Link to="/cart" className="hover:text-white transition-colors [html[data-workspace-theme=light]_&]:hover:text-[#6d28d9]">
                 Giỏ hàng
               </Link>
               <span className="text-slate-500">›</span>
-              <span className="text-slate-100 font-semibold">Thanh toán</span>
+              <span className="text-slate-100 font-semibold [html[data-workspace-theme=light]_&]:text-[#1a1b23]">Thanh toán</span>
             </>
           ) : (
-            <span className="text-slate-100 font-semibold">Giỏ hàng</span>
+            <span className="text-slate-100 font-semibold [html[data-workspace-theme=light]_&]:text-[#1a1b23]">Giỏ hàng</span>
           )}
         </nav>
 
         {/* Page Header */}
         <header className="cart-header mb-6">
-          <h1 className="text-2xl font-black leading-tight tracking-tight sm:text-3xl text-white">
+          <h1 className="text-2xl font-black leading-tight tracking-tight sm:text-3xl text-white [html[data-workspace-theme=light]_&]:text-[#1a1b23]">
             {orderId ? "Thanh toán" : "Giỏ hàng"}
           </h1>
         </header>
 
         {(error || cartError) && (
-          <div className="cart-notice cart-notice--error" role="alert">
-            <AlertCircle size={18} aria-hidden="true" />
-            <span>{error || cartError}</span>
-            <button
-              type="button"
-              onClick={() => orderId ? loadOrder().catch((err) => setError(err.message)) : refresh()}
-              className="cart-text-button"
-            >
-              Thử lại
-            </button>
+          <div className="cart-notice cart-notice--error flex-wrap" role="alert">
+            <AlertCircle size={18} className="shrink-0" aria-hidden="true" />
+            <span className="flex-1 min-w-[200px]">{error || cartError}</span>
+            <div className="ml-auto flex shrink-0 items-center gap-3">
+              {String(error || cartError).includes("chờ thanh toán riêng") ? (
+                <Link
+                  to="/payment-history"
+                  className="rounded-lg border border-rose-400/40 bg-rose-500/15 px-3 py-1 text-xs font-bold text-rose-200 transition hover:bg-rose-500/25 [html[data-workspace-theme=light]_&]:border-rose-300 [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:!text-rose-700 [html[data-workspace-theme=light]_&]:hover:bg-rose-100"
+                >
+                  Xem đơn chờ thanh toán →
+                </Link>
+              ) : null}
+              <button
+                type="button"
+                data-button-surface="none"
+                onClick={() => orderId ? loadOrder().catch((err) => setError(err.message)) : refresh()}
+                className="cart-text-button"
+              >
+                Thử lại
+              </button>
+            </div>
           </div>
         )}
 
@@ -242,9 +253,9 @@ export function Cart() {
         ) : !items.length && !cart.pendingOrder ? (
           <div className="cart-empty-canvas">
             {/* Ambient Background Glows */}
-            <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-96 w-96 rounded-full bg-violet-600/20 blur-[130px]" aria-hidden="true" />
-            <div className="pointer-events-none absolute top-1/3 left-1/4 h-72 w-72 rounded-full bg-indigo-600/15 blur-[110px]" aria-hidden="true" />
-            <div className="pointer-events-none absolute bottom-10 right-1/4 h-72 w-72 rounded-full bg-emerald-500/10 blur-[120px]" aria-hidden="true" />
+            <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-96 w-96 rounded-full bg-[#8037f4]/20 blur-[130px] [html[data-workspace-theme=light]_&]:opacity-30" aria-hidden="true" />
+            <div className="pointer-events-none absolute top-1/3 left-1/4 h-72 w-72 rounded-full bg-[#8037f4]/15 blur-[110px] [html[data-workspace-theme=light]_&]:opacity-25" aria-hidden="true" />
+            <div className="pointer-events-none absolute bottom-10 right-1/4 h-72 w-72 rounded-full bg-[#93f72b]/10 blur-[120px] [html[data-workspace-theme=light]_&]:opacity-20" aria-hidden="true" />
 
             {/* Transparent Seamless Hero Section (No dark enclosing box) */}
             <div className="cart-empty-hero">
@@ -255,7 +266,7 @@ export function Cart() {
                   <ShoppingCart size={36} strokeWidth={2} className="text-[#93f72b] drop-shadow-[0_0_14px_rgba(147,247,43,0.7)]" aria-hidden="true" />
                 </div>
                 <div className="cart-empty-sparkle-pill" aria-hidden="true">
-                  <Sparkles size={13} className="text-[#93f72b]" />
+                  <CheckCircle2 size={13} className="text-[#93f72b]" />
                 </div>
               </div>
 
@@ -550,7 +561,7 @@ export function Cart() {
                               <span style={{ opacity: 0.35 }}>•</span>
                             </>
                           )}
-                          <span style={{ color: "#c084fc", fontWeight: 600 }}>Thực chiến</span>
+                          <span className="cart-meta-accent font-semibold text-[#c4b5fd]">Thực chiến</span>
                           <span style={{ opacity: 0.35 }}>•</span>
                           <span>Truy cập trọn đời</span>
                         </div>
@@ -576,6 +587,7 @@ export function Cart() {
 
                         <button
                           type="button"
+                          data-button-surface="none"
                           disabled={Boolean(busy)}
                           onClick={() => removeItem(item.courseId)}
                           aria-label={`Xóa ${item.title} khỏi giỏ hàng`}
@@ -596,7 +608,7 @@ export function Cart() {
               <aside className="cart-summary" aria-label="Thông tin thanh toán">
                 <div className="cart-summary-header">
                   <h2>Đơn hàng</h2>
-                  <Sparkles size={18} style={{ color: "#c4b5fd" }} />
+                  <ShoppingBag size={18} strokeWidth={1.85} className="text-[#c4b5fd] [html[data-workspace-theme=light]_&]:text-[#8037f4]" />
                 </div>
 
                 {/* Price Breakdown */}
@@ -642,7 +654,7 @@ export function Cart() {
                       className="cart-coupon-input"
                     />
                     {coupon.trim() && (
-                      <button type="button" className="cart-coupon-apply-btn" onClick={() => {}}>
+                      <button type="button" data-button-surface="none" className="cart-coupon-apply-btn" onClick={() => {}}>
                         Áp dụng
                       </button>
                     )}
@@ -653,12 +665,13 @@ export function Cart() {
                 {cart.pendingOrder ? (
                   <div className="cart-payment-section">
                     <p className="cart-help">Đơn chờ thanh toán: <strong>{cart.pendingOrder.orderRef}</strong></p>
-                    <Link className="cart-checkout-btn" to={`/cart?order=${cart.pendingOrder.id}`}>
+                    <Link data-on-brand className="cart-checkout-btn" to={`/cart?order=${cart.pendingOrder.id}`}>
                       <span>Tiếp tục thanh toán</span>
                       <ArrowRight size={16} />
                     </Link>
                     <button
                       type="button"
+                      data-button-surface="none"
                       disabled={busy === "cancel_order"}
                       onClick={async () => {
                         try {
@@ -671,7 +684,7 @@ export function Cart() {
                           setBusy("");
                         }
                       }}
-                      className="w-full mt-2.5 py-1.5 text-xs font-semibold text-slate-400 hover:text-rose-300 transition-colors cursor-pointer text-center"
+                      className="w-full mt-2.5 py-1.5 text-xs font-semibold text-slate-400 hover:text-rose-300 transition-colors cursor-pointer text-center [html[data-workspace-theme=light]_&]:text-[#5b5772] [html[data-workspace-theme=light]_&]:hover:text-rose-600"
                     >
                       {busy === "cancel_order" ? "Đang hủy…" : "Hủy đơn này để thêm/bớt khóa học"}
                     </button>
@@ -680,6 +693,8 @@ export function Cart() {
                   <div className="cart-payment-section">
                     <button
                       type="button"
+                      data-button-surface="none"
+                      data-on-brand
                       disabled={Boolean(busy)}
                       onClick={checkout}
                       className="cart-checkout-btn"
@@ -695,11 +710,11 @@ export function Cart() {
                 {/* Trust assurances */}
                 <div className="cart-trust-badges">
                   <div className="cart-trust-item">
-                    <ShieldCheck size={16} />
+                    <ShieldCheck size={16} strokeWidth={1.85} />
                     <span>Kích hoạt khóa học ngay sau khi hoàn tất thanh toán</span>
                   </div>
                   <div className="cart-trust-item">
-                    <Sparkles size={16} />
+                    <CheckCircle2 size={16} strokeWidth={1.85} />
                     <span>Truy cập trọn đời & tài liệu độc quyền từ mentor</span>
                   </div>
                 </div>
