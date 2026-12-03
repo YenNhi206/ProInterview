@@ -25,6 +25,7 @@ import { findPublicJob } from "./publicJobsService.js";
 import { planLearningPathMoney } from "../utils/learningPathMoney.js";
 import { runInTransaction } from "../helpers/dbHelper.js";
 import { httpError } from "../utils/apiErrors.js";
+import { isTransferPaymentExpired, resolvePaymentExpiresAt } from "../utils/transferPaymentExpiry.js";
 import { notifyCompanyPractice } from "./companyPracticeNotify.js";
 import { roundEventDTO } from "./companyPracticeRoundEvents.js";
 
@@ -244,12 +245,36 @@ export async function getMyPractice(userId, practiceId) {
     CompanyPracticeRound.find({ practiceId: practice._id }).lean(),
     withCompany([practice]),
   ]);
-  return candidatePracticeDTO(practice, rounds, { company: companies.get(String(practice.companyId)) ?? null });
+  const pending = practice.status === "pending_payment" ? await livePendingTransfer(practice._id) : null;
+  return {
+    ...candidatePracticeDTO(practice, rounds, { company: companies.get(String(practice.companyId)) ?? null }),
+    // Đề xuất (as): mã CK còn hạn hoặc đã báo chuyển → FE ẩn nút "Bỏ gói", hiện lời nhắc chờ đối soát.
+    pendingTransfer: pending
+      ? {
+          orderRef: pending.providerRef,
+          paymentExpiresAt: resolvePaymentExpiresAt(pending)?.toISOString() ?? null,
+          submitted: Boolean(pending.providerResponse?.submittedAt),
+        }
+      : null,
+  };
+}
+
+/**
+ * Giao dịch CK đang chờ có thể còn tiền trên đường về: ứng viên đã bấm "Tôi đã chuyển khoản", hoặc mã còn hạn
+ * (màn /checkout không có nút đó, người dùng có thể đã quét QR). Mới nhất trước.
+ */
+async function livePendingTransfer(practiceId) {
+  const Payment = mongoose.model("Payment");
+  const pending = await Payment.find({ type: "company_practice", provider: "transfer", referenceId: practiceId, status: "pending" })
+    .sort({ createdAt: -1 })
+    .lean();
+  return pending.find((p) => p.providerResponse?.submittedAt) ?? pending.find((p) => !isTransferPaymentExpired(p)) ?? null;
 }
 
 /**
  * `POST /api/company-practices/:id/cancel`: ứng viên bỏ gói **chưa thanh toán** (gói `pending_payment` giữ
- * index Q14 nên không bỏ được thì không mua lại được). Giao dịch CK đang chờ bị huỷ; gói đã trả tiền chỉ Admin huỷ.
+ * index Q14 nên không bỏ được thì không mua lại được). Giao dịch CK đang chờ (đã hết hạn) bị huỷ; gói đã trả tiền chỉ Admin huỷ.
+ * Mã CK còn hạn hoặc ứng viên đã báo chuyển → 409 (đề xuất as).
  */
 export async function cancelUnpaidPractice(userId, practiceId) {
   const practice = await loadPracticeForCandidate(userId, practiceId);
@@ -259,6 +284,15 @@ export async function cancelUnpaidPractice(userId, practiceId) {
   const Payment = mongoose.model("Payment");
   const paid = await Payment.exists({ type: "company_practice", provider: "transfer", referenceId: practice._id, status: "success" });
   if (paid) throw httpError(409, "Gói đã được ghi nhận thanh toán, đang kích hoạt. Vui lòng tải lại trang.");
+  // Đề xuất (as): tiền về sau khi gói đã huỷ thì không khớp được giao dịch nào → chặn tới khi mã hết hạn.
+  const live = await livePendingTransfer(practice._id);
+  if (live?.providerResponse?.submittedAt) {
+    throw httpError(409, "Bạn đã báo chuyển khoản cho gói này. Chờ Admin đối soát; nếu chưa chuyển tiền thật, liên hệ Admin để huỷ.");
+  }
+  if (live) {
+    const until = resolvePaymentExpiresAt(live)?.toLocaleTimeString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit" });
+    throw httpError(409, `Mã chuyển khoản ${live.providerRef} còn hạn${until ? ` tới ${until}` : ""}. Nếu bạn đã chuyển tiền, chờ hệ thống xác nhận; nếu chưa, bỏ gói sau khi mã hết hạn.`);
+  }
   const now = new Date();
   const res = await CompanyPractice.updateOne(
     { _id: practice._id, status: "pending_payment" },

@@ -1,6 +1,6 @@
 # State Machine Diagrams — ProInterview
 
-> Cập nhật: 2026-11-18 · nguồn: các hàm ghi `status` trong `backend/src/services`, `controllers`, `jobs`.
+> Cập nhật: 2026-12-03 · nguồn: các hàm ghi `status` trong `backend/src/services`, `controllers`, `jobs`.
 > Mỗi sơ đồ kèm bảng "chuyển → hàm/endpoint" để lần ngược về code. Khi thêm giá trị enum mới, cập nhật cả sơ đồ lẫn bảng.
 
 Ký hiệu: `[*]` trạng thái đầu/cuối · nhãn mũi tên = sự kiện `[điều kiện]` / tác nhân.
@@ -40,7 +40,7 @@ stateDiagram-v2
 | Chuyển | Hàm (`services/bookingsService.js` trừ khi ghi khác) | Endpoint |
 |:-------|:------------------------------------------------------|:---------|
 | `[*] → pending / confirmed` | `createBooking` | `POST /api/bookings` |
-| `pending → confirmed` (thanh toán) | `confirmBankTransferPaymentByAdmin` (SePay gọi lại cùng hàm qua `sepayWebhookService`) | `PATCH /api/admin/.../confirm-transfer-payment`, `POST /api/payments/webhook/sepay` |
+| `pending → confirmed` (thanh toán) | `confirmBankTransferPaymentByAdmin` (SePay gọi lại cùng hàm qua `sepayWebhookService`) | `PATCH /api/admin/bookings/:id/confirm-transfer-payment`, `POST /api/payments/webhook/sepay` |
 | `pending → confirmed` (mentor) | `confirmMentorBooking` — chặn nếu chưa qua cổng thanh toán | `PATCH /api/bookings/:id/confirm` |
 | `confirmed ⇄ in_progress` | `startBookingMeeting` → `prepareBookingForMeetingEntry` | `PATCH /api/bookings/:id/start`, `/mentor/:id/start` |
 | `in_progress → completed` | `completeMentorBooking` | `PATCH /api/bookings/:id/complete` |
@@ -86,7 +86,7 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
-    [*] --> pending : recordTransferPending<br/>(booking / subscription / enrollment / learning_path)
+    [*] --> pending : recordTransferPending<br/>(booking / subscription / course / learning_path / company_practice)
     pending --> success : Admin xác nhận / SePay khớp
     pending --> held_inactive_account : SePay nhận tiền<br/>[tài khoản người trả đã đóng]
     pending --> cancelled : Booking quá hạn / đơn giỏ hàng hết hạn
@@ -96,16 +96,17 @@ stateDiagram-v2
     refund_pending --> refunded : Admin chuyển hoàn
     success --> refunded : Hoàn ngay
     held_inactive_account --> refunded : Admin xử lý tiền treo
-    cancelled --> pending : Lộ trình: ứng viên checkout lại<br/>(mã PI mới, cùng bản ghi)
+    cancelled --> pending : Lộ trình / gói luyện công ty<br/>ứng viên checkout lại (mã PI mới, cùng bản ghi)
+    cancelled --> success : Admin xác nhận ngoại lệ<br/>[tiền đến muộn, force + lý do]
 ```
 
 | Chuyển | Code |
 |:-------|:-----|
 | `pending → held_inactive_account` | `services/heldPaymentService.js`; webhook log ghi `SepayWebhookEvent.status = held_inactive_account` |
 | `pending → cancelled` | `mentorshipRequestsService.closeRequest` (lộ trình, ứng viên đóng yêu cầu trước khi báo chuyển khoản), `jobs/bookingStaleSweepJob.js`, `services/cartService.js` (`expireCartOrder`), `transferPaymentExpiryService.expireLearningPathTransferIfNeeded` (LP-10, gọi khi checkout, poll `transfer-status`, xem lịch sử thanh toán) |
-| `cancelled → success` (chỉ `learning_path`, LP-11) | Admin xác nhận ngoại lệ (`force` + lý do) giao dịch đã hết hạn khi tiền đến muộn mà lộ trình vẫn `pending_payment` |
-| `cancelled → pending` (chỉ `learning_path`) | `POST /api/learning-paths/:id/checkout` mở lại bản ghi với mã `PI…` mới (unique `{provider, type, referenceId}` không cho tạo bản ghi thứ hai) |
-| Idempotent | `SepayWebhookEvent.sepayId` unique — webhook gửi lại → `ignored` |
+| `cancelled → success` (`learning_path` LP-11, `company_practice` CP-06) | Admin xác nhận ngoại lệ (`force` + lý do) giao dịch đã hết hạn (`failureReason: payment_timeout`) khi tiền đến muộn mà lộ trình / gói vẫn `pending_payment` (`confirmLearningPathTransfer`, `confirmCompanyPracticeTransfer`) |
+| `cancelled → pending` (`learning_path`, `company_practice`) | `POST /api/learning-paths/:id/checkout`, `POST /api/company-practices/:id/checkout` mở lại bản ghi với mã `PI…` mới (unique `{provider, type, referenceId}` không cho tạo bản ghi thứ hai) |
+| Idempotent | `SepayWebhookEvent.sepayId` unique, `upsertSepayLog` upsert theo `sepayId`. Webhook gửi lại khi bản ghi đã `processed` / `held_inactive_account` (hoặc `received` không phải giỏ hàng) → trả 200 `idempotent: true`, **không ghi gì**; bản ghi `unmatched` / `failed` được xử lý lại từ đầu (xem mục 24) |
 
 ---
 
@@ -396,7 +397,7 @@ stateDiagram-v2
 | `pending_payment` → `active` | SePay webhook (`confirmLearningPathTransfer`) / admin `PATCH /api/admin/payments/:id/confirm-learning-path-transfer` (`adminConfirmLearningPathTransfer`) | LP-10, LP-11 |
 | `active` → `completed` | `PATCH /api/learning-paths/:id/sessions/:sid/outcome` (buổi cuối `passed`) | LP-13 |
 | `draft / proposed / revision_requested / pending_payment` → `cancelled` | `POST /api/mentorship-requests/:id/close` (ứng viên đóng yêu cầu, V4 C-07; xem mục 10) | đề xuất (am) |
-| `active` → `cancelled` | `POST /api/learning-paths/:id/cancel` | LP-15 |
+| `active` → `cancelled` | `POST /api/admin/learning-paths/:id/cancel` (xem trước: `GET /api/admin/learning-paths/:id/cancel-preview`) | LP-15 |
 
 Model và enum có từ LP-03. **Đã code (LP-07):** `→ draft` (`createLearningPathDraft`), `draft / revision_requested → proposed` (`proposeLearningPath`, cập nhật có điều kiện theo `status` + `version`; gửi lại thì `version + 1`; yêu cầu mentor → `path_proposed`). **LP-08:** `proposed → revision_requested` (`requestLearningPathRevision`, lưu `revisionNote`) và `proposed → pending_payment` (`acceptLearningPath`, ghi `acceptedAt`, chặn chấp nhận phiên bản cũ qua `version`); cả hai cập nhật có điều kiện `status: proposed` + `version`, nên chấp nhận và yêu cầu sửa cùng lúc chỉ một thao tác thắng. **LP-10:** `pending_payment → active` (`confirmLearningPathTransfer` trong `learningPathPaymentService.js`): ghi Payment `learning_path` `success` rồi cập nhật có điều kiện `status: pending_payment` (cùng transaction nếu DB hỗ trợ), ghi `paidAt`, thông báo `learning_path_paid` cho mentee và mentor. Hết hạn mã CK **không** đổi trạng thái lộ trình (vẫn `pending_payment`, checkout lại có mã mới). Lộ trình `pending_payment` không bị job nào quét. Các chuyển còn lại làm ở task ghi trong bảng. Mỗi yêu cầu mentor chỉ có 1 lộ trình chưa `cancelled` (partial unique index).
 
@@ -469,7 +470,7 @@ stateDiagram-v2
 stateDiagram-v2
     [*] --> proposed : aiImprovementMinerJob<br/>[nhóm đủ ngưỡng, chưa có đề xuất chờ duyệt]
     proposed --> approved : Platform Mod duyệt (AI-05)<br/>bật PromptVersion `after.version`
-    proposed --> rejected : Platform Mod từ chối (AI-05)<br/>hoặc tự loại: rubric_anchor có backtest tăng độ lệch (AI-18)
+    proposed --> rejected : Platform Mod từ chối (AI-05)<br/>hoặc tự loại khi rubric_anchor có backtest tăng độ lệch (AI-18)
     approved --> rolled_back : Platform Mod rollback (AI-05)<br/>bật lại `before.version`
     rejected --> [*]
     rolled_back --> [*]
@@ -498,7 +499,7 @@ stateDiagram-v2
     failed --> processing : FE thử bậc thấp hơn với cùng analysisId
     failed --> completed : FE lưu kết quả dự phòng (theo ngành) với analysisId
     completed --> completed : FE lưu kết quả đầy đủ (POST /api/cv/analyses { analysisId })
-    completed --> [*] : DELETE /api/cv/analyses/:id
+    completed --> [*] : DELETE /api/cv/analyses/{id}
 ```
 
 | Chuyển | Hàm / endpoint | Task |
@@ -548,7 +549,7 @@ Mọi chuyển trạng thái của công ty gửi `application_status_changed` c
 stateDiagram-v2
     [*] --> pending_payment : Ứng viên mua gói<br/>[chọn CV + consent, job published, công ty active, chưa có gói đang chạy]
     pending_payment --> active : SePay khớp paymentRef / Admin xác nhận CK
-    pending_payment --> cancelled : Admin huỷ / giao dịch hết hạn
+    pending_payment --> cancelled : Ứng viên bỏ gói chưa thanh toán<br/>/ Admin huỷ / công ty bị suspended (Q20)
     active --> completed : Vòng cuối có kết quả
     active --> cancelled : Admin huỷ (hoàn T − tổng share các vòng đã xong)<br/>hoặc công ty bị suspended (Q20)
     completed --> [*]
@@ -563,7 +564,7 @@ stateDiagram-v2
 | `pending_payment` → `cancelled` | ứng viên bỏ gói chưa thanh toán `POST /api/company-practices/:id/cancel` | CP-06 |
 | `pending_payment` / `active` → `cancelled` | Admin huỷ gói và hoàn tiền; huỷ hàng loạt khi công ty `suspended` | CP-09b |
 
-**Đã code (CP-02):** chỉ model và index. Partial unique `candidate_job_open_unique` trên `{candidateId, jobPostId}` khi `status ∈ {pending_payment, active}`: mỗi ứng viên 1 gói đang chạy mỗi job (Q14); gói `completed` / `cancelled` thì mua lại được. **CP-09b:** `active` / `pending_payment → cancelled` qua `cancelPracticeByAdmin` và `cancelPracticesOfSuspendedCompany` (Q20, khi Admin khoá công ty) trong `companyPracticeAdminService.js`; hoàn tiền cộng dồn `Payment.refundAmount` → `refund_pending` → admin xác nhận `refunded` / `partial_refund`. **CP-06:** `pending_payment → active` qua `confirmCompanyPracticeTransfer` (`companyPracticePaymentService.js`, SePay hoặc admin), cùng lúc vòng 1 `locked → open`; giao dịch CK hết hạn 15 phút thì gói vẫn `pending_payment`, checkout lại cấp mã mới; ứng viên bỏ gói chưa thanh toán (`POST /api/company-practices/:id/cancel`) → `cancelled`. **CP-05:** `purchaseCompanyPractice` (`services/companyPracticeService.js`) tạo gói `pending_payment` cùng các vòng `locked` (mục 20) trong một transaction (MongoDB standalone: tạo vòng lỗi thì xoá gói vừa tạo).
+**Đã code (CP-02):** chỉ model và index. Partial unique `candidate_job_open_unique` trên `{candidateId, jobPostId}` khi `status ∈ {pending_payment, active}`: mỗi ứng viên 1 gói đang chạy mỗi job (Q14); gói `completed` / `cancelled` thì mua lại được. **CP-09b:** `active` / `pending_payment → cancelled` qua `cancelPracticeByAdmin` và `cancelPracticesOfSuspendedCompany` (Q20, khi Admin khoá công ty) trong `companyPracticeAdminService.js`; hoàn tiền cộng dồn `Payment.refundAmount` → `refund_pending` → admin xác nhận `refunded` / `partial_refund`. **CP-06:** `pending_payment → active` qua `confirmCompanyPracticeTransfer` (`companyPracticePaymentService.js`, SePay hoặc admin), cùng lúc vòng 1 `locked → open`; giao dịch CK hết hạn 15 phút thì gói vẫn `pending_payment`, checkout lại cấp mã mới; ứng viên bỏ gói chưa thanh toán (`POST /api/company-practices/:id/cancel`) → `cancelled`; **đề xuất (as):** 409 khi Payment CK của gói còn hạn hoặc ứng viên đã báo chuyển khoản (tiền về sau khi hủy sẽ không khớp được giao dịch nào). **CP-05:** `purchaseCompanyPractice` (`services/companyPracticeService.js`) tạo gói `pending_payment` cùng các vòng `locked` (mục 20) trong một transaction (MongoDB standalone: tạo vòng lỗi thì xoá gói vừa tạo).
 
 ---
 
@@ -591,15 +592,15 @@ stateDiagram-v2
 | Chuyển | Hàm / endpoint | Task |
 |:-------|:---------------|:-----|
 | `locked` → `open` | khi gói sang `active` (vòng 1) và khi vòng trước sang `done` | CP-06, CP-08 |
-| `open` / `proposed` → `proposed` | HR xếp / đổi lịch: `proposeRoundSchedule`, `POST /api/company/practices/:id/rounds/:rid/schedule` | CP-07, đề xuất (as) |
-| `proposed` → `scheduled` | ứng viên xác nhận: `respondRoundSchedule` `{ accept: true }` | CP-07, đề xuất (as) |
-| `proposed` → `open` | ứng viên báo không tham gia `{ accept: false, reason }`; lý do lưu ở `declines[]` | CP-07, đề xuất (as) |
-| `proposed` → `done` | tới giờ hẹn chưa trả lời: `expireUnansweredProposals` trong `bookingStaleSweepJob` (`not_passed`, `noShowBy: candidate`, công ty vẫn được ghi tiền) | đề xuất (as) |
+| `open` / `proposed` → `proposed` | HR xếp / đổi lịch: `proposeRoundSchedule`, `POST /api/company/practices/:id/rounds/:rid/schedule` | CP-07, đề xuất (au) |
+| `proposed` → `scheduled` | ứng viên xác nhận: `respondRoundSchedule` `{ accept: true }` | CP-07, đề xuất (au) |
+| `proposed` → `open` | ứng viên báo không tham gia `{ accept: false, reason }`; lý do lưu ở `declines[]` | CP-07, đề xuất (au) |
+| `proposed` → `done` | tới giờ hẹn chưa trả lời: `expireUnansweredProposals` trong `bookingStaleSweepJob` (`not_passed`, `noShowBy: candidate`, công ty vẫn được ghi tiền) | đề xuất (au) |
 | `scheduled` → `done` | Company Mod ghi `outcome`, điểm rubric, nhận xét, `interviewerName` | CP-08 |
 | `scheduled` → `open` | công ty vắng; Admin xử lý vòng gắn cờ `staleFlaggedAt` (Q17, phương án 1) | CP-08, CP-09b |
 | → `cancelled` | huỷ gói; Q17 phương án 2 (hoàn `shareAmount` vòng đó, mở vòng sau) | CP-09b |
 
-`outcome`: `passed` hoặc `not_passed`; không có học lại (Q8). **Đã code (CP-02):** chỉ model và index. **CP-09b (Q17):** Admin `resolveFlaggedRound` — `reopen` (`scheduled → open`, như công ty vắng) hoặc `cancel_round` (`scheduled → cancelled`, hoàn `shareAmount`, mở vòng sau). **CP-08:** `scheduled → done` qua `recordRoundOutcome` / ứng viên vắng `recordRoundNoShow(candidate)`, rồi `afterRoundDone` (ghi có công ty `tryCreditCompanyForRound`, vòng kế `locked → open`, vòng cuối → gói `completed`); công ty vắng `scheduled → open` qua `reopenRoundAsCompanyNoShow` (`noShowBy`, `companyNoShowCount`); Q17 `flagStalePracticeRounds` trong `bookingStaleSweepJob` gắn `staleFlaggedAt` sau 48 giờ (`companyPracticeOutcomeService.js`). **CP-07, đề xuất (as) 03/12/2026:** HR xếp lịch `open | proposed → proposed` qua `proposeRoundSchedule`, ứng viên trả lời qua `respondRoundSchedule` (`proposed → scheduled` hoặc `proposed → open`), lịch không trả lời tới giờ hẹn → `done` qua `expireUnansweredProposals` (`companyPracticeRoundsService.js`; mọi cập nhật có điều kiện theo `status` và giờ hẹn). Vòng `proposed` cũng giữ giờ của ứng viên trong `findCandidateBookingConflict`; nhắc lịch ~1 giờ trước qua `runPracticeRoundReminders` trong `bookingReminderJob`. Unique `{practiceId, order}`; partial unique `slot_scheduled_unique` trên `{jobPostId, date, timeSlot}` khi `status: scheduled` (mỗi khung giờ của job 1 vòng). Chưa có hàm nào ghi `status`.
+`outcome`: `passed` hoặc `not_passed`; không có học lại (Q8). **Đã code (CP-02):** chỉ model và index. **CP-09b (Q17):** Admin `resolveFlaggedRound` — `reopen` (`scheduled → open`, như công ty vắng) hoặc `cancel_round` (`scheduled → cancelled`, hoàn `shareAmount`, mở vòng sau). **CP-08:** `scheduled → done` qua `recordRoundOutcome` / ứng viên vắng `recordRoundNoShow(candidate)`, rồi `afterRoundDone` (ghi có công ty `tryCreditCompanyForRound`, vòng kế `locked → open`, vòng cuối → gói `completed`); công ty vắng `scheduled → open` qua `reopenRoundAsCompanyNoShow` (`noShowBy`, `companyNoShowCount`); Q17 `flagStalePracticeRounds` trong `bookingStaleSweepJob` gắn `staleFlaggedAt` sau 48 giờ (`companyPracticeOutcomeService.js`). **CP-07, đề xuất (au) 03/12/2026:** HR xếp lịch `open | proposed → proposed` qua `proposeRoundSchedule`, ứng viên trả lời qua `respondRoundSchedule` (`proposed → scheduled` hoặc `proposed → open`), lịch không trả lời tới giờ hẹn → `done` qua `expireUnansweredProposals` (`companyPracticeRoundsService.js`; mọi cập nhật có điều kiện theo `status` và giờ hẹn). Vòng `proposed` cũng giữ giờ của ứng viên trong `findCandidateBookingConflict`; nhắc lịch ~1 giờ trước qua `runPracticeRoundReminders` trong `bookingReminderJob`. Unique `{practiceId, order}`; partial unique `slot_scheduled_unique` trên `{jobPostId, date, timeSlot}` khi `status: scheduled` (mỗi khung giờ của job 1 vòng).
 
 ---
 

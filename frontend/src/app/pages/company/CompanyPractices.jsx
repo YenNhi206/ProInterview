@@ -29,7 +29,7 @@ const toDdMm = (iso) => (iso ? iso.split("-").reverse().join("/") : "");
 const toIso = (ddmm) => (ddmm ? ddmm.split("/").reverse().join("-") : "");
 
 /**
- * Đề xuất (as): HR xếp / đổi lịch một vòng. Ứng viên nhận thông báo + email, phải xác nhận trước giờ hẹn;
+ * Đề xuất (au): HR xếp / đổi lịch một vòng. Ứng viên nhận thông báo + email, phải xác nhận trước giờ hẹn;
  * báo không tham gia (kèm lý do) thì vòng quay về "Chờ xếp lịch".
  */
 function ScheduleForm({ practiceId, round, onSaved, onCancel }) {

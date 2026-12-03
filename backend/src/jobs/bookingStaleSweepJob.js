@@ -85,7 +85,7 @@ export function startBookingStaleSweepJob() {
       if (mongoose.connection.readyState === 1) {
         const { flagged } = await flagStalePracticeRounds();
         if (flagged) console.log(`[bookingStaleSweepJob] Đã gắn cờ ${flagged} vòng luyện công ty quá hạn ghi kết quả.`);
-        // Lịch HR xếp tới giờ mà ứng viên chưa xác nhận → vòng bị huỷ, không hoàn tiền (đề xuất (as)).
+        // Lịch HR xếp tới giờ mà ứng viên chưa xác nhận → vòng bị huỷ, không hoàn tiền (đề xuất (au)).
         const { expired } = await expireUnansweredProposals();
         if (expired) console.log(`[bookingStaleSweepJob] Đã huỷ ${expired} vòng luyện công ty ứng viên không xác nhận lịch.`);
       }

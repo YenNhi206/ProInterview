@@ -62,7 +62,7 @@ async function buyAndPay(job) {
   return { user, practice: detail.body.practice };
 }
 
-/** HR xếp lịch vòng (đề xuất (as)); trả response của API. */
+/** HR xếp lịch vòng (đề xuất (au)); trả response của API. */
 const propose = (modUser, practiceId, roundId, slot) =>
   call(modUser, `/api/company/practices/${practiceId}/rounds/${roundId}/schedule`, "POST", slot);
 

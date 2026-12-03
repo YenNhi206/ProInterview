@@ -1,6 +1,6 @@
 /**
  * CP-07 (C-11): xếp lịch và vào phòng vòng luyện công ty.
- * Xếp lịch (đề xuất (as)): HR xếp giờ → ứng viên xác nhận / báo không tham gia kèm lý do → HR xếp lại;
+ * Xếp lịch (đề xuất (au)): HR xếp giờ → ứng viên xác nhận / báo không tham gia kèm lý do → HR xếp lại;
  * tới giờ mà chưa trả lời thì vòng bị huỷ, không hoàn tiền. Vòng 2 bị chặn khi vòng 1 chưa có kết quả.
  * Vào phòng: người không có tài khoản vào bằng link khách; token sai / hết hạn / đã tạo lại → 403;
  * JWT khách chỉ vào được đúng phòng của vòng (SEC-01).

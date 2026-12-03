@@ -237,9 +237,7 @@ Feature 13: Online Video Consultation Room Management
 
 13.6 Submit Learner Rating & Review for Mentor
 
-13.7 Submit Mentor Peer Review
-
-13.8 Report Consultation Session Dispute
+13.7 Report Consultation Session Dispute
 
 Feature 14: Course Catalog & Video Learning Room
 
@@ -516,7 +514,6 @@ AI features depend on third-party provider quotas and uptime.
 | UC-08 | Browse Courses | Guest | Searches and filters published courses by level and topic. |  |
 | UC-09 | View Course Detail | Guest | Views a course's syllabus, modules, price and free preview lessons. |  |
 | UC-10 | View Pricing Plans | Guest | Compares Free, Pro and Premium plans and their quotas. |  |
-| UC-11 | View Achievements & News | Guest | Reads public achievements and news on the platform. |  |
 | UC-12 | Take Trial Interview | Candidate, AI System | Takes a free AI interview with cached baseline questions to try the platform before subscribing. |  |
 | UC-13 | Take AI Mock Interview | Candidate, AI System | Answers questions from an AI avatar by voice and receives SHRM/DDI scores, company-rubric scores for company-reviewed questions, and behavioral metrics. | «include» UC-14, UC-15; included by UC-29 |
 | UC-14 | Configure Interview | Candidate | Selects target role, level, CV and interview settings before starting a mock interview. | Included by UC-13 |
@@ -599,7 +596,6 @@ AI features depend on third-party provider quotas and uptime.
 | UC-91 | Handle Disputes | Admin | Resolves session disputes by refunding the session or rejecting the claim. |  |
 | UC-92 | Handle Reports | Admin | Handles abuse reports escalated from users. |  |
 | UC-93 | Moderate Reviews | Admin | Hides or shows mentor and course reviews. |  |
-| UC-94 | Manage Achievements | Admin | Creates and publishes achievements and news. |  |
 | UC-95 | View AI Cost Dashboard | Admin | Monitors AI service cost and anomaly alerts. |  |
 | UC-96 | View Interview Content | Admin | Views interview sessions and AI evaluations for auditing. |  |
 | UC-97 | View Analytics | Admin | Views platform usage and revenue analytics. |  |
@@ -671,65 +667,62 @@ Table 3.1.2: Screen Descriptions
 | --- | --- | --- | --- |
 | 1 | Public | Home | Landing page with product introduction, featured mentors and courses. |
 | 2 | Public | About / Terms / Privacy / Blog | Static information pages. |
-| 3 | Public | Achievements, Achievement Detail | List and detail of news, activities and events. |
-| 4 | Public | Pricing | Compare Free, Pro and Elite plans; start subscription checkout. |
-| 5 | Authentication | Login | Email/password and Google sign-in. |
-| 6 | Authentication | Register | Create a new account. |
-| 7 | Authentication | Forgot Password, Reset Password | Request reset link; set a new password. |
-| 8 | Authentication | Verify Email | Show verification result; resend email. |
-| 9 | Account | Dashboard | Customer overview: quota, upcoming bookings, recent activity. |
-| 10 | Account | Profile | View and edit personal and career information. |
-| 11 | Account | Settings | Password, notification preferences, login sessions, camera consent, account closure. |
-| 12 | Account | Payment History | List transactions and download invoices. |
-| 13 | CV Analysis | CV Analysis Hub | Entry point to CV-JD and field analysis, with quota display. |
-| 14 | CV Analysis | Analyze CV-JD | Upload CV and JD files and start analysis. |
-| 15 | CV Analysis | Analyze by Field | Upload CV and choose a target field. |
-| 16 | CV Analysis | Analysis Result | Match score, skill gaps, suggestions and accuracy rating. |
-| 17 | CV Analysis | Analysis History | List of previous analyses by type. |
-| 18 | AI Interview | Interview Landing | Introduction, plan quota and entry to trial or full interview. |
-| 19 | AI Interview | Trial Interview, Trial Done | Baseline 3-question practice and its summary. |
-| 20 | AI Interview | Interviewer Selection | Choose male or female AI interviewer; link CV/JD. |
-| 21 | AI Interview | Interview Room | Avatar video, countdown timer, recording, live transcript and follow-up questions. |
-| 22 | AI Interview | Interview Feedback | Scores, per-question evaluation, behavioural metrics, red flags, recommendations. |
-| 23 | Mentor | Mentor List | Search and filter mentors. |
-| 24 | Mentor | Mentor Profile | Mentor details, services, available slots, reviews. |
-| 25 | Booking | Booking | Select service type and time slot. |
-| 26 | Booking | My Bookings | List of customer bookings by status. |
-| 27 | Booking | Session Detail | Booking information, reschedule, cancel, refund destination, invoice. |
-| 28 | Booking | Meeting Room | Webcam check-in and embedded Jitsi meeting. |
-| 29 | Booking | Mentor Review | Rate and comment after a completed session. |
-| 30 | Mentorship Request | Mentorship Requests (customer) | Create requests, view and select mentor offers. |
-| 31 | Course | Course Catalog | Search and filter published courses. |
-| 32 | Course | Course Detail | Syllabus, preview, reviews, add to cart or enroll. |
-| 33 | Course | My Courses | Enrolled courses with progress. |
-| 34 | Course | Course Learning | Video player, lesson notes, Q&A, progress, certificate. |
-| 35 | Payment | Cart | Selected courses, coupon, checkout. |
-| 36 | Payment | Checkout | VietQR code, transfer reference, countdown, transfer status. |
-| 37 | Payment | Payment Success / Failure / Return | Payment result pages. |
-| 38 | Mentor Area | Mentor Dashboard | Upcoming sessions, earnings summary, notifications. |
-| 39 | Mentor Area | Mentor Schedule | Weekly availability and blocked dates. |
-| 40 | Mentor Area | Mentor Requests | Browse customer requests and send offers. |
-| 41 | Mentor Area | Mentor Meeting Detail | Booking details, check-in, start, complete, notes. |
-| 42 | Mentor Area | Session Feedback | Post-session feedback for the mentee. |
-| 43 | Mentor Area | Mentor Course Management | List of own courses by status. |
-| 44 | Mentor Area | Mentor Course Edit | Course information, modules, lessons, media upload, submit for review. |
-| 45 | Mentor Area | Mentor Peer Review | Review other mentors’ courses. |
-| 46 | Mentor Area | Mentor Reviews | Received reviews and replies. |
-| 47 | Mentor Area | Mentor Finance | Earnings, fees, balance, payout account, payout requests, price change. |
-| 48 | Mentor Area | Mentor Analytics | Booking, course and rating statistics. |
-| 49 | Moderator | Moderator Courses | Pending and published courses; approve, reject, archive. |
-| 50 | Moderator | Moderation Queue, Question Bank | Review reported AI content and manage questions. [In progress] |
-| 51 | Admin | Admin Dashboard | System overview and key metrics. |
-| 52 | Admin | Admin Analytics | User behaviour and user journey analytics. |
-| 53 | Admin | Users, User Detail, Import Users | User management and bulk import. |
-| 54 | Admin | Mentors, Mentor Detail, Pending Mentors | Mentor management and application approval. |
-| 55 | Admin | Bookings, Booking Detail, Booking Check-ins | Booking management, refunds, check-in evidence. |
-| 56 | Admin | Course Payments, Subscription Payments | Confirm transfers for courses and subscriptions. |
-| 57 | Admin | Finance, Finance Operations, Transactions, Payouts | Financial summary, reconciliation, held payments, payouts. |
-| 58 | Admin | Content Questions, Content Videos | Interview content statistics and course media. |
-| 59 | Admin | Reviews, Support | Review visibility and report handling. |
-| 60 | Admin | Achievements | Manage news, activities and events. |
-| 61 | Admin | Audit Log, System Settings | Administrative action log and system configuration. |
+| 3 | Public | Pricing | Compare Free, Pro and Elite plans; start subscription checkout. |
+| 4 | Authentication | Login | Email/password and Google sign-in. |
+| 5 | Authentication | Register | Create a new account. |
+| 6 | Authentication | Forgot Password, Reset Password | Request reset link; set a new password. |
+| 7 | Authentication | Verify Email | Show verification result; resend email. |
+| 8 | Account | Dashboard | Customer overview: quota, upcoming bookings, recent activity. |
+| 9 | Account | Profile | View and edit personal and career information. |
+| 10 | Account | Settings | Password, notification preferences, login sessions, camera consent, account closure. |
+| 11 | Account | Payment History | List transactions and download invoices. |
+| 12 | CV Analysis | CV Analysis Hub | Entry point to CV-JD and field analysis, with quota display. |
+| 13 | CV Analysis | Analyze CV-JD | Upload CV and JD files and start analysis. |
+| 14 | CV Analysis | Analyze by Field | Upload CV and choose a target field. |
+| 15 | CV Analysis | Analysis Result | Match score, skill gaps, suggestions and accuracy rating. |
+| 16 | CV Analysis | Analysis History | List of previous analyses by type. |
+| 17 | AI Interview | Interview Landing | Introduction, plan quota and entry to trial or full interview. |
+| 18 | AI Interview | Trial Interview, Trial Done | Baseline 3-question practice and its summary. |
+| 19 | AI Interview | Interviewer Selection | Choose male or female AI interviewer; link CV/JD. |
+| 20 | AI Interview | Interview Room | Avatar video, countdown timer, recording, live transcript and follow-up questions. |
+| 21 | AI Interview | Interview Feedback | Scores, per-question evaluation, behavioural metrics, red flags, recommendations. |
+| 22 | Mentor | Mentor List | Search and filter mentors. |
+| 23 | Mentor | Mentor Profile | Mentor details, services, available slots, reviews. |
+| 24 | Booking | Booking | Select service type and time slot. |
+| 25 | Booking | My Bookings | List of customer bookings by status. |
+| 26 | Booking | Session Detail | Booking information, reschedule, cancel, refund destination, invoice. |
+| 27 | Booking | Meeting Room | Webcam check-in and embedded Jitsi meeting. |
+| 28 | Booking | Mentor Review | Rate and comment after a completed session. |
+| 29 | Mentorship Request | Mentorship Requests (customer) | Create requests, view and select mentor offers. |
+| 30 | Course | Course Catalog | Search and filter published courses. |
+| 31 | Course | Course Detail | Syllabus, preview, reviews, add to cart or enroll. |
+| 32 | Course | My Courses | Enrolled courses with progress. |
+| 33 | Course | Course Learning | Video player, lesson notes, Q&A, progress, certificate. |
+| 34 | Payment | Cart | Selected courses, coupon, checkout. |
+| 35 | Payment | Checkout | VietQR code, transfer reference, countdown, transfer status. |
+| 36 | Payment | Payment Success / Failure / Return | Payment result pages. |
+| 37 | Mentor Area | Mentor Dashboard | Upcoming sessions, earnings summary, notifications. |
+| 38 | Mentor Area | Mentor Schedule | Weekly availability and blocked dates. |
+| 39 | Mentor Area | Mentor Requests | Browse customer requests and send offers. |
+| 40 | Mentor Area | Mentor Meeting Detail | Booking details, check-in, start, complete, notes. |
+| 41 | Mentor Area | Session Feedback | Post-session feedback for the mentee. |
+| 42 | Mentor Area | Mentor Course Management | List of own courses by status. |
+| 43 | Mentor Area | Mentor Course Edit | Course information, modules, lessons, media upload, submit for review. |
+| 44 | Mentor Area | Mentor Reviews | Received reviews and replies. |
+| 45 | Mentor Area | Mentor Finance | Earnings, fees, balance, payout account, payout requests, price change. |
+| 46 | Mentor Area | Mentor Analytics | Booking, course and rating statistics. |
+| 47 | Moderator | Moderator Courses | Pending and published courses; approve, reject, archive. |
+| 48 | Moderator | Moderation Queue, Question Bank | Review reported AI content and manage questions. [In progress] |
+| 49 | Admin | Admin Dashboard | System overview and key metrics. |
+| 50 | Admin | Admin Analytics | User behaviour and user journey analytics. |
+| 51 | Admin | Users, User Detail, Import Users | User management and bulk import. |
+| 52 | Admin | Mentors, Mentor Detail, Pending Mentors | Mentor management and application approval. |
+| 53 | Admin | Bookings, Booking Detail, Booking Check-ins | Booking management, refunds, check-in evidence. |
+| 54 | Admin | Course Payments, Subscription Payments | Confirm transfers for courses and subscriptions. |
+| 55 | Admin | Finance, Finance Operations, Transactions, Payouts | Financial summary, reconciliation, held payments, payouts. |
+| 56 | Admin | Content Questions, Content Videos | Interview content statistics and course media. |
+| 57 | Admin | Reviews, Support | Review visibility and report handling. |
+| 58 | Admin | Audit Log, System Settings | Administrative action log and system configuration. |
 
 3.1.3 Screen Authorization
 
@@ -739,7 +732,7 @@ Screen Authorization (G = Guest, C = Customer, Me = Mentor, Mo = Moderator, A = 
 
 | Screen / Activity | G | C | Me | Mo | A |
 | --- | --- | --- | --- | --- | --- |
-| Home, About, Pricing, Achievements, Mentor List/Profile, Course Catalog/Detail | X | X | X | X | X |
+| Home, About, Pricing, Mentor List/Profile, Course Catalog/Detail | X | X | X | X | X |
 | Login, Register, Forgot/Reset Password, Verify Email | X |  |  |  |  |
 | Profile, Settings, Notifications, Payment History |  | X | X | X | X |
 | Dashboard |  | X |  |  |  |
@@ -817,21 +810,19 @@ Table 3.1.5 : Entity Description
 | 11 | Course | Mentor-authored course: information, price, level, topics, modules and lessons, status (draft, pending review, pending update, published, archived). |
 | 12 | Enrollment | Customer enrollment in a course: payment status, progress, lesson notes and certificate. |
 | 13 | CourseQA | Questions and answers inside a lesson. |
-| 14 | MentorPeerReview | Review of a course by another mentor. |
-| 15 | Cart | Courses selected by a customer before checkout. |
-| 16 | CartOrder | Checkout order for cart items with transfer reference and expiry (preparing, pending, paid, expired). |
-| 17 | Payment | Payment ledger entry for a booking, subscription or course: amount, provider, status, refund information. |
-| 18 | SepayWebhookEvent | Raw bank transfer notification from SePay and its processing result. |
-| 19 | PayoutRequest | Mentor withdrawal request and its status (pending, approved, rejected, processing, paid). |
-| 20 | Coupon | Discount code: percent or fixed value, scope and expiry. |
-| 21 | Review | Rating (1 to 5) and comment on a mentor or course, with mentor reply and visibility. |
-| 22 | Report | User report on a mentor, booking, review or course with reason and resolution status. |
-| 23 | Notification | In-app notification for a user. |
-| 24 | Achievement | News, activity or event published by Admin. |
-| 25 | Activity | User activity record used for dashboards and streaks. |
-| 26 | UserEvent | Page-view and action events for analytics. |
-| 27 | CostEvent | Usage and cost of one AI provider call. |
-| 28 | SecurityLog | Security events: prompt injection attempts, rate limit hits, admin actions. |
+| 14 | Cart | Courses selected by a customer before checkout. |
+| 15 | CartOrder | Checkout order for cart items with transfer reference and expiry (preparing, pending, paid, expired). |
+| 16 | Payment | Payment ledger entry for a booking, subscription or course: amount, provider, status, refund information. |
+| 17 | SepayWebhookEvent | Raw bank transfer notification from SePay and its processing result. |
+| 18 | PayoutRequest | Mentor withdrawal request and its status (pending, approved, rejected, processing, paid). |
+| 19 | Coupon | Discount code: percent or fixed value, scope and expiry. |
+| 20 | Review | Rating (1 to 5) and comment on a mentor or course, with mentor reply and visibility. |
+| 21 | Report | User report on a mentor, booking, review or course with reason and resolution status. |
+| 22 | Notification | In-app notification for a user. |
+| 23 | Activity | User activity record used for dashboards and streaks. |
+| 24 | UserEvent | Page-view and action events for analytics. |
+| 25 | CostEvent | Usage and cost of one AI provider call. |
+| 26 | SecurityLog | Security events: prompt injection attempts, rate limit hits, admin actions. |
 
 #### 3.2 Authentication
 

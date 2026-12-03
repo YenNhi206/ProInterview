@@ -1,6 +1,6 @@
 # System Reference — ProInterview
 
-> **File sinh tự động** bởi `docs/tools/generate_system_reference.mjs` — không sửa tay. Sinh lúc 2026-11-30.
+> **File sinh tự động** bởi `docs/tools/generate_system_reference.mjs` — không sửa tay. Sinh lúc 2026-12-03.
 > Chạy lại: `node docs/tools/generate_system_reference.mjs` (từ thư mục gốc repo).
 >
 > Tài liệu diễn giải đi kèm: [SYSTEM_OVERVIEW](SYSTEM_OVERVIEW.md) · [LOGICAL_ERD](LOGICAL_ERD.md) · [STATE_MACHINES](STATE_MACHINES.md) · [ACTIVITY_DIAGRAMS](ACTIVITY_DIAGRAMS.md).
@@ -9,7 +9,7 @@
 
 ## 1. Từ điển dữ liệu (data dictionary)
 
-39 model. Mỗi bảng liệt kê **mọi** path của schema, kể cả sub-document lồng (`a[].b` = trường `b` của từng phần tử mảng `a`).
+40 model. Mỗi bảng liệt kê **mọi** path của schema, kể cả sub-document lồng (`a[].b` = trường `b` của từng phần tử mảng `a`).
 
 | Model | Collection | Số trường | Số index | File |
 |:--|:--|--:|--:|:--|
@@ -21,8 +21,10 @@
 | [CandidateProfile](#candidateprofile) | `candidateprofiles` | 31 | 1 | `backend/src/models/CandidateProfile.js` |
 | [Cart](#cart) | `carts` | 5 | 1 | `backend/src/models/Cart.js` |
 | [CartOrder](#cartorder) | `cart_orders` | 28 | 2 | `backend/src/models/CartOrder.js` |
-| [Company](#company) | `companies` | 16 | 3 | `backend/src/models/Company.js` |
+| [Company](#company) | `companies` | 24 | 3 | `backend/src/models/Company.js` |
 | [CompanyInvite](#companyinvite) | `companyinvites` | 12 | 6 | `backend/src/models/CompanyInvite.js` |
+| [CompanyPractice](#companypractice) | `company_practices` | 28 | 4 | `backend/src/models/CompanyPractice.js` |
+| [CompanyPracticeRound](#companypracticeround) | `company_practice_rounds` | 50 | 5 | `backend/src/models/CompanyPracticeRound.js` |
 | [CompanyRubric](#companyrubric) | `companyrubrics` | 40 | 4 | `backend/src/models/CompanyRubric.js` |
 | [CostEvent](#costevent) | `costevents` | 11 | 4 | `backend/src/models/CostEvent.js` |
 | [Coupon](#coupon) | `coupons` | 14 | 1 | `backend/src/models/Coupon.js` |
@@ -31,18 +33,17 @@
 | [CVAnalysis](#cvanalysis) | `cv_analyses` | 71 | 7 | `backend/src/models/CVAnalysis.js` |
 | [CVDocument](#cvdocument) | `cvdocuments` | 53 | 4 | `backend/src/models/CVDocument.js` |
 | [Enrollment](#enrollment) | `enrollments` | 41 | 2 | `backend/src/models/Enrollment.js` |
-| [InterviewSession](#interviewsession) | `interview_sessions` | 142 | 5 | `backend/src/models/InterviewSession.js` |
-| [JobPost](#jobpost) | `job_posts` | 27 | 3 | `backend/src/models/JobPost.js` |
-| [LearningPath](#learningpath) | `learning_paths` | 21 | 4 | `backend/src/models/LearningPath.js` |
+| [InterviewSession](#interviewsession) | `interview_sessions` | 146 | 5 | `backend/src/models/InterviewSession.js` |
+| [JobPost](#jobpost) | `job_posts` | 44 | 3 | `backend/src/models/JobPost.js` |
+| [LearningPath](#learningpath) | `learning_paths` | 33 | 4 | `backend/src/models/LearningPath.js` |
 | [LearningPathSession](#learningpathsession) | `learning_path_sessions` | 27 | 3 | `backend/src/models/LearningPathSession.js` |
 | [Mentor](#mentor) | `mentors` | 71 | 6 | `backend/src/models/Mentor.js` |
 | [MentorKnowledge](#mentorknowledge) | `mentor_knowledge` | 12 | 4 | `backend/src/models/MentorKnowledge.js` |
-| [MentorPeerReview](#mentorpeerreview) | `mentorpeerreviews` | 11 | 3 | `backend/src/models/MentorPeerReview.js` |
 | [MentorshipRequest](#mentorshiprequest) | `mentorship_requests` | 28 | 3 | `backend/src/models/MentorshipRequest.js` |
 | [ModerationItem](#moderationitem) | `moderation_items` | 27 | 6 | `backend/src/models/ModerationItem.js` |
-| [Notification](#notification) | `notifications` | 21 | 1 | `backend/src/models/Notification.js` |
+| [Notification](#notification) | `notifications` | 23 | 1 | `backend/src/models/Notification.js` |
 | [Payment](#payment) | `payments` | 24 | 4 | `backend/src/models/Payment.js` |
-| [PayoutRequest](#payoutrequest) | `payout_requests` | 20 | 4 | `backend/src/models/PayoutRequest.js` |
+| [PayoutRequest](#payoutrequest) | `payout_requests` | 22 | 5 | `backend/src/models/PayoutRequest.js` |
 | [PromptVersion](#promptversion) | `prompt_versions` | 20 | 3 | `backend/src/models/PromptVersion.js` |
 | [QuestionBank](#questionbank) | `question_bank` | 69 | 12 | `backend/src/models/QuestionBank.js` |
 | [Report](#report) | `reports` | 15 | 2 | `backend/src/models/Report.js` |
@@ -305,7 +306,7 @@ Collection `candidateprofiles` · `backend/src/models/CandidateProfile.js` · ti
 | `competencies[].score` | Number |  | 0 | min 0; max 100 |
 | `competencies[].evidenceCount` | Number |  | 0 |  |
 | `competencies[].sources` | Array<Subdocument> |  | [] |  |
-| `competencies[].sources[].type` | String | ✔ |  | enum: ai_interview \| mentor_session \| course |
+| `competencies[].sources[].type` | String | ✔ |  | enum: ai_interview \| mentor_session \| course \| company_practice |
 | `competencies[].sources[].refId` | ObjectId |  | null |  |
 | `competencies[].sources[].title` | String |  | "" |  |
 | `competencies[].sources[].level` | Number |  | null | min 0; max 5 |
@@ -401,6 +402,14 @@ Collection `companies` · `backend/src/models/Company.js` · timestamps: có
 | `rubricSharingConsent.acceptedAt` | Date |  | null |  |
 | `rubricSharingConsent.acceptedBy` | ObjectId |  | null | ref → User |
 | `rubricSharingConsent.termsVersion` | String |  | "" |  |
+| `practiceFeeRate` | Number |  | 0.3 | min 0; max 1 |
+| `payoutAccount.bankName` | String |  | "" | trim |
+| `payoutAccount.accountNumber` | String |  | "" | trim |
+| `payoutAccount.accountName` | String |  | "" | trim |
+| `finance.availableBalance` | Number |  | 0 |  |
+| `finance.clearingBalance` | Number |  | 0 |  |
+| `finance.pendingBalance` | Number |  | 0 |  |
+| `finance.totalEarned` | Number |  | 0 |  |
 | `_id` | ObjectId |  |  |  |
 | `createdAt` | Date |  |  |  |
 | `updatedAt` | Date |  |  |  |
@@ -438,6 +447,113 @@ Collection `companyinvites` · `backend/src/models/CompanyInvite.js` · timestam
 - `{ status: 1 }`
 - `{ expiresAt: 1 }`
 - `{ email: 1, status: 1 }`
+
+### CompanyPractice
+
+Collection `company_practices` · `backend/src/models/CompanyPractice.js` · timestamps: có
+
+| Trường | Kiểu | Bắt buộc | Mặc định | Ràng buộc |
+|:--|:--|:-:|:--|:--|
+| `candidateId` | ObjectId | ✔ |  | ref → User |
+| `companyId` | ObjectId | ✔ |  | ref → Company |
+| `jobPostId` | ObjectId | ✔ |  | ref → JobPost |
+| `cvId` | ObjectId | ✔ |  | ref → CVDocument |
+| `consent` | Subdocument | ✔ |  |  |
+| `consent.given` | Boolean | ✔ |  |  |
+| `consent.at` | Date | ✔ |  |  |
+| `consent.scope` | Array<String> |  | fn() |  |
+| `consent.version` | String |  | "v1" |  |
+| `jobTitle` | String |  | "" | trim |
+| `roundsSnapshot` | Array<Subdocument> | ✔ |  |  |
+| `roundsSnapshot[].order` | Number | ✔ |  | min 1 |
+| `roundsSnapshot[].name` | String | ✔ |  | maxlength 120; trim |
+| `roundsSnapshot[].durationMinutes` | Number | ✔ | 60 | min 15; max 240 |
+| `roundsSnapshot[].description` | String |  | "" | maxlength 2000; trim |
+| `roundsSnapshot[].rubricId` | ObjectId |  | null | ref → CompanyRubric |
+| `totalAmount` | Number | ✔ |  | min 0 |
+| `platformFeeRate` | Number |  | 0.3 | min 0; max 1 |
+| `paymentRef` | String |  | "" | trim |
+| `status` | String |  | "pending_payment" | enum: pending_payment \| active \| completed \| cancelled |
+| `paidAt` | Date |  |  |  |
+| `completedAt` | Date |  |  |  |
+| `cancelledAt` | Date |  |  |  |
+| `cancelReason` | String |  | "" | maxlength 1000; trim |
+| `cancelledBy` | ObjectId |  | null | ref → User |
+| `_id` | ObjectId |  |  |  |
+| `createdAt` | Date |  |  |  |
+| `updatedAt` | Date |  |  |  |
+
+**Index**
+
+- `{ candidateId: 1, jobPostId: 1 }` — unique, partial {"status":{"$in":["pending_payment","active"]}}
+- `{ companyId: 1, status: 1, createdAt: -1 }`
+- `{ candidateId: 1, createdAt: -1 }`
+- `{ paymentRef: 1 }` — unique, partial {"paymentRef":{"$gt":""},"status":"pending_payment"}
+
+### CompanyPracticeRound
+
+Collection `company_practice_rounds` · `backend/src/models/CompanyPracticeRound.js` · timestamps: có
+
+| Trường | Kiểu | Bắt buộc | Mặc định | Ràng buộc |
+|:--|:--|:-:|:--|:--|
+| `practiceId` | ObjectId | ✔ |  | ref → CompanyPractice |
+| `candidateId` | ObjectId | ✔ |  | ref → User |
+| `companyId` | ObjectId | ✔ |  | ref → Company |
+| `jobPostId` | ObjectId | ✔ |  | ref → JobPost |
+| `order` | Number | ✔ |  | min 1 |
+| `name` | String | ✔ |  | maxlength 120; trim |
+| `durationMinutes` | Number | ✔ |  | min 15; max 240 |
+| `description` | String |  | "" | maxlength 2000; trim |
+| `rubricId` | ObjectId |  | null | ref → CompanyRubric |
+| `status` | String |  | "locked" | enum: locked \| open \| scheduled \| done \| cancelled |
+| `date` | String |  | "" | trim |
+| `timeSlot` | String |  | "" | trim |
+| `scheduledAt` | Date |  |  |  |
+| `reminderSentAt` | Date |  | null |  |
+| `outcome` | String |  | null | enum: passed \| not_passed \| null |
+| `rubricScores` | Array<Subdocument> |  | [] |  |
+| `rubricScores[].criterionKey` | String | ✔ |  |  |
+| `rubricScores[].criterionName` | String |  | "" |  |
+| `rubricScores[].shrmKey` | String |  | "" |  |
+| `rubricScores[].weight` | Number |  | 0 |  |
+| `rubricScores[].score` | Number | ✔ |  | min 0; max 5 |
+| `rubricScores[].note` | String |  | "" | maxlength 1000; trim |
+| `feedback` | Subdocument |  | () => ({}) |  |
+| `feedback.summary` | String |  | "" | maxlength 4000; trim |
+| `feedback.strengths` | Array<String> |  |  | maxlength 1000; trim |
+| `feedback.improvements` | Array<String> |  |  | maxlength 1000; trim |
+| `interviewerName` | String |  | "" | maxlength 120; trim |
+| `outcomeRecordedBy` | ObjectId |  | null | ref → User |
+| `doneAt` | Date |  |  |  |
+| `noShowBy` | String |  | null | enum: null \| company \| candidate |
+| `noShowAt` | Date |  | null |  |
+| `companyNoShowCount` | Number |  | 0 | min 0 |
+| `shareAmount` | Number |  | 0 | min 0 |
+| `platformFee` | Number |  | 0 | min 0 |
+| `staleFlaggedAt` | Date |  | null |  |
+| `guestLink` | Subdocument |  | () => ({}) |  |
+| `guestLink.tokenHash` | String |  | "" |  |
+| `guestLink.expiresAt` | Date |  | null |  |
+| `guestLink.issuedAt` | Date |  | null |  |
+| `guestLink.issuedBy` | ObjectId |  | null | ref → User |
+| `companyEarningsCreditedAt` | Date |  |  |  |
+| `earningsNetAmount` | Number |  |  |  |
+| `earningsClearAt` | Date |  |  |  |
+| `earningsClearedAt` | Date |  |  |  |
+| `earningsClearFailedAt` | Date |  |  |  |
+| `cancelledAt` | Date |  |  |  |
+| `cancelReason` | String |  | "" | maxlength 1000; trim |
+| `_id` | ObjectId |  |  |  |
+| `createdAt` | Date |  |  |  |
+| `updatedAt` | Date |  |  |  |
+
+**Index**
+
+- `{ practiceId: 1, order: 1 }` — unique
+- `{ jobPostId: 1, date: 1, timeSlot: 1 }` — unique, partial {"status":"scheduled"}
+- `{ candidateId: 1, status: 1, date: 1 }`
+- `{ status: 1, date: 1 }`
+- `{ guestLink.tokenHash: 1 }` — unique, partial {"guestLink.tokenHash":{"$gt":""}}
 
 ### CompanyRubric
 
@@ -1008,8 +1124,9 @@ Collection `interview_sessions` · `backend/src/models/InterviewSession.js` · t
 | `totalDurationSeconds` | Number |  | 0 |  |
 | `completedAt` | Date |  |  |  |
 | `abandonedAt` | Date |  |  |  |
-| `quotaCharge.resetAt` | Date |  | null | Kỳ quota lúc trừ lượt (BR-11) |
-| `quotaCharge.refundedAt` | Date |  | null | Đã hoàn lượt khi bỏ dở chưa trả lời |
+| `quotaCharge` | Subdocument |  |  |  |
+| `quotaCharge.resetAt` | Date |  | null |  |
+| `quotaCharge.refundedAt` | Date |  | null |  |
 | `quotaCharge.refundSkipped` | String |  | "" | enum: "" \| period_changed \| nothing_used |
 | `feedbackGeneratedAt` | Date |  |  |  |
 | `rubricScoringClaimedAt` | Date |  | null |  |
@@ -1058,6 +1175,23 @@ Collection `job_posts` · `backend/src/models/JobPost.js` · timestamps: có
 | `hiddenReason` | String |  | "" | maxlength 1000; trim |
 | `createdBy` | ObjectId |  | null | ref → User |
 | `updatedBy` | ObjectId |  | null | ref → User |
+| `practiceProgram` | Subdocument |  | () => ({}) |  |
+| `practiceProgram.enabled` | Boolean |  | false |  |
+| `practiceProgram.price` | Number |  | 0 | min 0 |
+| `practiceProgram.rounds` | Array<Subdocument> |  | [] |  |
+| `practiceProgram.rounds[].order` | Number | ✔ |  | min 1 |
+| `practiceProgram.rounds[].name` | String | ✔ |  | maxlength 120; trim |
+| `practiceProgram.rounds[].durationMinutes` | Number | ✔ | 60 | min 15; max 240 |
+| `practiceProgram.rounds[].description` | String |  | "" | maxlength 2000; trim |
+| `practiceProgram.rounds[].rubricId` | ObjectId |  | null | ref → CompanyRubric |
+| `practiceProgram.availableSlots` | Map |  |  | Map of Array |
+| `practiceProgram.availableSlots.$*` | Array<String> |  |  |  |
+| `practiceProgram.blockedDates` | Array<String> |  |  | trim |
+| `practiceProgram.recurringSchedule` | Array<Subdocument> |  | [] |  |
+| `practiceProgram.recurringSchedule[].dayOfWeek` | Number |  |  | min 0; max 6 |
+| `practiceProgram.recurringSchedule[].slots` | Array<String> |  |  | trim |
+| `practiceProgram.updatedAt` | Date |  | null |  |
+| `practiceProgram.updatedBy` | ObjectId |  | null | ref → User |
 | `_id` | ObjectId |  |  |  |
 | `createdAt` | Date |  |  |  |
 | `updatedAt` | Date |  |  |  |
@@ -1078,7 +1212,18 @@ Collection `learning_paths` · `backend/src/models/LearningPath.js` · timestamp
 | `mentorId` | ObjectId | ✔ |  | ref → Mentor |
 | `mentorshipRequestId` | ObjectId | ✔ |  | ref → MentorshipRequest |
 | `jobPostId` | ObjectId |  | null | ref → JobPost |
-| `jobSnapshot` | Object |  | null | BR-35: chụp lúc gửi đề xuất: `title, companyName, companySlug, roleCategory, level, requiredCompetencies[] { shrmKey, minLevel, name }, requiredSkills[], capturedAt` |
+| `jobSnapshot` | Subdocument |  | null |  |
+| `jobSnapshot.title` | String |  | "" |  |
+| `jobSnapshot.companyName` | String |  | "" |  |
+| `jobSnapshot.companySlug` | String |  | "" |  |
+| `jobSnapshot.roleCategory` | String |  | "" |  |
+| `jobSnapshot.level` | String |  | "" |  |
+| `jobSnapshot.requiredCompetencies` | Array<Subdocument> |  | [] |  |
+| `jobSnapshot.requiredCompetencies[].shrmKey` | String |  |  |  |
+| `jobSnapshot.requiredCompetencies[].minLevel` | Number |  |  |  |
+| `jobSnapshot.requiredCompetencies[].name` | String |  |  |  |
+| `jobSnapshot.requiredSkills` | Array<String> |  | [] |  |
+| `jobSnapshot.capturedAt` | Date |  | null |  |
 | `assessmentBookingId` | ObjectId |  | null | ref → Booking |
 | `goal` | String |  | "" | maxlength 2000; trim |
 | `status` | String |  | "draft" | enum: draft \| proposed \| revision_requested \| pending_payment \| active \| completed \| cancelled |
@@ -1257,30 +1402,6 @@ Collection `mentor_knowledge` · `backend/src/models/MentorKnowledge.js` · time
 - `{ field: 1 }`
 - `{ menteeRole: 1 }`
 
-### MentorPeerReview
-
-Collection `mentorpeerreviews` · `backend/src/models/MentorPeerReview.js` · timestamps: có
-
-| Trường | Kiểu | Bắt buộc | Mặc định | Ràng buộc |
-|:--|:--|:-:|:--|:--|
-| `reviewerId` | ObjectId | ✔ |  | ref → Mentor |
-| `courseId` | ObjectId | ✔ |  | ref → Course |
-| `contentRating` | Number | ✔ |  | min 1; max 5 |
-| `qualityRating` | Number | ✔ |  | min 1; max 5 |
-| `priceValueRating` | Number | ✔ |  | min 1; max 5 |
-| `feedback` | String |  | "" |  |
-| `isCompleted` | Boolean |  | true |  |
-| `isVisibleToOwner` | Boolean |  | true |  |
-| `_id` | ObjectId |  |  |  |
-| `createdAt` | Date |  |  |  |
-| `updatedAt` | Date |  |  |  |
-
-**Index**
-
-- `{ reviewerId: 1 }`
-- `{ courseId: 1 }`
-- `{ reviewerId: 1, courseId: 1 }` — unique
-
 ### MentorshipRequest
 
 Collection `mentorship_requests` · `backend/src/models/MentorshipRequest.js` · timestamps: có
@@ -1374,7 +1495,7 @@ Collection `notifications` · `backend/src/models/Notification.js` · timestamps
 | Trường | Kiểu | Bắt buộc | Mặc định | Ràng buộc |
 |:--|:--|:-:|:--|:--|
 | `userId` | ObjectId | ✔ |  | ref → User |
-| `type` | String | ✔ |  | enum: booking_confirmed \| booking_cancelled \| booking_reminder \| booking_completed \| new_booking_request \| payment_success \| payment_failed \| plan_upgraded \| plan_expiring \| course_enrolled \| course_completed \| certificate_ready \| new_review \| feedback \| system \| learning_path_proposed \| learning_path_accepted \| learning_path_revision_requested \| learning_path_paid \| learning_path_session_result \| learning_path_cancelled \| application_submitted \| application_status_changed \| company_invite \| rubric_approved \| rubric_rejected \| job_post_hidden \| ai_improvement_proposed \| mentor_application_submitted \| payout_requested |
+| `type` | String | ✔ |  | enum: booking_confirmed \| booking_cancelled \| booking_reminder \| booking_completed \| new_booking_request \| payment_success \| payment_failed \| plan_upgraded \| plan_expiring \| course_enrolled \| course_completed \| certificate_ready \| new_review \| feedback \| system \| learning_path_proposed \| learning_path_accepted \| learning_path_revision_requested \| learning_path_paid \| learning_path_session_result \| learning_path_cancelled \| application_submitted \| application_status_changed \| company_invite \| rubric_approved \| rubric_rejected \| job_post_hidden \| ai_improvement_proposed \| mentor_application_submitted \| payout_requested \| company_practice_purchased \| company_practice_paid \| company_practice_round_scheduled \| company_practice_round_reminder \| company_practice_round_result \| company_practice_round_flagged \| company_practice_cancelled \| company_practice_payout |
 | `title` | String | ✔ |  |  |
 | `body` | String | ✔ |  |  |
 | `isRead` | Boolean |  | false |  |
@@ -1390,6 +1511,8 @@ Collection `notifications` · `backend/src/models/Notification.js` · timestamps
 | `metadata.rubricId` | ObjectId |  |  | ref → CompanyRubric |
 | `metadata.proposalId` | ObjectId |  |  | ref → AIImprovementProposal |
 | `metadata.payoutRequestId` | ObjectId |  |  | ref → PayoutRequest |
+| `metadata.companyPracticeId` | ObjectId |  |  | ref → CompanyPractice |
+| `metadata.companyPracticeRoundId` | ObjectId |  |  | ref → CompanyPracticeRound |
 | `metadata.actionUrl` | String |  |  |  |
 | `_id` | ObjectId |  |  |  |
 | `createdAt` | Date |  |  |  |
@@ -1406,9 +1529,9 @@ Collection `payments` · `backend/src/models/Payment.js` · timestamps: có
 | Trường | Kiểu | Bắt buộc | Mặc định | Ràng buộc |
 |:--|:--|:-:|:--|:--|
 | `userId` | ObjectId | ✔ |  | ref → User |
-| `type` | String | ✔ |  | enum: booking \| subscription \| course \| learning_path |
+| `type` | String | ✔ |  | enum: booking \| subscription \| course \| learning_path \| company_practice |
 | `referenceId` | ObjectId | ✔ |  |  |
-| `referenceModel` | String |  |  | enum: Booking \| Subscription \| Enrollment \| LearningPath |
+| `referenceModel` | String |  |  | enum: Booking \| Subscription \| Enrollment \| LearningPath \| CompanyPractice |
 | `amount` | Number | ✔ |  |  |
 | `currency` | String |  | "VND" |  |
 | `provider` | String | ✔ |  | enum: momo \| zalopay \| vnpay \| card \| transfer |
@@ -1443,7 +1566,9 @@ Collection `payout_requests` · `backend/src/models/PayoutRequest.js` · timesta
 
 | Trường | Kiểu | Bắt buộc | Mặc định | Ràng buộc |
 |:--|:--|:-:|:--|:--|
-| `mentorId` | ObjectId | ✔ |  | ref → Mentor; index |
+| `mentorId` | ObjectId |  | null | ref → Mentor; index |
+| `companyId` | ObjectId |  | null | ref → Company |
+| `requestedBy` | ObjectId |  | null | ref → User |
 | `amount` | Number | ✔ |  | min 1 |
 | `status` | String |  | "pending" | enum: pending \| approved \| rejected \| processing \| paid; index |
 | `payoutAccount.bankName` | String | ✔ |  |  |
@@ -1470,6 +1595,9 @@ Collection `payout_requests` · `backend/src/models/PayoutRequest.js` · timesta
 - `{ status: 1 }`
 - `{ requestedAt: 1 }`
 - `{ mentorId: 1, status: 1, createdAt: -1 }`
+- `{ companyId: 1, status: 1, createdAt: -1 }` — partial {"companyId":{"$type":"objectId"}}
+
+hook: `pre("validate") oneRecipient`
 
 ### PromptVersion
 
@@ -1692,7 +1820,7 @@ Collection `sepaywebhookevents` · `backend/src/models/SepayWebhookEvent.js` · 
 | `transferAmount` | Number |  | 0 |  |
 | `orderRef` | String |  | "" |  |
 | `status` | String |  | "received" | enum: received \| processed \| ignored \| unmatched \| failed \| held_inactive_account |
-| `entityType` | String |  | "" | enum: "" \| cart \| booking \| booking_group \| course \| subscription \| learning_path |
+| `entityType` | String |  | "" | enum: "" \| cart \| booking \| booking_group \| course \| subscription \| learning_path \| company_practice |
 | `entityId` | String |  | "" |  |
 | `resultMessage` | String |  | "" |  |
 | `rawPayload` | Mixed |  |  |  |
@@ -1861,9 +1989,9 @@ Collection `user_events` · `backend/src/models/UserEvent.js` · timestamps: có
 
 ## 2. API backend (Express)
 
-Tổng **351 endpoint** trong 35 mount (+ 3 route khai báo thẳng trong `app.js`).
+Tổng **378 endpoint** trong 36 mount (+ 3 route khai báo thẳng trong `app.js`).
 
-Phân bố quyền: đăng nhập 160 · admin 67 · mentor 41 · public 40 · moderator 33 · customer 8 · tùy chọn 1 · ...COMPETENCY_READER_ROLES 1.
+Phân bố quyền: đăng nhập 172 · admin 75 · public 40 · mentor 39 · moderator 33 · customer 17 · tùy chọn 1 · ...COMPETENCY_READER_ROLES 1.
 
 Cột **Quyền** suy ra từ middleware: `requireAdmin/Mentor/Moderator/Enterprise/requireRole` > `authJwt` (đăng nhập) > `optionalAuth` (tùy chọn) > không có (public). Middleware gắn bằng `router.use(...)` được tính cho các route khai báo sau nó.
 
@@ -1908,64 +2036,78 @@ Cột **Quyền** suy ra từ middleware: `requireAdmin/Mentor/Moderator/Enterpr
 
 | Method | Path | Quyền | Middleware | Handler | Dòng |
 |:--|:--|:--|:--|:--|--:|
-| GET | `/api/bookings` | đăng nhập | authJwt | BookingsController.list | 10 |
-| POST | `/api/bookings` | đăng nhập | authJwt | BookingsController.create | 11 |
-| GET | `/api/bookings/mentor/list` | mentor | authJwt → requireMentor | BookingsController.listForMentor | 12 |
-| GET | `/api/bookings/mentor/:id` | mentor | authJwt → requireMentor | BookingsController.getByIdForMentor | 13 |
-| PATCH | `/api/bookings/mentor/:id/start` | mentor | authJwt → requireMentor | BookingsController.startMeetingForMentor | 14 |
-| PATCH | `/api/bookings/mentor/:id/check-in` | mentor | authJwt → requireMentor | BookingsController.checkInForMentor | 15 |
-| PATCH | `/api/bookings/mentor/:id/session-capture` | mentor | authJwt → requireMentor | BookingsController.saveSessionCaptureForMentor | 16 |
-| PATCH | `/api/bookings/mentor/:id/reschedule` | mentor | authJwt → requireMentor | BookingsController.rescheduleForMentor | 17 |
-| PATCH | `/api/bookings/mentor/:id/cancel` | mentor | authJwt → requireMentor | BookingsController.cancelForMentor | 18 |
-| PATCH | `/api/bookings/:id/submit-transfer` | đăng nhập | authJwt | BookingsController.submitTransfer | 19 |
-| PATCH | `/api/bookings/:id/confirm` | mentor | authJwt → requireMentor | BookingsController.confirmForMentor | 20 |
-| PATCH | `/api/bookings/:id/start` | đăng nhập | authJwt | BookingsController.startMeeting | 21 |
-| PATCH | `/api/bookings/:id/complete` | mentor | authJwt → requireMentor | BookingsController.completeForMentor | 22 |
-| PATCH | `/api/bookings/:id/notes` | mentor | authJwt → requireMentor | BookingsController.updateNotesForMentor | 23 |
-| PATCH | `/api/bookings/:id/reschedule` | đăng nhập | authJwt | BookingsController.reschedule | 24 |
-| PATCH | `/api/bookings/:id/refund-destination` | đăng nhập | authJwt | BookingsController.updateRefundDestination | 25 |
-| PATCH | `/api/bookings/:id/mentor-cancel-resolution` | đăng nhập | authJwt | BookingsController.resolveMentorCancel | 26 |
-| POST | `/api/bookings/:id/report-no-show` | đăng nhập | authJwt | BookingsController.reportNoShow | 27 |
-| GET | `/api/bookings/:id/rebook-credit` | đăng nhập | authJwt | BookingsController.getRebookCredit | 28 |
-| POST | `/api/bookings/:id/review` | đăng nhập | authJwt | BookingsController.createReviewForBooking | 29 |
-| POST | `/api/bookings/:id/mentor-knowledge` | mentor | authJwt → requireMentor | BookingsController.saveMentorKnowledge | 30 |
-| GET | `/api/bookings/:id` | đăng nhập | authJwt | BookingsController.getById | 31 |
-| DELETE | `/api/bookings/:id` | đăng nhập | authJwt | BookingsController.cancel | 32 |
-| GET | `/api/bookings/mentor/:id/booked-slots` | public |  | BookingsController.getBookedSlots | 33 |
-| GET | `/api/bookings/:id/invoice` | đăng nhập | authJwt | invoiceHandler("booking") | 35 |
+| GET | `/api/bookings` | đăng nhập | authJwt | BookingsController.list | 11 |
+| POST | `/api/bookings` | đăng nhập | authJwt → requireVerifiedEmail() | BookingsController.create | 12 |
+| GET | `/api/bookings/mentor/list` | mentor | authJwt → requireMentor | BookingsController.listForMentor | 13 |
+| GET | `/api/bookings/mentor/:id` | mentor | authJwt → requireMentor | BookingsController.getByIdForMentor | 14 |
+| PATCH | `/api/bookings/mentor/:id/start` | mentor | authJwt → requireMentor | BookingsController.startMeetingForMentor | 15 |
+| PATCH | `/api/bookings/mentor/:id/check-in` | mentor | authJwt → requireMentor | BookingsController.checkInForMentor | 16 |
+| PATCH | `/api/bookings/mentor/:id/session-capture` | mentor | authJwt → requireMentor | BookingsController.saveSessionCaptureForMentor | 17 |
+| PATCH | `/api/bookings/mentor/:id/reschedule` | mentor | authJwt → requireMentor | BookingsController.rescheduleForMentor | 18 |
+| PATCH | `/api/bookings/mentor/:id/cancel` | mentor | authJwt → requireMentor | BookingsController.cancelForMentor | 19 |
+| PATCH | `/api/bookings/:id/submit-transfer` | đăng nhập | authJwt | BookingsController.submitTransfer | 20 |
+| PATCH | `/api/bookings/:id/confirm` | mentor | authJwt → requireMentor | BookingsController.confirmForMentor | 21 |
+| PATCH | `/api/bookings/:id/start` | đăng nhập | authJwt | BookingsController.startMeeting | 22 |
+| PATCH | `/api/bookings/:id/complete` | mentor | authJwt → requireMentor | BookingsController.completeForMentor | 23 |
+| PATCH | `/api/bookings/:id/notes` | mentor | authJwt → requireMentor | BookingsController.updateNotesForMentor | 24 |
+| PATCH | `/api/bookings/:id/reschedule` | đăng nhập | authJwt | BookingsController.reschedule | 25 |
+| PATCH | `/api/bookings/:id/refund-destination` | đăng nhập | authJwt | BookingsController.updateRefundDestination | 26 |
+| PATCH | `/api/bookings/:id/mentor-cancel-resolution` | đăng nhập | authJwt | BookingsController.resolveMentorCancel | 27 |
+| POST | `/api/bookings/:id/report-no-show` | đăng nhập | authJwt | BookingsController.reportNoShow | 28 |
+| GET | `/api/bookings/:id/rebook-credit` | đăng nhập | authJwt | BookingsController.getRebookCredit | 29 |
+| POST | `/api/bookings/:id/review` | đăng nhập | authJwt | BookingsController.createReviewForBooking | 30 |
+| POST | `/api/bookings/:id/mentor-knowledge` | mentor | authJwt → requireMentor | BookingsController.saveMentorKnowledge | 31 |
+| GET | `/api/bookings/:id` | đăng nhập | authJwt | BookingsController.getById | 32 |
+| DELETE | `/api/bookings/:id` | đăng nhập | authJwt | BookingsController.cancel | 33 |
+| GET | `/api/bookings/mentor/:id/booked-slots` | public |  | BookingsController.getBookedSlots | 34 |
+| GET | `/api/bookings/:id/invoice` | đăng nhập | authJwt | invoiceHandler("booking") | 36 |
 
 ### `/api/mentorship-requests` — `backend/src/routes/mentorshipRequests.js`
 
 | Method | Path | Quyền | Middleware | Handler | Dòng |
 |:--|:--|:--|:--|:--|--:|
-| GET | `/api/mentorship-requests` | đăng nhập | authJwt → (inline) | (inline) | 18 |
-| POST | `/api/mentorship-requests` | đăng nhập | authJwt → (inline) → mutationLimit → uploadFiles | (inline) | 19 |
-| GET | `/api/mentorship-requests/documents` | đăng nhập | authJwt → (inline) | (inline) | 20 |
-| GET | `/api/mentorship-requests/:id` | đăng nhập | authJwt → (inline) | (inline) | 24 |
-| POST | `/api/mentorship-requests/:id/offers` | đăng nhập | authJwt → (inline) → mutationLimit | (inline) | 25 |
-| POST | `/api/mentorship-requests/:id/offers/:offerId/select` | đăng nhập | authJwt → (inline) → mutationLimit | (inline) | 26 |
-| POST | `/api/mentorship-requests/:id/offers/:offerId/withdraw` | đăng nhập | authJwt → (inline) → mutationLimit | (inline) | 27 |
-| POST | `/api/mentorship-requests/:id/accept-assessment` | đăng nhập | authJwt → (inline) → mutationLimit | (inline) | 29 |
-| POST | `/api/mentorship-requests/:id/close` | đăng nhập | authJwt → (inline) → mutationLimit | (inline) | 30 |
-| GET | `/api/mentorship-requests/:id/files/:kind` | đăng nhập | authJwt → (inline) | (inline) | 31 |
+| GET | `/api/mentorship-requests` | đăng nhập | authJwt → (inline) | (inline) | 19 |
+| POST | `/api/mentorship-requests` | đăng nhập | authJwt → (inline) → mutationLimit → requireVerifiedEmail("mentor_request") → uploadFiles | (inline) | 20 |
+| GET | `/api/mentorship-requests/documents` | đăng nhập | authJwt → (inline) | (inline) | 21 |
+| GET | `/api/mentorship-requests/:id` | đăng nhập | authJwt → (inline) | (inline) | 25 |
+| POST | `/api/mentorship-requests/:id/offers` | đăng nhập | authJwt → (inline) → mutationLimit | (inline) | 26 |
+| POST | `/api/mentorship-requests/:id/offers/:offerId/select` | đăng nhập | authJwt → (inline) → mutationLimit | (inline) | 27 |
+| POST | `/api/mentorship-requests/:id/offers/:offerId/withdraw` | đăng nhập | authJwt → (inline) → mutationLimit | (inline) | 28 |
+| POST | `/api/mentorship-requests/:id/accept-assessment` | đăng nhập | authJwt → (inline) → mutationLimit | (inline) | 30 |
+| POST | `/api/mentorship-requests/:id/close` | đăng nhập | authJwt → (inline) → mutationLimit | (inline) | 31 |
+| GET | `/api/mentorship-requests/:id/files/:kind` | đăng nhập | authJwt → (inline) | (inline) | 32 |
 
 ### `/api/learning-paths` — `backend/src/routes/learningPaths.js`
 
 | Method | Path | Quyền | Middleware | Handler | Dòng |
 |:--|:--|:--|:--|:--|--:|
-| GET | `/api/learning-paths` | đăng nhập | authJwt → (inline) | (inline) | 41 |
-| POST | `/api/learning-paths` | đăng nhập | authJwt → (inline) → mutationLimit | (inline) | 45 |
-| GET | `/api/learning-paths/:id` | đăng nhập | authJwt → (inline) | (inline) | 49 |
-| GET | `/api/learning-paths/:id/competency-hints` | đăng nhập | authJwt → (inline) | (inline) | 54 |
-| PATCH | `/api/learning-paths/:id` | đăng nhập | authJwt → (inline) → mutationLimit | (inline) | 58 |
-| POST | `/api/learning-paths/:id/propose` | đăng nhập | authJwt → (inline) → mutationLimit | (inline) | 62 |
-| POST | `/api/learning-paths/:id/accept` | đăng nhập | authJwt → (inline) → mutationLimit | (inline) | 67 |
-| POST | `/api/learning-paths/:id/request-revision` | đăng nhập | authJwt → (inline) → mutationLimit | (inline) | 71 |
-| POST | `/api/learning-paths/:id/checkout` | đăng nhập | authJwt → (inline) → mutationLimit | (inline) | 76 |
-| PATCH | `/api/learning-paths/:id/submit-transfer` | đăng nhập | authJwt → (inline) → mutationLimit | (inline) | 81 |
-| POST | `/api/learning-paths/:id/sessions/:sid/schedule` | đăng nhập | authJwt → (inline) → mutationLimit | (inline) | 87 |
-| PATCH | `/api/learning-paths/:id/sessions/:sid/outcome` | đăng nhập | authJwt → (inline) → mutationLimit | (inline) | 93 |
-| POST | `/api/learning-paths/:id/sessions/:sid/supplementary` | đăng nhập | authJwt → (inline) → mutationLimit | (inline) | 99 |
+| GET | `/api/learning-paths` | đăng nhập | authJwt → (inline) | (inline) | 42 |
+| POST | `/api/learning-paths` | đăng nhập | authJwt → (inline) → mutationLimit | (inline) | 46 |
+| GET | `/api/learning-paths/:id` | đăng nhập | authJwt → (inline) | (inline) | 50 |
+| GET | `/api/learning-paths/:id/competency-hints` | đăng nhập | authJwt → (inline) | (inline) | 55 |
+| PATCH | `/api/learning-paths/:id` | đăng nhập | authJwt → (inline) → mutationLimit | (inline) | 59 |
+| POST | `/api/learning-paths/:id/propose` | đăng nhập | authJwt → (inline) → mutationLimit | (inline) | 63 |
+| POST | `/api/learning-paths/:id/accept` | đăng nhập | authJwt → (inline) → mutationLimit | (inline) | 68 |
+| POST | `/api/learning-paths/:id/request-revision` | đăng nhập | authJwt → (inline) → mutationLimit | (inline) | 72 |
+| POST | `/api/learning-paths/:id/checkout` | đăng nhập | authJwt → (inline) → mutationLimit → requireVerifiedEmail() | (inline) | 77 |
+| PATCH | `/api/learning-paths/:id/submit-transfer` | đăng nhập | authJwt → (inline) → mutationLimit | (inline) | 82 |
+| POST | `/api/learning-paths/:id/sessions/:sid/schedule` | đăng nhập | authJwt → (inline) → mutationLimit | (inline) | 88 |
+| PATCH | `/api/learning-paths/:id/sessions/:sid/outcome` | đăng nhập | authJwt → (inline) → mutationLimit | (inline) | 94 |
+| POST | `/api/learning-paths/:id/sessions/:sid/supplementary` | đăng nhập | authJwt → (inline) → mutationLimit | (inline) | 100 |
+
+### `/api/company-practices` — `backend/src/routes/companyPractices.js`
+
+| Method | Path | Quyền | Middleware | Handler | Dòng |
+|:--|:--|:--|:--|:--|--:|
+| GET | `/api/company-practices/guest-meeting` | public | guestLimit | (inline) | 33 |
+| GET | `/api/company-practices/me` | customer | authJwt → requireRole("customer") | (inline) | 49 |
+| GET | `/api/company-practices/:id` | customer | authJwt → requireRole("customer") | (inline) | 53 |
+| POST | `/api/company-practices/:id/checkout` | customer | authJwt → requireRole("customer") → mutationLimit → requireVerifiedEmail() | (inline) | 57 |
+| PATCH | `/api/company-practices/:id/submit-transfer` | customer | authJwt → requireRole("customer") → mutationLimit | (inline) | 62 |
+| POST | `/api/company-practices/:id/cancel` | customer | authJwt → requireRole("customer") → mutationLimit | (inline) | 67 |
+| GET | `/api/company-practices/:id/rounds/:rid/slots` | customer | authJwt → requireRole("customer") | (inline) | 72 |
+| POST | `/api/company-practices/:id/rounds/:rid/schedule` | customer | authJwt → requireRole("customer") → mutationLimit | (inline) | 76 |
+| GET | `/api/company-practices/:id/rounds/:rid/meeting` | customer | authJwt → requireRole("customer") | (inline) | 80 |
 
 ### `/api/plans` — `backend/src/routes/plans.js`
 
@@ -1980,17 +2122,17 @@ Cột **Quyền** suy ra từ middleware: `requireAdmin/Mentor/Moderator/Enterpr
 
 | Method | Path | Quyền | Middleware | Handler | Dòng |
 |:--|:--|:--|:--|:--|--:|
-| POST | `/api/payments/initiate` | đăng nhập | authJwt | PaymentsController.initiate | 9 |
-| POST | `/api/payments/subscription/transfer-pending` | đăng nhập | authJwt | PaymentsController.subscriptionTransferPending | 10 |
-| PATCH | `/api/payments/subscription/:paymentId/submit-transfer` | đăng nhập | authJwt | PaymentsController.subscriptionSubmitTransfer | 11 |
-| GET | `/api/payments/history` | đăng nhập | authJwt | PaymentsController.history | 16 |
-| POST | `/api/payments/webhook/momo` | public |  | PaymentsController.webhookMomo | 17 |
-| POST | `/api/payments/webhook/zalopay` | public |  | PaymentsController.webhookZalopay | 18 |
-| POST | `/api/payments/webhook/sepay` | public |  | PaymentsController.webhookSepay | 19 |
-| GET | `/api/payments/transfer-status` | đăng nhập | authJwt | PaymentsController.transferStatus | 20 |
-| GET | `/api/payments/vnpay/ipn` | public |  | PaymentsController.vnpayIpn | 21 |
-| GET | `/api/payments/vnpay/vnpay-return` | public |  | PaymentsController.vnpayReturn | 22 |
-| GET | `/api/payments/:id/invoice` | đăng nhập | authJwt | invoiceHandler("payment") | 24 |
+| POST | `/api/payments/initiate` | đăng nhập | authJwt → requireVerifiedEmail() | PaymentsController.initiate | 10 |
+| POST | `/api/payments/subscription/transfer-pending` | đăng nhập | authJwt → requireVerifiedEmail() | PaymentsController.subscriptionTransferPending | 11 |
+| PATCH | `/api/payments/subscription/:paymentId/submit-transfer` | đăng nhập | authJwt | PaymentsController.subscriptionSubmitTransfer | 12 |
+| GET | `/api/payments/history` | đăng nhập | authJwt | PaymentsController.history | 17 |
+| POST | `/api/payments/webhook/momo` | public |  | PaymentsController.webhookMomo | 18 |
+| POST | `/api/payments/webhook/zalopay` | public |  | PaymentsController.webhookZalopay | 19 |
+| POST | `/api/payments/webhook/sepay` | public |  | PaymentsController.webhookSepay | 20 |
+| GET | `/api/payments/transfer-status` | đăng nhập | authJwt | PaymentsController.transferStatus | 21 |
+| GET | `/api/payments/vnpay/ipn` | public |  | PaymentsController.vnpayIpn | 22 |
+| GET | `/api/payments/vnpay/vnpay-return` | public |  | PaymentsController.vnpayReturn | 23 |
+| GET | `/api/payments/:id/invoice` | đăng nhập | authJwt | invoiceHandler("payment") | 25 |
 
 ### `/api/users` — `backend/src/routes/users.js`
 
@@ -2011,20 +2153,19 @@ Cột **Quyền** suy ra từ middleware: `requireAdmin/Mentor/Moderator/Enterpr
 | POST | `/api/courses/:id/mentor/qa/:qaId/answers` | mentor | authJwt → requireMentor | CoursesController.mentorAnswerQA | 37 |
 | GET | `/api/courses/:id/mentor/reviews` | mentor | authJwt → requireMentor | CoursesController.mentorReviews | 49 |
 | GET | `/api/courses/:id/mentor/analytics` | mentor | authJwt → requireMentor | CoursesController.mentorAnalytics | 61 |
-| GET | `/api/courses/:id/peer-reviews` | public |  | CoursesController.peerReviewsPublic | 73 |
-| GET | `/api/courses/:id` | public |  | CoursesController.getById | 78 |
-| GET | `/api/courses/:id/lessons/:lessonId` | đăng nhập | authJwt | CoursesController.getLessonContent | 80 |
-| GET | `/api/courses/:id/lessons/:lessonId/qa` | đăng nhập | authJwt | CoursesController.studentLessonQA | 82 |
-| POST | `/api/courses/:id/lessons/:lessonId/qa` | đăng nhập | authJwt | CoursesController.studentCreateLessonQA | 88 |
-| GET | `/api/courses/:id/lessons/:lessonId/notes` | đăng nhập | authJwt | CoursesController.studentLessonNotes | 94 |
-| PUT | `/api/courses/:id/lessons/:lessonId/notes` | đăng nhập | authJwt | CoursesController.studentSaveLessonNotes | 100 |
-| POST | `/api/courses/:id/enroll` | đăng nhập | authJwt | EnrollmentController.enroll | 110 |
-| POST | `/api/courses` | mentor | authJwt → requireMentor | CoursesController.create | 116 |
-| POST | `/api/courses/prescreen-preview` | mentor | authJwt → requireMentor | CoursesController.prescreenPreview | 119 |
-| PUT | `/api/courses/:id` | mentor | authJwt → requireMentor | CoursesController.update | 121 |
-| PATCH | `/api/courses/:id/publish` | mentor | authJwt → requireMentor | CoursesController.publish | 123 |
-| GET | `/api/courses/:id/archive-eligibility` | mentor | authJwt → requireMentor | CoursesController.archiveEligibility | 125 |
-| DELETE | `/api/courses/:id` | mentor | authJwt → requireMentor | CoursesController.archive | 132 |
+| GET | `/api/courses/:id` | public |  | CoursesController.getById | 73 |
+| GET | `/api/courses/:id/lessons/:lessonId` | đăng nhập | authJwt | CoursesController.getLessonContent | 75 |
+| GET | `/api/courses/:id/lessons/:lessonId/qa` | đăng nhập | authJwt | CoursesController.studentLessonQA | 77 |
+| POST | `/api/courses/:id/lessons/:lessonId/qa` | đăng nhập | authJwt | CoursesController.studentCreateLessonQA | 83 |
+| GET | `/api/courses/:id/lessons/:lessonId/notes` | đăng nhập | authJwt | CoursesController.studentLessonNotes | 89 |
+| PUT | `/api/courses/:id/lessons/:lessonId/notes` | đăng nhập | authJwt | CoursesController.studentSaveLessonNotes | 95 |
+| POST | `/api/courses/:id/enroll` | đăng nhập | authJwt | EnrollmentController.enroll | 105 |
+| POST | `/api/courses` | mentor | authJwt → requireMentor | CoursesController.create | 111 |
+| POST | `/api/courses/prescreen-preview` | mentor | authJwt → requireMentor | CoursesController.prescreenPreview | 114 |
+| PUT | `/api/courses/:id` | mentor | authJwt → requireMentor | CoursesController.update | 116 |
+| PATCH | `/api/courses/:id/publish` | mentor | authJwt → requireMentor | CoursesController.publish | 118 |
+| GET | `/api/courses/:id/archive-eligibility` | mentor | authJwt → requireMentor | CoursesController.archiveEligibility | 120 |
+| DELETE | `/api/courses/:id` | mentor | authJwt → requireMentor | CoursesController.archive | 127 |
 
 ### `/api/reviews` — `backend/src/routes/reviews.js`
 
@@ -2049,13 +2190,11 @@ Cột **Quyền** suy ra từ middleware: `requireAdmin/Mentor/Moderator/Enterpr
 | GET | `/api/mentor/dashboard` | mentor | authJwt → requireMentor | MentorController.dashboard | 10 |
 | GET | `/api/mentor/finance` | mentor | authJwt → requireMentor | MentorController.finance | 11 |
 | GET | `/api/mentor/analytics` | mentor | authJwt → requireMentor | MentorController.analytics | 12 |
-| GET | `/api/mentor/peer-reviews` | mentor | authJwt → requireMentor | MentorController.peerReviewQueue | 13 |
-| POST | `/api/mentor/peer-reviews/:courseId` | mentor | authJwt → requireMentor | MentorController.submitPeerReview | 14 |
-| GET | `/api/mentor/reviews` | mentor | authJwt → requireMentor | MentorController.reviews | 15 |
-| POST | `/api/mentor/payout` | mentor | authJwt → requireMentor → mentorAuditLog | MentorController.payout | 17 |
-| GET | `/api/mentor/payouts` | mentor | authJwt → requireMentor | MentorController.payoutHistory | 18 |
-| PATCH | `/api/mentor/payout-account` | mentor | authJwt → requireMentor → mentorAuditLog | MentorController.payoutAccount | 19 |
-| POST | `/api/mentor/request-price-change` | mentor | authJwt → requireMentor → mentorAuditLog | MentorController.requestPriceChange | 20 |
+| GET | `/api/mentor/reviews` | mentor | authJwt → requireMentor | MentorController.reviews | 13 |
+| POST | `/api/mentor/payout` | mentor | authJwt → requireMentor → mentorAuditLog | MentorController.payout | 15 |
+| GET | `/api/mentor/payouts` | mentor | authJwt → requireMentor | MentorController.payoutHistory | 16 |
+| PATCH | `/api/mentor/payout-account` | mentor | authJwt → requireMentor → mentorAuditLog | MentorController.payoutAccount | 17 |
+| POST | `/api/mentor/request-price-change` | mentor | authJwt → requireMentor → mentorAuditLog | MentorController.requestPriceChange | 18 |
 
 ### `/api/notifications` — `backend/src/routes/notifications.js`
 
@@ -2071,71 +2210,79 @@ Cột **Quyền** suy ra từ middleware: `requireAdmin/Mentor/Moderator/Enterpr
 
 | Method | Path | Quyền | Middleware | Handler | Dòng |
 |:--|:--|:--|:--|:--|--:|
-| GET | `/api/admin/audit-log` | admin | authJwt → requireAdmin → adminAuditLog | AdminAuditController.getAuditLog | 20 |
-| GET | `/api/admin/users/:id/impact` | admin | authJwt → requireAdmin → adminAuditLog | AdminAccountController.impact | 21 |
-| POST | `/api/admin/users/:id/close` | admin | authJwt → requireAdmin → adminAuditLog | AdminAccountController.close | 22 |
-| POST | `/api/admin/mentors/:id/payouts` | admin | authJwt → requireAdmin → adminAuditLog | AdminAccountController.payout | 23 |
-| GET | `/api/admin/finance/reconciliation` | admin | authJwt → requireAdmin → adminAuditLog | AdminAccountController.reconciliation | 24 |
-| POST | `/api/admin/finance/release-earnings` | admin | authJwt → requireAdmin → adminAuditLog | AdminAccountController.release | 25 |
-| GET | `/api/admin/payments/held` | admin | authJwt → requireAdmin → adminAuditLog | AdminAccountController.held | 26 |
-| PATCH | `/api/admin/payments/:id/refund-held` | admin | authJwt → requireAdmin → adminAuditLog | AdminAccountController.refundHeld | 27 |
-| POST | `/api/admin/cart-orders/:id/confirm-transfer` | admin | authJwt → requireAdmin → adminAuditLog | (inline) | 28 |
-| GET | `/api/admin/stats` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getStats | 36 |
-| GET | `/api/admin/cost-dashboard` | admin | authJwt → requireAdmin → adminAuditLog | AdminCostDashboardController.getCostDashboard | 37 |
-| GET | `/api/admin/cost-dashboard/cache-metrics` | admin | authJwt → requireAdmin → adminAuditLog | AdminCostDashboardController.getCacheMetrics | 38 |
-| GET | `/api/admin/reports` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getReports | 39 |
-| PATCH | `/api/admin/reports/:id` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.updateReport | 40 |
-| GET | `/api/admin/reviews` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getReviews | 41 |
-| PATCH | `/api/admin/reviews/:id/visibility` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.setReviewVisibility | 42 |
-| GET | `/api/admin/mentors` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getAllMentors | 43 |
-| GET | `/api/admin/mentors/:id` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getMentorById | 44 |
-| PATCH | `/api/admin/mentors/:id/status` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.toggleMentorStatus | 45 |
-| PATCH | `/api/admin/mentors/:id/reject` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.rejectMentorApplication | 46 |
-| PATCH | `/api/admin/mentors/:id/commission` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.updateMentorCommission | 47 |
-| POST | `/api/admin/mentors/:id/approve-price` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.approveMentorPrice | 48 |
-| POST | `/api/admin/mentors/:id/reject-price` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.rejectMentorPrice | 49 |
-| GET | `/api/admin/users` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getAllUsers | 52 |
-| GET | `/api/admin/users/:id` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getUserById | 53 |
-| PATCH | `/api/admin/users/:id/status` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.toggleUserStatus | 54 |
-| GET | `/api/admin/bookings` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getAllBookings | 57 |
-| GET | `/api/admin/bookings/:id` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getBookingById | 58 |
-| GET | `/api/admin/system/transaction-support` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getTransactionSupport | 59 |
-| GET | `/api/admin/system/overview` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getSystemOverview | 60 |
-| GET | `/api/admin/content/stats` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getContentStats | 61 |
-| GET | `/api/admin/content/interview-sessions` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getRecentInterviewSessions | 62 |
-| GET | `/api/admin/content/course-media` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getCourseMediaOverview | 63 |
-| GET | `/api/admin/finance/courses` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getCourseFinanceSummary | 64 |
-| GET | `/api/admin/finance/subscriptions` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getSubscriptionFinanceSummary | 65 |
-| GET | `/api/admin/finance/platform-summary` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getPlatformFinanceSummary | 66 |
-| PATCH | `/api/admin/bookings/:id/confirm-transfer-payment` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.confirmBookingTransferPayment | 67 |
-| PATCH | `/api/admin/bookings/:id/confirm-refund` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.confirmBookingRefund | 71 |
-| GET | `/api/admin/enrollments/pending-transfer` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getPendingEnrollmentTransfers | 72 |
-| GET | `/api/admin/enrollments/course-payments` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getCoursePaymentEnrollments | 73 |
-| PATCH | `/api/admin/enrollments/:id/confirm-transfer-payment` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.confirmEnrollmentTransferPayment | 74 |
-| POST | `/api/admin/payments/normalize-transfer-refs` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.normalizeTransferReferences | 78 |
-| GET | `/api/admin/payments/subscription-pending` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getPendingSubscriptionPayments | 79 |
-| PATCH | `/api/admin/payments/:id/confirm-subscription-transfer` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.confirmSubscriptionTransferPayment | 80 |
-| GET | `/api/admin/payments/learning-path-transfers` | admin | authJwt → requireAdmin → adminAuditLog | (inline) | 85 |
-| PATCH | `/api/admin/payments/:id/confirm-learning-path-transfer` | admin | authJwt → requireAdmin → adminAuditLog | (inline) | 89 |
-| GET | `/api/admin/learning-paths/:id/cancel-preview` | admin | authJwt → requireAdmin → adminAuditLog | (inline) | 105 |
-| POST | `/api/admin/learning-paths/:id/cancel` | admin | authJwt → requireAdmin → adminAuditLog | (inline) | 106 |
-| PATCH | `/api/admin/payments/:id/confirm-learning-path-refund` | admin | authJwt → requireAdmin → adminAuditLog | (inline) | 108 |
-| PATCH | `/api/admin/bookings/:id/status` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.updateBookingStatus | 110 |
-| GET | `/api/admin/payouts` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getPayoutRequests | 111 |
-| PATCH | `/api/admin/payouts/:id/approve` | admin | authJwt → requireAdmin → adminAuditLog | AdminAccountController.approve | 112 |
-| PATCH | `/api/admin/payouts/:id/mark-paid` | admin | authJwt → requireAdmin → adminAuditLog | AdminAccountController.paid | 113 |
-| PATCH | `/api/admin/payouts/:id/reject` | admin | authJwt → requireAdmin → adminAuditLog | AdminAccountController.reject | 114 |
-| GET | `/api/admin/interview-metrics` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getInterviewMetrics | 117 |
-| GET | `/api/admin/analytics/user-behavior` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getPlatformBehavior | 118 |
-| GET | `/api/admin/analytics/users/:id/journey` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getUserJourney | 119 |
-| GET | `/api/admin/analytics/revenue` | admin | authJwt → requireAdmin → adminAuditLog | (inline) | 121 |
-| GET | `/api/admin/companies` | admin | authJwt → requireAdmin → adminAuditLog | AdminCompanyController.list | 128 |
-| POST | `/api/admin/companies` | admin | authJwt → requireAdmin → adminAuditLog | AdminCompanyController.create | 129 |
-| GET | `/api/admin/companies/:id` | admin | authJwt → requireAdmin → adminAuditLog | AdminCompanyController.getById | 130 |
-| PATCH | `/api/admin/companies/:id` | admin | authJwt → requireAdmin → adminAuditLog | AdminCompanyController.update | 131 |
-| PATCH | `/api/admin/companies/:id/status` | admin | authJwt → requireAdmin → adminAuditLog | AdminCompanyController.toggleStatus | 132 |
-| POST | `/api/admin/companies/:id/invites` | admin | authJwt → requireAdmin → adminAuditLog | AdminCompanyController.inviteModerator | 133 |
-| GET | `/api/admin/companies/:id/invites` | admin | authJwt → requireAdmin → adminAuditLog | AdminCompanyController.listInvites | 134 |
+| GET | `/api/admin/audit-log` | admin | authJwt → requireAdmin → adminAuditLog | AdminAuditController.getAuditLog | 22 |
+| GET | `/api/admin/users/:id/impact` | admin | authJwt → requireAdmin → adminAuditLog | AdminAccountController.impact | 23 |
+| POST | `/api/admin/users/:id/close` | admin | authJwt → requireAdmin → adminAuditLog | AdminAccountController.close | 24 |
+| POST | `/api/admin/mentors/:id/payouts` | admin | authJwt → requireAdmin → adminAuditLog | AdminAccountController.payout | 25 |
+| GET | `/api/admin/finance/reconciliation` | admin | authJwt → requireAdmin → adminAuditLog | AdminAccountController.reconciliation | 26 |
+| POST | `/api/admin/finance/release-earnings` | admin | authJwt → requireAdmin → adminAuditLog | AdminAccountController.release | 27 |
+| GET | `/api/admin/payments/held` | admin | authJwt → requireAdmin → adminAuditLog | AdminAccountController.held | 28 |
+| PATCH | `/api/admin/payments/:id/refund-held` | admin | authJwt → requireAdmin → adminAuditLog | AdminAccountController.refundHeld | 29 |
+| POST | `/api/admin/cart-orders/:id/confirm-transfer` | admin | authJwt → requireAdmin → adminAuditLog | (inline) | 30 |
+| GET | `/api/admin/stats` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getStats | 38 |
+| GET | `/api/admin/cost-dashboard` | admin | authJwt → requireAdmin → adminAuditLog | AdminCostDashboardController.getCostDashboard | 39 |
+| GET | `/api/admin/cost-dashboard/cache-metrics` | admin | authJwt → requireAdmin → adminAuditLog | AdminCostDashboardController.getCacheMetrics | 40 |
+| GET | `/api/admin/reports` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getReports | 41 |
+| PATCH | `/api/admin/reports/:id` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.updateReport | 42 |
+| GET | `/api/admin/reviews` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getReviews | 43 |
+| PATCH | `/api/admin/reviews/:id/visibility` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.setReviewVisibility | 44 |
+| GET | `/api/admin/mentors` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getAllMentors | 45 |
+| GET | `/api/admin/mentors/:id` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getMentorById | 46 |
+| PATCH | `/api/admin/mentors/:id/status` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.toggleMentorStatus | 47 |
+| PATCH | `/api/admin/mentors/:id/reject` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.rejectMentorApplication | 48 |
+| PATCH | `/api/admin/mentors/:id/commission` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.updateMentorCommission | 49 |
+| POST | `/api/admin/mentors/:id/approve-price` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.approveMentorPrice | 50 |
+| POST | `/api/admin/mentors/:id/reject-price` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.rejectMentorPrice | 51 |
+| GET | `/api/admin/users` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getAllUsers | 54 |
+| GET | `/api/admin/users/:id` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getUserById | 55 |
+| PATCH | `/api/admin/users/:id/status` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.toggleUserStatus | 56 |
+| GET | `/api/admin/bookings` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getAllBookings | 59 |
+| GET | `/api/admin/bookings/:id` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getBookingById | 60 |
+| GET | `/api/admin/system/transaction-support` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getTransactionSupport | 61 |
+| GET | `/api/admin/system/overview` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getSystemOverview | 62 |
+| GET | `/api/admin/content/stats` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getContentStats | 63 |
+| GET | `/api/admin/content/interview-sessions` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getRecentInterviewSessions | 64 |
+| GET | `/api/admin/content/course-media` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getCourseMediaOverview | 65 |
+| GET | `/api/admin/finance/courses` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getCourseFinanceSummary | 66 |
+| GET | `/api/admin/finance/subscriptions` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getSubscriptionFinanceSummary | 67 |
+| GET | `/api/admin/finance/platform-summary` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getPlatformFinanceSummary | 68 |
+| PATCH | `/api/admin/bookings/:id/confirm-transfer-payment` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.confirmBookingTransferPayment | 69 |
+| PATCH | `/api/admin/bookings/:id/confirm-refund` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.confirmBookingRefund | 73 |
+| GET | `/api/admin/enrollments/pending-transfer` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getPendingEnrollmentTransfers | 74 |
+| GET | `/api/admin/enrollments/course-payments` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getCoursePaymentEnrollments | 75 |
+| PATCH | `/api/admin/enrollments/:id/confirm-transfer-payment` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.confirmEnrollmentTransferPayment | 76 |
+| POST | `/api/admin/payments/normalize-transfer-refs` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.normalizeTransferReferences | 80 |
+| GET | `/api/admin/payments/subscription-pending` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getPendingSubscriptionPayments | 81 |
+| PATCH | `/api/admin/payments/:id/confirm-subscription-transfer` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.confirmSubscriptionTransferPayment | 82 |
+| GET | `/api/admin/payments/company-practice-transfers` | admin | authJwt → requireAdmin → adminAuditLog | (inline) | 87 |
+| PATCH | `/api/admin/payments/:id/confirm-company-practice-transfer` | admin | authJwt → requireAdmin → adminAuditLog | (inline) | 91 |
+| GET | `/api/admin/company-practices` | admin | authJwt → requireAdmin → adminAuditLog | (inline) | 102 |
+| GET | `/api/admin/company-practices/:id` | admin | authJwt → requireAdmin → adminAuditLog | (inline) | 106 |
+| POST | `/api/admin/company-practices/:id/cancel` | admin | authJwt → requireAdmin → adminAuditLog | (inline) | 109 |
+| POST | `/api/admin/company-practices/:id/rounds/:rid/resolve` | admin | authJwt → requireAdmin → adminAuditLog | (inline) | 113 |
+| PATCH | `/api/admin/payments/:id/confirm-company-practice-refund` | admin | authJwt → requireAdmin → adminAuditLog | (inline) | 119 |
+| GET | `/api/admin/payments/learning-path-transfers` | admin | authJwt → requireAdmin → adminAuditLog | (inline) | 123 |
+| PATCH | `/api/admin/payments/:id/confirm-learning-path-transfer` | admin | authJwt → requireAdmin → adminAuditLog | (inline) | 127 |
+| GET | `/api/admin/learning-paths/:id/cancel-preview` | admin | authJwt → requireAdmin → adminAuditLog | (inline) | 143 |
+| POST | `/api/admin/learning-paths/:id/cancel` | admin | authJwt → requireAdmin → adminAuditLog | (inline) | 144 |
+| PATCH | `/api/admin/payments/:id/confirm-learning-path-refund` | admin | authJwt → requireAdmin → adminAuditLog | (inline) | 146 |
+| PATCH | `/api/admin/bookings/:id/status` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.updateBookingStatus | 148 |
+| GET | `/api/admin/payouts` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getPayoutRequests | 149 |
+| PATCH | `/api/admin/payouts/:id/approve` | admin | authJwt → requireAdmin → adminAuditLog | AdminAccountController.approve | 150 |
+| PATCH | `/api/admin/payouts/:id/mark-paid` | admin | authJwt → requireAdmin → adminAuditLog | AdminAccountController.paid | 151 |
+| PATCH | `/api/admin/payouts/:id/reject` | admin | authJwt → requireAdmin → adminAuditLog | AdminAccountController.reject | 152 |
+| GET | `/api/admin/interview-metrics` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getInterviewMetrics | 155 |
+| GET | `/api/admin/analytics/user-behavior` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getPlatformBehavior | 156 |
+| GET | `/api/admin/analytics/users/:id/journey` | admin | authJwt → requireAdmin → adminAuditLog | AdminController.getUserJourney | 157 |
+| GET | `/api/admin/analytics/revenue` | admin | authJwt → requireAdmin → adminAuditLog | (inline) | 159 |
+| GET | `/api/admin/companies` | admin | authJwt → requireAdmin → adminAuditLog | AdminCompanyController.list | 166 |
+| POST | `/api/admin/companies` | admin | authJwt → requireAdmin → adminAuditLog | AdminCompanyController.create | 167 |
+| GET | `/api/admin/companies/:id` | admin | authJwt → requireAdmin → adminAuditLog | AdminCompanyController.getById | 168 |
+| PATCH | `/api/admin/companies/:id` | admin | authJwt → requireAdmin → adminAuditLog | AdminCompanyController.update | 169 |
+| PATCH | `/api/admin/companies/:id/status` | admin | authJwt → requireAdmin → adminAuditLog | AdminCompanyController.toggleStatus | 170 |
+| POST | `/api/admin/companies/:id/invites` | admin | authJwt → requireAdmin → adminAuditLog | AdminCompanyController.inviteModerator | 171 |
+| GET | `/api/admin/companies/:id/invites` | admin | authJwt → requireAdmin → adminAuditLog | AdminCompanyController.listInvites | 172 |
+| POST | `/api/admin/companies/:id/invites/:inviteId/revoke` | admin | authJwt → requireAdmin → adminAuditLog | AdminCompanyController.revokeInvite | 173 |
 
 ### `/api/moderator` — `backend/src/routes/moderator.js`
 
@@ -2179,30 +2326,42 @@ Cột **Quyền** suy ra từ middleware: `requireAdmin/Mentor/Moderator/Enterpr
 
 | Method | Path | Quyền | Middleware | Handler | Dòng |
 |:--|:--|:--|:--|:--|--:|
-| GET | `/api/company/profile` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyWorkspaceController.getProfile | 22 |
-| GET | `/api/company/dashboard` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyWorkspaceController.getDashboardStats | 23 |
-| GET | `/api/company/questions` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyWorkspaceController.listQuestions | 26 |
-| POST | `/api/company/questions` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyWorkspaceController.createQuestion | 27 |
-| POST | `/api/company/questions/generate` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog → companyQuestionGenLimiter | CompanyWorkspaceController.generateQuestions | 28 |
-| POST | `/api/company/questions/upload` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyWorkspaceController.uploadQuestions | 29 |
-| POST | `/api/company/questions/batch-approve` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyWorkspaceController.batchApproveQuestions | 30 |
-| POST | `/api/company/questions/batch-reject` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyWorkspaceController.batchRejectQuestions | 31 |
-| PATCH | `/api/company/questions/:id` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyWorkspaceController.editQuestion | 32 |
-| POST | `/api/company/questions/:id/approve` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyWorkspaceController.approveQuestion | 33 |
-| POST | `/api/company/questions/:id/reject` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyWorkspaceController.rejectQuestion | 34 |
-| GET | `/api/company/rubrics` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyWorkspaceController.listRubrics | 37 |
-| POST | `/api/company/rubrics` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyWorkspaceController.createRubric | 38 |
-| GET | `/api/company/rubrics/:id` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyWorkspaceController.getRubricById | 39 |
-| PATCH | `/api/company/rubrics/:id` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyWorkspaceController.updateRubric | 40 |
-| POST | `/api/company/rubrics/:id/submit` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyWorkspaceController.submitRubric | 41 |
-| GET | `/api/company/jobs` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyJobsController.list | 44 |
-| POST | `/api/company/jobs` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyJobsController.create | 45 |
-| GET | `/api/company/jobs/:id` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyJobsController.get | 46 |
-| PATCH | `/api/company/jobs/:id` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyJobsController.update | 47 |
-| PATCH | `/api/company/jobs/:id/status` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyJobsController.changeStatus | 48 |
-| GET | `/api/company/applications` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | (inline) | 51 |
-| GET | `/api/company/applications/:id` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | (inline) | 55 |
-| PATCH | `/api/company/applications/:id/status` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | (inline) | 58 |
+| GET | `/api/company/profile` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyWorkspaceController.getProfile | 27 |
+| GET | `/api/company/dashboard` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyWorkspaceController.getDashboardStats | 28 |
+| GET | `/api/company/questions` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyWorkspaceController.listQuestions | 31 |
+| POST | `/api/company/questions` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyWorkspaceController.createQuestion | 32 |
+| POST | `/api/company/questions/generate` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog → companyQuestionGenLimiter | CompanyWorkspaceController.generateQuestions | 33 |
+| POST | `/api/company/questions/upload` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyWorkspaceController.uploadQuestions | 34 |
+| POST | `/api/company/questions/batch-approve` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyWorkspaceController.batchApproveQuestions | 35 |
+| POST | `/api/company/questions/batch-reject` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyWorkspaceController.batchRejectQuestions | 36 |
+| PATCH | `/api/company/questions/:id` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyWorkspaceController.editQuestion | 37 |
+| POST | `/api/company/questions/:id/approve` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyWorkspaceController.approveQuestion | 38 |
+| POST | `/api/company/questions/:id/reject` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyWorkspaceController.rejectQuestion | 39 |
+| GET | `/api/company/rubrics` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyWorkspaceController.listRubrics | 42 |
+| POST | `/api/company/rubrics` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyWorkspaceController.createRubric | 43 |
+| GET | `/api/company/rubrics/:id` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyWorkspaceController.getRubricById | 44 |
+| PATCH | `/api/company/rubrics/:id` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyWorkspaceController.updateRubric | 45 |
+| POST | `/api/company/rubrics/:id/submit` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyWorkspaceController.submitRubric | 46 |
+| GET | `/api/company/jobs` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyJobsController.list | 49 |
+| POST | `/api/company/jobs` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyJobsController.create | 50 |
+| GET | `/api/company/jobs/:id` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyJobsController.get | 51 |
+| PATCH | `/api/company/jobs/:id` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyJobsController.update | 52 |
+| PATCH | `/api/company/jobs/:id/status` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | CompanyJobsController.changeStatus | 53 |
+| GET | `/api/company/jobs/:id/practice-program` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | (inline) | 56 |
+| PUT | `/api/company/jobs/:id/practice-program` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | (inline) | 59 |
+| POST | `/api/company/jobs/:id/practice-program/copy` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | (inline) | 62 |
+| GET | `/api/company/practices` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | (inline) | 67 |
+| GET | `/api/company/practices/:id` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | (inline) | 71 |
+| PATCH | `/api/company/practices/:id/rounds/:rid/outcome` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | (inline) | 74 |
+| POST | `/api/company/practices/:id/rounds/:rid/no-show` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | (inline) | 77 |
+| GET | `/api/company/practice-finance` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | (inline) | 82 |
+| PUT | `/api/company/practice-finance/payout-account` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | (inline) | 85 |
+| POST | `/api/company/practice-finance/payouts` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | (inline) | 88 |
+| GET | `/api/company/practices/:id/rounds/:rid/meeting` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | (inline) | 93 |
+| POST | `/api/company/practices/:id/rounds/:rid/guest-link` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | (inline) | 98 |
+| GET | `/api/company/applications` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | (inline) | 103 |
+| GET | `/api/company/applications/:id` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | (inline) | 107 |
+| PATCH | `/api/company/applications/:id/status` | đăng nhập | authJwt → requireCompanyModerator → companyModeratorAuditLog | (inline) | 110 |
 
 ### `/api/company-invites` — `backend/src/routes/companyInvites.js`
 
@@ -2215,11 +2374,12 @@ Cột **Quyền** suy ra từ middleware: `requireAdmin/Mentor/Moderator/Enterpr
 
 | Method | Path | Quyền | Middleware | Handler | Dòng |
 |:--|:--|:--|:--|:--|--:|
-| GET | `/api/jobs` | public |  | (inline) | 20 |
-| GET | `/api/jobs/recent` | customer | authJwt → requireRole("customer") | (inline) | 26 |
-| GET | `/api/jobs/:id` | tùy chọn | optionalAuth | (inline) | 30 |
-| GET | `/api/jobs/:id/gap` | customer | authJwt → requireRole("customer") | (inline) | 42 |
-| POST | `/api/jobs/:id/apply` | customer | authJwt → requireRole("customer") | (inline) | 47 |
+| GET | `/api/jobs` | public |  | (inline) | 22 |
+| GET | `/api/jobs/recent` | customer | authJwt → requireRole("customer") | (inline) | 28 |
+| GET | `/api/jobs/:id` | tùy chọn | optionalAuth | (inline) | 32 |
+| GET | `/api/jobs/:id/gap` | customer | authJwt → requireRole("customer") | (inline) | 44 |
+| POST | `/api/jobs/:id/practice` | customer | authJwt → requireRole("customer") → requireVerifiedEmail() | (inline) | 52 |
+| POST | `/api/jobs/:id/apply` | customer | authJwt → requireRole("customer") | (inline) | 57 |
 
 ### `/api/applications` — `backend/src/routes/applications.js`
 
@@ -2381,13 +2541,13 @@ Cột **Quyền** suy ra từ middleware: `requireAdmin/Mentor/Moderator/Enterpr
 
 | Method | Path | Quyền | Middleware | Handler | Dòng |
 |:--|:--|:--|:--|:--|--:|
-| GET | `/api/cart` | đăng nhập | authJwt | (inline) | 9 |
-| POST | `/api/cart/items` | đăng nhập | authJwt | (inline) | 10 |
-| DELETE | `/api/cart/items/:courseId` | đăng nhập | authJwt | (inline) | 11 |
-| POST | `/api/cart/checkout` | đăng nhập | authJwt | (inline) | 12 |
-| GET | `/api/cart/orders/:id` | đăng nhập | authJwt | (inline) | 13 |
-| DELETE | `/api/cart/orders/:id` | đăng nhập | authJwt | (inline) | 14 |
-| GET | `/api/cart/orders/:id/invoice` | đăng nhập | authJwt → authJwt | invoiceHandler("cart") | 19 |
+| GET | `/api/cart` | đăng nhập | authJwt | (inline) | 10 |
+| POST | `/api/cart/items` | đăng nhập | authJwt | (inline) | 11 |
+| DELETE | `/api/cart/items/:courseId` | đăng nhập | authJwt | (inline) | 12 |
+| POST | `/api/cart/checkout` | đăng nhập | authJwt → requireVerifiedEmail() | (inline) | 13 |
+| GET | `/api/cart/orders/:id` | đăng nhập | authJwt | (inline) | 14 |
+| DELETE | `/api/cart/orders/:id` | đăng nhập | authJwt | (inline) | 15 |
+| GET | `/api/cart/orders/:id/invoice` | đăng nhập | authJwt → authJwt | invoiceHandler("cart") | 20 |
 
 ### `/api/competencies` — `backend/src/routes/competencies.js`
 
@@ -2397,143 +2557,152 @@ Cột **Quyền** suy ra từ middleware: `requireAdmin/Mentor/Moderator/Enterpr
 
 ## 3. Route frontend
 
-Nguồn `frontend/src/app/routes.js` · router: `createBrowserRouter` · 131 route.
+Nguồn `frontend/src/app/routes.js` · router: `createBrowserRouter` · 140 route.
 
 **Loader riêng** chạy cho chính route; **guard kế thừa** là loader của các route cha (chạy trước, chặn cả nhánh con). Redirect = các `redirect(...)` trong loader của route đó.
 
 | Path | Component | Loader riêng | Guard kế thừa | Redirect | Dòng |
 |:--|:--|:--|:--|:--|--:|
-| `/` | AppLayout |  |  |  | 131 |
-| `/ (index)` | Home | roleHomeLoader |  |  | 135 |
-| `/mentors` | Mentors |  |  |  | 136 |
-| `/mentors/:id` | MentorProfile |  |  |  | 137 |
-| `/courses` | Courses |  |  |  | 138 |
-| `/jobs` | Jobs |  |  |  | 139 |
-| `/jobs/:id` | JobDetail |  |  |  | 140 |
-| `/courses/:id` | CourseDetail |  |  |  | 141 |
-| `/pricing` | Pricing |  |  |  | 142 |
-| `/about` | About |  |  |  | 143 |
-| `/achievements` |  | (inline) |  | / | 144 |
-| `/achievements/:id` |  | (inline) |  | / | 145 |
-| `/blog` | Blog |  |  |  | 146 |
-| `/terms` | Terms |  |  |  | 147 |
-| `/privacy` | Privacy |  |  |  | 148 |
-| `/cv-analysis` | CVAnalysisHub |  |  |  | 149 |
-| `/cv-analysis/jd/history` | CVAnalysisHistoryHub |  |  |  | 150 |
-| `/cv-analysis/jd/result/:analysisId` | CVAnalysisResult |  |  |  | 151 |
-| `/cv-analysis/jd/result` | CVAnalysisResult |  |  |  | 152 |
-| `/cv-analysis/jd` | CVAnalysis |  |  |  | 153 |
-| `/cv-analysis/field/history` | CVAnalysisHistoryHub |  |  |  | 154 |
-| `/cv-analysis/field/result/:analysisId` | CVAnalysisResult |  |  |  | 155 |
-| `/cv-analysis/field/result` | CVAnalysisResult |  |  |  | 156 |
-| `/cv-analysis/field` | CVAnalysis |  |  |  | 157 |
-| `/cv-analysis/history` | CVAnalysisHistoryHub |  |  |  | 158 |
-| `/interview` | Interview |  |  |  | 159 |
-| `/interview/gender` | AIGenderSelection | requireCustomerAuthLoader |  |  | 160 |
-| `/interview/room` | InterviewRoom | requireCustomerAuthLoader |  |  | 161 |
-| `/interview/feedback` | InterviewFeedback | requireCustomerAuthLoader |  |  | 162 |
-| `/interview/trial` | InterviewTrial | requireCustomerAuthLoader |  |  | 163 |
-| `/interview/trial/done` | InterviewTrialDone | requireCustomerAuthLoader |  |  | 164 |
-| `/ (layout, không path)` | ProtectedOutlet | requireAuthLoader |  |  | 165 |
-| `/dashboard` | Dashboard | (inline) | requireAuthLoader | /admin, /mentor/dashboard, /company | 169 |
-| `/my-bookings` | MyBookings |  | requireAuthLoader |  | 180 |
-| `/mentor-requests` | MentorshipRequests | requireCustomerAuthLoader | requireAuthLoader |  | 181 |
-| `/mentor-requests/:requestId` | MentorshipRequests | requireCustomerAuthLoader | requireAuthLoader |  | 182 |
-| `/learning-paths` | LearningPaths | requireCustomerAuthLoader | requireAuthLoader |  | 184 |
-| `/learning-paths/:id` | LearningPathDetail | requireCustomerAuthLoader | requireAuthLoader |  | 186 |
-| `/cvs` | CvVault | requireCustomerAuthLoader | requireAuthLoader |  | 188 |
-| `/my-applications` | MyApplications | requireCustomerAuthLoader | requireAuthLoader |  | 189 |
-| `/cv-analysis/best-fit` | CvBestFit | requireCustomerAuthLoader | requireAuthLoader |  | 190 |
-| `/cvs/:id/edit` | CvEditor | requireCustomerAuthLoader | requireAuthLoader |  | 191 |
-| `/my-courses` | MyCourses |  | requireAuthLoader |  | 192 |
-| `/payment-history` | PaymentHistory | requireAuthLoader | requireAuthLoader |  | 193 |
-| `/cart` | Cart | requireCustomerAuthLoader | requireAuthLoader |  | 194 |
-| `/booking/:id` | Booking |  | requireAuthLoader |  | 195 |
-| `/booking` | Booking |  | requireAuthLoader |  | 196 |
-| `/session/:id` | SessionDetail |  | requireAuthLoader |  | 197 |
-| `/review/:sessionId` | MentorReview |  | requireAuthLoader |  | 198 |
-| `/profile` | Profile |  | requireAuthLoader |  | 199 |
-| `/settings` | Settings |  | requireAuthLoader |  | 200 |
-| `/mentor` | MentorArea |  | requireAuthLoader |  | 201 |
-| `/mentor/dashboard` | MentorDashboard |  | requireAuthLoader |  | 205 |
-| `/mentor/schedule` | MentorSchedule |  | requireAuthLoader |  | 206 |
-| `/mentor/requests` | MentorshipRequests |  | requireAuthLoader |  | 207 |
-| `/mentor/requests/:requestId` | MentorshipRequests |  | requireAuthLoader |  | 208 |
-| `/mentor/learning-paths` | MentorLearningPaths |  | requireAuthLoader |  | 210 |
-| `/mentor/learning-paths/new` | MentorLearningPathEditor |  | requireAuthLoader |  | 211 |
-| `/mentor/learning-paths/:pathId/edit` | MentorLearningPathEditor |  | requireAuthLoader |  | 212 |
-| `/mentor/learning-paths/:pathId` |  | (inline) | requireAuthLoader | /mentor/learning-paths/${params.pathId}/edit | 213 |
-| `/mentor/finance` | MentorFinance |  | requireAuthLoader |  | 214 |
-| `/mentor/analytics` | MentorAnalytics |  | requireAuthLoader |  | 215 |
-| `/mentor/reviews` | MentorReviews |  | requireAuthLoader |  | 216 |
-| `/mentor/meeting-detail/:sessionId` | MentorMeetingDetail |  | requireAuthLoader |  | 217 |
-| `/mentor/courses` | MentorCourseManagement |  | requireAuthLoader |  | 218 |
-| `/mentor/courses/:id/edit` | MentorCourseEdit |  | requireAuthLoader |  | 219 |
-| `/mentor/peer-review` | MentorPeerReview |  | requireAuthLoader |  | 220 |
-| `/mentor/meeting/:sessionId` |  | (inline) | requireAuthLoader | /meeting/${params.sessionId} | 221 |
-| `/mentor/session-feedback/:sessionId` | MentorSessionFeedback |  | requireAuthLoader |  | 224 |
-| `/login` | Login |  |  |  | 229 |
-| `/register` | Register |  |  |  | 230 |
-| `/forgot-password` | ForgotPassword |  |  |  | 231 |
-| `/reset-password` | ResetPassword |  |  |  | 232 |
-| `/verify-email` | VerifyEmail |  |  |  | 233 |
-| `/checkout` | Checkout | requireCustomerAuthLoader |  |  | 234 |
-| `/payment-return` | PaymentReturn |  |  |  | 235 |
-| `/payment-success` | SuccessPage |  |  |  | 236 |
-| `/payment-failure` | FailurePage |  |  |  | 237 |
-| `/avatar-demo` | AvatarDemo |  |  |  | 238 |
-| `/courses/:id/learn` | CourseLearning | requireAuthLoader |  |  | 239 |
-| `/meeting/:sessionId` | MeetingRoom | requireAuthLoader |  |  | 240 |
-| `/admin` | AdminLayout | adminLoader |  |  | 241 |
-| `/admin (index)` | AdminDashboard |  | adminLoader |  | 246 |
-| `/admin/analytics` | AdminAnalytics |  | adminLoader |  | 247 |
-| `/admin/users` | AdminUsers |  | adminLoader |  | 248 |
-| `/admin/users/:id` | AdminUserDetail |  | adminLoader |  | 249 |
-| `/admin/companies` | AdminCompanies |  | adminLoader |  | 250 |
-| `/admin/companies/:id` | AdminCompanies |  | adminLoader |  | 251 |
-| `/admin/mentors/pending` | AdminMentorsPending |  | adminLoader |  | 252 |
-| `/admin/mentors/:id` | AdminMentorDetail |  | adminLoader |  | 253 |
-| `/admin/mentors` | AdminMentors |  | adminLoader |  | 254 |
-| `/admin/finance` | AdminFinance |  | adminLoader |  | 255 |
-| `/admin/transactions` | AdminTransactions |  | adminLoader |  | 256 |
-| `/admin/finance/operations` | AdminFinanceOperations |  | adminLoader |  | 257 |
-| `/admin/audit-log` | AdminAuditLog |  | adminLoader |  | 258 |
-| `/admin/payouts` | AdminPayouts |  | adminLoader |  | 259 |
-| `/admin/bookings` | AdminBookings |  | adminLoader |  | 260 |
-| `/admin/bookings/check-ins` | AdminBookingCheckIns |  | adminLoader |  | 261 |
-| `/admin/bookings/:id` | AdminBookingDetail |  | adminLoader |  | 262 |
-| `/admin/course-payments` | AdminCoursePayments |  | adminLoader |  | 263 |
-| `/admin/subscription-payments` | AdminSubscriptionPayments |  | adminLoader |  | 264 |
-| `/admin/learning-path-payments` | AdminLearningPathPayments |  | adminLoader |  | 265 |
-| `/admin/content/questions` | AdminContentQuestions |  | adminLoader |  | 266 |
-| `/admin/content/videos` |  | (inline) | adminLoader | /moderator/courses?view=incomplete | 268 |
-| `/admin/content/courses` |  | (inline) | adminLoader | /moderator/courses | 272 |
-| `/admin/settings` | AdminSystemSettings |  | adminLoader |  | 273 |
-| `/admin/reviews` | AdminReviews |  | adminLoader |  | 274 |
-| `/admin/support` | AdminSupport |  | adminLoader |  | 275 |
-| `/admin/achievements` |  | (inline) | adminLoader | /admin | 276 |
-| `/admin/interview-metrics` |  | (inline) | adminLoader | /admin/content/questions | 277 |
-| `/moderator` | ModeratorLayout | moderatorLoader |  |  | 280 |
-| `/moderator (index)` |  | (inline) | moderatorLoader | /moderator/queue | 285 |
-| `/moderator/courses` | AdminContentCourses |  | moderatorLoader |  | 286 |
-| `/moderator/questions` | ModeratorQuestions |  | moderatorLoader |  | 287 |
-| `/moderator/company-questions` | ModeratorCompanyQuestions |  | moderatorLoader |  | 288 |
-| `/moderator/job-reports` | ModeratorJobReports |  | moderatorLoader |  | 289 |
-| `/moderator/rubrics` | ModeratorRubrics |  | moderatorLoader |  | 290 |
-| `/moderator/queue` | ModeratorQueue |  | moderatorLoader |  | 291 |
-| `/moderator/queue/:id` | ModeratorQueueItem |  | moderatorLoader |  | 292 |
-| `/moderator/quality` | ModeratorQuality |  | moderatorLoader |  | 293 |
-| `/moderator/ai-improvements` | ModeratorAiImprovements |  | moderatorLoader |  | 294 |
-| `/company-invite/:token` | CompanyInviteAccept |  |  |  | 297 |
-| `/company` | CompanyLayout | companyLoader |  |  | 298 |
-| `/company (index)` |  | (inline) | companyLoader | /company/overview | 303 |
-| `/company/overview` | CompanyDashboard |  | companyLoader |  | 304 |
-| `/company/questions` | CompanyQuestions |  | companyLoader |  | 305 |
-| `/company/rubrics` | CompanyRubrics |  | companyLoader |  | 306 |
-| `/company/jobs` | CompanyJobs |  | companyLoader |  | 307 |
-| `/company/applications` | CompanyApplications |  | companyLoader |  | 308 |
-| `/company/applications/:id` | CompanyApplicationDetail |  | companyLoader |  | 309 |
-| `/*` |  | (inline) |  | / | 312 |
+| `/` | AppLayout |  |  |  | 137 |
+| `/ (index)` | Home | roleHomeLoader |  |  | 141 |
+| `/mentors` | Mentors |  |  |  | 142 |
+| `/mentors/:id` | MentorProfile |  |  |  | 143 |
+| `/courses` | Courses |  |  |  | 144 |
+| `/jobs` | Jobs |  |  |  | 145 |
+| `/jobs/:id` | JobDetail |  |  |  | 146 |
+| `/courses/:id` | CourseDetail |  |  |  | 147 |
+| `/pricing` | Pricing |  |  |  | 148 |
+| `/about` | About |  |  |  | 149 |
+| `/achievements` |  | (inline) |  | / | 150 |
+| `/achievements/:id` |  | (inline) |  | / | 151 |
+| `/blog` | Blog |  |  |  | 152 |
+| `/terms` | Terms |  |  |  | 153 |
+| `/privacy` | Privacy |  |  |  | 154 |
+| `/cv-analysis` | CVAnalysisHub |  |  |  | 155 |
+| `/cv-analysis/jd/history` | CVAnalysisHistoryHub |  |  |  | 156 |
+| `/cv-analysis/jd/result/:analysisId` | CVAnalysisResult |  |  |  | 157 |
+| `/cv-analysis/jd/result` | CVAnalysisResult |  |  |  | 158 |
+| `/cv-analysis/jd` | CVAnalysis |  |  |  | 159 |
+| `/cv-analysis/field/history` | CVAnalysisHistoryHub |  |  |  | 160 |
+| `/cv-analysis/field/result/:analysisId` | CVAnalysisResult |  |  |  | 161 |
+| `/cv-analysis/field/result` | CVAnalysisResult |  |  |  | 162 |
+| `/cv-analysis/field` | CVAnalysis |  |  |  | 163 |
+| `/cv-analysis/history` | CVAnalysisHistoryHub |  |  |  | 164 |
+| `/interview` | Interview |  |  |  | 165 |
+| `/interview/gender` | AIGenderSelection | requireCustomerAuthLoader |  |  | 166 |
+| `/interview/room` | InterviewRoom | requireCustomerAuthLoader |  |  | 167 |
+| `/interview/feedback` | InterviewFeedback | requireCustomerAuthLoader |  |  | 168 |
+| `/interview/trial` | InterviewTrial | requireCustomerAuthLoader |  |  | 169 |
+| `/interview/trial/done` | InterviewTrialDone | requireCustomerAuthLoader |  |  | 170 |
+| `/ (layout, không path)` | ProtectedOutlet | requireAuthLoader |  |  | 171 |
+| `/dashboard` | Dashboard | (inline) | requireAuthLoader | /admin, /mentor/dashboard, /company | 175 |
+| `/my-bookings` | MyBookings |  | requireAuthLoader |  | 186 |
+| `/mentor-requests` | MentorshipRequests | requireCustomerAuthLoader | requireAuthLoader |  | 187 |
+| `/mentor-requests/:requestId` | MentorshipRequests | requireCustomerAuthLoader | requireAuthLoader |  | 188 |
+| `/learning-paths` | LearningPaths | requireCustomerAuthLoader | requireAuthLoader |  | 190 |
+| `/learning-paths/:id` | LearningPathDetail | requireCustomerAuthLoader | requireAuthLoader |  | 192 |
+| `/cvs` | CvVault | requireCustomerAuthLoader | requireAuthLoader |  | 194 |
+| `/my-applications` | MyApplications | requireCustomerAuthLoader | requireAuthLoader |  | 195 |
+| `/company-practices` | MyPractices | requireCustomerAuthLoader | requireAuthLoader |  | 197 |
+| `/company-practices/:id` | PracticeDetail | requireCustomerAuthLoader | requireAuthLoader |  | 198 |
+| `/cv-analysis/best-fit` | CvBestFit | requireCustomerAuthLoader | requireAuthLoader |  | 199 |
+| `/cvs/:id/edit` | CvEditor | requireCustomerAuthLoader | requireAuthLoader |  | 200 |
+| `/my-courses` | MyCourses |  | requireAuthLoader |  | 201 |
+| `/payment-history` | PaymentHistory | requireAuthLoader | requireAuthLoader |  | 202 |
+| `/cart` | Cart | requireCustomerAuthLoader | requireAuthLoader |  | 203 |
+| `/booking/:id` | Booking |  | requireAuthLoader |  | 204 |
+| `/booking` | Booking |  | requireAuthLoader |  | 205 |
+| `/session/:id` | SessionDetail |  | requireAuthLoader |  | 206 |
+| `/review/:sessionId` | MentorReview |  | requireAuthLoader |  | 207 |
+| `/profile` | Profile |  | requireAuthLoader |  | 208 |
+| `/settings` | Settings |  | requireAuthLoader |  | 209 |
+| `/mentor` | MentorArea |  | requireAuthLoader |  | 210 |
+| `/mentor/dashboard` | MentorDashboard |  | requireAuthLoader |  | 214 |
+| `/mentor/schedule` | MentorSchedule |  | requireAuthLoader |  | 215 |
+| `/mentor/requests` | MentorshipRequests |  | requireAuthLoader |  | 216 |
+| `/mentor/requests/:requestId` | MentorshipRequests |  | requireAuthLoader |  | 217 |
+| `/mentor/learning-paths` | MentorLearningPaths |  | requireAuthLoader |  | 219 |
+| `/mentor/learning-paths/new` | MentorLearningPathEditor |  | requireAuthLoader |  | 220 |
+| `/mentor/learning-paths/:pathId/edit` | MentorLearningPathEditor |  | requireAuthLoader |  | 221 |
+| `/mentor/learning-paths/:pathId` |  | (inline) | requireAuthLoader | /mentor/learning-paths/${params.pathId}/edit | 222 |
+| `/mentor/finance` | MentorFinance |  | requireAuthLoader |  | 223 |
+| `/mentor/analytics` | MentorAnalytics |  | requireAuthLoader |  | 224 |
+| `/mentor/reviews` | MentorReviews |  | requireAuthLoader |  | 225 |
+| `/mentor/meeting-detail/:sessionId` | MentorMeetingDetail |  | requireAuthLoader |  | 226 |
+| `/mentor/courses` | MentorCourseManagement |  | requireAuthLoader |  | 227 |
+| `/mentor/courses/:id/edit` | MentorCourseEdit |  | requireAuthLoader |  | 228 |
+| `/mentor/meeting/:sessionId` |  | (inline) | requireAuthLoader | /meeting/${params.sessionId} | 229 |
+| `/mentor/session-feedback/:sessionId` | MentorSessionFeedback |  | requireAuthLoader |  | 232 |
+| `/login` | Login |  |  |  | 237 |
+| `/register` | Register |  |  |  | 238 |
+| `/forgot-password` | ForgotPassword |  |  |  | 239 |
+| `/reset-password` | ResetPassword |  |  |  | 240 |
+| `/verify-email` | VerifyEmail |  |  |  | 241 |
+| `/checkout` | Checkout | requireCustomerAuthLoader |  |  | 242 |
+| `/payment-return` | PaymentReturn |  |  |  | 243 |
+| `/payment-success` | SuccessPage |  |  |  | 244 |
+| `/payment-failure` | FailurePage |  |  |  | 245 |
+| `/avatar-demo` | AvatarDemo |  |  |  | 246 |
+| `/courses/:id/learn` | CourseLearning | requireAuthLoader |  |  | 247 |
+| `/meeting/:sessionId` | MeetingRoom | requireAuthLoader |  |  | 248 |
+| `/practice-meeting/guest` | PracticeMeetingGuest |  |  |  | 250 |
+| `/practice-meeting/:practiceId/:roundId` | PracticeMeetingCandidate | requireCustomerAuthLoader |  |  | 251 |
+| `/company/practices/:practiceId/rounds/:roundId/meeting` | PracticeMeetingCompany | companyLoader |  |  | 252 |
+| `/admin` | AdminLayout | adminLoader |  |  | 253 |
+| `/admin (index)` | AdminDashboard |  | adminLoader |  | 258 |
+| `/admin/analytics` | AdminAnalytics |  | adminLoader |  | 259 |
+| `/admin/users` | AdminUsers |  | adminLoader |  | 260 |
+| `/admin/users/:id` | AdminUserDetail |  | adminLoader |  | 261 |
+| `/admin/companies` | AdminCompanies |  | adminLoader |  | 262 |
+| `/admin/companies/:id` | AdminCompanies |  | adminLoader |  | 263 |
+| `/admin/mentors/pending` | AdminMentorsPending |  | adminLoader |  | 264 |
+| `/admin/mentors/:id` | AdminMentorDetail |  | adminLoader |  | 265 |
+| `/admin/mentors` | AdminMentors |  | adminLoader |  | 266 |
+| `/admin/finance` | AdminFinance |  | adminLoader |  | 267 |
+| `/admin/transactions` | AdminTransactions |  | adminLoader |  | 268 |
+| `/admin/finance/operations` | AdminFinanceOperations |  | adminLoader |  | 269 |
+| `/admin/audit-log` | AdminAuditLog |  | adminLoader |  | 270 |
+| `/admin/payouts` | AdminPayouts |  | adminLoader |  | 271 |
+| `/admin/bookings` | AdminBookings |  | adminLoader |  | 272 |
+| `/admin/bookings/check-ins` | AdminBookingCheckIns |  | adminLoader |  | 273 |
+| `/admin/bookings/:id` | AdminBookingDetail |  | adminLoader |  | 274 |
+| `/admin/course-payments` | AdminCoursePayments |  | adminLoader |  | 275 |
+| `/admin/subscription-payments` | AdminSubscriptionPayments |  | adminLoader |  | 276 |
+| `/admin/learning-path-payments` | AdminLearningPathPayments |  | adminLoader |  | 277 |
+| `/admin/company-practices` | AdminCompanyPractices |  | adminLoader |  | 279 |
+| `/admin/content/questions` | AdminContentQuestions |  | adminLoader |  | 280 |
+| `/admin/content/videos` |  | (inline) | adminLoader | /moderator/courses?view=incomplete | 282 |
+| `/admin/content/courses` |  | (inline) | adminLoader | /moderator/courses | 286 |
+| `/admin/settings` | AdminSystemSettings |  | adminLoader |  | 287 |
+| `/admin/reviews` | AdminReviews |  | adminLoader |  | 288 |
+| `/admin/support` | AdminSupport |  | adminLoader |  | 289 |
+| `/admin/achievements` |  | (inline) | adminLoader | /admin | 290 |
+| `/admin/interview-metrics` |  | (inline) | adminLoader | /admin/content/questions | 291 |
+| `/moderator` | ModeratorLayout | moderatorLoader |  |  | 294 |
+| `/moderator (index)` |  | (inline) | moderatorLoader | /moderator/queue | 299 |
+| `/moderator/courses` | AdminContentCourses |  | moderatorLoader |  | 300 |
+| `/moderator/questions` | ModeratorQuestions |  | moderatorLoader |  | 301 |
+| `/moderator/company-questions` | ModeratorCompanyQuestions |  | moderatorLoader |  | 302 |
+| `/moderator/job-reports` | ModeratorJobReports |  | moderatorLoader |  | 303 |
+| `/moderator/rubrics` | ModeratorRubrics |  | moderatorLoader |  | 304 |
+| `/moderator/queue` | ModeratorQueue |  | moderatorLoader |  | 305 |
+| `/moderator/queue/:id` | ModeratorQueueItem |  | moderatorLoader |  | 306 |
+| `/moderator/quality` | ModeratorQuality |  | moderatorLoader |  | 307 |
+| `/moderator/ai-improvements` | ModeratorAiImprovements |  | moderatorLoader |  | 308 |
+| `/company-invite/:token` | CompanyInviteAccept |  |  |  | 311 |
+| `/company` | CompanyLayout | companyLoader |  |  | 312 |
+| `/company (index)` |  | (inline) | companyLoader | /company/overview | 317 |
+| `/company/overview` | CompanyDashboard |  | companyLoader |  | 318 |
+| `/company/questions` | CompanyQuestions |  | companyLoader |  | 319 |
+| `/company/rubrics` | CompanyRubrics |  | companyLoader |  | 320 |
+| `/company/jobs` | CompanyJobs |  | companyLoader |  | 321 |
+| `/company/jobs/:id/practice` | CompanyPracticeProgram |  | companyLoader |  | 323 |
+| `/company/practices` | CompanyPractices |  | companyLoader |  | 324 |
+| `/company/practices/:id` | CompanyPracticeDetail |  | companyLoader |  | 325 |
+| `/company/practice-finance` | CompanyPracticeFinance |  | companyLoader |  | 326 |
+| `/company/applications` | CompanyApplications |  | companyLoader |  | 327 |
+| `/company/applications/:id` | CompanyApplicationDetail |  | companyLoader |  | 328 |
+| `/*` |  | (inline) |  | / | 331 |
 
 ## 4. Biến môi trường
 
@@ -2570,7 +2739,7 @@ Nguồn `frontend/src/app/routes.js` · router: `createBrowserRouter` · 131 rou
 | `CV_ANALYZER_URL` | `backend/src/controllers/adminController.js`, `backend/src/routes/cvMatch.js`, `backend/src/services/cvBestFitService.js` +3 |
 | `D_ID_API_KEY` | `backend/src/controllers/aiProvidersController.js`, `backend/src/services/avatarProviders/didProvider.js` |
 | `DID_COST_PER_VIDEO_USD` | `backend/src/services/costCalculator.js` |
-| `DRY_RUN` | `backend/src/scripts/migrateEnterpriseRole.js`, `backend/src/scripts/migrateLearningPathShrmKeys.js`, `backend/src/scripts/syncBookingIndexes.js` +2 |
+| `DRY_RUN` | `backend/src/scripts/markGoogleEmailsVerified.js`, `backend/src/scripts/migrateEnterpriseRole.js`, `backend/src/scripts/migrateLearningPathShrmKeys.js` +3 |
 | `E2E_API_URL` | `backend/src/scripts/runAudit.js` |
 | `EARLY_MENTOR_DURATION_YEARS` | `backend/src/services/mentorCommissionService.js` |
 | `EARLY_MENTOR_LIMIT` | `backend/src/services/mentorCommissionService.js` |
@@ -2588,7 +2757,7 @@ Nguồn `frontend/src/app/routes.js` · router: `createBrowserRouter` · 131 rou
 | `EMAIL_PASS` | `backend/src/services/emailService.js` |
 | `EMAIL_USER` | `backend/src/services/emailService.js` |
 | `EMOTION_PROVIDER` | `backend/src/services/emotionService.js` |
-| `FRONTEND_URL` | `backend/src/controllers/adminCompanyController.js`, `backend/src/services/emailService.js`, `backend/src/services/paymentsService.js` |
+| `FRONTEND_URL` | `backend/src/controllers/adminCompanyController.js`, `backend/src/services/companyPracticeRoundsService.js`, `backend/src/services/emailService.js` +1 |
 | `GOOGLE_CLIENT_ID` | `backend/src/services/authService.js` |
 | `GOOGLE_VISION_API_KEY` | `backend/src/controllers/aiProvidersController.js`, `backend/src/controllers/interviewsController.js`, `backend/src/services/emotionService.js` |
 | `HR_AVATAR_IMAGE_URL` | `backend/src/scripts/trialElevenLabsVideo.js`, `backend/src/services/avatarService.js` |
@@ -2630,7 +2799,7 @@ Nguồn `frontend/src/app/routes.js` · router: `createBrowserRouter` · 131 rou
 | `MONGO_ATLAS_HOST` | `backend/src/config/loadEnv.js` |
 | `MONGO_ATLAS_PASSWORD` | `backend/src/config/loadEnv.js` |
 | `MONGO_ATLAS_USER` | `backend/src/config/loadEnv.js` |
-| `MONGO_URI` | `backend/src/config/loadEnv.js`, `backend/src/scripts/activatePromptVersion.js`, `backend/src/scripts/auditPastBookings.js` +39 |
+| `MONGO_URI` | `backend/src/config/loadEnv.js`, `backend/src/scripts/activatePromptVersion.js`, `backend/src/scripts/auditPastBookings.js` +40 |
 | `MONGODB_URI` | `backend/src/scripts/seedDemoData.js`, `backend/src/scripts/seedStagingDemo.js` |
 | `NODE_ENV` | `backend/src/app.js`, `backend/src/config/sentry.js`, `backend/src/controllers/authController.js` +10 |
 | `PAYMENT_WEBHOOK_SECRET` | `backend/src/services/paymentsService.js` |
@@ -2645,7 +2814,7 @@ Nguồn `frontend/src/app/routes.js` · router: `createBrowserRouter` · 131 rou
 | `SINCE` | `backend/src/scripts/measureSepayReconcile.js` |
 | `SLACK_ALERT_WEBHOOK_URL` | `backend/src/services/alertService.js` |
 | `STT_PROVIDER` | `backend/src/services/sttService.js` |
-| `TARGET_MONGO_URI` | `backend/src/scripts/activatePromptVersion.js`, `backend/src/scripts/backtestAiProposal.js`, `backend/src/scripts/measureNfrPerformance.js` +9 |
+| `TARGET_MONGO_URI` | `backend/src/scripts/activatePromptVersion.js`, `backend/src/scripts/backtestAiProposal.js`, `backend/src/scripts/markGoogleEmailsVerified.js` +10 |
 | `TRANSFER_PAYMENT_TIMEOUT_MINUTES` | `backend/src/utils/transferPaymentExpiry.js` |
 | `TTS_PROVIDER` | `backend/src/services/ttsService.js` |
 | `TZ` | `backend/src/config/timezone.js` |
@@ -2709,6 +2878,7 @@ Nguồn `frontend/src/app/routes.js` · router: `createBrowserRouter` · 131 rou
 | `api.groq.com` | `backend/src/controllers/aiProvidersController.js`, `cv_jd_matching/llm_client.py` |
 | `api.hume.ai` | `backend/src/services/emotionService.js` |
 | `api.openai.com` | `backend/src/services/interviewQuestionService.js` |
+| `cdn.test` | `backend/src/test_helpers/companyPracticeFixtures.js` |
 | `cloud.langfuse.com` | `backend/src/services/langfuseService.js` |
 | `generativelanguage.googleapis.com` | `cv_jd_matching/llm_client.py` |
 | `i.pravatar.cc` | `backend/src/controllers/mockCoursesController.js` |
@@ -2740,7 +2910,7 @@ Trình duyệt tải trực tiếp; phần lớn là ảnh/link, chỉ Google Id
 | `images.unsplash.com` | `frontend/src/app/data/homeLandingDemo.js`, `frontend/src/app/pages/booking/Checkout.jsx`, `frontend/src/app/utils/shared/mediaUrl.js` |
 | `img.vietqr.io` | `frontend/src/app/utils/shared/bankTransfer.js` |
 | `linkedin.com` | `frontend/src/app/pages/account/Profile.jsx` |
-| `meet.jit.si` | `frontend/src/app/utils/shared/meetingLinks.js` |
+| `meet.jit.si` | `frontend/src/app/components/practice/PracticeMeetingFrame.jsx`, `frontend/src/app/utils/shared/meetingLinks.js` |
 | `res.cloudinary.com` | `frontend/src/app/components/home/HeroInterviewVideoCard.jsx`, `frontend/src/app/components/home/InterviewPreview.jsx`, `frontend/src/app/components/interview/AvatarVideoPlayer.jsx` +5 |
 | `storage.googleapis.com` | `frontend/src/app/components/interview/BehavioralCamera.jsx` |
 | `ui-avatars.com` | `frontend/src/app/components/mentor/MentorListCard.jsx`, `frontend/src/app/pages/courses/Courses.jsx` |

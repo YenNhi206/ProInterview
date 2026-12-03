@@ -92,16 +92,14 @@ Khi merge xong một route: cập nhật **Phần A** trong `API_INDEX`, đổi 
 | PATCH | `/api/admin/mentors/:id/status` | `[ADMIN]` |
 | POST | `/api/auth/presence` | `[AUTH]` — heartbeat trạng thái online |
 | POST | `/api/analytics/events` | `[AUTH]` — ghi page view / hành động |
-| GET | `/api/achievements`, `/api/achievements/:id` | Public — tin tức & hoạt động |
 | GET | `/api/admin/analytics/user-behavior` | `[ADMIN]` — funnel / hành vi nền tảng |
 | GET | `/api/admin/analytics/users/:id/journey` | `[ADMIN]` — hành trình từng user |
 | GET | `/api/admin/analytics/revenue` | `[ADMIN]` ✅ — doanh thu theo nguồn: booking, khóa, gói, lộ trình (N-08) |
 | PATCH | `/api/bookings/mentor/:id/check-in` | `[AUTH][MENTOR]` — webcam trước phòng họp |
-| POST | `/api/upload/achievement-image` | `[AUTH][ADMIN]` |
 
 Các nhóm endpoint theo phase (bookings, payments, plans, courses, enrollments, mentor, reviews, reports, notifications, …): xem **bảng Phase 1–4** bên dưới — cột **Trạng thái (BE)** đã đồng bộ với code hiện tại.
 
-**Mở rộng sau Phase 4:** auth email, booking/payment CK, admin finance, `/api/ai/*`, **user presence**, **platform analytics**, **achievements** — xem [Phase 5 — Mở rộng](#phase-5--mở-rộng-đã-có-trong-code).
+**Mở rộng sau Phase 4:** auth email, booking/payment CK, admin finance, `/api/ai/*`, **user presence**, **platform analytics** — xem [Phase 5 — Mở rộng](#phase-5--mở-rộng-đã-có-trong-code).
 
 **Ngoài Express:** Avatar — D-ID qua FE (`useDIDStream`) và/hoặc proxy `/api/ai/*` (`API_INDEX.md` phần B). **CV:** Express `/api/cv/analyses` + proxy `/api/cv/analyze*` → Python `cv_jd_matching` (FE: `cvApi.js`, `CVAnalysis.jsx`).
 
@@ -303,13 +301,13 @@ Các endpoint triển khai sau Phase 1–4 gốc. Chi tiết contract: [`API_IND
 |:--|:-------|:-----|:------|
 | ✅ | POST | `/api/jobs/:id/practice` | `[AUTH][CUSTOMER]` mua gói luyện `{ cvId, consent: true }` → gói `pending_payment` + vòng `locked` (CP-05) |
 | ✅ | GET | `/api/jobs/:id` (khối `practice`) | Công khai — giá, số vòng, các vòng của gói luyện (CP-05) |
-| ✅ | GET · PUT | `/api/company/jobs/:id/practice-program` | `[AUTH][COMPANY_MOD]` đọc / lưu quy trình luyện (vòng, giá); bật bán cần giá > 0, ≥ 1 vòng (CP-04; lịch không còn bắt buộc, đề xuất (as)) |
+| ✅ | GET · PUT | `/api/company/jobs/:id/practice-program` | `[AUTH][COMPANY_MOD]` đọc / lưu quy trình luyện (vòng, giá); bật bán cần giá > 0, ≥ 1 vòng (CP-04; lịch không còn bắt buộc, đề xuất (au)) |
 | ✅ | POST | `/api/company/jobs/:id/practice-program/copy` | `[AUTH][COMPANY_MOD]` chép quy trình từ job khác cùng công ty (CP-04) |
 | ✅ | GET | `/api/company-practices/me` · `/:id` | `[AUTH][CUSTOMER]` gói luyện của tôi, chi tiết từng vòng (CP-06) |
 | ✅ | POST · PATCH | `/api/company-practices/:id/checkout` · `/submit-transfer` | `[AUTH][CUSTOMER]` thanh toán trọn gói qua CK + SePay (CP-06) |
 | ✅ | POST | `/api/company-practices/:id/cancel` | `[AUTH][CUSTOMER]` bỏ gói chưa thanh toán (CP-06) |
 | ✅ | GET · PATCH | `/api/admin/payments/company-practice-transfers` · `/:id/confirm-company-practice-transfer` | `[AUTH][ADMIN]` đối soát tay CK gói luyện (CP-06) |
-| ✅ | POST · POST | `/api/company/practices/:id/rounds/:rid/schedule` · `/api/company-practices/:id/rounds/:rid/respond` | `[AUTH][COMPANY_MOD]` HR xếp / đổi lịch vòng; `[AUTH][CUSTOMER]` xác nhận hoặc báo không tham gia kèm lý do (CP-07, đề xuất (as)) |
+| ✅ | POST · POST | `/api/company/practices/:id/rounds/:rid/schedule` · `/api/company-practices/:id/rounds/:rid/respond` | `[AUTH][COMPANY_MOD]` HR xếp / đổi lịch vòng; `[AUTH][CUSTOMER]` xác nhận hoặc báo không tham gia kèm lý do (CP-07, đề xuất (au)) |
 | ✅ | GET | `/api/company-practices/:id/rounds/:rid/meeting` · `/api/company/practices/:id/rounds/:rid/meeting` | Vào phòng JaaS của vòng (ứng viên / Company Moderator) (CP-07) |
 | ✅ | POST · GET | `/api/company/practices/:id/rounds/:rid/guest-link` · `/api/company-practices/guest-meeting` | Link khách có token theo vòng, hết hạn 2 giờ sau giờ kết thúc (CP-07, Q19) |
 | ✅ | GET | `/api/company/practices` · `/:id` | `[AUTH][COMPANY_MOD]` gói luyện của công ty, ứng viên + CV đã chọn (CP-08) |
@@ -406,16 +404,7 @@ Admin list user/mentor trả thêm `isOnline`, `lastSeenAt` (cửa sổ 3 phút 
 
 ### Achievements (tin tức & hoạt động)
 
-| BE | Method | Endpoint | Auth |
-|:---|:-------|:---------|:-----|
-| ✅ | GET | `/api/achievements` | Public — query `?all=true` (admin xem cả bản nháp) |
-| ✅ | GET | `/api/achievements/:id` | Public |
-| ✅ | POST | `/api/achievements` | `[AUTH][ADMIN]` |
-| ✅ | PUT | `/api/achievements/:id` | `[AUTH][ADMIN]` |
-| ✅ | DELETE | `/api/achievements/:id` | `[AUTH][ADMIN]` |
-| ✅ | POST | `/api/upload/achievement-image` | `[AUTH][ADMIN]` |
-
-**FE:** `/achievements`, `/achievements/:id` (public) · `/admin/achievements` (CMS).
+Đã gỡ ngày 25/11/2026 (không có trong REGISTRATION_V4): `/api/achievements`, `POST /api/upload/achievement-image`, trang `/achievements`, `/achievements/:id`, `/admin/achievements` (nay chỉ redirect). File `models/Achievement.js` còn nhưng không route/service nào dùng.
 
 ### Interviews & AI providers
 
@@ -442,7 +431,6 @@ Admin list user/mentor trả thêm `isOnline`, `lastSeenAt` (cửa sổ 3 phút 
 |:---|:-------|:---------|:-----|
 | ✅ | POST | `/api/upload/jd` | `[AUTH]` |
 | ✅ | POST | `/api/upload/course-video` | `[AUTH][MENTOR]` |
-| ✅ | POST | `/api/upload/achievement-image` | `[AUTH][ADMIN]` |
 | ✅ | GET | `/api/mentor/payouts`, `PATCH /api/mentor/payout-account` | `[AUTH][MENTOR]` |
 | ✅ | GET | `/api/courses/me`, mentor QA routes | `[AUTH][MENTOR]` |
 | ✅ | PATCH | `/api/admin/mentors/:id/reject` | `[ADMIN]` — từ chối hồ sơ mentor |
@@ -473,7 +461,6 @@ Admin list user/mentor trả thêm `isOnline`, `lastSeenAt` (cửa sổ 3 phút 
 | Analysis history | ✅ FE | `/api/cv/analyses` |
 | Interview AI | 🔧 FE | Session CRUD + `/api/ai/*`; lịch sử qua API (không localStorage) |
 | Courses + enrollment | ✅ FE | |
-| Achievements (tin tức) | ✅ FE | `/achievements`, `/achievements/:id` + admin CMS |
 | Mentor dashboard/schedule/finance | ✅ FE | |
 | Mentor meeting room | 🔧 FE | Check-in webcam API + phòng họp; một phần state local |
 | User presence (online) | ✅ FE | `useUserPresence` heartbeat; admin cột **Trực tuyến** (users/mentors) |
@@ -484,11 +471,10 @@ Admin list user/mentor trả thêm `isOnline`, `lastSeenAt` (cửa sổ 3 phút 
 | Admin user journey | ✅ FE | `UserJourneyPanel` trên `/admin/users/:id` |
 | Admin mentor pending | ✅ FE | `/admin/mentors/pending` — duyệt/từ chối hồ sơ |
 | Admin booking check-ins | ✅ FE | `/admin/bookings/check-ins` — ảnh webcam mentor |
-| Admin achievements CMS | ✅ FE | `/admin/achievements` |
 | Admin content (courses/questions) | ✅ FE | `/admin/content/courses`, `/admin/content/questions` (interview sessions) |
 | Admin system settings | ✅ FE | `/admin/settings` — `getSystemOverview` (read-only) |
 | Notifications | ✅ FE | `GET /api/notifications/unread-count` + danh sách khi mở dropdown |
-| Upload | ✅ FE | `uploadApi.js` — avatar, CV/JD, course media, check-in, achievement image |
+| Upload | ✅ FE | `uploadApi.js` — avatar, CV/JD, course media, check-in |
 | Static pages (Terms/Privacy/About) | ✅ FE | Không cần API |
 
 **Còn thiếu / mỏng:** một số luồng Session detail demo, avatar D-ID prod hardening, vài màn admin chỉ read-only (settings).
@@ -544,7 +530,6 @@ Chi tiết response lỗi / thành công: tham chiếu `API_INDEX.md` (phần đ
 | `GET /api/courses` | Danh sách khóa học |
 | `GET /api/courses/:id` | Chi tiết khóa học |
 | `GET /api/reviews` | Danh sách review *(query nếu API hỗ trợ)* |
-| `GET /api/achievements` | Tin tức & hoạt động |
 | `POST /api/payments/webhook/momo` | Webhook MoMo *(gateway/server gọi, không phải JWT user)* |
 | `POST /api/payments/webhook/zalopay` | Webhook ZaloPay |
 
@@ -622,8 +607,6 @@ Chi tiết response lỗi / thành công: tham chiếu `API_INDEX.md` (phần đ
 | `GET /api/admin/finance/platform-summary` | Tài chính nền tảng |
 | `GET /api/admin/payouts` | Yêu cầu rút tiền mentor |
 | `PATCH /api/admin/mentors/:id/reject` | Từ chối hồ sơ mentor |
-| `POST /api/achievements` | Tạo tin tức (admin) |
-| `POST /api/upload/achievement-image` | Ảnh bài viết achievements |
 
 ---
 

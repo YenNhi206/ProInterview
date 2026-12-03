@@ -1,9 +1,9 @@
 # Logical ERD — ProInterview
 
-> Cập nhật: 2026-11-18 · nguồn: `backend/src/models/*.js` (40 model).
+> Cập nhật: 2026-12-03 · nguồn: `backend/src/models/*.js` (40 model).
 > Script tạo DB tương ứng: [database/prointerview_schema.mongodb.js](database/prointerview_schema.mongodb.js).
 > Mức khái niệm (chỉ tên thực thể): [SDD Figure 4.2.1](report/figures/image61.png).
-> Sơ đồ toàn bộ 41 collection (cập nhật 30/11/2026, khớp `main` sau CP-18): [LOGICAL_ERD.drawio](LOGICAL_ERD.drawio) · [LOGICAL_ERD.png](LOGICAL_ERD.png). Các mục Mermaid bên dưới còn ở bản 18/11, chưa có `CompanyPractice`, `CompanyPracticeRound`.
+> Sơ đồ toàn bộ collection: [LOGICAL_ERD.drawio](LOGICAL_ERD.drawio) (cập nhật 03/12/2026: bỏ `MENTOR_PEER_REVIEW` sau khi gỡ model, còn 40 collection) · [LOGICAL_ERD.png](LOGICAL_ERD.png) (ảnh xuất ngày 30/11/2026, còn `MENTOR_PEER_REVIEW`). Các mục Mermaid bên dưới có đủ 40 model; `CompanyPractice`, `CompanyPracticeRound` ở mục A4.
 
 ## Quy ước
 
@@ -46,7 +46,7 @@ erDiagram
         string name
         string passwordHash "select:false"
         string googleId UK "sparse"
-        enum role "customer|mentor|admin|moderator|enterprise"
+        enum role "customer|mentor|admin|moderator|company_moderator"
         enum plan "free|starter_pro|elite_pro (+legacy)"
         date planExpiresAt
         object quota "cvAnalysisUsed/Limit, interviewUsed/Limit, interviewQuestionsAllowed"
@@ -168,9 +168,9 @@ erDiagram
     PAYMENT {
         ObjectId _id PK
         ObjectId userId FK "→ USER"
-        enum type "booking|subscription|course|learning_path"
+        enum type "booking|subscription|course|learning_path|company_practice"
         ObjectId referenceId FK "đa hình"
-        enum referenceModel "Booking|Subscription|Enrollment|LearningPath"
+        enum referenceModel "Booking|Subscription|Enrollment|LearningPath|CompanyPractice"
         number amount
         enum provider "transfer|momo|zalopay|vnpay|card"
         string providerRef UK
@@ -700,7 +700,7 @@ erDiagram
         enum seniority
         string competencyId
         string roleCategory
-        enum source "baseline|llm_followup|moderator|org_template"
+        enum source "baseline|llm_followup|moderator|org_template|ai_generated|moderator_authored|enterprise_template"
         ObjectId orgId FK "→ COMPANY"
         ObjectId jobPostId FK "→ JOB_POST, câu doanh nghiệp (CO-05)"
         enum status "draft|pending_review|pending_platform_review|approved|rejected|deprecated"
@@ -721,17 +721,17 @@ erDiagram
     REPORT {
         ObjectId _id PK
         ObjectId reportedBy FK "→ USER"
-        enum targetType "mentor|booking|review|course|interview_question|interview_evaluation"
+        enum targetType "mentor|booking|review|course|interview_question|interview_evaluation|job_post"
         ObjectId targetId FK "đa hình"
         int questionIndex "chỉ cho báo cáo AI"
-        enum reason "late|unprofessional|inappropriate|no_show|fraud|other"
+        enum reason "late|unprofessional|inappropriate|no_show|fraud|misleading|discriminatory|other"
         enum reasonCode "irrelevant|inaccurate_scoring|hallucination|offensive|other"
         enum status "pending|reviewing|resolved|dismissed"
         ObjectId resolvedBy FK "→ USER"
     }
     MODERATION_ITEM {
         ObjectId _id PK
-        enum type "question_report|evaluation_report|evaluation_incomplete|course_prescreen"
+        enum type "question_report|evaluation_report|evaluation_incomplete|course_prescreen|job_post_report"
         enum status "open|in_review|resolved|dismissed"
         enum priority "low|normal|high"
         int priorityRank "tự tính"
@@ -790,7 +790,7 @@ erDiagram
     NOTIFICATION {
         ObjectId _id PK
         ObjectId userId FK "→ USER"
-        enum type "booking_* | payment_* | plan_* | course_* | feedback | system | learning_path_* | application_* | company_invite | rubric_* | job_post_hidden | ai_improvement_proposed | mentor_application_submitted | payout_requested"
+        enum type "booking_* | payment_* | plan_* | course_* | feedback | system | learning_path_* | application_* | company_invite | rubric_* | job_post_hidden | ai_improvement_proposed | mentor_application_submitted | payout_requested | company_practice_* | new_booking_request | new_review | certificate_ready"
         string title
         string body
         bool isRead
@@ -833,14 +833,14 @@ erDiagram
         number transferAmount
         string orderRef
         enum status "received|processed|ignored|unmatched|failed|held_inactive_account"
-        enum entityType "cart|booking|booking_group|course|subscription|learning_path (rỗng khi chưa khớp)"
+        enum entityType "cart|booking|booking_group|course|subscription|learning_path|company_practice (rỗng khi chưa khớp)"
         string entityId
         date receivedAt "QA-04, chỉ khi processed"
         date processedAt "QA-04"
         number processingMs "QA-04: processedAt − receivedAt"
     }
     ACHIEVEMENT {
-        ObjectId _id PK
+        ObjectId _id PK "di sản, không route/service nào dùng"
         string title
         string content
         enum category "Tin tức|Hoạt động|Sự kiện"
@@ -849,7 +849,9 @@ erDiagram
     }
 ```
 
-`SEPAY_WEBHOOK_EVENT` và `ACHIEVEMENT` không có khóa ngoại cứng: webhook khớp đối tượng qua `orderRef` → `Booking.paymentRef` / `Enrollment.paymentRef` / `CartOrder.orderRef` / `Payment.providerRef` (gói Pro, lộ trình), rồi ghi lại `entityType` + `entityId`. Lộ trình (LP-10): `Payment.providerRef` phải trùng `LearningPath.paymentRef` và lộ trình còn `pending_payment`; `entityId` là id lộ trình.
+`SEPAY_WEBHOOK_EVENT` và `ACHIEVEMENT` không có khóa ngoại cứng: webhook khớp đối tượng qua `orderRef` → `Booking.paymentRef` / `Enrollment.paymentRef` / `CartOrder.orderRef` / `Payment.providerRef` (gói Pro, lộ trình, gói luyện công ty), rồi ghi lại `entityType` + `entityId`. Lộ trình (LP-10): `Payment.providerRef` phải trùng `LearningPath.paymentRef` và lộ trình còn `pending_payment`; `entityId` là id lộ trình. Gói luyện công ty (CP-06) khớp tương tự với `CompanyPractice.paymentRef`.
+
+`ACHIEVEMENT`: file `models/Achievement.js` còn nhưng API `/api/achievements` và các trang tin tức đã gỡ ngày 25/11/2026; không route hay service nào đọc / ghi collection này.
 
 ---
 
@@ -894,7 +896,7 @@ erDiagram
 
 Conceptual ERD bản đầu (file `PROINTERVIEW_CONCEPTUAL.drawio`, đã xóa ngày 30/11/2026 vì lỗi thời) có 17 thực thể và ghi "chưa có role kiểm duyệt viên". Từ đó đến nay đã thêm:
 
-- `User.role` có thêm `moderator`, `enterprise`.
+- `User.role` có thêm `moderator`, `company_moderator` (tên cũ `enterprise`, đổi ở N-02/N-03).
 - Collection mới: `QuestionBank`, `ModerationItem`, `MentorshipRequest`, `MentorKnowledge`, `Coupon`, `LearningPath`, `LearningPathSession` (capstone FA26, LP-03), `PromptVersion` (AI-02), `AIImprovementProposal` (AI-03).
 - `Report` mở rộng `targetType` cho câu hỏi/đánh giá AI (`reasonCode` riêng).
 - `InterviewSession.answers` có `evaluationIncomplete`, `moderatorOverride`; `questions`/`answers` trỏ `questionBankId`.

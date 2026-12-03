@@ -122,7 +122,7 @@ Chi tiết triển khai và kiểm thử: [`docs/CART_BOOKING_PORT.md`](./docs/C
 ## Phần A — Backend Express (đã có trong repo)
 
 **Entrypoint:** `backend/src/server.js`  
-Routers mount: `/api/auth`, `/api/mentors`, `/api/bookings`, `/api/plans`, `/api/payments`, `/api/users`, `/api/courses`, `/api/reviews`, `/api/reports`, `/api/mentor`, `/api/notifications`, `/api/admin`, `/api/enrollments`, `/api/cv`, `/api/interviews`, `/api/upload`, `/api/ai`, `/api/achievements`, `/api/analytics`, `/api/mock` *(chỉ ngoài production)*, `/api/coupons`, `/api/competencies`, `/api/mentorship-requests`, `/api/learning-paths`.
+Routers mount: `/api/auth`, `/api/mentors`, `/api/bookings`, `/api/plans`, `/api/payments`, `/api/users`, `/api/courses`, `/api/reviews`, `/api/reports`, `/api/mentor`, `/api/notifications`, `/api/admin`, `/api/enrollments`, `/api/cv`, `/api/interviews`, `/api/upload`, `/api/ai`, `/api/analytics`, `/api/mock` *(chỉ ngoài production)*, `/api/coupons`, `/api/competencies`, `/api/mentorship-requests`, `/api/learning-paths`.
 
 ### A.1. `GET /`
 
@@ -335,7 +335,6 @@ Routers mount: `/api/auth`, `/api/mentors`, `/api/bookings`, `/api/plans`, `/api
 | POST | `/api/upload/jd` | Bearer | JD (PDF) |
 | POST | `/api/upload/course-thumbnail` | Bearer + Mentor | Ảnh bìa khóa |
 | POST | `/api/upload/course-video` | Bearer + Mentor | Video bài học |
-| POST | `/api/upload/achievement-image` | Bearer + Admin | Ảnh tin tức / hoạt động (CMS achievements) |
 
 ### A.10. Module Admin — `/api/admin`
 
@@ -485,21 +484,9 @@ Routers mount: `/api/auth`, `/api/mentors`, `/api/bookings`, `/api/plans`, `/api
 
 ---
 
-### A.14. Module Achievements — `/api/achievements`
+### A.14. Module Achievements — đã gỡ
 
-**File:** `backend/src/routes/achievements.js` · **Model:** `Achievement`
-
-| Method | Path | Auth | Mô tả |
-|:-------|:-----|:-----|:------|
-| GET | `/api/achievements` | — | Tin tức & hoạt động đã publish; query `?all=true` + Bearer admin → gồm bản nháp |
-| GET | `/api/achievements/:id` | — | Chi tiết bài viết |
-| POST | `/api/achievements` | Bearer + Admin | Tạo — body: `title`, `content`, `category?`, `imageUrl?`, `images?`, `isPublished?`, `date?` |
-| PUT | `/api/achievements/:id` | Bearer + Admin | Cập nhật |
-| DELETE | `/api/achievements/:id` | Bearer + Admin | Xóa |
-
-**`category`:** `Tin tức` \| `Hoạt động` \| `Sự kiện`
-
-**FE:** `/achievements`, `/achievements/:id` (`Achievements.jsx`, `AchievementDetail.jsx`) · Admin CMS: `/admin/achievements` · Upload ảnh: `POST /api/upload/achievement-image`.
+`/api/achievements` (CRUD tin tức & hoạt động) và `POST /api/upload/achievement-image` đã gỡ ngày 25/11/2026 (không có trong REGISTRATION_V4). FE: `/achievements`, `/achievements/:id` redirect về `/`; `/admin/achievements` redirect về `/admin`. File `models/Achievement.js` còn nhưng không route/service nào dùng.
 
 ---
 
@@ -795,18 +782,18 @@ Job `aiImprovementMinerJob` tự backtest đề xuất mới (`backtest: null`).
 | POST | `/api/jobs/:id/practice` | `[CUSTOMER]` **CP-05.** Body `{ cvId, consent: true }` → `201 { practice }` (gói `pending_payment`, các vòng `locked` kèm `shareAmount` chia theo LP-09, phí `Company.practiceFeeRate`). `consent` phải đúng `true` → 400; thiếu CV → 400; CV không phải của mình → 404; CV `isValidCv: false` → 400. Job không mở (`closed`, `hidden`, quá hạn, công ty `suspended`) → 404; job chưa bán gói (`practiceProgram.enabled` false, không vòng, giá 0) → 400; đang có gói `pending_payment` / `active` cho job → 409 (index `candidate_job_open_unique`, kể cả 2 request cùng lúc) |
 | GET | `/api/jobs` · `/api/jobs/:id` | **CP-05:** mỗi job có `practice`: `{ enabled: false }` hoặc `{ enabled: true, price, roundCount }`; trang chi tiết thêm `rounds[] { order, name, durationMinutes, description }`. Không trả lịch hay rubric |
 | GET | `/api/company/jobs/:id/practice-program` | `[COMPANY_MOD]` **CP-04.** `{ program }`: `enabled`, `price`, `rounds[] { order, name, durationMinutes, description, rubricId }`, `availableSlots` (`dd/mm/yyyy` → `HH:mm[]`), `blockedDates`, `recurringSchedule[] { dayOfWeek 0–6, slots }`, `hasSchedule`, `canEnable` (job `draft` / `published`). Job công ty khác → 404 |
-| PUT | `/api/company/jobs/:id/practice-program` | `[COMPANY_MOD]` **CP-04.** Ghi đè cả quy trình; vòng đánh số theo thứ tự gửi (tối đa 10, thời lượng 15–240 phút, giá số nguyên). Ngày nhận `dd/mm/yyyy` hoặc `yyyy-mm-dd`, lưu `dd/mm/yyyy`; giờ `HH:mm`. `enabled: true` bắt buộc `price > 0`, ≥ 1 vòng, job không `closed` / `hidden` → 400 (lịch không còn bắt buộc từ đề xuất (as): HR xếp giờ từng vòng; các field lịch vẫn nhận để tương thích). Rubric phải `approved`, cùng công ty, cùng `roleCategory` → 400. Công ty `suspended` → 403 (middleware). Gói đã bán không đổi (`roundsSnapshot`) |
+| PUT | `/api/company/jobs/:id/practice-program` | `[COMPANY_MOD]` **CP-04.** Ghi đè cả quy trình; vòng đánh số theo thứ tự gửi (tối đa 10, thời lượng 15–240 phút, giá số nguyên). Ngày nhận `dd/mm/yyyy` hoặc `yyyy-mm-dd`, lưu `dd/mm/yyyy`; giờ `HH:mm`. `enabled: true` bắt buộc `price > 0`, ≥ 1 vòng, job không `closed` / `hidden` → 400 (lịch không còn bắt buộc từ đề xuất (au): HR xếp giờ từng vòng; các field lịch vẫn nhận để tương thích). Rubric phải `approved`, cùng công ty, cùng `roleCategory` → 400. Công ty `suspended` → 403 (middleware). Gói đã bán không đổi (`roundsSnapshot`) |
 | POST | `/api/company/jobs/:id/practice-program/copy` | `[COMPANY_MOD]` **CP-04.** `{ fromJobId }` chép vòng, giá, lịch từ job khác cùng công ty (Q1); bản chép luôn `enabled: false`; rubric chỉ giữ khi cùng `roleCategory`. Nguồn chưa có vòng / chính nó → 400 |
-| GET | `/api/company-practices/me` · `/api/company-practices/:id` | `[CUSTOMER]` **CP-06.** Gói luyện của tôi (mới trước) / chi tiết gói kèm từng vòng (`status`, `date`, `timeSlot`, `outcome`, `rubricScores`, `feedback`, `interviewerName`). Gói người khác → 404 |
+| GET | `/api/company-practices/me` · `/api/company-practices/:id` | `[CUSTOMER]` **CP-06.** Gói luyện của tôi (mới trước) / chi tiết gói kèm từng vòng (`status`, `date`, `timeSlot`, `outcome`, `rubricScores`, `feedback`, `interviewerName`). Gói người khác → 404. **Đề xuất (as):** chi tiết gói `pending_payment` có `pendingTransfer { orderRef, paymentExpiresAt, submitted }` khi mã CK còn hạn hoặc đã báo chuyển, ngược lại `null` |
 | POST | `/api/company-practices/:id/checkout` | `[CUSTOMER]` **CP-06.** Gói `pending_payment` → `{ practice, payment { paymentId, orderRef (PI…), amount, status, paymentExpiresAt, expiresInMs, timeoutMinutes } }`. Còn hạn: trả lại đúng mã, không gia hạn; hết hạn (15 phút): mã mới. Đã thanh toán / không chờ thanh toán → 409 |
 | PATCH | `/api/company-practices/:id/submit-transfer` | `[CUSTOMER]` **CP-06.** Báo «Đã chuyển khoản» (giúp admin đối soát). Chưa có giao dịch → 404; mã hết hạn → 409 |
-| POST | `/api/company-practices/:id/cancel` | `[CUSTOMER]` **CP-06.** Bỏ gói **chưa thanh toán**: gói + vòng `cancelled`, giao dịch CK đang chờ huỷ; mua lại được (index Q14 nhả). Gói đã thanh toán → 409 |
+| POST | `/api/company-practices/:id/cancel` | `[CUSTOMER]` **CP-06.** Bỏ gói **chưa thanh toán**: gói + vòng `cancelled`, giao dịch CK đang chờ (đã hết hạn) huỷ; mua lại được (index Q14 nhả). Gói đã thanh toán → 409. **Đề xuất (as):** mã CK còn hạn hoặc ứng viên đã báo chuyển khoản → 409 (tiền có thể đang về) |
 | POST | `/api/payments/webhook/sepay` | **CP-06:** khớp thêm Payment `company_practice` (mã PI = `CompanyPractice.paymentRef`, đúng số tiền, còn hạn) → gói `active`, vòng 1 `open`, thông báo `company_practice_paid` cho ứng viên và Company Moderator. `GET /api/payments/transfer-status` trả `entityType: company_practice`, `redirectTo: /company-practices/:id` |
 | GET | `/api/admin/payments/company-practice-transfers` | `[ADMIN]` **CP-06.** `?status=pending|expired|paid|refund` → `{ payments[], stats }` (ứng viên, công ty, gói, `confirmedVia` sepay/admin) |
 | PATCH | `/api/admin/payments/:id/confirm-company-practice-transfer` | `[ADMIN]` **CP-06.** `{ amount?, force?, forceNote? }`. Không `force`: ứng viên phải đã báo chuyển khoản. Tiền đến sau khi mã hết hạn: bắt buộc `force` + lý do ≥ 3 ký tự. Số tiền lệch → 400 |
 | GET | `/api/admin/analytics/revenue` · `/api/admin/finance/summary` | **CP-06:** thêm nguồn `company_practice` (gross = tiền thu trừ hoàn; phí nền tảng = tổng `platformFee` các vòng chưa huỷ; phần còn lại của công ty nằm ở `mentorNet` của nguồn này) |
-| POST | `/api/company-practices/:id/rounds/:rid/respond` | `[CUSTOMER]` **CP-07, đề xuất (as).** Trả lời lịch HR xếp. `{ accept: true }` → vòng `proposed → scheduled` (kiểm lại trùng lịch, CP-03). `{ accept: false, reason }` (lý do 5–500 ký tự, bắt buộc) → `proposed → open`, lý do lưu `declines[]`, HR nhận thông báo + email để xếp lại. Vòng không `proposed` / gói không `active` / đã quá giờ hẹn → 409; thiếu lý do → 400. Không trả lời tới giờ hẹn: `bookingStaleSweepJob` chuyển vòng `done` + `not_passed`, không hoàn tiền |
-| POST | `/api/company/practices/:id/rounds/:rid/schedule` | `[COMPANY_MOD]` **CP-07, đề xuất (as).** `{ date: dd/mm/yyyy, timeSlot: HH:mm, note? }` → `{ round }` vòng `open | proposed → proposed` (gửi lại = đổi lịch). Giờ do công ty tự sắp, không theo khung giờ khai báo. Vòng `locked` (vòng trước chưa có kết quả, Q8) / đã chốt → 409; gói chưa `active` → 409; giờ sai định dạng hoặc < 60 phút nữa → 400; đã xếp cho ứng viên khác cùng tin đúng giờ đó → 409; ứng viên trùng lịch khác → 409 (không lộ lịch). Ứng viên nhận thông báo `company_practice_round_proposed` + email (nói rõ phải trả lời trước giờ hẹn, không trả lời thì huỷ, không hoàn tiền). Gói công ty khác → 404 |
+| POST | `/api/company-practices/:id/rounds/:rid/respond` | `[CUSTOMER]` **CP-07, đề xuất (au).** Trả lời lịch HR xếp. `{ accept: true }` → vòng `proposed → scheduled` (kiểm lại trùng lịch, CP-03). `{ accept: false, reason }` (lý do 5–500 ký tự, bắt buộc) → `proposed → open`, lý do lưu `declines[]`, HR nhận thông báo + email để xếp lại. Vòng không `proposed` / gói không `active` / đã quá giờ hẹn → 409; thiếu lý do → 400. Không trả lời tới giờ hẹn: `bookingStaleSweepJob` chuyển vòng `done` + `not_passed`, không hoàn tiền |
+| POST | `/api/company/practices/:id/rounds/:rid/schedule` | `[COMPANY_MOD]` **CP-07, đề xuất (au).** `{ date: dd/mm/yyyy, timeSlot: HH:mm, note? }` → `{ round }` vòng `open | proposed → proposed` (gửi lại = đổi lịch). Giờ do công ty tự sắp, không theo khung giờ khai báo. Vòng `locked` (vòng trước chưa có kết quả, Q8) / đã chốt → 409; gói chưa `active` → 409; giờ sai định dạng hoặc < 60 phút nữa → 400; đã xếp cho ứng viên khác cùng tin đúng giờ đó → 409; ứng viên trùng lịch khác → 409 (không lộ lịch). Ứng viên nhận thông báo `company_practice_round_proposed` + email (nói rõ phải trả lời trước giờ hẹn, không trả lời thì huỷ, không hoàn tiền). Gói công ty khác → 404 |
 | GET | `/api/company-practices/:id/rounds/:rid/meeting` | `[CUSTOMER]` **CP-07.** `{ round, meeting }`: JaaS (`provider: jaas`, `roomName` = `ProInterview-practice-<roundId>`, JWT claim `room` đúng tên phòng — SEC-01) hoặc `jitsi_public`. Chỉ khi vòng `scheduled` và trong cửa sổ 15 phút trước giờ bắt đầu → 60 phút sau giờ kết thúc, khác → 409/403 |
 | GET | `/api/company-practices/guest-meeting` | **Công khai** **CP-07 (Q19).** `?token=&name=` → `{ round, meeting }` cho người nội bộ công ty (moderator phòng). Token sai, đã tạo lại hoặc hết hạn (2 giờ sau giờ kết thúc) → 403; ngoài giờ vào phòng → 403. Giới hạn 30 lần / 15 phút / IP |
 | GET | `/api/company/practices/:id/rounds/:rid/meeting` | `[COMPANY_MOD]` **CP-07 (Q19).** Vào phòng với vai `company` (moderator phòng). Gói công ty khác → 404 |
@@ -1060,7 +1047,6 @@ Danh sách phẳng method/path (C.1–C.17) để tra cứu nhanh. **Đã có ro
 | POST | `/api/upload/jd` |
 | POST | `/api/upload/course-thumbnail` |
 | POST | `/api/upload/course-video` |
-| POST | `/api/upload/achievement-image` |
 
 ### C.14. Admin — `/api/admin`
 
@@ -1131,15 +1117,9 @@ Danh sách phẳng method/path (C.1–C.17) để tra cứu nhanh. **Đã có ro
 | GET | `/api/admin/analytics/users/:id/journey` | Admin — `?days=`, `?limit=` |
 | GET | `/api/admin/analytics/revenue` | Admin — `?days=` hoặc `?month=YYYY-MM` |
 
-### C.17. Achievements — `/api/achievements`
+### C.17. Achievements — đã gỡ
 
-| Method | Path | Auth |
-|:-------|:-----|:-----|
-| GET | `/api/achievements` | Public — `?all=true` (admin) |
-| GET | `/api/achievements/:id` | Public |
-| POST | `/api/achievements` | Admin |
-| PUT | `/api/achievements/:id` | Admin |
-| DELETE | `/api/achievements/:id` | Admin |
+Đã gỡ ngày 25/11/2026, xem A.14.
 
 ---
 
@@ -1237,7 +1217,7 @@ Chi tiết collection và field: [`backend/DATABASE.md`](./backend/DATABASE.md).
 | Collection | Model | Ghi chú |
 |:-----------|:------|:--------|
 | `user_events` | `UserEvent.js` | Page view / action tracking — analytics |
-| `achievements` | `Achievement.js` | Tin tức & hoạt động công khai + CMS admin |
+| `achievements` | `Achievement.js` | Di sản: tin tức & hoạt động; API đã gỡ (A.14), không route/service nào dùng |
 | `coupons` | `Coupon.js` | Mã giảm giá Checkout (booking/enrollment/subscription), 1 lần/user |
 
 Field presence trên `User`: `lastSeenAt` (heartbeat `/api/auth/presence` + `authJwt`).
@@ -1253,7 +1233,6 @@ Field presence trên `User`: `lastSeenAt` (heartbeat `/api/auth/presence` + `aut
 | Admin client | `frontend/src/app/api/adminApi.js` |
 | Analytics client | `frontend/src/app/utils/analytics/analyticsApi.js`, `hooks/usePageAnalytics.js` |
 | Presence heartbeat | `frontend/src/app/hooks/useUserPresence.js` |
-| Achievements client | `frontend/src/app/api/achievementsApi.js` |
 | Notifications client | `frontend/src/app/api/notificationApi.js` |
 | Upload client | `frontend/src/app/api/uploadApi.js` |
 | Mentor client | `frontend/src/app/utils/mentorApi.js` |
@@ -1261,7 +1240,6 @@ Field presence trên `User`: `lastSeenAt` (heartbeat `/api/auth/presence` + `aut
 | D-ID stream | `frontend/src/app/hooks/useDIDStream.js` |
 | AI proxy routes | `backend/src/routes/aiProviders.js` |
 | Analytics routes | `backend/src/routes/analytics.js` |
-| Achievements routes | `backend/src/routes/achievements.js` |
 | User presence util | `backend/src/utils/userPresence.js` |
 | Analytics service | `backend/src/services/analyticsService.js` |
 | Entry server | `backend/src/server.js` |
@@ -1280,7 +1258,7 @@ Field presence trên `User`: `lastSeenAt` (heartbeat `/api/auth/presence` + `aut
 
 | Method | Endpoint | Quyền / nội dung |
 |---|---|---|
-| GET | `/api/payments/history?page=&limit=&type=&status=` | Chủ tài khoản; trả `payments`, `pagination`; khóa trong giỏ có `cartOrderId` |
+| GET | `/api/payments/history?page=&limit=&type=&status=` | Chủ tài khoản; trả `payments`, `pagination`; khóa trong giỏ có `cartOrderId`, `cartTotalAmount`. Mỗi dòng có `orderRef` (mã PI của đơn giỏ / ghi danh / booking để chuyển khoản lại) và `paymentExpiresAt`; `providerRef` nội bộ `trf-…` được thay bằng `orderRef` khi hiển thị (DB giữ nguyên) |
 | GET | `/api/payments/:id/invoice` | Chủ giao dịch hoặc admin; PDF của payment thành công |
 | GET | `/api/bookings/:id/invoice` | Chủ giao dịch hoặc admin; PDF booking đã thanh toán |
 | GET | `/api/enrollments/:id/invoice` | Chủ giao dịch hoặc admin; PDF học phí |

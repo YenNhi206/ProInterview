@@ -92,17 +92,16 @@ Table 4.2 : Table Descriptions
 | 37 | LESSON | Embedded in MODULE | Stores a lesson: type, video or document URL, duration, resources, order and free-preview flag. |
 | 38 | ENROLLMENT | Collection | Stores a candidate's access to a course: originating cart order, completed lessons, progress, notes, certificate, price paid, platform fee, payment state and earnings clearance. |
 | 39 | COURSE_QA | Collection | Stores a question a learner asks on a lesson with its answers (from learners or the mentor), upvotes and pinned flag. |
-| 40 | MENTOR_PEER_REVIEW | Collection | Stores a mentor's peer review of another mentor's course: content, quality and price-value ratings and feedback. |
-| 41 | REVIEW | Collection | Stores a candidate's rating and comment on a mentor or a course, the related booking, attachments, mentor reply and visibility. |
-| 42 | REPORT | Collection | Stores user reports on a mentor, booking, review, course, AI interview question or evaluation, or job post: reason code, description, evidence, status, resolution and resolver. |
-| 43 | MODERATION_ITEM | Collection | Stores a moderation queue item (from a report, an incomplete AI evaluation, a course pre-screen or a job post report): type, status, priority, references, content snapshot, assigned moderator and resolution. |
-| 44 | NOTIFICATION | Collection | Stores in-app notifications per user with type, title, body, read flag and links to the related record. |
-| 45 | ACTIVITY | Collection | Stores the activity feed shown on a user's dashboard: type, description and reference. |
-| 46 | USER_EVENT | Collection | Stores page and action analytics events per user: route, action, duration and client session. |
-| 47 | SECURITY_LOG | Collection | Stores security and audit events (prompt injection attempts, rate-limit hits, suspicious AI output, admin, moderator, company moderator and mentor actions): type, details, IP address and user agent. |
-| 48 | COST_EVENT | Collection | Stores the cost ledger of paid AI and media calls: kind, model, cost in USD and VND and cache hit. |
-| 49 | SEPAY_WEBHOOK_EVENT | Collection | Stores each SePay bank-transfer webhook received: SePay ID (unique), amount, order reference, matched record, processing status and timing. |
-| 50 | ACHIEVEMENT | Collection | Stores the platform achievements and news published on the public achievements page. |
+| 40 | REVIEW | Collection | Stores a candidate's rating and comment on a mentor or a course, the related booking, attachments, mentor reply and visibility. |
+| 41 | REPORT | Collection | Stores user reports on a mentor, booking, review, course, AI interview question or evaluation, or job post: reason code, description, evidence, status, resolution and resolver. |
+| 42 | MODERATION_ITEM | Collection | Stores a moderation queue item (from a report, an incomplete AI evaluation, a course pre-screen or a job post report): type, status, priority, references, content snapshot, assigned moderator and resolution. |
+| 43 | NOTIFICATION | Collection | Stores in-app notifications per user with type, title, body, read flag and links to the related record. |
+| 44 | ACTIVITY | Collection | Stores the activity feed shown on a user's dashboard: type, description and reference. |
+| 45 | USER_EVENT | Collection | Stores page and action analytics events per user: route, action, duration and client session. |
+| 46 | SECURITY_LOG | Collection | Stores security and audit events (prompt injection attempts, rate-limit hits, suspicious AI output, admin, moderator, company moderator and mentor actions): type, details, IP address and user agent. |
+| 47 | COST_EVENT | Collection | Stores the cost ledger of paid AI and media calls: kind, model, cost in USD and VND and cache hit. |
+| 48 | SEPAY_WEBHOOK_EVENT | Collection | Stores each SePay bank-transfer webhook received: SePay ID (unique), amount, order reference, matched record, processing status and timing. |
+| 49 | ACHIEVEMENT | Collection | Stores the platform achievements and news published on the public achievements page. |
 
 ### 3. Detailed Design
 
@@ -276,7 +275,9 @@ Table 4.2 : Table Descriptions
 
 *Figure 3.2.4.2 Sequence Diagram*
 
-##### 3.3 CV Analysis3.3.1 Upload & Analyze CV
+#### 3.3 CV Analysis
+
+##### 3.3.1 Upload & Analyze CV
 
 3.3.1.1 Upload & Analyze CV - Class
 
@@ -304,17 +305,17 @@ Table 4.2 : Table Descriptions
 
 *Figure 3.3.2.2 Sequence Diagram*
 
-##### 3.3.3 View CV Analysis History
+##### 3.3.3 View CV Analysis Detail
 
-3.3.3.1 View CV Analysis History - Class
+3.3.3.1 View CV Analysis Detail - Class
 
-*(Image kept in the report, not stored in this repository.)*
+*(Editable diagram: `docs/detailed-design/3.3_CV_Analysis.drawio`, page "3.3.3 View CV Analysis Detail - Class".)*
 
 *Figure 3.3.3.1 Class Diagram*
 
-3.3.3.2 View CV Analysis History - Sequence
+3.3.3.2 View CV Analysis Detail - Sequence
 
-*(Image kept in the report, not stored in this repository.)*
+*(Editable diagram: `docs/detailed-design/3.3_CV_Analysis.drawio`, page "3.3.3 View CV Analysis Detail - Sequence".)*
 
 *Figure 3.3.3.2 Sequence Diagram*
 
@@ -366,13 +367,13 @@ Table 4.2 : Table Descriptions
 
 3.4.1.1 Start Interview Session - Class
 
-*(Image kept in the report, not stored in this repository.)*
+*(Editable diagram: `docs/detailed-design/3.4_AI_Mock_Interview.drawio`, page "3.4.1 Start Interview Session - Class".)*
 
 *Figure 3.4.1.1 Class Diagram*
 
 3.4.1.2 Start Interview Session - Sequence
 
-*(Image kept in the report, not stored in this repository.)*
+*(Editable diagram: `docs/detailed-design/3.4_AI_Mock_Interview.drawio`, page "3.4.1 Start Interview Session - Sequence".)*
 
 *Figure 3.4.1.2 Sequence Diagram*
 
@@ -446,6 +447,48 @@ Table 4.2 : Table Descriptions
 
 *Figure 3.4.6.2 Sequence Diagram*
 
+##### 3.4.7 Generate Follow-up Questions
+
+3.4.7.1 Generate Follow-up Questions - Class
+
+*(Editable diagram: `docs/detailed-design/3.4_AI_Mock_Interview.drawio`, page "3.4.7 Generate Follow-up Questions - Class".)*
+
+*Figure 3.4.7.1 Class Diagram*
+
+3.4.7.2 Generate Follow-up Questions - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.4_AI_Mock_Interview.drawio`, page "3.4.7 Generate Follow-up Questions - Sequence".)*
+
+*Figure 3.4.7.2 Sequence Diagram*
+
+##### 3.4.8 Analyze Face Frame
+
+3.4.8.1 Analyze Face Frame - Class
+
+*(Editable diagram: `docs/detailed-design/3.4_AI_Mock_Interview.drawio`, page "3.4.8 Analyze Face Frame - Class".)*
+
+*Figure 3.4.8.1 Class Diagram*
+
+3.4.8.2 Analyze Face Frame - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.4_AI_Mock_Interview.drawio`, page "3.4.8 Analyze Face Frame - Sequence".)*
+
+*Figure 3.4.8.2 Sequence Diagram*
+
+##### 3.4.9 Pre-generate Avatar Video
+
+3.4.9.1 Pre-generate Avatar Video - Class
+
+*(Editable diagram: `docs/detailed-design/3.4_AI_Mock_Interview.drawio`, page "3.4.9 Pre-generate Avatar Video - Class".)*
+
+*Figure 3.4.9.1 Class Diagram*
+
+3.4.9.2 Pre-generate Avatar Video - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.4_AI_Mock_Interview.drawio`, page "3.4.9 Pre-generate Avatar Video - Sequence".)*
+
+*Figure 3.4.9.2 Sequence Diagram*
+
 #### 3.5 Mentor Discovery
 
 ##### 3.5.1 Search Mentors
@@ -506,145 +549,117 @@ Table 4.2 : Table Descriptions
 
 #### 3.6 Booking Customer
 
-##### 3.6.1 Book Mentor
+##### 3.6.1 Schedule Learning Path Session
 
-3.6.1.1 Book Mentor - Class
+3.6.1.1 Schedule Learning Path Session - Class
 
-*(Image kept in the report, not stored in this repository.)*
+*(Editable diagram: `docs/detailed-design/3.6_Booking_Customer.drawio`, page "3.6.1 Schedule Learning Path Session - Class".)*
 
 *Figure 3.6.1.1 Class Diagram*
 
-3.6.1.1 Book Mentor - Sequence
+3.6.1.2 Schedule Learning Path Session - Sequence
 
-*(Image kept in the report, not stored in this repository.)*
+*(Editable diagram: `docs/detailed-design/3.6_Booking_Customer.drawio`, page "3.6.1 Schedule Learning Path Session - Sequence".)*
 
 *Figure 3.6.1.2 Sequence Diagram*
 
-##### 3.6.2 Submit Bank Transfer for Booking
+##### 3.6.2 Pay Learning Path by Bank Transfer
 
-3.6.2.1 Submit Bank Transfer for Booking - Class
+3.6.2.1 Pay Learning Path by Bank Transfer - Class
 
-*(Image kept in the report, not stored in this repository.)*
+*(Editable diagram: `docs/detailed-design/3.6_Booking_Customer.drawio`, page "3.6.2 Pay Learning Path by Bank Transfer - Class".)*
 
 *Figure 3.6.2.1 Class Diagram*
 
-3.6.2.2 Submit Bank Transfer for Booking - Sequence
+3.6.2.2 Pay Learning Path by Bank Transfer - Sequence
 
-*(Image kept in the report, not stored in this repository.)*
+*(Editable diagram: `docs/detailed-design/3.6_Booking_Customer.drawio`, page "3.6.2 Pay Learning Path by Bank Transfer - Sequence".)*
 
 *Figure 3.6.2.2 Sequence Diagram*
 
-##### 3.6.3 View My Bookings
+##### 3.6.3 View My Learning Path Sessions
 
-3.6.3.1 View My Bookings - Class
+3.6.3.1 View My Learning Path Sessions - Class
 
-*(Image kept in the report, not stored in this repository.)*
+*(Editable diagram: `docs/detailed-design/3.6_Booking_Customer.drawio`, page "3.6.3 View My Learning Path Sessions - Class".)*
 
 *Figure 3.6.3.1 Class Diagram*
 
-3.6.3.2 View My Bookings - Sequence
+3.6.3.2 View My Learning Path Sessions - Sequence
 
-*(Image kept in the report, not stored in this repository.)*
+*(Editable diagram: `docs/detailed-design/3.6_Booking_Customer.drawio`, page "3.6.3 View My Learning Path Sessions - Sequence".)*
 
 *Figure 3.6.3.2 Sequence Diagram*
 
-##### 3.6.4 Reschedule Booking
+##### 3.6.4 Join Meeting Room
 
-3.6.4.1 Reschedule Booking - Class
+3.6.4.1 Join Meeting Room - Class
 
-*(Image kept in the report, not stored in this repository.)*
+*(Editable diagram: `docs/detailed-design/3.6_Booking_Customer.drawio`, page "3.6.4 Join Meeting Room - Class".)*
 
 *Figure 3.6.4.1 Class Diagram*
 
-3.6.4.2 Reschedule Booking - Sequence
+3.6.4.2 Join Meeting Room - Sequence
 
-*(Image kept in the report, not stored in this repository.)*
+*(Editable diagram: `docs/detailed-design/3.6_Booking_Customer.drawio`, page "3.6.4 Join Meeting Room - Sequence".)*
 
 *Figure 3.6.4.2 Sequence Diagram*
 
-##### 3.6.5 Cancel Booking
+##### 3.6.5 Report Mentor No-Show
 
-3.6.5.1 Cancel Booking - Class
+3.6.5.1 Report Mentor No-Show - Class
 
-*(Image kept in the report, not stored in this repository.)*
+*(Editable diagram: `docs/detailed-design/3.6_Booking_Customer.drawio`, page "3.6.5 Report Mentor No-Show - Class".)*
 
 *Figure 3.6.5.1 Class Diagram*
 
-3.6.5.2 Cancel Booking - Sequence
+3.6.5.2 Report Mentor No-Show - Sequence
 
-*(Image kept in the report, not stored in this repository.)*
+*(Editable diagram: `docs/detailed-design/3.6_Booking_Customer.drawio`, page "3.6.5 Report Mentor No-Show - Sequence".)*
 
 *Figure 3.6.5.2 Sequence Diagram*
 
-##### 3.6.6 Join Meeting Room
+##### 3.6.6 Download Learning Path Invoice
 
-3.6.6.1 Join Meeting Room - Class
+3.6.6.1 Download Learning Path Invoice - Class
 
-*(Image kept in the report, not stored in this repository.)*
+*(Editable diagram: `docs/detailed-design/3.6_Booking_Customer.drawio`, page "3.6.6 Download Learning Path Invoice - Class".)*
 
 *Figure 3.6.6.1 Class Diagram*
 
-3.6.6.2 Join Meeting Room - Sequence
+3.6.6.2 Download Learning Path Invoice - Sequence
 
-*(Image kept in the report, not stored in this repository.)*
+*(Editable diagram: `docs/detailed-design/3.6_Booking_Customer.drawio`, page "3.6.6 Download Learning Path Invoice - Sequence".)*
 
 *Figure 3.6.6.2 Sequence Diagram*
 
-##### 3.6.7 Report Mentor No-Show
-
-3.6.7.1 Report Mentor No-Show - Class
-
-*(Image kept in the report, not stored in this repository.)*
-
-*Figure 3.6.7.1 Class Diagram*
-
-3.6.7.2 Report Mentor No-Show- Sequence
-
-*(Image kept in the report, not stored in this repository.)*
-
-*Figure 3.6.7.2 Sequence Diagram*
-
-##### 3.6.8 Download Booking Invoice
-
-3.6.8.1 Download Booking Invoice - Class
-
-*(Image kept in the report, not stored in this repository.)*
-
-*Figure 3.6.8.1 Class Diagram*
-
-3.6.8.2 Download Booking Invoice - Sequence
-
-*(Image kept in the report, not stored in this repository.)*
-
-*Figure 3.6.8.2 Sequence Diagram*
-
 #### 3.7 Booking Mentor
 
-##### 3.7.1 View Mentor Bookings
+##### 3.7.1 View Mentor Learning Path Sessions
 
-3.7.1.1 View Mentor Bookings - Class
+3.7.1.1 View Mentor Learning Path Sessions - Class
 
-*(Image kept in the report, not stored in this repository.)*
+*(Editable diagram: `docs/detailed-design/3.7_Booking_Mentor.drawio`, page "3.7.1 View Mentor Learning Path Sessions - Class".)*
 
 *Figure 3.7.1.1 Class Diagram*
 
-3.7.1.2 View Mentor Bookings - Sequence
+3.7.1.2 View Mentor Learning Path Sessions - Sequence
 
-*(Image kept in the report, not stored in this repository.)*
+*(Editable diagram: `docs/detailed-design/3.7_Booking_Mentor.drawio`, page "3.7.1 View Mentor Learning Path Sessions - Sequence".)*
 
 *Figure 3.7.1.2 Sequence Diagram*
 
-##### 3.7.2 Confirm Booking
+##### 3.7.2 Propose Supplementary Session
 
-3.7.2.1 Confirm Booking - Class
+3.7.2.1 Propose Supplementary Session - Class
 
-*(Image kept in the report, not stored in this repository.)*
+*(Editable diagram: `docs/detailed-design/3.7_Booking_Mentor.drawio`, page "3.7.2 Propose Supplementary Session - Class".)*
 
 *Figure 3.7.2.1 Class Diagram*
 
-3.7.2.2 Confirm Booking - Sequence
+3.7.2.2 Propose Supplementary Session - Sequence
 
-*(Image kept in the report, not stored in this repository.)*
+*(Editable diagram: `docs/detailed-design/3.7_Booking_Mentor.drawio`, page "3.7.2 Propose Supplementary Session - Sequence".)*
 
 *Figure 3.7.2.2 Sequence Diagram*
 
@@ -652,27 +667,27 @@ Table 4.2 : Table Descriptions
 
 3.7.3.1 Start & Check-in Meeting - Class
 
-*(Image kept in the report, not stored in this repository.)*
+*(Editable diagram: `docs/detailed-design/3.7_Booking_Mentor.drawio`, page "3.7.3 Start & Check-in Meeting - Class".)*
 
 *Figure 3.7.3.1 Class Diagram*
 
 3.7.3.2 Start & Check-in Meeting - Sequence
 
-*(Image kept in the report, not stored in this repository.)*
+*(Editable diagram: `docs/detailed-design/3.7_Booking_Mentor.drawio`, page "3.7.3 Start & Check-in Meeting - Sequence".)*
 
 *Figure 3.7.3.2 Sequence Diagram*
 
-##### 3.7.4 Complete Booking & Save Notes
+##### 3.7.4 Submit Session Feedback
 
-3.7.4.1 Complete Booking & Save Notes - Class
+3.7.4.1 Submit Session Feedback - Class
 
-*(Image kept in the report, not stored in this repository.)*
+*(Editable diagram: `docs/detailed-design/3.7_Booking_Mentor.drawio`, page "3.7.4 Submit Session Feedback - Class".)*
 
 *Figure 3.7.4.1 Class Diagram*
 
-3.7.4.2 Complete Booking & Save Notes - Sequence
+3.7.4.2 Submit Session Feedback - Sequence
 
-*(Image kept in the report, not stored in this repository.)*
+*(Editable diagram: `docs/detailed-design/3.7_Booking_Mentor.drawio`, page "3.7.4 Submit Session Feedback - Sequence".)*
 
 *Figure 3.7.4.2 Sequence Diagram*
 
@@ -680,29 +695,43 @@ Table 4.2 : Table Descriptions
 
 3.7.5.1 Save Mentor Knowledge - Class
 
-*(Image kept in the report, not stored in this repository.)*
+*(Editable diagram: `docs/detailed-design/3.7_Booking_Mentor.drawio`, page "3.7.5 Save Mentor Knowledge - Class".)*
 
 *Figure 3.7.5.1 Class Diagram*
 
 3.7.5.2 Save Mentor Knowledge - Sequence
 
-*(Image kept in the report, not stored in this repository.)*
+*(Editable diagram: `docs/detailed-design/3.7_Booking_Mentor.drawio`, page "3.7.5 Save Mentor Knowledge - Sequence".)*
 
 *Figure 3.7.5.2 Sequence Diagram*
 
+##### 3.7.6 Reschedule Session by Mentor
+
+3.7.6.1 Reschedule Session by Mentor - Class
+
+*(Editable diagram: `docs/detailed-design/3.7_Booking_Mentor.drawio`, page "3.7.6 Reschedule Session by Mentor - Class".)*
+
+*Figure 3.7.6.1 Class Diagram*
+
+3.7.6.2 Reschedule Session by Mentor - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.7_Booking_Mentor.drawio`, page "3.7.6 Reschedule Session by Mentor - Sequence".)*
+
+*Figure 3.7.6.2 Sequence Diagram*
+
 #### 3.8 Mentorship Request
 
-##### 3.8.1 Post Mentorship Request
+##### 3.8.1 Submit Mentorship Request
 
-3.8.1.1 Post Mentorship Request - Class
+3.8.1.1 Submit Mentorship Request - Class
 
-*(Image kept in the report, not stored in this repository.)*
+*(Editable diagram: `docs/detailed-design/3.8_Mentorship_Request.drawio`, page "3.8.1 Submit Mentorship Request - Class".)*
 
 *Figure 3.8.1.1 Class Diagram*
 
-3.8.1.2 Post Mentorship Request - Sequence
+3.8.1.2 Submit Mentorship Request - Sequence
 
-*(Image kept in the report, not stored in this repository.)*
+*(Editable diagram: `docs/detailed-design/3.8_Mentorship_Request.drawio`, page "3.8.1 Submit Mentorship Request - Sequence".)*
 
 *Figure 3.8.1.2 Sequence Diagram*
 
@@ -710,73 +739,1223 @@ Table 4.2 : Table Descriptions
 
 3.8.2.1 View Mentorship Requests - Class
 
-*(Image kept in the report, not stored in this repository.)*
+*(Editable diagram: `docs/detailed-design/3.8_Mentorship_Request.drawio`, page "3.8.2 View Mentorship Requests - Class".)*
 
 *Figure 3.8.2.1 Class Diagram*
 
 3.8.2.2 View Mentorship Requests - Sequence
 
-*(Image kept in the report, not stored in this repository.)*
+*(Editable diagram: `docs/detailed-design/3.8_Mentorship_Request.drawio`, page "3.8.2 View Mentorship Requests - Sequence".)*
 
 *Figure 3.8.2.2 Sequence Diagram*
 
 ##### 3.8.3 Send Offer
 
-##### 3.8.3.1 Send Offer - Class
+3.8.3.1 Send Offer - Class
 
-*(Image kept in the report, not stored in this repository.)*
+*(Editable diagram: `docs/detailed-design/3.8_Mentorship_Request.drawio`, page "3.8.3 Send Offer - Class".)*
 
 *Figure 3.8.3.1 Class Diagram*
 
-##### 3.8.3.2 Send Offer - Sequence
+3.8.3.2 Send Offer - Sequence
 
-*(Image kept in the report, not stored in this repository.)*
+*(Editable diagram: `docs/detailed-design/3.8_Mentorship_Request.drawio`, page "3.8.3 Send Offer - Sequence".)*
 
 *Figure 3.8.3.2 Sequence Diagram*
 
-##### 3.8.4 Withdraw Offer
+##### 3.8.4 Accept & Schedule Assessment Session
 
-3.8.4.1 Withdraw Offer - Class
+3.8.4.1 Accept & Schedule Assessment Session - Class
 
-*(Image kept in the report, not stored in this repository.)*
+*(Editable diagram: `docs/detailed-design/3.8_Mentorship_Request.drawio`, page "3.8.4 Accept & Schedule Assessment Session - Class".)*
 
 *Figure 3.8.4.1 Class Diagram*
 
-3.8.4.2 Withdraw Offer - Sequence
+3.8.4.2 Accept & Schedule Assessment Session - Sequence
 
-*(Image kept in the report, not stored in this repository.)*
+*(Editable diagram: `docs/detailed-design/3.8_Mentorship_Request.drawio`, page "3.8.4 Accept & Schedule Assessment Session - Sequence".)*
 
 *Figure 3.8.4.2 Sequence Diagram*
 
-3.9 Subscription Payment
+##### 3.8.5 Close Mentorship Request
 
-3.10 Course Learning
+3.8.5.1 Close Mentorship Request - Class
 
-3.11 Cart Checkout
+*(Editable diagram: `docs/detailed-design/3.8_Mentorship_Request.drawio`, page "3.8.5 Close Mentorship Request - Class".)*
 
-3.12 Review Report
+*Figure 3.8.5.1 Class Diagram*
 
-3.13 Notification
+3.8.5.2 Close Mentorship Request - Sequence
 
-\
+*(Editable diagram: `docs/detailed-design/3.8_Mentorship_Request.drawio`, page "3.8.5 Close Mentorship Request - Sequence".)*
 
-3.14 Mentor Profile
+*Figure 3.8.5.2 Sequence Diagram*
 
-3.15 Course Management Mentor
+##### 3.8.6 Build Learning Path
 
-3.16 Mentor Finance
+3.8.6.1 Build Learning Path - Class
 
-3.17 Moderation
+*(Editable diagram: `docs/detailed-design/3.8_Mentorship_Request.drawio`, page "3.8.6 Build Learning Path - Class".)*
 
-3.18 Admin Users Mentors
+*Figure 3.8.6.1 Class Diagram*
 
-3.19 Admin Finance
+3.8.6.2 Build Learning Path - Sequence
 
-3.21 Achievement
+*(Editable diagram: `docs/detailed-design/3.8_Mentorship_Request.drawio`, page "3.8.6 Build Learning Path - Sequence".)*
+
+*Figure 3.8.6.2 Sequence Diagram*
+
+##### 3.8.7 Review Learning Path
+
+3.8.7.1 Review Learning Path - Class
+
+*(Editable diagram: `docs/detailed-design/3.8_Mentorship_Request.drawio`, page "3.8.7 Review Learning Path - Class".)*
+
+*Figure 3.8.7.1 Class Diagram*
+
+3.8.7.2 Review Learning Path - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.8_Mentorship_Request.drawio`, page "3.8.7 Review Learning Path - Sequence".)*
+
+*Figure 3.8.7.2 Sequence Diagram*
+
+##### 3.8.8 Revise Learning Path
+
+3.8.8.1 Revise Learning Path - Class
+
+*(Editable diagram: `docs/detailed-design/3.8_Mentorship_Request.drawio`, page "3.8.8 Revise Learning Path - Class".)*
+
+*Figure 3.8.8.1 Class Diagram*
+
+3.8.8.2 Revise Learning Path - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.8_Mentorship_Request.drawio`, page "3.8.8 Revise Learning Path - Sequence".)*
+
+*Figure 3.8.8.2 Sequence Diagram*
+
+##### 3.8.9 View Learning Path Progress
+
+3.8.9.1 View Learning Path Progress - Class
+
+*(Editable diagram: `docs/detailed-design/3.8_Mentorship_Request.drawio`, page "3.8.9 View Learning Path Progress - Class".)*
+
+*Figure 3.8.9.1 Class Diagram*
+
+3.8.9.2 View Learning Path Progress - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.8_Mentorship_Request.drawio`, page "3.8.9 View Learning Path Progress - Sequence".)*
+
+*Figure 3.8.9.2 Sequence Diagram*
+
+##### 3.8.10 Withdraw Offer
+
+3.8.10.1 Withdraw Offer - Class
+
+*(Editable diagram: `docs/detailed-design/3.8_Mentorship_Request.drawio`, page "3.8.10 Withdraw Offer - Class".)*
+
+*Figure 3.8.10.1 Class Diagram*
+
+3.8.10.2 Withdraw Offer - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.8_Mentorship_Request.drawio`, page "3.8.10 Withdraw Offer - Sequence".)*
+
+*Figure 3.8.10.2 Sequence Diagram*
+
+##### 3.8.11 Select Offer
+
+3.8.11.1 Select Offer - Class
+
+*(Editable diagram: `docs/detailed-design/3.8_Mentorship_Request.drawio`, page "3.8.11 Select Offer - Class".)*
+
+*Figure 3.8.11.1 Class Diagram*
+
+3.8.11.2 Select Offer - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.8_Mentorship_Request.drawio`, page "3.8.11 Select Offer - Sequence".)*
+
+*Figure 3.8.11.2 Sequence Diagram*
+
+#### 3.9 Subscription Payment
+
+##### 3.9.1 View Plan Catalog
+
+3.9.1.1 View Plan Catalog - Class
+
+*(Editable diagram: `docs/detailed-design/3.9_Subscription_Payment.drawio`, page "3.9.1 View Plan Catalog - Class".)*
+
+*Figure 3.9.1.1 Class Diagram*
+
+3.9.1.2 View Plan Catalog - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.9_Subscription_Payment.drawio`, page "3.9.1 View Plan Catalog - Sequence".)*
+
+*Figure 3.9.1.2 Sequence Diagram*
+
+##### 3.9.2 Upgrade Plan by Bank Transfer
+
+3.9.2.1 Upgrade Plan by Bank Transfer - Class
+
+*(Editable diagram: `docs/detailed-design/3.9_Subscription_Payment.drawio`, page "3.9.2 Upgrade Plan by Bank Transfer - Class".)*
+
+*Figure 3.9.2.1 Class Diagram*
+
+3.9.2.2 Upgrade Plan by Bank Transfer - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.9_Subscription_Payment.drawio`, page "3.9.2 Upgrade Plan by Bank Transfer - Sequence".)*
+
+*Figure 3.9.2.2 Sequence Diagram*
+
+##### 3.9.3 Cancel Plan
+
+3.9.3.1 Cancel Plan - Class
+
+*(Editable diagram: `docs/detailed-design/3.9_Subscription_Payment.drawio`, page "3.9.3 Cancel Plan - Class".)*
+
+*Figure 3.9.3.1 Class Diagram*
+
+3.9.3.2 Cancel Plan - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.9_Subscription_Payment.drawio`, page "3.9.3 Cancel Plan - Sequence".)*
+
+*Figure 3.9.3.2 Sequence Diagram*
+
+##### 3.9.4 Confirm Payment via SePay Webhook
+
+3.9.4.1 Confirm Payment via SePay Webhook - Class
+
+*(Editable diagram: `docs/detailed-design/3.9_Subscription_Payment.drawio`, page "3.9.4 Confirm Payment via SePay Webhook - Class".)*
+
+*Figure 3.9.4.1 Class Diagram*
+
+3.9.4.2 Confirm Payment via SePay Webhook - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.9_Subscription_Payment.drawio`, page "3.9.4 Confirm Payment via SePay Webhook - Sequence".)*
+
+*Figure 3.9.4.2 Sequence Diagram*
+
+##### 3.9.5 View Payment History
+
+3.9.5.1 View Payment History - Class
+
+*(Editable diagram: `docs/detailed-design/3.9_Subscription_Payment.drawio`, page "3.9.5 View Payment History - Class".)*
+
+*Figure 3.9.5.1 Class Diagram*
+
+3.9.5.2 View Payment History - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.9_Subscription_Payment.drawio`, page "3.9.5 View Payment History - Sequence".)*
+
+*Figure 3.9.5.2 Sequence Diagram*
+
+##### 3.9.6 Check Transfer Status
+
+3.9.6.1 Check Transfer Status - Class
+
+*(Editable diagram: `docs/detailed-design/3.9_Subscription_Payment.drawio`, page "3.9.6 Check Transfer Status - Class".)*
+
+*Figure 3.9.6.1 Class Diagram*
+
+3.9.6.2 Check Transfer Status - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.9_Subscription_Payment.drawio`, page "3.9.6 Check Transfer Status - Sequence".)*
+
+*Figure 3.9.6.2 Sequence Diagram*
+
+#### 3.10 Course Learning
+
+##### 3.10.1 Browse Courses
+
+3.10.1.1 Browse Courses - Class
+
+*(Editable diagram: `docs/detailed-design/3.10_Course_Learning.drawio`, page "3.10.1 Browse Courses - Class".)*
+
+*Figure 3.10.1.1 Class Diagram*
+
+3.10.1.2 Browse Courses - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.10_Course_Learning.drawio`, page "3.10.1 Browse Courses - Sequence".)*
+
+*Figure 3.10.1.2 Sequence Diagram*
+
+##### 3.10.2 View Course Detail
+
+3.10.2.1 View Course Detail - Class
+
+*(Editable diagram: `docs/detailed-design/3.10_Course_Learning.drawio`, page "3.10.2 View Course Detail - Class".)*
+
+*Figure 3.10.2.1 Class Diagram*
+
+3.10.2.2 View Course Detail - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.10_Course_Learning.drawio`, page "3.10.2 View Course Detail - Sequence".)*
+
+*Figure 3.10.2.2 Sequence Diagram*
+
+##### 3.10.3 Enroll Free Course
+
+3.10.3.1 Enroll Free Course - Class
+
+*(Editable diagram: `docs/detailed-design/3.10_Course_Learning.drawio`, page "3.10.3 Enroll Free Course - Class".)*
+
+*Figure 3.10.3.1 Class Diagram*
+
+3.10.3.2 Enroll Free Course - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.10_Course_Learning.drawio`, page "3.10.3 Enroll Free Course - Sequence".)*
+
+*Figure 3.10.3.2 Sequence Diagram*
+
+##### 3.10.4 View My Courses
+
+3.10.4.1 View My Courses - Class
+
+*(Editable diagram: `docs/detailed-design/3.10_Course_Learning.drawio`, page "3.10.4 View My Courses - Class".)*
+
+*Figure 3.10.4.1 Class Diagram*
+
+3.10.4.2 View My Courses - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.10_Course_Learning.drawio`, page "3.10.4 View My Courses - Sequence".)*
+
+*Figure 3.10.4.2 Sequence Diagram*
+
+##### 3.10.5 Learn Lesson & Update Progress
+
+3.10.5.1 Learn Lesson & Update Progress - Class
+
+*(Editable diagram: `docs/detailed-design/3.10_Course_Learning.drawio`, page "3.10.5 Learn Lesson & Update Progress - Class".)*
+
+*Figure 3.10.5.1 Class Diagram*
+
+3.10.5.2 Learn Lesson & Update Progress - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.10_Course_Learning.drawio`, page "3.10.5 Learn Lesson & Update Progress - Sequence".)*
+
+*Figure 3.10.5.2 Sequence Diagram*
+
+##### 3.10.6 Get Certificate
+
+3.10.6.1 Get Certificate - Class
+
+*(Editable diagram: `docs/detailed-design/3.10_Course_Learning.drawio`, page "3.10.6 Get Certificate - Class".)*
+
+*Figure 3.10.6.1 Class Diagram*
+
+3.10.6.2 Get Certificate - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.10_Course_Learning.drawio`, page "3.10.6 Get Certificate - Sequence".)*
+
+*Figure 3.10.6.2 Sequence Diagram*
+
+##### 3.10.7 Buy Course by Bank Transfer
+
+3.10.7.1 Buy Course by Bank Transfer - Class
+
+*(Editable diagram: `docs/detailed-design/3.10_Course_Learning.drawio`, page "3.10.7 Buy Course by Bank Transfer - Class".)*
+
+*Figure 3.10.7.1 Class Diagram*
+
+3.10.7.2 Buy Course by Bank Transfer - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.10_Course_Learning.drawio`, page "3.10.7 Buy Course by Bank Transfer - Sequence".)*
+
+*Figure 3.10.7.2 Sequence Diagram*
+
+#### 3.11 Cart Checkout
+
+##### 3.11.1 Add Course to Cart
+
+3.11.1.1 Add Course to Cart - Class
+
+*(Editable diagram: `docs/detailed-design/3.11_Cart_Checkout.drawio`, page "3.11.1 Add Course to Cart - Class".)*
+
+*Figure 3.11.1.1 Class Diagram*
+
+3.11.1.2 Add Course to Cart - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.11_Cart_Checkout.drawio`, page "3.11.1 Add Course to Cart - Sequence".)*
+
+*Figure 3.11.1.2 Sequence Diagram*
+
+##### 3.11.2 Remove Course from Cart
+
+3.11.2.1 Remove Course from Cart - Class
+
+*(Editable diagram: `docs/detailed-design/3.11_Cart_Checkout.drawio`, page "3.11.2 Remove Course from Cart - Class".)*
+
+*Figure 3.11.2.1 Class Diagram*
+
+3.11.2.2 Remove Course from Cart - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.11_Cart_Checkout.drawio`, page "3.11.2 Remove Course from Cart - Sequence".)*
+
+*Figure 3.11.2.2 Sequence Diagram*
+
+##### 3.11.3 Validate Coupon
+
+3.11.3.1 Validate Coupon - Class
+
+*(Editable diagram: `docs/detailed-design/3.11_Cart_Checkout.drawio`, page "3.11.3 Validate Coupon - Class".)*
+
+*Figure 3.11.3.1 Class Diagram*
+
+3.11.3.2 Validate Coupon - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.11_Cart_Checkout.drawio`, page "3.11.3 Validate Coupon - Sequence".)*
+
+*Figure 3.11.3.2 Sequence Diagram*
+
+##### 3.11.4 Checkout Cart
+
+3.11.4.1 Checkout Cart - Class
+
+*(Editable diagram: `docs/detailed-design/3.11_Cart_Checkout.drawio`, page "3.11.4 Checkout Cart - Class".)*
+
+*Figure 3.11.4.1 Class Diagram*
+
+3.11.4.2 Checkout Cart - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.11_Cart_Checkout.drawio`, page "3.11.4 Checkout Cart - Sequence".)*
+
+*Figure 3.11.4.2 Sequence Diagram*
+
+##### 3.11.5 Cancel Order
+
+3.11.5.1 Cancel Order - Class
+
+*(Editable diagram: `docs/detailed-design/3.11_Cart_Checkout.drawio`, page "3.11.5 Cancel Order - Class".)*
+
+*Figure 3.11.5.1 Class Diagram*
+
+3.11.5.2 Cancel Order - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.11_Cart_Checkout.drawio`, page "3.11.5 Cancel Order - Sequence".)*
+
+*Figure 3.11.5.2 Sequence Diagram*
+
+#### 3.12 Review Report
+
+##### 3.12.1 Write Review
+
+3.12.1.1 Write Review - Class
+
+*(Editable diagram: `docs/detailed-design/3.12_Review_Report.drawio`, page "3.12.1 Write Review - Class".)*
+
+*Figure 3.12.1.1 Class Diagram*
+
+3.12.1.2 Write Review - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.12_Review_Report.drawio`, page "3.12.1 Write Review - Sequence".)*
+
+*Figure 3.12.1.2 Sequence Diagram*
+
+##### 3.12.2 Reply to Review
+
+3.12.2.1 Reply to Review - Class
+
+*(Editable diagram: `docs/detailed-design/3.12_Review_Report.drawio`, page "3.12.2 Reply to Review - Class".)*
+
+*Figure 3.12.2.1 Class Diagram*
+
+3.12.2.2 Reply to Review - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.12_Review_Report.drawio`, page "3.12.2 Reply to Review - Sequence".)*
+
+*Figure 3.12.2.2 Sequence Diagram*
+
+##### 3.12.3 Delete Review
+
+3.12.3.1 Delete Review - Class
+
+*(Editable diagram: `docs/detailed-design/3.12_Review_Report.drawio`, page "3.12.3 Delete Review - Class".)*
+
+*Figure 3.12.3.1 Class Diagram*
+
+3.12.3.2 Delete Review - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.12_Review_Report.drawio`, page "3.12.3 Delete Review - Sequence".)*
+
+*Figure 3.12.3.2 Sequence Diagram*
+
+##### 3.12.4 Submit Report
+
+3.12.4.1 Submit Report - Class
+
+*(Editable diagram: `docs/detailed-design/3.12_Review_Report.drawio`, page "3.12.4 Submit Report - Class".)*
+
+*Figure 3.12.4.1 Class Diagram*
+
+3.12.4.2 Submit Report - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.12_Review_Report.drawio`, page "3.12.4 Submit Report - Sequence".)*
+
+*Figure 3.12.4.2 Sequence Diagram*
+
+#### 3.13 Notification
+
+##### 3.13.1 View Notifications
+
+3.13.1.1 View Notifications - Class
+
+*(Editable diagram: `docs/detailed-design/3.13_Notification.drawio`, page "3.13.1 View Notifications - Class".)*
+
+*Figure 3.13.1.1 Class Diagram*
+
+3.13.1.2 View Notifications - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.13_Notification.drawio`, page "3.13.1 View Notifications - Sequence".)*
+
+*Figure 3.13.1.2 Sequence Diagram*
+
+##### 3.13.2 Mark Notification as Read
+
+3.13.2.1 Mark Notification as Read - Class
+
+*(Editable diagram: `docs/detailed-design/3.13_Notification.drawio`, page "3.13.2 Mark Notification as Read - Class".)*
+
+*Figure 3.13.2.1 Class Diagram*
+
+3.13.2.2 Mark Notification as Read - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.13_Notification.drawio`, page "3.13.2 Mark Notification as Read - Sequence".)*
+
+*Figure 3.13.2.2 Sequence Diagram*
+
+##### 3.13.3 Mark All as Read
+
+3.13.3.1 Mark All as Read - Class
+
+*(Editable diagram: `docs/detailed-design/3.13_Notification.drawio`, page "3.13.3 Mark All as Read - Class".)*
+
+*Figure 3.13.3.1 Class Diagram*
+
+3.13.3.2 Mark All as Read - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.13_Notification.drawio`, page "3.13.3 Mark All as Read - Sequence".)*
+
+*Figure 3.13.3.2 Sequence Diagram*
+
+##### 3.13.4 Delete Notification
+
+3.13.4.1 Delete Notification - Class
+
+*(Editable diagram: `docs/detailed-design/3.13_Notification.drawio`, page "3.13.4 Delete Notification - Class".)*
+
+*Figure 3.13.4.1 Class Diagram*
+
+3.13.4.2 Delete Notification - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.13_Notification.drawio`, page "3.13.4 Delete Notification - Sequence".)*
+
+*Figure 3.13.4.2 Sequence Diagram*
+
+#### 3.14 Mentor Profile
+
+##### 3.14.1 Apply as Mentor
+
+3.14.1.1 Apply as Mentor - Class
+
+*(Editable diagram: `docs/detailed-design/3.14_Mentor_Profile.drawio`, page "3.14.1 Apply as Mentor - Class".)*
+
+*Figure 3.14.1.1 Class Diagram*
+
+3.14.1.2 Apply as Mentor - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.14_Mentor_Profile.drawio`, page "3.14.1 Apply as Mentor - Sequence".)*
+
+*Figure 3.14.1.2 Sequence Diagram*
+
+##### 3.14.2 Update Mentor Profile
+
+3.14.2.1 Update Mentor Profile - Class
+
+*(Editable diagram: `docs/detailed-design/3.14_Mentor_Profile.drawio`, page "3.14.2 Update Mentor Profile - Class".)*
+
+*Figure 3.14.2.1 Class Diagram*
+
+3.14.2.2 Update Mentor Profile - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.14_Mentor_Profile.drawio`, page "3.14.2 Update Mentor Profile - Sequence".)*
+
+*Figure 3.14.2.2 Sequence Diagram*
+
+##### 3.14.3 Manage Availability
+
+3.14.3.1 Manage Availability - Class
+
+*(Editable diagram: `docs/detailed-design/3.14_Mentor_Profile.drawio`, page "3.14.3 Manage Availability - Class".)*
+
+*Figure 3.14.3.1 Class Diagram*
+
+3.14.3.2 Manage Availability - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.14_Mentor_Profile.drawio`, page "3.14.3 Manage Availability - Sequence".)*
+
+*Figure 3.14.3.2 Sequence Diagram*
+
+##### 3.14.4 Request Price Change
+
+3.14.4.1 Request Price Change - Class
+
+*(Editable diagram: `docs/detailed-design/3.14_Mentor_Profile.drawio`, page "3.14.4 Request Price Change - Class".)*
+
+*Figure 3.14.4.1 Class Diagram*
+
+3.14.4.2 Request Price Change - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.14_Mentor_Profile.drawio`, page "3.14.4 Request Price Change - Sequence".)*
+
+*Figure 3.14.4.2 Sequence Diagram*
+
+#### 3.15 Course Management Mentor
+
+##### 3.15.1 Create Course
+
+3.15.1.1 Create Course - Class
+
+*(Editable diagram: `docs/detailed-design/3.15_Course_Management_Mentor.drawio`, page "3.15.1 Create Course - Class".)*
+
+*Figure 3.15.1.1 Class Diagram*
+
+3.15.1.2 Create Course - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.15_Course_Management_Mentor.drawio`, page "3.15.1 Create Course - Sequence".)*
+
+*Figure 3.15.1.2 Sequence Diagram*
+
+##### 3.15.2 Update Course
+
+3.15.2.1 Update Course - Class
+
+*(Editable diagram: `docs/detailed-design/3.15_Course_Management_Mentor.drawio`, page "3.15.2 Update Course - Class".)*
+
+*Figure 3.15.2.1 Class Diagram*
+
+3.15.2.2 Update Course - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.15_Course_Management_Mentor.drawio`, page "3.15.2 Update Course - Sequence".)*
+
+*Figure 3.15.2.2 Sequence Diagram*
+
+##### 3.15.3 Submit Course for Review
+
+3.15.3.1 Submit Course for Review - Class
+
+*(Editable diagram: `docs/detailed-design/3.15_Course_Management_Mentor.drawio`, page "3.15.3 Submit Course for Review - Class".)*
+
+*Figure 3.15.3.1 Class Diagram*
+
+3.15.3.2 Submit Course for Review - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.15_Course_Management_Mentor.drawio`, page "3.15.3 Submit Course for Review - Sequence".)*
+
+*Figure 3.15.3.2 Sequence Diagram*
+
+##### 3.15.4 Delete Course
+
+3.15.4.1 Delete Course - Class
+
+*(Editable diagram: `docs/detailed-design/3.15_Course_Management_Mentor.drawio`, page "3.15.4 Delete Course - Class".)*
+
+*Figure 3.15.4.1 Class Diagram*
+
+3.15.4.2 Delete Course - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.15_Course_Management_Mentor.drawio`, page "3.15.4 Delete Course - Sequence".)*
+
+*Figure 3.15.4.2 Sequence Diagram*
+
+##### 3.15.5 Upload Course Video
+
+3.15.5.1 Upload Course Video - Class
+
+*(Editable diagram: `docs/detailed-design/3.15_Course_Management_Mentor.drawio`, page "3.15.5 Upload Course Video - Class".)*
+
+*Figure 3.15.5.1 Class Diagram*
+
+3.15.5.2 Upload Course Video - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.15_Course_Management_Mentor.drawio`, page "3.15.5 Upload Course Video - Sequence".)*
+
+*Figure 3.15.5.2 Sequence Diagram*
+
+##### 3.15.6 View & Answer Course Q&A
+
+3.15.6.1 View & Answer Course Q&A - Class
+
+*(Editable diagram: `docs/detailed-design/3.15_Course_Management_Mentor.drawio`, page "3.15.6 View & Answer Course Q&A - Class".)*
+
+*Figure 3.15.6.1 Class Diagram*
+
+3.15.6.2 View & Answer Course Q&A - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.15_Course_Management_Mentor.drawio`, page "3.15.6 View & Answer Course Q&A - Sequence".)*
+
+*Figure 3.15.6.2 Sequence Diagram*
+
+##### 3.15.7 Preview Course Pre-screening
+
+3.15.7.1 Preview Course Pre-screening - Class
+
+*(Editable diagram: `docs/detailed-design/3.15_Course_Management_Mentor.drawio`, page "3.15.7 Preview Course Pre-screening - Class".)*
+
+*Figure 3.15.7.1 Class Diagram*
+
+3.15.7.2 Preview Course Pre-screening - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.15_Course_Management_Mentor.drawio`, page "3.15.7 Preview Course Pre-screening - Sequence".)*
+
+*Figure 3.15.7.2 Sequence Diagram*
+
+#### 3.16 Mentor Finance
+
+##### 3.16.1 View Mentor Dashboard
+
+3.16.1.1 View Mentor Dashboard - Class
+
+*(Editable diagram: `docs/detailed-design/3.16_Mentor_Finance.drawio`, page "3.16.1 View Mentor Dashboard - Class".)*
+
+*Figure 3.16.1.1 Class Diagram*
+
+3.16.1.2 View Mentor Dashboard - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.16_Mentor_Finance.drawio`, page "3.16.1 View Mentor Dashboard - Sequence".)*
+
+*Figure 3.16.1.2 Sequence Diagram*
+
+##### 3.16.2 View Earnings
+
+3.16.2.1 View Earnings - Class
+
+*(Editable diagram: `docs/detailed-design/3.16_Mentor_Finance.drawio`, page "3.16.2 View Earnings - Class".)*
+
+*Figure 3.16.2.1 Class Diagram*
+
+3.16.2.2 View Earnings - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.16_Mentor_Finance.drawio`, page "3.16.2 View Earnings - Sequence".)*
+
+*Figure 3.16.2.2 Sequence Diagram*
+
+##### 3.16.3 Update Payout Account
+
+3.16.3.1 Update Payout Account - Class
+
+*(Editable diagram: `docs/detailed-design/3.16_Mentor_Finance.drawio`, page "3.16.3 Update Payout Account - Class".)*
+
+*Figure 3.16.3.1 Class Diagram*
+
+3.16.3.2 Update Payout Account - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.16_Mentor_Finance.drawio`, page "3.16.3 Update Payout Account - Sequence".)*
+
+*Figure 3.16.3.2 Sequence Diagram*
+
+##### 3.16.4 Request Payout
+
+3.16.4.1 Request Payout - Class
+
+*(Editable diagram: `docs/detailed-design/3.16_Mentor_Finance.drawio`, page "3.16.4 Request Payout - Class".)*
+
+*Figure 3.16.4.1 Class Diagram*
+
+3.16.4.2 Request Payout - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.16_Mentor_Finance.drawio`, page "3.16.4 Request Payout - Sequence".)*
+
+*Figure 3.16.4.2 Sequence Diagram*
+
+#### 3.17 Moderation
+
+##### 3.17.1 Approve / Reject Course
+
+3.17.1.1 Approve / Reject Course - Class
+
+*(Editable diagram: `docs/detailed-design/3.17_Moderation.drawio`, page "3.17.1 Approve / Reject Course - Class".)*
+
+*Figure 3.17.1.1 Class Diagram*
+
+3.17.1.2 Approve / Reject Course - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.17_Moderation.drawio`, page "3.17.1 Approve / Reject Course - Sequence".)*
+
+*Figure 3.17.1.2 Sequence Diagram*
+
+##### 3.17.2 Archive Course
+
+3.17.2.1 Archive Course - Class
+
+*(Editable diagram: `docs/detailed-design/3.17_Moderation.drawio`, page "3.17.2 Archive Course - Class".)*
+
+*Figure 3.17.2.1 Class Diagram*
+
+3.17.2.2 Archive Course - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.17_Moderation.drawio`, page "3.17.2 Archive Course - Sequence".)*
+
+*Figure 3.17.2.2 Sequence Diagram*
+
+##### 3.17.3 Create / Import Questions
+
+3.17.3.1 Create / Import Questions - Class
+
+*(Editable diagram: `docs/detailed-design/3.17_Moderation.drawio`, page "3.17.3 Create / Import Questions - Class".)*
+
+*Figure 3.17.3.1 Class Diagram*
+
+3.17.3.2 Create / Import Questions - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.17_Moderation.drawio`, page "3.17.3 Create / Import Questions - Sequence".)*
+
+*Figure 3.17.3.2 Sequence Diagram*
+
+##### 3.17.4 Update Question
+
+3.17.4.1 Update Question - Class
+
+*(Editable diagram: `docs/detailed-design/3.17_Moderation.drawio`, page "3.17.4 Update Question - Class".)*
+
+*Figure 3.17.4.1 Class Diagram*
+
+3.17.4.2 Update Question - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.17_Moderation.drawio`, page "3.17.4 Update Question - Sequence".)*
+
+*Figure 3.17.4.2 Sequence Diagram*
+
+##### 3.17.5 Approve / Deprecate Question
+
+3.17.5.1 Approve / Deprecate Question - Class
+
+*(Editable diagram: `docs/detailed-design/3.17_Moderation.drawio`, page "3.17.5 Approve / Deprecate Question - Class".)*
+
+*Figure 3.17.5.1 Class Diagram*
+
+3.17.5.2 Approve / Deprecate Question - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.17_Moderation.drawio`, page "3.17.5 Approve / Deprecate Question - Sequence".)*
+
+*Figure 3.17.5.2 Sequence Diagram*
+
+##### 3.17.6 Claim Moderation Item
+
+3.17.6.1 Claim Moderation Item - Class
+
+*(Editable diagram: `docs/detailed-design/3.17_Moderation.drawio`, page "3.17.6 Claim Moderation Item - Class".)*
+
+*Figure 3.17.6.1 Class Diagram*
+
+3.17.6.2 Claim Moderation Item - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.17_Moderation.drawio`, page "3.17.6 Claim Moderation Item - Sequence".)*
+
+*Figure 3.17.6.2 Sequence Diagram*
+
+##### 3.17.7 Resolve Moderation Item
+
+3.17.7.1 Resolve Moderation Item - Class
+
+*(Editable diagram: `docs/detailed-design/3.17_Moderation.drawio`, page "3.17.7 Resolve Moderation Item - Class".)*
+
+*Figure 3.17.7.1 Class Diagram*
+
+3.17.7.2 Resolve Moderation Item - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.17_Moderation.drawio`, page "3.17.7 Resolve Moderation Item - Sequence".)*
+
+*Figure 3.17.7.2 Sequence Diagram*
+
+#### 3.18 Admin Users Mentors
+
+##### 3.18.1 View Users
+
+3.18.1.1 View Users - Class
+
+*(Editable diagram: `docs/detailed-design/3.18_Admin_Users_Mentors.drawio`, page "3.18.1 View Users - Class".)*
+
+*Figure 3.18.1.1 Class Diagram*
+
+3.18.1.2 View Users - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.18_Admin_Users_Mentors.drawio`, page "3.18.1 View Users - Sequence".)*
+
+*Figure 3.18.1.2 Sequence Diagram*
+
+##### 3.18.2 Lock / Unlock User
+
+3.18.2.1 Lock / Unlock User - Class
+
+*(Editable diagram: `docs/detailed-design/3.18_Admin_Users_Mentors.drawio`, page "3.18.2 Lock / Unlock User - Class".)*
+
+*Figure 3.18.2.1 Class Diagram*
+
+3.18.2.2 Lock / Unlock User - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.18_Admin_Users_Mentors.drawio`, page "3.18.2 Lock / Unlock User - Sequence".)*
+
+*Figure 3.18.2.2 Sequence Diagram*
+
+##### 3.18.3 Change User Role
+
+3.18.3.1 Change User Role - Class
+
+*(Editable diagram: `docs/detailed-design/3.18_Admin_Users_Mentors.drawio`, page "3.18.3 Change User Role - Class".)*
+
+*Figure 3.18.3.1 Class Diagram*
+
+3.18.3.2 Change User Role - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.18_Admin_Users_Mentors.drawio`, page "3.18.3 Change User Role - Sequence".)*
+
+*Figure 3.18.3.2 Sequence Diagram*
+
+##### 3.18.4 Close User Account
+
+3.18.4.1 Close User Account - Class
+
+*(Editable diagram: `docs/detailed-design/3.18_Admin_Users_Mentors.drawio`, page "3.18.4 Close User Account - Class".)*
+
+*Figure 3.18.4.1 Class Diagram*
+
+3.18.4.2 Close User Account - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.18_Admin_Users_Mentors.drawio`, page "3.18.4 Close User Account - Sequence".)*
+
+*Figure 3.18.4.2 Sequence Diagram*
+
+##### 3.18.5 Approve / Reject Mentor
+
+3.18.5.1 Approve / Reject Mentor - Class
+
+*(Editable diagram: `docs/detailed-design/3.18_Admin_Users_Mentors.drawio`, page "3.18.5 Approve / Reject Mentor - Class".)*
+
+*Figure 3.18.5.1 Class Diagram*
+
+3.18.5.2 Approve / Reject Mentor - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.18_Admin_Users_Mentors.drawio`, page "3.18.5 Approve / Reject Mentor - Sequence".)*
+
+*Figure 3.18.5.2 Sequence Diagram*
+
+##### 3.18.6 Set Mentor Course Commission
+
+3.18.6.1 Set Mentor Course Commission - Class
+
+*(Editable diagram: `docs/detailed-design/3.18_Admin_Users_Mentors.drawio`, page "3.18.6 Set Mentor Course Commission - Class".)*
+
+*Figure 3.18.6.1 Class Diagram*
+
+3.18.6.2 Set Mentor Course Commission - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.18_Admin_Users_Mentors.drawio`, page "3.18.6 Set Mentor Course Commission - Sequence".)*
+
+*Figure 3.18.6.2 Sequence Diagram*
+
+##### 3.18.7 Approve / Reject Price Change
+
+3.18.7.1 Approve / Reject Price Change - Class
+
+*(Editable diagram: `docs/detailed-design/3.18_Admin_Users_Mentors.drawio`, page "3.18.7 Approve / Reject Price Change - Class".)*
+
+*Figure 3.18.7.1 Class Diagram*
+
+3.18.7.2 Approve / Reject Price Change - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.18_Admin_Users_Mentors.drawio`, page "3.18.7 Approve / Reject Price Change - Sequence".)*
+
+*Figure 3.18.7.2 Sequence Diagram*
+
+#### 3.19 Admin Finance
+
+##### 3.19.1 Confirm Bank Transfer
+
+3.19.1.1 Confirm Bank Transfer - Class
+
+*(Editable diagram: `docs/detailed-design/3.19_Admin_Finance.drawio`, page "3.19.1 Confirm Bank Transfer - Class".)*
+
+*Figure 3.19.1.1 Class Diagram*
+
+3.19.1.2 Confirm Bank Transfer - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.19_Admin_Finance.drawio`, page "3.19.1 Confirm Bank Transfer - Sequence".)*
+
+*Figure 3.19.1.2 Sequence Diagram*
+
+##### 3.19.2 Confirm Learning Path Refund
+
+3.19.2.1 Confirm Learning Path Refund - Class
+
+*(Editable diagram: `docs/detailed-design/3.19_Admin_Finance.drawio`, page "3.19.2 Confirm Learning Path Refund - Class".)*
+
+*Figure 3.19.2.1 Class Diagram*
+
+3.19.2.2 Confirm Learning Path Refund - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.19_Admin_Finance.drawio`, page "3.19.2 Confirm Learning Path Refund - Sequence".)*
+
+*Figure 3.19.2.2 Sequence Diagram*
+
+##### 3.19.3 Refund Held Payment
+
+3.19.3.1 Refund Held Payment - Class
+
+*(Editable diagram: `docs/detailed-design/3.19_Admin_Finance.drawio`, page "3.19.3 Refund Held Payment - Class".)*
+
+*Figure 3.19.3.1 Class Diagram*
+
+3.19.3.2 Refund Held Payment - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.19_Admin_Finance.drawio`, page "3.19.3 Refund Held Payment - Sequence".)*
+
+*Figure 3.19.3.2 Sequence Diagram*
+
+##### 3.19.4 Approve / Reject Payout
+
+3.19.4.1 Approve / Reject Payout - Class
+
+*(Editable diagram: `docs/detailed-design/3.19_Admin_Finance.drawio`, page "3.19.4 Approve / Reject Payout - Class".)*
+
+*Figure 3.19.4.1 Class Diagram*
+
+3.19.4.2 Approve / Reject Payout - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.19_Admin_Finance.drawio`, page "3.19.4 Approve / Reject Payout - Sequence".)*
+
+*Figure 3.19.4.2 Sequence Diagram*
+
+##### 3.19.5 Mark Payout as Paid
+
+3.19.5.1 Mark Payout as Paid - Class
+
+*(Editable diagram: `docs/detailed-design/3.19_Admin_Finance.drawio`, page "3.19.5 Mark Payout as Paid - Class".)*
+
+*Figure 3.19.5.1 Class Diagram*
+
+3.19.5.2 Mark Payout as Paid - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.19_Admin_Finance.drawio`, page "3.19.5 Mark Payout as Paid - Sequence".)*
+
+*Figure 3.19.5.2 Sequence Diagram*
+
+##### 3.19.6 Release Mentor Earnings
+
+3.19.6.1 Release Mentor Earnings - Class
+
+*(Editable diagram: `docs/detailed-design/3.19_Admin_Finance.drawio`, page "3.19.6 Release Mentor Earnings - Class".)*
+
+*Figure 3.19.6.1 Class Diagram*
+
+3.19.6.2 Release Mentor Earnings - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.19_Admin_Finance.drawio`, page "3.19.6 Release Mentor Earnings - Sequence".)*
+
+*Figure 3.19.6.2 Sequence Diagram*
+
+##### 3.19.7 Confirm Learning Path Payment
+
+3.19.7.1 Confirm Learning Path Payment - Class
+
+*(Editable diagram: `docs/detailed-design/3.19_Admin_Finance.drawio`, page "3.19.7 Confirm Learning Path Payment - Class".)*
+
+*Figure 3.19.7.1 Class Diagram*
+
+3.19.7.2 Confirm Learning Path Payment - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.19_Admin_Finance.drawio`, page "3.19.7 Confirm Learning Path Payment - Sequence".)*
+
+*Figure 3.19.7.2 Sequence Diagram*
+
+##### 3.19.8 Reconcile Finance
+
+3.19.8.1 Reconcile Finance - Class
+
+*(Editable diagram: `docs/detailed-design/3.19_Admin_Finance.drawio`, page "3.19.8 Reconcile Finance - Class".)*
+
+*Figure 3.19.8.1 Class Diagram*
+
+3.19.8.2 Reconcile Finance - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.19_Admin_Finance.drawio`, page "3.19.8 Reconcile Finance - Sequence".)*
+
+*Figure 3.19.8.2 Sequence Diagram*
+
+##### 3.19.9 Clear Mentor Earnings
+
+3.19.9.1 Clear Mentor Earnings - Class
+
+*(Editable diagram: `docs/detailed-design/3.19_Admin_Finance.drawio`, page "3.19.9 Clear Mentor Earnings - Class".)*
+
+*Figure 3.19.9.1 Class Diagram*
+
+3.19.9.2 Clear Mentor Earnings - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.19_Admin_Finance.drawio`, page "3.19.9 Clear Mentor Earnings - Sequence".)*
+
+*Figure 3.19.9.2 Sequence Diagram*
+
+#### 3.20 Admin Monitoring
+
+##### 3.20.1 Resolve Report
+
+3.20.1.1 Resolve Report - Class
+
+*(Editable diagram: `docs/detailed-design/3.20_Admin_Monitoring.drawio`, page "3.20.1 Resolve Report - Class".)*
+
+*Figure 3.20.1.1 Class Diagram*
+
+3.20.1.2 Resolve Report - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.20_Admin_Monitoring.drawio`, page "3.20.1 Resolve Report - Sequence".)*
+
+*Figure 3.20.1.2 Sequence Diagram*
+
+##### 3.20.2 Toggle Review Visibility
+
+3.20.2.1 Toggle Review Visibility - Class
+
+*(Editable diagram: `docs/detailed-design/3.20_Admin_Monitoring.drawio`, page "3.20.2 Toggle Review Visibility - Class".)*
+
+*Figure 3.20.2.1 Class Diagram*
+
+3.20.2.2 Toggle Review Visibility - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.20_Admin_Monitoring.drawio`, page "3.20.2 Toggle Review Visibility - Sequence".)*
+
+*Figure 3.20.2.2 Sequence Diagram*
+
+##### 3.20.3 View System Statistics
+
+3.20.3.1 View System Statistics - Class
+
+*(Editable diagram: `docs/detailed-design/3.20_Admin_Monitoring.drawio`, page "3.20.3 View System Statistics - Class".)*
+
+*Figure 3.20.3.1 Class Diagram*
+
+3.20.3.2 View System Statistics - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.20_Admin_Monitoring.drawio`, page "3.20.3 View System Statistics - Sequence".)*
+
+*Figure 3.20.3.2 Sequence Diagram*
+
+##### 3.20.4 View AI Cost Dashboard
+
+3.20.4.1 View AI Cost Dashboard - Class
+
+*(Editable diagram: `docs/detailed-design/3.20_Admin_Monitoring.drawio`, page "3.20.4 View AI Cost Dashboard - Class".)*
+
+*Figure 3.20.4.1 Class Diagram*
+
+3.20.4.2 View AI Cost Dashboard - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.20_Admin_Monitoring.drawio`, page "3.20.4 View AI Cost Dashboard - Sequence".)*
+
+*Figure 3.20.4.2 Sequence Diagram*
+
+##### 3.20.5 View User Behavior Analytics
+
+3.20.5.1 View User Behavior Analytics - Class
+
+*(Editable diagram: `docs/detailed-design/3.20_Admin_Monitoring.drawio`, page "3.20.5 View User Behavior Analytics - Class".)*
+
+*Figure 3.20.5.1 Class Diagram*
+
+3.20.5.2 View User Behavior Analytics - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.20_Admin_Monitoring.drawio`, page "3.20.5 View User Behavior Analytics - Sequence".)*
+
+*Figure 3.20.5.2 Sequence Diagram*
+
+##### 3.20.6 View Audit Log
+
+3.20.6.1 View Audit Log - Class
+
+*(Editable diagram: `docs/detailed-design/3.20_Admin_Monitoring.drawio`, page "3.20.6 View Audit Log - Class".)*
+
+*Figure 3.20.6.1 Class Diagram*
+
+3.20.6.2 View Audit Log - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.20_Admin_Monitoring.drawio`, page "3.20.6 View Audit Log - Sequence".)*
+
+*Figure 3.20.6.2 Sequence Diagram*
+
+##### 3.20.7 View Revenue Analytics
+
+3.20.7.1 View Revenue Analytics - Class
+
+*(Editable diagram: `docs/detailed-design/3.20_Admin_Monitoring.drawio`, page "3.20.7 View Revenue Analytics - Class".)*
+
+*Figure 3.20.7.1 Class Diagram*
+
+3.20.7.2 View Revenue Analytics - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.20_Admin_Monitoring.drawio`, page "3.20.7 View Revenue Analytics - Sequence".)*
+
+*Figure 3.20.7.2 Sequence Diagram*
 
 #### 3.22 Candidate Profile (Hồ sơ ứng viên & Năng lực xác thực)
 
-##### 3.22.1 Sequence Diagram: Tự động khởi tạo & Cập nhật Hồ sơ ứng viên
+Class + Sequence (draw.io, khớp code): `docs/detailed-design/3.22_Candidate_Profile.drawio`. Các sequence Mermaid ở cuối mục là bản text bổ sung.
+
+##### 3.22.1 View Candidate Profile
+
+3.22.1.1 View Candidate Profile - Class
+
+*(Editable diagram: `docs/detailed-design/3.22_Candidate_Profile.drawio`, page "3.22.1 View Candidate Profile - Class".)*
+
+*Figure 3.22.1.1 Class Diagram*
+
+3.22.1.2 View Candidate Profile - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.22_Candidate_Profile.drawio`, page "3.22.1 View Candidate Profile - Sequence".)*
+
+*Figure 3.22.1.2 Sequence Diagram*
+
+##### 3.22.2 Update Self-Declared Data
+
+3.22.2.1 Update Self-Declared Data - Class
+
+*(Editable diagram: `docs/detailed-design/3.22_Candidate_Profile.drawio`, page "3.22.2 Update Self-Declared Data - Class".)*
+
+*Figure 3.22.2.1 Class Diagram*
+
+3.22.2.2 Update Self-Declared Data - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.22_Candidate_Profile.drawio`, page "3.22.2 Update Self-Declared Data - Sequence".)*
+
+*Figure 3.22.2.2 Sequence Diagram*
+
+##### 3.22.3 Aggregate Competency Profile
+
+3.22.3.1 Aggregate Competency Profile - Class
+
+*(Editable diagram: `docs/detailed-design/3.22_Candidate_Profile.drawio`, page "3.22.3 Aggregate Competency Profile - Class".)*
+
+*Figure 3.22.3.1 Class Diagram*
+
+3.22.3.2 Aggregate Competency Profile - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.22_Candidate_Profile.drawio`, page "3.22.3 Aggregate Competency Profile - Sequence".)*
+
+*Figure 3.22.3.2 Sequence Diagram*
+
+##### 3.22.4 View Recommendations
+
+3.22.4.1 View Recommendations - Class
+
+*(Editable diagram: `docs/detailed-design/3.22_Candidate_Profile.drawio`, page "3.22.4 View Recommendations - Class".)*
+
+*Figure 3.22.4.1 Class Diagram*
+
+3.22.4.2 View Recommendations - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.22_Candidate_Profile.drawio`, page "3.22.4 View Recommendations - Sequence".)*
+
+*Figure 3.22.4.2 Sequence Diagram*
+
+
+
+###### Sequence (Mermaid): Tự động khởi tạo & Cập nhật Hồ sơ ứng viên
 ```mermaid
 sequenceDiagram
     autonumber
@@ -805,7 +1984,7 @@ sequenceDiagram
     Controller-->>Candidate: 200 OK { success: true, profile: updatedProfile }
 ```
 
-##### 3.22.2 Sequence Diagram: Tổng hợp Bằng chứng Năng lực (Competency Aggregation)
+###### Sequence (Mermaid): Tổng hợp Bằng chứng Năng lực (Competency Aggregation)
 ```mermaid
 sequenceDiagram
     autonumber
@@ -829,7 +2008,53 @@ sequenceDiagram
 
 #### 3.23 CV Portfolio (Kho CV, Nhân bản, Validate & Xuất PDF)
 
-##### 3.23.1 Sequence Diagram: Tải lên & Validate CV (Kiểm tra định dạng & Hóa đơn)
+Class + Sequence (draw.io, khớp code): `docs/detailed-design/3.23_CV_Portfolio.drawio`. Các sequence Mermaid ở cuối mục là bản text bổ sung.
+
+##### 3.23.1 Manage CV Versions
+
+3.23.1.1 Manage CV Versions - Class
+
+*(Editable diagram: `docs/detailed-design/3.23_CV_Portfolio.drawio`, page "3.23.1 Manage CV Versions - Class".)*
+
+*Figure 3.23.1.1 Class Diagram*
+
+3.23.1.2 Manage CV Versions - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.23_CV_Portfolio.drawio`, page "3.23.1 Manage CV Versions - Sequence".)*
+
+*Figure 3.23.1.2 Sequence Diagram*
+
+##### 3.23.2 Find Best-Fit CV for JD
+
+3.23.2.1 Find Best-Fit CV for JD - Class
+
+*(Editable diagram: `docs/detailed-design/3.23_CV_Portfolio.drawio`, page "3.23.2 Find Best-Fit CV for JD - Class".)*
+
+*Figure 3.23.2.1 Class Diagram*
+
+3.23.2.2 Find Best-Fit CV for JD - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.23_CV_Portfolio.drawio`, page "3.23.2 Find Best-Fit CV for JD - Sequence".)*
+
+*Figure 3.23.2.2 Sequence Diagram*
+
+##### 3.23.3 Edit CV & Export PDF
+
+3.23.3.1 Edit CV & Export PDF - Class
+
+*(Editable diagram: `docs/detailed-design/3.23_CV_Portfolio.drawio`, page "3.23.3 Edit CV & Export PDF - Class".)*
+
+*Figure 3.23.3.1 Class Diagram*
+
+3.23.3.2 Edit CV & Export PDF - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.23_CV_Portfolio.drawio`, page "3.23.3 Edit CV & Export PDF - Sequence".)*
+
+*Figure 3.23.3.2 Sequence Diagram*
+
+
+
+###### Sequence (Mermaid): Tải lên & Validate CV (Kiểm tra định dạng & Hóa đơn)
 ```mermaid
 sequenceDiagram
     autonumber
@@ -854,7 +2079,7 @@ sequenceDiagram
     end
 ```
 
-##### 3.23.2 Sequence Diagram: Nhân bản CV & Quản lý Version
+###### Sequence (Mermaid): Nhân bản CV & Quản lý Version
 ```mermaid
 sequenceDiagram
     autonumber
@@ -871,7 +2096,7 @@ sequenceDiagram
     Controller-->>Candidate: 201 Created { success: true, cv: duplicatedCv }
 ```
 
-##### 3.23.3 Sequence Diagram: Xuất PDF tiếng Việt chuẩn ATS
+###### Sequence (Mermaid): Xuất PDF tiếng Việt chuẩn ATS
 ```mermaid
 sequenceDiagram
     autonumber
@@ -891,11 +2116,127 @@ sequenceDiagram
 
 #### 3.24 Job Posts & Applications (Tin tuyển dụng và Ứng tuyển)
 
-> DOC-02. Sequence khớp code nhánh `main` ngày 24/11/2026: `routes/company.js`, `routes/jobs.js`, `services/jobPostsService.js`, `services/publicJobsService.js`, `services/recentJobsService.js`, `services/jobPostModerationService.js`, `services/moderationQueueService.js`, `jobs/bookingStaleSweepJob.js`. File drawio cũ của mục này (vẽ theo `/api/job-posts`, `PartnerCompany`, `CompanyRole`) đã xóa ngày 30/11/2026; dùng các sequence dưới đây.
+Class + Sequence (draw.io, khớp code): `docs/detailed-design/3.24_Job_Posts_Applications.drawio`. Các sequence Mermaid ở cuối mục là bản text bổ sung.
+
+##### 3.24.1 Manage Job Posts
+
+3.24.1.1 Manage Job Posts - Class
+
+*(Editable diagram: `docs/detailed-design/3.24_Job_Posts_Applications.drawio`, page "3.24.1 Manage Job Posts - Class".)*
+
+*Figure 3.24.1.1 Class Diagram*
+
+3.24.1.2 Manage Job Posts - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.24_Job_Posts_Applications.drawio`, page "3.24.1 Manage Job Posts - Sequence".)*
+
+*Figure 3.24.1.2 Sequence Diagram*
+
+##### 3.24.2 Browse Public Job Posts
+
+3.24.2.1 Browse Public Job Posts - Class
+
+*(Editable diagram: `docs/detailed-design/3.24_Job_Posts_Applications.drawio`, page "3.24.2 Browse Public Job Posts - Class".)*
+
+*Figure 3.24.2.1 Class Diagram*
+
+3.24.2.2 Browse Public Job Posts - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.24_Job_Posts_Applications.drawio`, page "3.24.2 Browse Public Job Posts - Sequence".)*
+
+*Figure 3.24.2.2 Sequence Diagram*
+
+##### 3.24.3 Report & Hide Job Post
+
+3.24.3.1 Report & Hide Job Post - Class
+
+*(Editable diagram: `docs/detailed-design/3.24_Job_Posts_Applications.drawio`, page "3.24.3 Report & Hide Job Post - Class".)*
+
+*Figure 3.24.3.1 Class Diagram*
+
+3.24.3.2 Report & Hide Job Post - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.24_Job_Posts_Applications.drawio`, page "3.24.3 Report & Hide Job Post - Sequence".)*
+
+*Figure 3.24.3.2 Sequence Diagram*
+
+##### 3.24.4 Apply & Withdraw Application
+
+3.24.4.1 Apply & Withdraw Application - Class
+
+*(Editable diagram: `docs/detailed-design/3.24_Job_Posts_Applications.drawio`, page "3.24.4 Apply & Withdraw Application - Class".)*
+
+*Figure 3.24.4.1 Class Diagram*
+
+3.24.4.2 Apply & Withdraw Application - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.24_Job_Posts_Applications.drawio`, page "3.24.4 Apply & Withdraw Application - Sequence".)*
+
+*Figure 3.24.4.2 Sequence Diagram*
+
+##### 3.24.5 Review Applications
+
+3.24.5.1 Review Applications - Class
+
+*(Editable diagram: `docs/detailed-design/3.24_Job_Posts_Applications.drawio`, page "3.24.5 Review Applications - Class".)*
+
+*Figure 3.24.5.1 Class Diagram*
+
+3.24.5.2 Review Applications - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.24_Job_Posts_Applications.drawio`, page "3.24.5 Review Applications - Sequence".)*
+
+*Figure 3.24.5.2 Sequence Diagram*
+
+##### 3.24.6 View Competency Gap for Job
+
+3.24.6.1 View Competency Gap for Job - Class
+
+*(Editable diagram: `docs/detailed-design/3.24_Job_Posts_Applications.drawio`, page "3.24.6 View Competency Gap for Job - Class".)*
+
+*Figure 3.24.6.1 Class Diagram*
+
+3.24.6.2 View Competency Gap for Job - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.24_Job_Posts_Applications.drawio`, page "3.24.6 View Competency Gap for Job - Sequence".)*
+
+*Figure 3.24.6.2 Sequence Diagram*
+
+##### 3.24.7 Hide Reported Job Post
+
+3.24.7.1 Hide Reported Job Post - Class
+
+*(Editable diagram: `docs/detailed-design/3.24_Job_Posts_Applications.drawio`, page "3.24.7 Hide Reported Job Post - Class".)*
+
+*Figure 3.24.7.1 Class Diagram*
+
+3.24.7.2 Hide Reported Job Post - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.24_Job_Posts_Applications.drawio`, page "3.24.7 Hide Reported Job Post - Sequence".)*
+
+*Figure 3.24.7.2 Sequence Diagram*
+
+##### 3.24.8 Withdraw Application
+
+3.24.8.1 Withdraw Application - Class
+
+*(Editable diagram: `docs/detailed-design/3.24_Job_Posts_Applications.drawio`, page "3.24.8 Withdraw Application - Class".)*
+
+*Figure 3.24.8.1 Class Diagram*
+
+3.24.8.2 Withdraw Application - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.24_Job_Posts_Applications.drawio`, page "3.24.8 Withdraw Application - Sequence".)*
+
+*Figure 3.24.8.2 Sequence Diagram*
+
+
+
+> DOC-02. Sequence khớp code nhánh `main` ngày 24/11/2026: `routes/company.js`, `routes/jobs.js`, `services/jobPostsService.js`, `services/publicJobsService.js`, `services/recentJobsService.js`, `services/jobPostModerationService.js`, `services/moderationQueueService.js`, `jobs/bookingStaleSweepJob.js`. Bản draw.io khớp code: `docs/detailed-design/3.24_Job_Posts_Applications.drawio`.
 
 State machine `JobPost.status`: `draft → published → closed`; `published ⇄ hidden` (Platform Moderator); `published | hidden → closed` (Company Moderator đóng, hoặc quá `closesAt`). Tin `hidden` và `closed` không hiện ở API công khai.
 
-##### 3.24.1 Sequence Diagram: Company Moderator soạn, đăng, sửa và đóng tin (JB-01, JB-02, JB-15)
+###### Sequence (Mermaid): Company Moderator soạn, đăng, sửa và đóng tin (JB-01, JB-02, JB-15)
 ```mermaid
 sequenceDiagram
     autonumber
@@ -944,7 +2285,7 @@ sequenceDiagram
     Note over DB: bookingStaleSweepJob (20 phút) → closeExpiredJobPosts():<br/>updateMany({ status ∈ [published, hidden], closesAt ≤ now }, { status: "closed", closedReason: "expired" })
 ```
 
-##### 3.24.2 Sequence Diagram: Ứng viên xem tin công khai và job xem gần đây (JB-03, JB-20)
+###### Sequence (Mermaid): Ứng viên xem tin công khai và job xem gần đây (JB-03, JB-20)
 ```mermaid
 sequenceDiagram
     autonumber
@@ -984,7 +2325,7 @@ sequenceDiagram
     R-->>FE: 200 { success, jobs }
 ```
 
-##### 3.24.3 Sequence Diagram: Báo cáo tin tuyển dụng và Platform Moderator ẩn tin (JB-04, JB-17)
+###### Sequence (Mermaid): Báo cáo tin tuyển dụng và Platform Moderator ẩn tin (JB-04, JB-17)
 ```mermaid
 sequenceDiagram
     autonumber
@@ -1028,7 +2369,7 @@ sequenceDiagram
     JMS->>N: Company Moderator: "system" (tin hiển thị lại)
 ```
 
-##### 3.24.4 Sequence Diagram: Ứng viên nộp đơn và rút đơn (JB-08)
+###### Sequence (Mermaid): Ứng viên nộp đơn và rút đơn (JB-08)
 
 > Khớp code của PR JB-08/JB-09/JB-10 (`services/applicationsService.js`, `routes/applications.js`); merge PR đó trước PR này.
 
@@ -1069,7 +2410,7 @@ sequenceDiagram
     A-->>C: 200 { application }
 ```
 
-##### 3.24.5 Sequence Diagram: Company Moderator xem và xử lý đơn (JB-09)
+###### Sequence (Mermaid): Company Moderator xem và xử lý đơn (JB-09)
 ```mermaid
 sequenceDiagram
     autonumber
@@ -1107,7 +2448,39 @@ sequenceDiagram
 
 #### 3.25 Partner Companies (Quản lý Công ty & Lời mời HR)
 
-##### 3.25.1 Sequence Diagram: Admin tạo Công ty & Gửi Lời mời Company Moderator
+Class + Sequence (draw.io, khớp code): `docs/detailed-design/3.25_Partner_Companies.drawio`. Các sequence Mermaid ở cuối mục là bản text bổ sung.
+
+##### 3.25.1 Create Company & Invite Moderator
+
+3.25.1.1 Create Company & Invite Moderator - Class
+
+*(Editable diagram: `docs/detailed-design/3.25_Partner_Companies.drawio`, page "3.25.1 Create Company & Invite Moderator - Class".)*
+
+*Figure 3.25.1.1 Class Diagram*
+
+3.25.1.2 Create Company & Invite Moderator - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.25_Partner_Companies.drawio`, page "3.25.1 Create Company & Invite Moderator - Sequence".)*
+
+*Figure 3.25.1.2 Sequence Diagram*
+
+##### 3.25.2 Suspend or Reactivate Company
+
+3.25.2.1 Suspend or Reactivate Company - Class
+
+*(Editable diagram: `docs/detailed-design/3.25_Partner_Companies.drawio`, page "3.25.2 Suspend or Reactivate Company - Class".)*
+
+*Figure 3.25.2.1 Class Diagram*
+
+3.25.2.2 Suspend or Reactivate Company - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.25_Partner_Companies.drawio`, page "3.25.2 Suspend or Reactivate Company - Sequence".)*
+
+*Figure 3.25.2.2 Sequence Diagram*
+
+
+
+###### Sequence (Mermaid): Admin tạo Công ty & Gửi Lời mời Company Moderator
 ```mermaid
 sequenceDiagram
     autonumber
@@ -1128,7 +2501,7 @@ sequenceDiagram
     InviteCtrl-->>Admin: 201 Created { success: true, message: "Đã gửi lời mời" }
 ```
 
-##### 3.25.2 Sequence Diagram: HR nhận Lời mời & Truy cập Phân quyền Cách ly
+###### Sequence (Mermaid): HR nhận Lời mời & Truy cập Phân quyền Cách ly
 ```mermaid
 sequenceDiagram
     autonumber
@@ -1158,7 +2531,109 @@ sequenceDiagram
 
 #### 3.26 Company Evaluation & Rubrics (Ngân hàng câu hỏi & Duyệt Rubric)
 
-##### 3.26.1 Sequence Diagram: Soạn Rubric, Kiểm tra 100% trọng số & Duyệt Platform Mod
+Class + Sequence (draw.io, khớp code): `docs/detailed-design/3.26_Company_Evaluation.drawio`. Các sequence Mermaid ở cuối mục là bản text bổ sung.
+
+##### 3.26.1 Review AI-Generated Question
+
+3.26.1.1 Review AI-Generated Question - Class
+
+*(Editable diagram: `docs/detailed-design/3.26_Company_Evaluation.drawio`, page "3.26.1 Review AI-Generated Question - Class".)*
+
+*Figure 3.26.1.1 Class Diagram*
+
+3.26.1.2 Review AI-Generated Question - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.26_Company_Evaluation.drawio`, page "3.26.1 Review AI-Generated Question - Sequence".)*
+
+*Figure 3.26.1.2 Sequence Diagram*
+
+##### 3.26.2 Build Company Rubric
+
+3.26.2.1 Build Company Rubric - Class
+
+*(Editable diagram: `docs/detailed-design/3.26_Company_Evaluation.drawio`, page "3.26.2 Build Company Rubric - Class".)*
+
+*Figure 3.26.2.1 Class Diagram*
+
+3.26.2.2 Build Company Rubric - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.26_Company_Evaluation.drawio`, page "3.26.2 Build Company Rubric - Sequence".)*
+
+*Figure 3.26.2.2 Sequence Diagram*
+
+##### 3.26.3 Approve or Return Company Rubric
+
+3.26.3.1 Approve or Return Company Rubric - Class
+
+*(Editable diagram: `docs/detailed-design/3.26_Company_Evaluation.drawio`, page "3.26.3 Approve or Return Company Rubric - Class".)*
+
+*Figure 3.26.3.1 Class Diagram*
+
+3.26.3.2 Approve or Return Company Rubric - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.26_Company_Evaluation.drawio`, page "3.26.3 Approve or Return Company Rubric - Sequence".)*
+
+*Figure 3.26.3.2 Sequence Diagram*
+
+##### 3.26.4 Generate or Upload Company Questions
+
+3.26.4.1 Generate or Upload Company Questions - Class
+
+*(Editable diagram: `docs/detailed-design/3.26_Company_Evaluation.drawio`, page "3.26.4 Generate or Upload Company Questions - Class".)*
+
+*Figure 3.26.4.1 Class Diagram*
+
+3.26.4.2 Generate or Upload Company Questions - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.26_Company_Evaluation.drawio`, page "3.26.4 Generate or Upload Company Questions - Sequence".)*
+
+*Figure 3.26.4.2 Sequence Diagram*
+
+##### 3.26.5 Batch Approve / Reject Company Questions
+
+3.26.5.1 Batch Approve / Reject Company Questions - Class
+
+*(Editable diagram: `docs/detailed-design/3.26_Company_Evaluation.drawio`, page "3.26.5 Batch Approve / Reject Company Questions - Class".)*
+
+*Figure 3.26.5.1 Class Diagram*
+
+3.26.5.2 Batch Approve / Reject Company Questions - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.26_Company_Evaluation.drawio`, page "3.26.5 Batch Approve / Reject Company Questions - Sequence".)*
+
+*Figure 3.26.5.2 Sequence Diagram*
+
+##### 3.26.6 Review Company Question
+
+3.26.6.1 Review Company Question - Class
+
+*(Editable diagram: `docs/detailed-design/3.26_Company_Evaluation.drawio`, page "3.26.6 Review Company Question - Class".)*
+
+*Figure 3.26.6.1 Class Diagram*
+
+3.26.6.2 Review Company Question - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.26_Company_Evaluation.drawio`, page "3.26.6 Review Company Question - Sequence".)*
+
+*Figure 3.26.6.2 Sequence Diagram*
+
+##### 3.26.7 AI Review Company Rubric
+
+3.26.7.1 AI Review Company Rubric - Class
+
+*(Editable diagram: `docs/detailed-design/3.26_Company_Evaluation.drawio`, page "3.26.7 AI Review Company Rubric - Class".)*
+
+*Figure 3.26.7.1 Class Diagram*
+
+3.26.7.2 AI Review Company Rubric - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.26_Company_Evaluation.drawio`, page "3.26.7 AI Review Company Rubric - Sequence".)*
+
+*Figure 3.26.7.2 Sequence Diagram*
+
+
+
+###### Sequence (Mermaid): Soạn Rubric, Kiểm tra 100% trọng số & Duyệt Platform Mod
 ```mermaid
 sequenceDiagram
     autonumber
@@ -1177,7 +2652,7 @@ sequenceDiagram
     RubricCtrl->>DB: CompanyRubric.findByIdAndUpdate(id, { status: "pending_review" })
     RubricCtrl-->>HR: 200 OK { message: "Đã gửi duyệt rubric" }
 
-    Mod->>ModCtrl: GET /api/moderator/rubrics/pending
+    Mod->>ModCtrl: GET /api/moderator/rubrics?status=pending_review
     ModCtrl->>DB: CompanyRubric.find({ status: "pending_review" }).populate("companyId")
     ModCtrl-->>Mod: 200 OK { rubrics: [...] }
 
@@ -1187,7 +2662,181 @@ sequenceDiagram
     ModCtrl-->>Mod: 200 OK { success: true, message: "Đã phê duyệt rubric" }
 ```
 
+#### 3.27 AI Quality Loop
+
+##### 3.27.1 Aggregate Review Feedback
+
+3.27.1.1 Aggregate Review Feedback - Class
+
+*(Editable diagram: `docs/detailed-design/3.27_AI_Quality_Loop.drawio`, page "3.27.1 Aggregate Review Feedback - Class".)*
+
+*Figure 3.27.1.1 Class Diagram*
+
+3.27.1.2 Aggregate Review Feedback - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.27_AI_Quality_Loop.drawio`, page "3.27.1 Aggregate Review Feedback - Sequence".)*
+
+*Figure 3.27.1.2 Sequence Diagram*
+
+##### 3.27.2 Approve or Reject AI Improvement
+
+3.27.2.1 Approve or Reject AI Improvement - Class
+
+*(Editable diagram: `docs/detailed-design/3.27_AI_Quality_Loop.drawio`, page "3.27.2 Approve or Reject AI Improvement - Class".)*
+
+*Figure 3.27.2.1 Class Diagram*
+
+3.27.2.2 Approve or Reject AI Improvement - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.27_AI_Quality_Loop.drawio`, page "3.27.2 Approve or Reject AI Improvement - Sequence".)*
+
+*Figure 3.27.2.2 Sequence Diagram*
+
+##### 3.27.3 View Quality Dashboard
+
+3.27.3.1 View Quality Dashboard - Class
+
+*(Editable diagram: `docs/detailed-design/3.27_AI_Quality_Loop.drawio`, page "3.27.3 View Quality Dashboard - Class".)*
+
+*Figure 3.27.3.1 Class Diagram*
+
+3.27.3.2 View Quality Dashboard - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.27_AI_Quality_Loop.drawio`, page "3.27.3 View Quality Dashboard - Sequence".)*
+
+*Figure 3.27.3.2 Sequence Diagram*
+
+##### 3.27.4 Backtest AI Improvement Proposal
+
+3.27.4.1 Backtest AI Improvement Proposal - Class
+
+*(Editable diagram: `docs/detailed-design/3.27_AI_Quality_Loop.drawio`, page "3.27.4 Backtest AI Improvement Proposal - Class".)*
+
+*Figure 3.27.4.1 Class Diagram*
+
+3.27.4.2 Backtest AI Improvement Proposal - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.27_AI_Quality_Loop.drawio`, page "3.27.4 Backtest AI Improvement Proposal - Sequence".)*
+
+*Figure 3.27.4.2 Sequence Diagram*
+
 #### 3.28 Learning Path (Lộ trình luyện phỏng vấn với Mentor)
+
+Class + Sequence (draw.io, khớp code): `docs/detailed-design/3.28_Learning_Path.drawio`. Các sequence Mermaid ở cuối mục là bản text bổ sung.
+
+##### 3.28.1 Propose & Accept Learning Path
+
+3.28.1.1 Propose & Accept Learning Path - Class
+
+*(Editable diagram: `docs/detailed-design/3.28_Learning_Path.drawio`, page "3.28.1 Propose & Accept Learning Path - Class".)*
+
+*Figure 3.28.1.1 Class Diagram*
+
+3.28.1.2 Propose & Accept Learning Path - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.28_Learning_Path.drawio`, page "3.28.1 Propose & Accept Learning Path - Sequence".)*
+
+*Figure 3.28.1.2 Sequence Diagram*
+
+##### 3.28.2 Pay Learning Path by Bank Transfer
+
+3.28.2.1 Pay Learning Path by Bank Transfer - Class
+
+*(Editable diagram: `docs/detailed-design/3.28_Learning_Path.drawio`, page "3.28.2 Pay Learning Path by Bank Transfer - Class".)*
+
+*Figure 3.28.2.1 Class Diagram*
+
+3.28.2.2 Pay Learning Path by Bank Transfer - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.28_Learning_Path.drawio`, page "3.28.2 Pay Learning Path by Bank Transfer - Sequence".)*
+
+*Figure 3.28.2.2 Sequence Diagram*
+
+##### 3.28.3 Schedule Session & Record Outcome
+
+3.28.3.1 Schedule Session & Record Outcome - Class
+
+*(Editable diagram: `docs/detailed-design/3.28_Learning_Path.drawio`, page "3.28.3 Schedule Session & Record Outcome - Class".)*
+
+*Figure 3.28.3.1 Class Diagram*
+
+3.28.3.2 Schedule Session & Record Outcome - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.28_Learning_Path.drawio`, page "3.28.3 Schedule Session & Record Outcome - Sequence".)*
+
+*Figure 3.28.3.2 Sequence Diagram*
+
+##### 3.28.4 Cancel or Miss Learning Path Session
+
+3.28.4.1 Cancel or Miss Learning Path Session - Class
+
+*(Editable diagram: `docs/detailed-design/3.28_Learning_Path.drawio`, page "3.28.4 Cancel or Miss Learning Path Session - Class".)*
+
+*Figure 3.28.4.1 Class Diagram*
+
+3.28.4.2 Cancel or Miss Learning Path Session - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.28_Learning_Path.drawio`, page "3.28.4 Cancel or Miss Learning Path Session - Sequence".)*
+
+*Figure 3.28.4.2 Sequence Diagram*
+
+##### 3.28.5 Cancel Learning Path by Admin
+
+3.28.5.1 Cancel Learning Path by Admin - Class
+
+*(Editable diagram: `docs/detailed-design/3.28_Learning_Path.drawio`, page "3.28.5 Cancel Learning Path by Admin - Class".)*
+
+*Figure 3.28.5.1 Class Diagram*
+
+3.28.5.2 Cancel Learning Path by Admin - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.28_Learning_Path.drawio`, page "3.28.5 Cancel Learning Path by Admin - Sequence".)*
+
+*Figure 3.28.5.2 Sequence Diagram*
+
+##### 3.28.6 Accept or Request Revision of Learning Path
+
+3.28.6.1 Accept or Request Revision of Learning Path - Class
+
+*(Editable diagram: `docs/detailed-design/3.28_Learning_Path.drawio`, page "3.28.6 Accept or Request Revision of Learning Path - Class".)*
+
+*Figure 3.28.6.1 Class Diagram*
+
+3.28.6.2 Accept or Request Revision of Learning Path - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.28_Learning_Path.drawio`, page "3.28.6 Accept or Request Revision of Learning Path - Sequence".)*
+
+*Figure 3.28.6.2 Sequence Diagram*
+
+##### 3.28.7 Schedule Learning Path Session
+
+3.28.7.1 Schedule Learning Path Session - Class
+
+*(Editable diagram: `docs/detailed-design/3.28_Learning_Path.drawio`, page "3.28.7 Schedule Learning Path Session - Class".)*
+
+*Figure 3.28.7.1 Class Diagram*
+
+3.28.7.2 Schedule Learning Path Session - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.28_Learning_Path.drawio`, page "3.28.7 Schedule Learning Path Session - Sequence".)*
+
+*Figure 3.28.7.2 Sequence Diagram*
+
+##### 3.28.8 Confirm Learning Path Transfer by Admin
+
+3.28.8.1 Confirm Learning Path Transfer by Admin - Class
+
+*(Editable diagram: `docs/detailed-design/3.28_Learning_Path.drawio`, page "3.28.8 Confirm Learning Path Transfer by Admin - Class".)*
+
+*Figure 3.28.8.1 Class Diagram*
+
+3.28.8.2 Confirm Learning Path Transfer by Admin - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.28_Learning_Path.drawio`, page "3.28.8 Confirm Learning Path Transfer by Admin - Sequence".)*
+
+*Figure 3.28.8.2 Sequence Diagram*
+
+
 
 > DOC-02. Sequence khớp code nhánh `main` ngày 24/11/2026: `routes/learningPaths.js`, `services/learningPathsService.js`, `services/learningPathPaymentService.js`, `services/learningPathSessionsService.js`, `services/learningPathCancelService.js`, `services/sepayWebhookService.js`, `services/bookingsService.js`, `services/mentorEarningsService.js`, `utils/learningPathMoney.js`, `utils/learningPathBookingMoney.js`, `utils/learningPathOutcome.js`. Quyết định nghiệp vụ: `docs/plan/DECISIONS.md` (1: trả trọn gói, 2: học lại, 4: chụp phí nền tảng, 13: buổi đánh giá 0đ).
 
@@ -1206,7 +2855,7 @@ State machine `LearningPath.status`: `draft → proposed ⇄ revision_requested`
 | Buổi bổ sung (`attempt` ≥ 3) | Giá mentor đề xuất, thu riêng ngoài `T` | `proposeSupplementarySession` |
 | Hoàn khi admin hủy lộ trình | `T − tổng shareAmount các buổi gốc đã học` (buổi `done` hoặc booking đã `completed`), mentor giữ phần đã nhận | `Payment.refundAmount` (`computeLearningPathCancel`, LP-15) |
 
-##### 3.28.1 Sequence Diagram: Mentor soạn và gửi lộ trình, ứng viên chấp nhận hoặc yêu cầu sửa (LP-07, LP-08, LP-09)
+###### Sequence (Mermaid): Mentor soạn và gửi lộ trình, ứng viên chấp nhận hoặc yêu cầu sửa (LP-07, LP-08, LP-09)
 ```mermaid
 sequenceDiagram
     autonumber
@@ -1253,7 +2902,7 @@ sequenceDiagram
     end
 ```
 
-##### 3.28.2 Sequence Diagram: Thanh toán trọn gói bằng chuyển khoản, SePay hoặc admin xác nhận (LP-10, LP-11)
+###### Sequence (Mermaid): Thanh toán trọn gói bằng chuyển khoản, SePay hoặc admin xác nhận (LP-10, LP-11)
 ```mermaid
 sequenceDiagram
     autonumber
@@ -1298,7 +2947,7 @@ sequenceDiagram
     P->>P: confirmLearningPathTransfer(...) — cùng hàm, idempotent (đã active thì không báo lần 2)
 ```
 
-##### 3.28.3 Sequence Diagram: Đặt lịch buổi, hoàn thành, ghi kết quả và thu nhập mentor (LP-12, LP-13, LP-14)
+###### Sequence (Mermaid): Đặt lịch buổi, hoàn thành, ghi kết quả và thu nhập mentor (LP-12, LP-13, LP-14)
 ```mermaid
 sequenceDiagram
     autonumber
@@ -1346,7 +2995,7 @@ sequenceDiagram
     SS-->>M: 200 { learningPath, nextStep, suggestedOutcome }
 ```
 
-##### 3.28.4 Sequence Diagram: Hủy hoặc vắng buổi lộ trình, chặn luồng hoàn tiền theo buổi (LP-22)
+###### Sequence (Mermaid): Hủy hoặc vắng buổi lộ trình, chặn luồng hoàn tiền theo buổi (LP-22)
 ```mermaid
 sequenceDiagram
     autonumber
@@ -1373,7 +3022,7 @@ sequenceDiagram
     B->>G: Booking lộ trình hoặc buổi 0đ → 400 "đặt lại buổi trên trang lộ trình"
 ```
 
-##### 3.28.5 Sequence Diagram: Admin hủy lộ trình đang học và hoàn phần chưa học (LP-15)
+###### Sequence (Mermaid): Admin hủy lộ trình đang học và hoàn phần chưa học (LP-15)
 ```mermaid
 sequenceDiagram
     autonumber
@@ -1408,6 +3057,164 @@ sequenceDiagram
 
 #### 3.29 Company Interview Practice (Luyện quy trình phỏng vấn trực tiếp với doanh nghiệp)
 
+Class + Sequence (draw.io, khớp code): `docs/detailed-design/3.29_Company_Practice.drawio`. Các sequence Mermaid ở cuối mục là bản text bổ sung.
+
+##### 3.29.1 Configure Practice Program
+
+3.29.1.1 Configure Practice Program - Class
+
+*(Editable diagram: `docs/detailed-design/3.29_Company_Practice.drawio`, page "3.29.1 Configure Practice Program - Class".)*
+
+*Figure 3.29.1.1 Class Diagram*
+
+3.29.1.2 Configure Practice Program - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.29_Company_Practice.drawio`, page "3.29.1 Configure Practice Program - Sequence".)*
+
+*Figure 3.29.1.2 Sequence Diagram*
+
+##### 3.29.2 Start Practice Package
+
+3.29.2.1 Start Practice Package - Class
+
+*(Editable diagram: `docs/detailed-design/3.29_Company_Practice.drawio`, page "3.29.2 Start Practice Package - Class".)*
+
+*Figure 3.29.2.1 Class Diagram*
+
+3.29.2.2 Start Practice Package - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.29_Company_Practice.drawio`, page "3.29.2 Start Practice Package - Sequence".)*
+
+*Figure 3.29.2.2 Sequence Diagram*
+
+##### 3.29.3 Pay Practice Package by Bank Transfer
+
+3.29.3.1 Pay Practice Package by Bank Transfer - Class
+
+*(Editable diagram: `docs/detailed-design/3.29_Company_Practice.drawio`, page "3.29.3 Pay Practice Package by Bank Transfer - Class".)*
+
+*Figure 3.29.3.1 Class Diagram*
+
+3.29.3.2 Pay Practice Package by Bank Transfer - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.29_Company_Practice.drawio`, page "3.29.3 Pay Practice Package by Bank Transfer - Sequence".)*
+
+*Figure 3.29.3.2 Sequence Diagram*
+
+##### 3.29.4 Schedule Practice Round
+
+3.29.4.1 Schedule Practice Round - Class
+
+*(Editable diagram: `docs/detailed-design/3.29_Company_Practice.drawio`, page "3.29.4 Schedule Practice Round - Class".)*
+
+*Figure 3.29.4.1 Class Diagram*
+
+3.29.4.2 Schedule Practice Round - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.29_Company_Practice.drawio`, page "3.29.4 Schedule Practice Round - Sequence".)*
+
+*Figure 3.29.4.2 Sequence Diagram*
+
+##### 3.29.5 Join Practice Meeting & Guest Link
+
+3.29.5.1 Join Practice Meeting & Guest Link - Class
+
+*(Editable diagram: `docs/detailed-design/3.29_Company_Practice.drawio`, page "3.29.5 Join Practice Meeting & Guest Link - Class".)*
+
+*Figure 3.29.5.1 Class Diagram*
+
+3.29.5.2 Join Practice Meeting & Guest Link - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.29_Company_Practice.drawio`, page "3.29.5 Join Practice Meeting & Guest Link - Sequence".)*
+
+*Figure 3.29.5.2 Sequence Diagram*
+
+##### 3.29.6 Record Round Outcome
+
+3.29.6.1 Record Round Outcome - Class
+
+*(Editable diagram: `docs/detailed-design/3.29_Company_Practice.drawio`, page "3.29.6 Record Round Outcome - Class".)*
+
+*Figure 3.29.6.1 Class Diagram*
+
+3.29.6.2 Record Round Outcome - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.29_Company_Practice.drawio`, page "3.29.6 Record Round Outcome - Sequence".)*
+
+*Figure 3.29.6.2 Sequence Diagram*
+
+##### 3.29.7 Cancel Practice Package & Refund
+
+3.29.7.1 Cancel Practice Package & Refund - Class
+
+*(Editable diagram: `docs/detailed-design/3.29_Company_Practice.drawio`, page "3.29.7 Cancel Practice Package & Refund - Class".)*
+
+*Figure 3.29.7.1 Class Diagram*
+
+3.29.7.2 Cancel Practice Package & Refund - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.29_Company_Practice.drawio`, page "3.29.7 Cancel Practice Package & Refund - Sequence".)*
+
+*Figure 3.29.7.2 Sequence Diagram*
+
+##### 3.29.8 Manage Company Practice Finance & Payout
+
+3.29.8.1 Manage Company Practice Finance & Payout - Class
+
+*(Editable diagram: `docs/detailed-design/3.29_Company_Practice.drawio`, page "3.29.8 Manage Company Practice Finance & Payout - Class".)*
+
+*Figure 3.29.8.1 Class Diagram*
+
+3.29.8.2 Manage Company Practice Finance & Payout - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.29_Company_Practice.drawio`, page "3.29.8 Manage Company Practice Finance & Payout - Sequence".)*
+
+*Figure 3.29.8.2 Sequence Diagram*
+
+##### 3.29.9 Confirm Practice Transfer by Admin
+
+3.29.9.1 Confirm Practice Transfer by Admin - Class
+
+*(Editable diagram: `docs/detailed-design/3.29_Company_Practice.drawio`, page "3.29.9 Confirm Practice Transfer by Admin - Class".)*
+
+*Figure 3.29.9.1 Class Diagram*
+
+3.29.9.2 Confirm Practice Transfer by Admin - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.29_Company_Practice.drawio`, page "3.29.9 Confirm Practice Transfer by Admin - Sequence".)*
+
+*Figure 3.29.9.2 Sequence Diagram*
+
+##### 3.29.10 Join Practice Meeting
+
+3.29.10.1 Join Practice Meeting - Class
+
+*(Editable diagram: `docs/detailed-design/3.29_Company_Practice.drawio`, page "3.29.10 Join Practice Meeting - Class".)*
+
+*Figure 3.29.10.1 Class Diagram*
+
+3.29.10.2 Join Practice Meeting - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.29_Company_Practice.drawio`, page "3.29.10 Join Practice Meeting - Sequence".)*
+
+*Figure 3.29.10.2 Sequence Diagram*
+
+##### 3.29.11 Cancel Unpaid Practice Package
+
+3.29.11.1 Cancel Unpaid Practice Package - Class
+
+*(Editable diagram: `docs/detailed-design/3.29_Company_Practice.drawio`, page "3.29.11 Cancel Unpaid Practice Package - Class".)*
+
+*Figure 3.29.11.1 Class Diagram*
+
+3.29.11.2 Cancel Unpaid Practice Package - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.29_Company_Practice.drawio`, page "3.29.11 Cancel Unpaid Practice Package - Sequence".)*
+
+*Figure 3.29.11.2 Sequence Diagram*
+
+
+
 > CP-18. Đơn V4: C-11, CM-05, CM-06, A-06. Sequence khớp code nhánh `main` ngày 30/11/2026: `routes/company.js`, `routes/jobs.js`, `routes/companyPractices.js`, `routes/admin.js`, `services/companyPracticeCompanyService.js`, `companyPracticeService.js`, `companyPracticePaymentService.js`, `companyPracticeRoundsService.js`, `companyPracticeOutcomeService.js`, `companyPracticeEarningsService.js`, `companyPayoutService.js`, `companyPracticeAdminService.js`, `companyPracticeNotify.js`, `bookingConflictService.js`, `jaasService.js`, `utils/availability.js`, `utils/learningPathMoney.js`. Đặc tả và quyết định: `docs/plan/SPEC_COMPANY_PRACTICE.md`, `DECISIONS.md` (CP-01, Q1–Q20).
 
 Doanh nghiệp đối tác khai báo đủ các vòng phỏng vấn của một job; mọi ứng viên trả phí trọn gói để luyện lần lượt từng vòng, mỗi vòng là buổi gặp live 1-1 qua JaaS với người của doanh nghiệp. Buổi gặp nằm trên model riêng `CompanyPracticeRound`, **không dùng `Booking`** (quyết định F1).
@@ -1426,7 +3233,7 @@ State machine (chi tiết: `docs/STATE_MACHINES.md` mục 19, 20):
 | Hoàn khi Admin huỷ gói | `T − tổng shareAmount vòng done − phần đã hoàn` | `Payment.refundAmount` (`computePracticeRefund`) |
 | Hoàn khi Admin huỷ một vòng (Q17) | `shareAmount` của vòng đó; công ty không nhận tiền vòng này | `Payment.refundAmount` |
 
-##### 3.29.1 Sequence Diagram: Company Moderator khai báo quy trình, giá và lịch (CM-05, CP-04)
+###### Sequence (Mermaid): Company Moderator khai báo quy trình, giá và lịch (CM-05, CP-04)
 ```mermaid
 sequenceDiagram
     autonumber
@@ -1442,7 +3249,7 @@ sequenceDiagram
 
     H->>R: PUT /jobs/:id/practice-program { enabled, price, rounds[], lịch }
     R->>S: savePracticeProgram(companyId, userId, jobId, body)
-    Note over S: Joi: ≤ 10 vòng, thời lượng 15–240 phút, giá số nguyên;<br/>ngày dd/mm/yyyy, giờ HH:mm, bỏ trùng; vòng đánh số theo thứ tự gửi
+    Note over S: Joi: ≤ 10 vòng, thời lượng 15–240 phút, giá số nguyên,<br/>ngày dd/mm/yyyy, giờ HH:mm, bỏ trùng, vòng đánh số theo thứ tự gửi
     alt enabled = true
         Note over S: bắt buộc price > 0, ≥ 1 vòng, đã khai báo lịch,<br/>job draft | published (closed / hidden → 400, Q7, Q20)
     end
@@ -1458,7 +3265,7 @@ sequenceDiagram
     Note over H,DB: Công ty suspended bị middleware chặn 403. Gói đã bán giữ roundsSnapshot, không đổi khi sửa quy trình.
 ```
 
-##### 3.29.2 Sequence Diagram: Ứng viên xem quy trình và mua gói (C-11, CP-05)
+###### Sequence (Mermaid): Ứng viên xem quy trình và mua gói (C-11, CP-05)
 ```mermaid
 sequenceDiagram
     autonumber
@@ -1475,7 +3282,7 @@ sequenceDiagram
 
     C->>J: POST /:id/practice { cvId, consent: true } (authJwt + requireRole customer)
     J->>S: purchaseCompanyPractice(userId, jobId, body)
-    Note over S: consent !== true → 400; job không mở → 404;<br/>chưa bán gói (tắt / giá 0 / không vòng) → 400; CV người khác → 404, CV không hợp lệ → 400
+    Note over S: consent !== true → 400, job không mở → 404,<br/>chưa bán gói (tắt / giá 0 / không vòng) → 400, CV người khác → 404, CV không hợp lệ → 400
     S->>DB: CompanyPractice.exists({ candidateId, jobPostId, status ∈ pending_payment | active }) → 409
     S->>S: planLearningPathMoney(T, n, Company.practiceFeeRate)
     S->>DB: transaction: CompanyPractice.create(pending_payment, roundsSnapshot, consent)<br/>+ CompanyPracticeRound.insertMany(locked, shareAmount, platformFee)
@@ -1484,7 +3291,7 @@ sequenceDiagram
     S-->>C: 201 { practice }
 ```
 
-##### 3.29.3 Sequence Diagram: Thanh toán trọn gói bằng chuyển khoản, SePay hoặc Admin xác nhận (C-11, A-06, CP-06)
+###### Sequence (Mermaid): Thanh toán trọn gói bằng chuyển khoản, SePay hoặc Admin xác nhận (C-11, A-06, CP-06)
 ```mermaid
 sequenceDiagram
     autonumber
@@ -1514,14 +3321,14 @@ sequenceDiagram
         W->>S: confirmCompanyPracticeTransfer(practiceId, { force, amount })
     else Admin đối soát tay
         A->>S: PATCH /api/admin/payments/:id/confirm-company-practice-transfer { amount, force?, forceNote? }
-        Note over S: chưa báo chuyển và không force → 400; mã đã hết hạn → chỉ force + lý do
+        Note over S: chưa báo chuyển và không force → 400, mã đã hết hạn → chỉ force + lý do
     end
-    S->>DB: transaction: Payment → success; CompanyPractice pending_payment → active, paidAt;<br/>vòng 1 locked → open
+    S->>DB: transaction: Payment → success, CompanyPractice pending_payment → active, paidAt,<br/>vòng 1 locked → open
     S->>N: Ứng viên + Company Moderator: "company_practice_paid"
     Note over C,DB: Gói chưa trả: ứng viên bỏ gói POST /:id/cancel → cancelled, giao dịch CK huỷ, nhả index Q14.
 ```
 
-##### 3.29.4 Sequence Diagram: Đặt lịch vòng, vào phòng và link khách (C-11, CP-07)
+###### Sequence (Mermaid): Đặt lịch vòng, vào phòng và link khách (C-11, CP-07)
 ```mermaid
 sequenceDiagram
     autonumber
@@ -1538,13 +3345,13 @@ sequenceDiagram
     R->>S: listRoundSlots — lịch công ty (utils/availability, chưa khai báo → không giờ nào mở),<br/>bỏ giờ đã có người đặt và giờ < 60 phút nữa
     C->>R: POST /:id/rounds/:rid/schedule { date, timeSlot }
     R->>S: scheduleRound
-    Note over S: gói active; vòng locked → 409 (vòng trước chưa có kết quả, Q8);<br/>giờ ngoài lịch / quá gần → 400
+    Note over S: gói active, vòng locked → 409 (vòng trước chưa có kết quả, Q8),<br/>giờ ngoài lịch / quá gần → 400
     S->>K: findCandidateBookingConflict(userId, slot, excludeRoundId) — xét Booking và vòng khác
     S->>DB: findOneAndUpdate({ status: open }, { status: scheduled, date, timeSlot })<br/>index slot_scheduled_unique {jobPostId, date, timeSlot} → 409 khi ứng viên khác vừa đặt
     S-->>C: 200 { round } (Company Moderator nhận "company_practice_round_scheduled")
 
     H->>R: POST /api/company/practices/:id/rounds/:rid/guest-link
-    R->>S: issueGuestLink — token ngẫu nhiên, lưu sha256, hết hạn = giờ kết thúc + 2 giờ; tạo lại ghi đè hash
+    R->>S: issueGuestLink — token ngẫu nhiên, lưu sha256, hết hạn = giờ kết thúc + 2 giờ, tạo lại ghi đè hash
     S-->>H: 200 { url /practice-meeting/guest?token=..., expiresAt }
 
     par Vào phòng (15 phút trước giờ bắt đầu → 60 phút sau giờ kết thúc)
@@ -1555,14 +3362,14 @@ sequenceDiagram
         R->>J: buildJaasMeetingLaunch(..., moderator: true) (vai company, Q19)
     and
         G->>R: GET /api/company-practices/guest-meeting?token=&name= (công khai, rate limit)
-        R->>S: guestRoundMeeting — hash khớp, chưa hết hạn, vòng scheduled; sai / tạo lại / hết hạn → 403
+        R->>S: guestRoundMeeting — hash khớp, chưa hết hạn, vòng scheduled, sai / tạo lại / hết hạn → 403
         S->>J: buildJaasMeetingLaunch(..., moderator: true)
     end
     J-->>R: JWT claim room = ProInterview-practice-<roundId> (SEC-01: không còn room "*")
     Note over S,DB: bookingReminderJob → runPracticeRoundReminders: nhắc ~1 giờ trước, reminderSentAt chống nhắc trùng
 ```
 
-##### 3.29.5 Sequence Diagram: Ghi kết quả vòng, vắng mặt, ghi có công ty, gắn cờ Q17 (CM-06, CP-08)
+###### Sequence (Mermaid): Ghi kết quả vòng, vắng mặt, ghi có công ty, gắn cờ Q17 (CM-06, CP-08)
 ```mermaid
 sequenceDiagram
     autonumber
@@ -1577,11 +3384,11 @@ sequenceDiagram
 
     H->>R: PATCH /:id/rounds/:rid/outcome { outcome, interviewerName, feedback, rubricScores[] }
     R->>S: recordRoundOutcome(companyId, userId, ...)
-    Note over S: gói của công ty (khác → 404); vòng scheduled và đã tới giờ bắt đầu (khác → 409);<br/>nhận xét ≥ 10 ký tự; vòng có rubric phải chấm đủ tiêu chí 0–5 (chụp tên, shrmKey, trọng số)
+    Note over S: gói của công ty (khác → 404), vòng scheduled và đã tới giờ bắt đầu (khác → 409),<br/>nhận xét ≥ 10 ký tự, vòng có rubric phải chấm đủ tiêu chí 0–5 (chụp tên, shrmKey, trọng số)
     S->>DB: findOneAndUpdate({ status: scheduled }, { status: done, outcome, ... })
     S->>E: tryCreditCompanyForRound(roundId)
     E->>DB: transaction: đánh dấu companyEarningsCreditedAt (modifiedCount = 1)<br/>+ Company.finance.clearingBalance += share − fee (modifiedCount = 1, không thì hoàn tác)
-    S->>DB: vòng kế locked → open; hết vòng → CompanyPractice completed
+    S->>DB: vòng kế locked → open, hết vòng → CompanyPractice completed
     S->>P: scheduleCompetencyRecompute(candidateId) — nguồn company_practice, level null (Q10)
     S->>N: Ứng viên: "company_practice_round_result"
 
@@ -1598,7 +3405,7 @@ sequenceDiagram
     S->>N: Company Moderator + Admin: "company_practice_round_flagged"
 ```
 
-##### 3.29.6 Sequence Diagram: Rút tiền công ty, Admin huỷ gói / hoàn tiền, xử lý Q17 và Q20 (CM-06, A-06, CP-09a, CP-09b)
+###### Sequence (Mermaid): Rút tiền công ty, Admin huỷ gói / hoàn tiền, xử lý Q17 và Q20 (CM-06, A-06, CP-09a, CP-09b)
 ```mermaid
 sequenceDiagram
     autonumber
@@ -1614,20 +3421,20 @@ sequenceDiagram
     JOB->>E: releaseEligibleCompanyEarnings() mỗi giờ
     E->>DB: vòng earningsClearAt ≤ now (3 ngày): claim earningsClearedAt rồi<br/>clearingBalance → availableBalance
 
-    H->>PO: PUT /api/company/practice-finance/payout-account; POST /payouts { amount ≥ 100.000 }
-    PO->>DB: transaction: availableBalance −amount, pendingBalance +amount; PayoutRequest { companyId } pending
+    H->>PO: PUT /api/company/practice-finance/payout-account, POST /payouts { amount ≥ 100.000 }
+    PO->>DB: transaction: availableBalance −amount, pendingBalance +amount, PayoutRequest { companyId } pending
     PO->>N: Admin: "company_practice_payout"
     A->>PO: PATCH /api/admin/payouts/:id/approve → mark-paid { transferRef } | reject { reason }
     PO->>DB: transitionPayout nhánh công ty: pendingBalance −amount (từ chối: trả lại availableBalance)
     PO->>N: Company Moderator: đã chi / bị từ chối
 
     A->>AD: POST /api/admin/company-practices/:id/cancel { reason }
-    AD->>DB: gói → cancelled; vòng chưa xong → cancelled;<br/>Payment.refundAmount += T − share vòng done − đã hoàn, status refund_pending
+    AD->>DB: gói → cancelled, vòng chưa xong → cancelled,<br/>Payment.refundAmount += T − share vòng done − đã hoàn, status refund_pending
     A->>AD: POST /api/admin/company-practices/:id/rounds/:rid/resolve { action, reason } (vòng đang gắn cờ)
     alt action = reopen (Q17 phương án 1)
         AD->>DB: reopenRoundAsCompanyNoShow — vòng về open, không hoàn, công ty không nhận thêm
     else action = cancel_round (Q17 phương án 2)
-        AD->>DB: vòng cancelled; Payment.refundAmount += shareAmount; vòng kế open
+        AD->>DB: vòng cancelled, Payment.refundAmount += shareAmount, vòng kế open
     end
     A->>AD: PATCH /api/admin/companies/:id/status { suspended } (Q20)
     AD->>DB: huỷ mọi gói pending_payment | active của công ty, hoàn như huỷ gói
@@ -1635,3 +3442,146 @@ sequenceDiagram
     AD->>DB: Payment refund_pending → refunded | partial_refund
     AD->>N: Ứng viên + Company Moderator: "company_practice_cancelled"
 ```
+
+#### 3.30 Mentor Booking
+
+##### 3.30.1 Book Mentor
+
+3.30.1.1 Book Mentor - Class
+
+*(Editable diagram: `docs/detailed-design/3.30_Mentor_Booking.drawio`, page "3.30.1 Book Mentor - Class".)*
+
+*Figure 3.30.1.1 Class Diagram*
+
+3.30.1.2 Book Mentor - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.30_Mentor_Booking.drawio`, page "3.30.1 Book Mentor - Sequence".)*
+
+*Figure 3.30.1.2 Sequence Diagram*
+
+##### 3.30.2 Submit Bank Transfer for Booking
+
+3.30.2.1 Submit Bank Transfer for Booking - Class
+
+*(Editable diagram: `docs/detailed-design/3.30_Mentor_Booking.drawio`, page "3.30.2 Submit Bank Transfer for Booking - Class".)*
+
+*Figure 3.30.2.1 Class Diagram*
+
+3.30.2.2 Submit Bank Transfer for Booking - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.30_Mentor_Booking.drawio`, page "3.30.2 Submit Bank Transfer for Booking - Sequence".)*
+
+*Figure 3.30.2.2 Sequence Diagram*
+
+##### 3.30.3 View My Bookings
+
+3.30.3.1 View My Bookings - Class
+
+*(Editable diagram: `docs/detailed-design/3.30_Mentor_Booking.drawio`, page "3.30.3 View My Bookings - Class".)*
+
+*Figure 3.30.3.1 Class Diagram*
+
+3.30.3.2 View My Bookings - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.30_Mentor_Booking.drawio`, page "3.30.3 View My Bookings - Sequence".)*
+
+*Figure 3.30.3.2 Sequence Diagram*
+
+##### 3.30.4 Reschedule Booking
+
+3.30.4.1 Reschedule Booking - Class
+
+*(Editable diagram: `docs/detailed-design/3.30_Mentor_Booking.drawio`, page "3.30.4 Reschedule Booking - Class".)*
+
+*Figure 3.30.4.1 Class Diagram*
+
+3.30.4.2 Reschedule Booking - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.30_Mentor_Booking.drawio`, page "3.30.4 Reschedule Booking - Sequence".)*
+
+*Figure 3.30.4.2 Sequence Diagram*
+
+##### 3.30.5 Cancel Booking
+
+3.30.5.1 Cancel Booking - Class
+
+*(Editable diagram: `docs/detailed-design/3.30_Mentor_Booking.drawio`, page "3.30.5 Cancel Booking - Class".)*
+
+*Figure 3.30.5.1 Class Diagram*
+
+3.30.5.2 Cancel Booking - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.30_Mentor_Booking.drawio`, page "3.30.5 Cancel Booking - Sequence".)*
+
+*Figure 3.30.5.2 Sequence Diagram*
+
+##### 3.30.6 Confirm Booking by Mentor
+
+3.30.6.1 Confirm Booking by Mentor - Class
+
+*(Editable diagram: `docs/detailed-design/3.30_Mentor_Booking.drawio`, page "3.30.6 Confirm Booking by Mentor - Class".)*
+
+*Figure 3.30.6.1 Class Diagram*
+
+3.30.6.2 Confirm Booking by Mentor - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.30_Mentor_Booking.drawio`, page "3.30.6 Confirm Booking by Mentor - Sequence".)*
+
+*Figure 3.30.6.2 Sequence Diagram*
+
+##### 3.30.7 Complete Booking & Save Notes
+
+3.30.7.1 Complete Booking & Save Notes - Class
+
+*(Editable diagram: `docs/detailed-design/3.30_Mentor_Booking.drawio`, page "3.30.7 Complete Booking & Save Notes - Class".)*
+
+*Figure 3.30.7.1 Class Diagram*
+
+3.30.7.2 Complete Booking & Save Notes - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.30_Mentor_Booking.drawio`, page "3.30.7 Complete Booking & Save Notes - Sequence".)*
+
+*Figure 3.30.7.2 Sequence Diagram*
+
+##### 3.30.8 Cancel Booking by Mentor & Resolve Refund
+
+3.30.8.1 Cancel Booking by Mentor & Resolve Refund - Class
+
+*(Editable diagram: `docs/detailed-design/3.30_Mentor_Booking.drawio`, page "3.30.8 Cancel Booking by Mentor & Resolve Refund - Class".)*
+
+*Figure 3.30.8.1 Class Diagram*
+
+3.30.8.2 Cancel Booking by Mentor & Resolve Refund - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.30_Mentor_Booking.drawio`, page "3.30.8 Cancel Booking by Mentor & Resolve Refund - Sequence".)*
+
+*Figure 3.30.8.2 Sequence Diagram*
+
+##### 3.30.9 Sweep Stale Bookings
+
+3.30.9.1 Sweep Stale Bookings - Class
+
+*(Editable diagram: `docs/detailed-design/3.30_Mentor_Booking.drawio`, page "3.30.9 Sweep Stale Bookings - Class".)*
+
+*Figure 3.30.9.1 Class Diagram*
+
+3.30.9.2 Sweep Stale Bookings - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.30_Mentor_Booking.drawio`, page "3.30.9 Sweep Stale Bookings - Sequence".)*
+
+*Figure 3.30.9.2 Sequence Diagram*
+
+##### 3.30.10 Send Booking Reminders
+
+3.30.10.1 Send Booking Reminders - Class
+
+*(Editable diagram: `docs/detailed-design/3.30_Mentor_Booking.drawio`, page "3.30.10 Send Booking Reminders - Class".)*
+
+*Figure 3.30.10.1 Class Diagram*
+
+3.30.10.2 Send Booking Reminders - Sequence
+
+*(Editable diagram: `docs/detailed-design/3.30_Mentor_Booking.drawio`, page "3.30.10 Send Booking Reminders - Sequence".)*
+
+*Figure 3.30.10.2 Sequence Diagram*
+

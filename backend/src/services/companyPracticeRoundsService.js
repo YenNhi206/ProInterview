@@ -1,7 +1,7 @@
 /**
  * CP-07 (C-11): xếp lịch và vào phòng các vòng luyện công ty. Không tạo Booking (quyết định F1).
  *
- * Xếp lịch giống một vòng phỏng vấn thật (đề xuất (as), 03/12/2026): HR xếp, ứng viên xác nhận.
+ * Xếp lịch giống một vòng phỏng vấn thật (đề xuất (au), 03/12/2026): HR xếp, ứng viên xác nhận.
  *   - Company Moderator: `POST /api/company/practices/:id/rounds/:rid/schedule` { date, timeSlot, note? }
  *     → vòng `open | proposed → proposed` (gửi lại = đổi lịch). Vòng mở tuần tự (Q8) nên vòng `locked` không xếp được.
  *     Giờ do công ty tự sắp (không theo khung giờ khai báo), cách hiện tại ≥ PRACTICE_MIN_LEAD_MINUTES, không trùng

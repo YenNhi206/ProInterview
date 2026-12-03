@@ -17,7 +17,7 @@ import "../../../styles/learning-paths.css";
 
 /** CP-13b: chọn khung giờ cho vòng đang mở (lịch doanh nghiệp, đã bỏ giờ người khác đặt). */
 /**
- * Đề xuất (as): doanh nghiệp đã xếp lịch → ứng viên xác nhận, hoặc báo không tham gia kèm lý do để được xếp giờ khác.
+ * Đề xuất (au): doanh nghiệp đã xếp lịch → ứng viên xác nhận, hoặc báo không tham gia kèm lý do để được xếp giờ khác.
  * Không trả lời tới giờ hẹn thì vòng bị huỷ, không hoàn tiền (backend `expireUnansweredProposals`).
  */
 function RoundResponse({ practice, round, onDone }) {
@@ -135,7 +135,7 @@ function RoundResult({ round }) {
 }
 
 /**
- * CP-13a/b: chi tiết gói luyện của ứng viên. pending_payment → chuyển khoản (CP-06) → active → HR xếp lịch, ứng viên xác nhận (đề xuất (as))
+ * CP-13a/b: chi tiết gói luyện của ứng viên. pending_payment → chuyển khoản (CP-06) → active → HR xếp lịch, ứng viên xác nhận (đề xuất (au))
  * vòng đang mở (CP-07, tuần tự) → vào phòng → xem kết quả từng vòng (CP-08).
  */
 export function PracticeDetail() {
@@ -162,8 +162,19 @@ export function PracticeDetail() {
     prev.current = practice?.status ?? null;
   }, [practice?.status]);
 
+  // Đề xuất (as): mã CK còn hạn thì backend chặn bỏ gói; hết hạn thì tải lại để hiện lại nút "Bỏ gói".
+  const transfer = practice?.status === "pending_payment" ? practice.pendingTransfer : null;
+  const transferExpiresAt = transfer && !transfer.submitted ? transfer.paymentExpiresAt : null;
+  useEffect(() => {
+    if (!transferExpiresAt) return undefined;
+    const ms = new Date(transferExpiresAt).getTime() - Date.now();
+    if (!(ms > 0)) return undefined;
+    const timer = setTimeout(() => load(true), Math.min(ms + 1500, 2_147_000_000));
+    return () => clearTimeout(timer);
+  }, [transferExpiresAt, load]);
+
   async function cancelUnpaid() {
-    const ok = await confirmDialog({ title: "Bỏ gói chưa thanh toán?", message: "Gói và mã chuyển khoản đang mở sẽ bị huỷ. Bạn có thể mua lại sau.", confirmLabel: "Bỏ gói", tone: "danger" });
+    const ok = await confirmDialog({ title: "Bỏ gói chưa thanh toán?", message: "Gói và mã chuyển khoản đã hết hạn sẽ bị huỷ. Bạn có thể mua lại sau.", confirmLabel: "Bỏ gói", tone: "danger" });
     if (!ok) return;
     setBusy(true);
     const res = await candidatePracticeApi.cancelUnpaid(id);
@@ -225,7 +236,23 @@ export function PracticeDetail() {
               <CreditCard size={15} />Thanh toán
             </button>
           </section>
-          <button type="button" data-button-surface="none" className="mr-text-button" disabled={busy} onClick={cancelUnpaid}><X size={14} />Bỏ gói chưa thanh toán</button>
+          {transfer ? (
+            <p className="lp-field-hint" role="status">
+              {transfer.submitted ? (
+                <>Bạn đã báo chuyển khoản mã <strong>{transfer.orderRef}</strong>. Gói tự chuyển sang &quot;Đang luyện&quot; khi Admin hoặc ngân hàng xác nhận. Nếu chưa chuyển tiền thật, liên hệ hỗ trợ để huỷ.</>
+              ) : (
+                <>
+                  Đang chờ xác nhận chuyển khoản mã <strong>{transfer.orderRef}</strong>
+                  {transfer.paymentExpiresAt
+                    ? ` (mã còn hạn tới ${new Date(transfer.paymentExpiresAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })})`
+                    : ""}
+                  . Nếu bạn đã chuyển tiền, gói tự chuyển sang &quot;Đang luyện&quot; khi tiền về. Không thanh toán nữa thì bỏ gói được sau khi mã hết hạn.
+                </>
+              )}
+            </p>
+          ) : (
+            <button type="button" data-button-surface="none" className="mr-text-button" disabled={busy} onClick={cancelUnpaid}><X size={14} />Bỏ gói chưa thanh toán</button>
+          )}
         </>
       )}
       {practice.status === "completed" && (

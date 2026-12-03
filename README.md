@@ -221,7 +221,7 @@ Test integration dùng `mongodb-memory-server`, không cần MongoDB thật. `te
 - Dashboard, lịch, nhận yêu cầu mentor, buổi đánh giá đầu, booking, tài chính & yêu cầu payout
 - **Soạn lộ trình học** nhiều buổi, ghi kết quả từng buổi (đạt / học lại) theo bộ tiêu chí năng lực
 - Tạo / quản lý khóa học (AI sàng lọc trước, Platform Moderator duyệt)
-- Peer review với mentor khác, analytics buổi tư vấn, feedback sau buổi
+- Analytics buổi tư vấn, feedback sau buổi
 
 ### Platform Moderator (`moderator`)
 - Hàng đợi kiểm định AI (`/moderator/queue`): đánh giá thiếu, chấm điểm cần xem lại; sửa điểm (override)
@@ -238,7 +238,7 @@ Test integration dùng `mongodb-memory-server`, không cần MongoDB thật. `te
 - Quản lý người dùng (có import hàng loạt, gán role), mentor, bookings, duyệt mentor mới
 - Vận hành tài chính: giao dịch, payout, xác nhận chuyển khoản khóa học, gói và lộ trình học
 - Rà soát booking quá giờ, check-in, audit log
-- Review, hỗ trợ, achievements; analytics toàn hệ thống + doanh thu theo nguồn
+- Review, hỗ trợ; analytics toàn hệ thống + doanh thu theo nguồn
 
 ---
 
@@ -511,7 +511,7 @@ Base URL: `/api` · Auth: `Authorization: Bearer <jwt>`
 | CV/JD | `/api/cv/*` (lịch sử, quota + proxy sang Python) |
 | Phỏng vấn & AI | `/api/interviews/*`, `/api/ai/*` (TTS, STT, emotion, avatar pregen, D-ID proxy), `/api/recommendations/*` |
 | Reviews / Reports | `/api/reviews/*`, `/api/reports/*` |
-| Vận hành | `/api/admin/*`, `/api/moderator/*`, `/api/upload/*`, `/api/achievements/*`, `/api/public/*` |
+| Vận hành | `/api/admin/*`, `/api/moderator/*`, `/api/upload/*`, `/api/public/*` |
 | Chỉ dev | `/api/mock/*` (không mount khi `NODE_ENV=production`) |
 | Health | `GET /api/health` |
 
@@ -604,7 +604,7 @@ Gọi API cần auth: dùng `authFetch()` từ `utils/auth/auth.js` (tự gắn 
 | Role (code) | Tên hiển thị | Phạm vi |
 |:--|:--|:--|
 | `customer` | Candidate | Hồ sơ, kho CV, phỏng vấn AI, lộ trình mentor, khóa học, ứng tuyển |
-| `mentor` | Mentor | Yêu cầu mentor, lộ trình học, lịch, thu nhập, khóa học, peer review |
+| `mentor` | Mentor | Yêu cầu mentor, lộ trình học, lịch, thu nhập, khóa học |
 | `admin` | Admin | Người dùng, mentor, booking, tài chính, audit, analytics |
 | `moderator` | Platform Moderator | Hàng đợi kiểm định AI, ngân hàng câu hỏi, duyệt tầng hai câu công ty, rubric, báo cáo job, khóa học |
 | `company_moderator` | Company Moderator | Câu hỏi, rubric, tin tuyển dụng, đơn ứng tuyển của công ty (`User.companyId`) |
