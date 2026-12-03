@@ -1,6 +1,6 @@
 # Logical ERD — ProInterview
 
-> Cập nhật: 2026-11-18 · nguồn: `backend/src/models/*.js` (30 model).
+> Cập nhật: 2026-11-18 · nguồn: `backend/src/models/*.js` (40 model).
 > Script tạo DB tương ứng: [database/prointerview_schema.mongodb.js](database/prointerview_schema.mongodb.js).
 > Mức khái niệm (chỉ tên thực thể): [SDD Figure 4.2.1](report/figures/image61.png).
 > Sơ đồ toàn bộ 41 collection (cập nhật 30/11/2026, khớp `main` sau CP-18): [LOGICAL_ERD.drawio](LOGICAL_ERD.drawio) · [LOGICAL_ERD.png](LOGICAL_ERD.png). Các mục Mermaid bên dưới còn ở bản 18/11, chưa có `CompanyPractice`, `CompanyPracticeRound`.
@@ -326,6 +326,9 @@ erDiagram
     INTERVIEW_SESSION }o--o{ CANDIDATE_PROFILE : "nguồn ai_interview"
     LEARNING_PATH_SESSION }o--o{ CANDIDATE_PROFILE : "nguồn mentor_session"
     ENROLLMENT }o--o{ CANDIDATE_PROFILE : "nguồn course (không cho mức)"
+    USER ||--o{ CV_DOCUMENT : "kho CV (PR-02)"
+    CV_DOCUMENT |o--o{ CV_DOCUMENT : "nhân bản (parentCvId)"
+    CV_ANALYSIS |o--o{ CV_DOCUMENT : "lastAnalysisId"
     CANDIDATE_PROFILE {
         ObjectId _id PK
         ObjectId userId FK,UK "→ USER"
@@ -338,11 +341,73 @@ erDiagram
         date competenciesComputedAt
         bool isVerified
     }
+    CV_DOCUMENT {
+        ObjectId _id PK
+        ObjectId userId FK "→ USER"
+        string title
+        string targetRole
+        string fileName
+        string fileUrl "Cloudinary hoặc /uploads"
+        object content "personalInfo, summary, experiences[], educations[], skills[], projects[], certifications[] (editor PR-13)"
+        array skills
+        int version "+1 mỗi lần sửa nội dung"
+        ObjectId parentCvId FK "→ CV_DOCUMENT (bản gốc khi nhân bản)"
+        bool isDefault "1 CV mặc định mỗi user, đồng bộ CANDIDATE_PROFILE.defaultCvId"
+        bool isValidCv "false thì chặn ứng tuyển / mua gói luyện"
+        ObjectId lastAnalysisId FK "→ CV_ANALYSIS"
+    }
 ```
 
 `sources[].refId` là tham chiếu đa hình theo `type` (InterviewSession, LearningPathSession, Course), không có FK.
 
 Rubric chỉ được gắn khi `approved`, cùng `companyId` và cùng `roleCategory` với job (kiểm ở service, không có ràng buộc DB). `MentorshipRequest.jobPostId`, `LearningPath.jobPostId` đã có từ LP-05/LP-03 và trỏ tới model này.
+
+### Công ty · Rubric · Lời mời Company Moderator (CO-01, CO-02, CO-07)
+
+Chỉ liệt kê field gốc của `COMPANY` (CO-01, CO-02); field gói luyện ở mục A4.
+
+```mermaid
+erDiagram
+    COMPANY ||--o{ COMPANY_INVITE : "mời Company Mod"
+    USER |o--o{ COMPANY_INVITE : "Admin mời (invitedBy)"
+    COMPANY ||--o{ COMPANY_RUBRIC : "soạn rubric"
+    USER |o--o{ COMPANY_RUBRIC : "Company Mod tạo / Platform Mod duyệt"
+    QUESTION_BANK }o--o{ COMPANY_RUBRIC : "criteria[].questionIds"
+    COMPANY {
+        ObjectId _id PK
+        string name
+        string slug UK
+        enum status "active|suspended"
+        object rubricSharingConsent "acceptedAt, acceptedBy → USER, termsVersion (CO-02, lần đồng ý đầu)"
+    }
+    COMPANY_INVITE {
+        ObjectId _id PK
+        ObjectId companyId FK "→ COMPANY"
+        string email "chữ thường"
+        string tokenHash "sha256 của token, không lưu token gốc"
+        enum status "pending|accepted|revoked|expired"
+        date expiresAt "tạo + 7 ngày"
+        date acceptedAt
+        date rubricTermsAcceptedAt "đồng ý điều khoản rubric ẩn danh (CO-02)"
+        string rubricTermsVersion
+        ObjectId invitedBy FK "→ USER (admin)"
+    }
+    COMPANY_RUBRIC {
+        ObjectId _id PK
+        ObjectId companyId FK "→ COMPANY"
+        string roleCategory "key trong config/roleCategories.json"
+        string title
+        int version "tăng dần theo companyId + roleCategory"
+        enum status "draft|pending_review|approved|rejected|archived"
+        array criteria "{name, shrmKey (LP-01), weight 1–100, levels mô tả mức 0–5, questionIds → QUESTION_BANK}"
+        date submittedAt "lần gửi duyệt gần nhất (AI-07)"
+        object moderationNote "reviewedBy → USER, reviewedAt, comment"
+        object aiReview "CO-09: status pending|done|failed, summary, flags[], model, promptVersion, contentHash, at"
+        ObjectId createdBy FK "→ USER"
+    }
+```
+
+`COMPANY_INVITE` không trỏ tới tài khoản được tạo: nhận lời mời thì tạo (hoặc cập nhật) `USER` role `company_moderator` với `User.companyId` = `companyId` của lời mời. Mỗi `companyId` + `roleCategory` tối đa 1 rubric `approved` (kiểm ở `ModeratorRubricController.approve`, không có unique index; index thường `{companyId, roleCategory, status}`). Trọng số tổng 100 và đủ mô tả 6 mức chỉ kiểm lúc gửi duyệt. Trạng thái: [STATE_MACHINES.md](STATE_MACHINES.md) mục 21–23.
 
 ---
 
