@@ -122,7 +122,7 @@ Chi tiết triển khai và kiểm thử: [`docs/CART_BOOKING_PORT.md`](./docs/C
 ## Phần A — Backend Express (đã có trong repo)
 
 **Entrypoint:** `backend/src/server.js`  
-Routers mount: `/api/auth`, `/api/mentors`, `/api/bookings`, `/api/plans`, `/api/payments`, `/api/users`, `/api/courses`, `/api/reviews`, `/api/reports`, `/api/mentor`, `/api/notifications`, `/api/admin`, `/api/enrollments`, `/api/cv`, `/api/interviews`, `/api/upload`, `/api/ai`, `/api/achievements`, `/api/analytics`, `/api/mock` *(chỉ ngoài production)*, `/api/coupons`, `/api/competencies`, `/api/mentorship-requests`, `/api/learning-paths`.
+Routers mount: `/api/auth`, `/api/mentors`, `/api/bookings`, `/api/plans`, `/api/payments`, `/api/users`, `/api/courses`, `/api/reviews`, `/api/reports`, `/api/mentor`, `/api/notifications`, `/api/admin`, `/api/enrollments`, `/api/cv`, `/api/interviews`, `/api/upload`, `/api/ai`, `/api/analytics`, `/api/mock` *(chỉ ngoài production)*, `/api/coupons`, `/api/competencies`, `/api/mentorship-requests`, `/api/learning-paths`.
 
 ### A.1. `GET /`
 
@@ -335,7 +335,6 @@ Routers mount: `/api/auth`, `/api/mentors`, `/api/bookings`, `/api/plans`, `/api
 | POST | `/api/upload/jd` | Bearer | JD (PDF) |
 | POST | `/api/upload/course-thumbnail` | Bearer + Mentor | Ảnh bìa khóa |
 | POST | `/api/upload/course-video` | Bearer + Mentor | Video bài học |
-| POST | `/api/upload/achievement-image` | Bearer + Admin | Ảnh tin tức / hoạt động (CMS achievements) |
 
 ### A.10. Module Admin — `/api/admin`
 
@@ -485,21 +484,9 @@ Routers mount: `/api/auth`, `/api/mentors`, `/api/bookings`, `/api/plans`, `/api
 
 ---
 
-### A.14. Module Achievements — `/api/achievements`
+### A.14. Module Achievements — đã gỡ
 
-**File:** `backend/src/routes/achievements.js` · **Model:** `Achievement`
-
-| Method | Path | Auth | Mô tả |
-|:-------|:-----|:-----|:------|
-| GET | `/api/achievements` | — | Tin tức & hoạt động đã publish; query `?all=true` + Bearer admin → gồm bản nháp |
-| GET | `/api/achievements/:id` | — | Chi tiết bài viết |
-| POST | `/api/achievements` | Bearer + Admin | Tạo — body: `title`, `content`, `category?`, `imageUrl?`, `images?`, `isPublished?`, `date?` |
-| PUT | `/api/achievements/:id` | Bearer + Admin | Cập nhật |
-| DELETE | `/api/achievements/:id` | Bearer + Admin | Xóa |
-
-**`category`:** `Tin tức` \| `Hoạt động` \| `Sự kiện`
-
-**FE:** `/achievements`, `/achievements/:id` (`Achievements.jsx`, `AchievementDetail.jsx`) · Admin CMS: `/admin/achievements` · Upload ảnh: `POST /api/upload/achievement-image`.
+`/api/achievements` (CRUD tin tức & hoạt động) và `POST /api/upload/achievement-image` đã gỡ ngày 25/11/2026 (không có trong REGISTRATION_V4). FE: `/achievements`, `/achievements/:id` redirect về `/`; `/admin/achievements` redirect về `/admin`. File `models/Achievement.js` còn nhưng không route/service nào dùng.
 
 ---
 
@@ -1060,7 +1047,6 @@ Danh sách phẳng method/path (C.1–C.17) để tra cứu nhanh. **Đã có ro
 | POST | `/api/upload/jd` |
 | POST | `/api/upload/course-thumbnail` |
 | POST | `/api/upload/course-video` |
-| POST | `/api/upload/achievement-image` |
 
 ### C.14. Admin — `/api/admin`
 
@@ -1131,15 +1117,9 @@ Danh sách phẳng method/path (C.1–C.17) để tra cứu nhanh. **Đã có ro
 | GET | `/api/admin/analytics/users/:id/journey` | Admin — `?days=`, `?limit=` |
 | GET | `/api/admin/analytics/revenue` | Admin — `?days=` hoặc `?month=YYYY-MM` |
 
-### C.17. Achievements — `/api/achievements`
+### C.17. Achievements — đã gỡ
 
-| Method | Path | Auth |
-|:-------|:-----|:-----|
-| GET | `/api/achievements` | Public — `?all=true` (admin) |
-| GET | `/api/achievements/:id` | Public |
-| POST | `/api/achievements` | Admin |
-| PUT | `/api/achievements/:id` | Admin |
-| DELETE | `/api/achievements/:id` | Admin |
+Đã gỡ ngày 25/11/2026, xem A.14.
 
 ---
 
@@ -1237,7 +1217,7 @@ Chi tiết collection và field: [`backend/DATABASE.md`](./backend/DATABASE.md).
 | Collection | Model | Ghi chú |
 |:-----------|:------|:--------|
 | `user_events` | `UserEvent.js` | Page view / action tracking — analytics |
-| `achievements` | `Achievement.js` | Tin tức & hoạt động công khai + CMS admin |
+| `achievements` | `Achievement.js` | Di sản: tin tức & hoạt động; API đã gỡ (A.14), không route/service nào dùng |
 | `coupons` | `Coupon.js` | Mã giảm giá Checkout (booking/enrollment/subscription), 1 lần/user |
 
 Field presence trên `User`: `lastSeenAt` (heartbeat `/api/auth/presence` + `authJwt`).
@@ -1253,7 +1233,6 @@ Field presence trên `User`: `lastSeenAt` (heartbeat `/api/auth/presence` + `aut
 | Admin client | `frontend/src/app/api/adminApi.js` |
 | Analytics client | `frontend/src/app/utils/analytics/analyticsApi.js`, `hooks/usePageAnalytics.js` |
 | Presence heartbeat | `frontend/src/app/hooks/useUserPresence.js` |
-| Achievements client | `frontend/src/app/api/achievementsApi.js` |
 | Notifications client | `frontend/src/app/api/notificationApi.js` |
 | Upload client | `frontend/src/app/api/uploadApi.js` |
 | Mentor client | `frontend/src/app/utils/mentorApi.js` |
@@ -1261,7 +1240,6 @@ Field presence trên `User`: `lastSeenAt` (heartbeat `/api/auth/presence` + `aut
 | D-ID stream | `frontend/src/app/hooks/useDIDStream.js` |
 | AI proxy routes | `backend/src/routes/aiProviders.js` |
 | Analytics routes | `backend/src/routes/analytics.js` |
-| Achievements routes | `backend/src/routes/achievements.js` |
 | User presence util | `backend/src/utils/userPresence.js` |
 | Analytics service | `backend/src/services/analyticsService.js` |
 | Entry server | `backend/src/server.js` |

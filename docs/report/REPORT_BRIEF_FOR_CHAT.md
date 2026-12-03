@@ -57,7 +57,7 @@ Send a `FACT CHECK:` line followed by the question, e.g. "FACT CHECK: what happe
 | Võ Yến Nhi (SE181985) | Frontend | Candidate and mentor flows (learning path, profile, CV, jobs, applications), invite page, rubric editor, interview feedback HITL UI, manual testing |
 
 **Size at `main` (26/11/2026):**
-- 41 MongoDB collections (V4 thêm `CompanyPractice`, `CompanyPracticeRound`).
+- 41 MongoDB collections (V4 thêm `CompanyPractice`, `CompanyPracticeRound`). Từ 03/12/2026: 40 model sau khi gỡ `MentorPeerReview`; 39 đang dùng (`Achievement` không còn route/service nào dùng).
 - 36 route files, about 357 REST endpoints.
 - 107 frontend pages.
 - Activity since capstone planning (09/11): 447 commits and 103 merged pull requests.
@@ -163,8 +163,8 @@ Route → Controller → Service → Mongoose Model
 |:--|:--|:--|
 | Guest | — | Public pages |
 | Candidate | `customer` | `/dashboard`, `/interview`, `/cv-analysis`, `/cvs`, `/jobs`, `/my-applications`, `/learning-paths`, `/my-courses`, `/my-bookings`, `/profile` |
-| Mentor | `mentor` | `/mentor/*` (dashboard, schedule, requests, learning-paths, courses, finance, analytics, reviews, peer-review) |
-| Admin | `admin` | `/admin/*` (users, mentors, companies, bookings, finance, payouts, transfers, analytics, audit log, support, achievements, settings) |
+| Mentor | `mentor` | `/mentor/*` (dashboard, schedule, requests, learning-paths, courses, finance, analytics, reviews) |
+| Admin | `admin` | `/admin/*` (users, mentors, companies, bookings, finance, payouts, transfers, analytics, audit log, support, settings) |
 | Platform Moderator | `moderator` | `/moderator/*` (queue, questions, company-questions, rubrics, job-reports, ai-improvements, quality, courses) |
 | Company Moderator | `company_moderator` | `/company/*` (dashboard, questions, rubrics, jobs, applications) |
 | AI System | — | Secondary actor |
@@ -242,7 +242,7 @@ The numbering follows the report's SRS §3 and SDD §IV.3. Modules 3.1–3.21 ex
   - The candidate posts a request (optionally linked to a job post, with a CV).
   - Mentors send offers; the candidate selects one; the selected mentor accepts with `accept-assessment`, which creates the free assessment booking.
 
-### 5.6 Subscription, Course Learning, Cart, Reviews/Reports, Notifications, Mentor profile/courses/finance, Moderation, Admin, Achievements (3.9–3.21)
+### 5.6 Subscription, Course Learning, Cart, Reviews/Reports, Notifications, Mentor profile/courses/finance, Moderation, Admin (3.9–3.21)
 
 - **Plans:** Free / Pro 99,000 VND per month / Elite 199,000 VND per month. Yearly price = monthly × 12.
 - **Courses:**
@@ -397,15 +397,15 @@ Collections: `LearningPath` and `LearningPathSession`.
 
 ---
 
-## 6. Data model (41 collections)
+## 6. Data model (39 collections)
 
-The tables group collections by module. Capstone collections are marked ★.
+The tables group collections by module. Capstone collections are marked ★. The legacy `Achievement` model file still exists in `backend/src/models/` but no route or service uses it (the news feature was removed), so it is not listed.
 
 | Group | Collections |
 |:--|:--|
 | Identity | `User` (role, plan, quotas, companyId, tokenVersion, authSessions), `SecurityLog`, `UserEvent`, `Activity` |
-| Candidate | `CandidateProfile`★, `CVDocument`★, `CVAnalysis`, `InterviewSession`, `Achievement` |
-| Mentor | `Mentor`, `MentorKnowledge`, `MentorPeerReview`, `PayoutRequest`, `Review` |
+| Candidate | `CandidateProfile`★, `CVDocument`★, `CVAnalysis`, `InterviewSession` |
+| Mentor | `Mentor`, `MentorKnowledge`, `PayoutRequest`, `Review` |
 | Mentoring | `MentorshipRequest`, `Booking`, `LearningPath`★, `LearningPathSession`★ |
 | Commerce | `Payment`, `Subscription`, `Course`, `Enrollment`, `Cart`, `CartOrder`, `Coupon`, `CourseQA`, `SepayWebhookEvent` |
 | Company | `Company`★, `CompanyInvite`★, `CompanyRubric`★, `JobPost`★, `Application`★, `CompanyPractice`★ (V4), `CompanyPracticeRound`★ (V4) |
@@ -572,7 +572,7 @@ Earlier draft numbers for NFR-01, 02 and 04 were simulated and have been removed
 | I.6.2 | "khi làm xong rồi mới viết" | Use section 11 |
 | V, VI | Template text | Use sections 9 and 10 |
 | Cover page | "October 2026" | Update to the submission month |
-| Model count | Any mention of 28 or 40 models | 41 collections |
+| Model count | Any mention of 28, 40 or 41 models | 39 collections in use (40 model files; `Achievement` is unused) |
 
 ---
 
