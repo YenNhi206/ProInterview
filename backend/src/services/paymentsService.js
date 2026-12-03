@@ -5,6 +5,8 @@ import { Payment } from "../models/Payment.js";
 import { Booking } from "../models/Booking.js";
 import { User } from "../models/User.js";
 import { Enrollment } from "../models/Enrollment.js";
+import { CartOrder } from "../models/CartOrder.js";
+import { extractOrderPart } from "../utils/orderRef.js";
 import { runInTransaction } from "../helpers/dbHelper.js";
 import { planKeyFromSubscriptionMeta } from "../utils/planKeys.js";
 import { normalizeBillingCycle, resolveSubscriptionAmount } from "../constants/planCatalog.js";
@@ -889,25 +891,65 @@ export async function listPaymentHistory(userId, limit = 50, options = {}) {
     Payment.countDocuments(filter),
   ]);
   const refs = rows.filter((p) => p.type === "course").map((p) => p.referenceId);
-  const enrollments = await Enrollment.find({ _id: { $in: refs } }).select("cartOrderId").lean();
-  const orders = new Map(enrollments.map((e) => [String(e._id), e.cartOrderId]));
+  const enrollments = refs.length
+    ? await Enrollment.find({ _id: { $in: refs } }).select("cartOrderId paymentRef").lean()
+    : [];
+  const enrollmentById = new Map(enrollments.map((e) => [String(e._id), e]));
+  const cartOrderIds = [...new Set(enrollments.map((e) => e.cartOrderId).filter(Boolean).map(String))];
+  const cartOrders = cartOrderIds.length
+    ? await CartOrder.find({ _id: { $in: cartOrderIds } }).select("orderRef totalAmount").lean()
+    : [];
+  const cartOrderById = new Map(cartOrders.map((o) => [String(o._id), o]));
+
+  const bookingRefs = rows.filter((p) => p.type === "booking").map((p) => p.referenceId);
+  const bookings = bookingRefs.length
+    ? await Booking.find({ _id: { $in: bookingRefs } }).select("paymentRef").lean()
+    : [];
+  const bookingById = new Map(bookings.map((b) => [String(b._id), b]));
+
   return {
     ok: true,
     pagination: { page, limit: lim, total, totalPages: Math.max(1, Math.ceil(total / lim)) },
-    payments: rows.map((p) => ({
-      cartOrderId: orders.get(String(p.referenceId)) || null,
-      id: String(p._id),
-      type: p.type,
-      referenceModel: p.referenceModel,
-      amount: p.amount,
-      currency: p.currency,
-      provider: p.provider,
-      status: p.status,
-      referenceId: String(p.referenceId),
-      providerRef: p.providerRef,
-      createdAt: p.createdAt,
-      paidAt: p.paidAt,
-    })),
+    payments: rows.map((p) => {
+      const refIdStr = String(p.referenceId);
+      const enrollment = p.type === "course" ? enrollmentById.get(refIdStr) : null;
+      const cartOrder = enrollment?.cartOrderId ? cartOrderById.get(String(enrollment.cartOrderId)) : null;
+      const booking = p.type === "booking" ? bookingById.get(refIdStr) : null;
+
+      let resolvedOrderRef = "";
+      if (cartOrder?.orderRef) {
+        resolvedOrderRef = cartOrder.orderRef;
+      } else if (enrollment?.paymentRef) {
+        resolvedOrderRef = extractOrderPart(enrollment.paymentRef);
+      } else if (booking?.paymentRef) {
+        resolvedOrderRef = extractOrderPart(booking.paymentRef);
+      } else if (p.providerRef && !String(p.providerRef).startsWith("trf-")) {
+        resolvedOrderRef = String(p.providerRef);
+      }
+
+      const displayProviderRef =
+        (!p.providerRef || String(p.providerRef).startsWith("trf-")) && resolvedOrderRef
+          ? resolvedOrderRef
+          : p.providerRef;
+
+      return {
+        cartOrderId: enrollment?.cartOrderId || null,
+        cartTotalAmount: cartOrder?.totalAmount ?? null,
+        orderRef: resolvedOrderRef || "",
+        id: String(p._id),
+        type: p.type,
+        referenceModel: p.referenceModel,
+        amount: p.amount,
+        currency: p.currency,
+        provider: p.provider,
+        status: p.status,
+        referenceId: refIdStr,
+        providerRef: displayProviderRef,
+        paymentExpiresAt: p.paymentExpiresAt || null,
+        createdAt: p.createdAt,
+        paidAt: p.paidAt,
+      };
+    }),
   };
 }
 

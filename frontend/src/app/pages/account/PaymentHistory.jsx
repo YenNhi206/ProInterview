@@ -182,24 +182,25 @@ function PendingPaymentModal({ payment, onClose, onRefresh }) {
 
   // Live 15-minute countdown calculation
   const [remainingSeconds, setRemainingSeconds] = useState(() => {
-    if (!payment.createdAt) return 15 * 60;
-    const createdTime = new Date(payment.createdAt).getTime();
-    const expiresTime = createdTime + 15 * 60 * 1000;
+    const expiresTime = payment.paymentExpiresAt
+      ? new Date(payment.paymentExpiresAt).getTime()
+      : (payment.createdAt ? new Date(payment.createdAt).getTime() + 15 * 60 * 1000 : Date.now() + 15 * 60 * 1000);
     return Math.max(0, Math.floor((expiresTime - Date.now()) / 1000));
   });
 
   useEffect(() => {
-    if (!payment.createdAt) return;
+    if (!payment.createdAt && !payment.paymentExpiresAt) return;
     const tick = () => {
-      const createdTime = new Date(payment.createdAt).getTime();
-      const expiresTime = createdTime + 15 * 60 * 1000;
+      const expiresTime = payment.paymentExpiresAt
+        ? new Date(payment.paymentExpiresAt).getTime()
+        : new Date(payment.createdAt).getTime() + 15 * 60 * 1000;
       const left = Math.max(0, Math.floor((expiresTime - Date.now()) / 1000));
       setRemainingSeconds(left);
     };
     tick();
     const interval = setInterval(tick, 1000);
     return () => clearInterval(interval);
-  }, [payment.createdAt]);
+  }, [payment.createdAt, payment.paymentExpiresAt]);
 
   const formatCountdown = (totalSec) => {
     if (totalSec <= 0) return "00:00";
@@ -211,7 +212,7 @@ function PendingPaymentModal({ payment, onClose, onRefresh }) {
   const isExpired = remainingSeconds <= 0;
 
   const vietQrBankId = inferVietQrBankId();
-  const transferOrderNum = payment.providerRef || payment.id;
+  const transferOrderNum = payment.orderRef || payment.providerRef || payment.id;
   const vietQrUrl = buildVietQrImageUrl(
     vietQrBankId,
     BANK_TRANSFER.accountNumber,
@@ -258,7 +259,7 @@ function PendingPaymentModal({ payment, onClose, onRefresh }) {
               ) : (
                 <span>
                   Thời gian thanh toán còn lại:{" "}
-                  <strong className="font-mono text-sm font-black text-amber-200">
+                  <strong className="font-mono text-sm font-black text-amber-200 [html[data-workspace-theme=light]_&]:!text-amber-900">
                     {formatCountdown(remainingSeconds)}
                   </strong>
                 </span>
@@ -812,8 +813,20 @@ export function PaymentHistory() {
                 const isPaid = row.status === "success";
                 const isExpiredPending =
                   row.status === "pending" &&
-                  row.createdAt &&
-                  new Date(row.createdAt).getTime() + 15 * 60 * 1000 < Date.now();
+                  (row.paymentExpiresAt
+                    ? new Date(row.paymentExpiresAt).getTime() < Date.now()
+                    : row.createdAt && new Date(row.createdAt).getTime() + 15 * 60 * 1000 < Date.now());
+                const openPendingPayment = () => {
+                  if (row.cartOrderId || row.orderId) {
+                    navigate(`/cart?order=${row.cartOrderId || row.orderId}`);
+                    return;
+                  }
+                  if (row.type === "course" && !row.orderRef && !String(row.providerRef || "").startsWith("PI")) {
+                    navigate("/cart");
+                    return;
+                  }
+                  setSelectedPendingPayment(row);
+                };
                 const statusInfo = isExpiredPending
                   ? {
                       label: "Đã hết hạn",
@@ -833,7 +846,7 @@ export function PaymentHistory() {
                     index={index}
                     onClick={() => {
                       if (row.status === "pending" && !isExpiredPending) {
-                        setSelectedPendingPayment(row);
+                        openPendingPayment();
                       }
                     }}
                     className={`group relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-[#181538]/75 via-[#13112c]/80 to-[#0e0c22]/90 p-5 sm:p-6 shadow-[0_8px_30px_rgba(0,0,0,0.35)] backdrop-blur-2xl hover:border-violet-400/40 hover:shadow-[0_16px_40px_rgba(128,55,244,0.2)] hover:-translate-y-0.5 transition-all duration-300 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between ${
@@ -856,7 +869,7 @@ export function PaymentHistory() {
                           <h4 className="font-extrabold text-white text-base sm:text-lg group-hover:text-violet-100 transition-colors">
                             {types[row.type] || row.type}
                           </h4>
-                          <CopyableRef code={row.providerRef || row.id} />
+                          <CopyableRef code={row.orderRef || row.providerRef || row.id} />
                         </div>
 
                         <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-xs text-slate-400 font-medium">
@@ -868,6 +881,7 @@ export function PaymentHistory() {
                           {row.cartOrderId && (
                             <Link
                               to={`/cart?order=${row.cartOrderId}`}
+                              onClick={(e) => e.stopPropagation()}
                               className="inline-flex items-center gap-1 font-semibold text-violet-300 hover:text-violet-200 hover:underline transition-colors"
                             >
                               Xem đơn nhiều khóa
@@ -900,19 +914,7 @@ export function PaymentHistory() {
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              if (row.cartOrderId) {
-                                navigate(`/cart?order=${row.cartOrderId}`);
-                                return;
-                              }
-                              if (row.type === "course") {
-                                if (row.orderId) {
-                                  navigate(`/cart?order=${row.orderId}`);
-                                  return;
-                                }
-                                navigate("/cart");
-                                return;
-                              }
-                              setSelectedPendingPayment(row);
+                              openPendingPayment();
                             }}
                             className="inline-flex items-center gap-1.5 rounded-xl border border-[#c4b5fd]/30 bg-[#8037f4] hover:bg-[#6d28d9] px-4 py-2 text-xs font-bold text-white shadow-[0_4px_16px_rgba(128,55,244,0.4)] active:scale-[0.98] transition-all cursor-pointer"
                           >
