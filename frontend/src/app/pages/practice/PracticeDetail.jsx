@@ -69,13 +69,17 @@ function RoundResponse({ practice, round, onDone }) {
           <div className={row}><dt className="text-slate-500">Hình thức</dt><dd className="font-semibold text-white">Phỏng vấn video trên ProInterview (phòng mở trước 15 phút)</dd></div>
           {round.description && <div className={row}><dt className="text-slate-500">Nội dung</dt><dd>{round.description}</dd></div>}
           {round.proposalNote && <div className={row}><dt className="text-slate-500">Lời nhắn HR</dt><dd className="whitespace-pre-line">{round.proposalNote}</dd></div>}
+          <div className={row}>
+            <dt className="text-slate-500">Hạn trả lời</dt>
+            <dd>
+              <span className="font-semibold text-amber-300">Trước {round.timeSlot} ngày {round.date}</span>
+              <span className="mt-0.5 block text-xs text-slate-500">Quá hạn mà chưa trả lời, vòng này bị huỷ và không được hoàn tiền.</span>
+            </dd>
+          </div>
         </dl>
 
         <p>
           Vui lòng xác nhận tham gia. Nếu thời gian này chưa phù hợp, hãy cho chúng tôi biết lý do để sắp xếp lịch khác.
-        </p>
-        <p className="rounded-xl border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
-          Hạn trả lời: trước <strong>{round.timeSlot} ngày {round.date}</strong>. Nếu tới giờ hẹn bạn chưa trả lời, vòng này sẽ bị huỷ và không được hoàn tiền.
         </p>
         <p className="text-slate-400">Trân trọng,<br /><span className="font-semibold text-slate-200">Bộ phận tuyển dụng {company}</span></p>
       </div>
