@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
-import { ArrowDown, ArrowUp, CalendarDays, Copy, Loader2, Plus, Presentation, Save, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Copy, Loader2, Plus, Presentation, Save, Trash2 } from "lucide-react";
 import { companyApi } from "../../api/companyApi.js";
 import { companyPracticeApi } from "../../api/companyPracticesApi.js";
 import { programFormError } from "../../utils/practice/practiceView.js";
@@ -163,15 +163,6 @@ export function CompanyPracticeProgram() {
             </li>
           ))}
         </ol>
-      </section>
-
-      <section className={card}>
-        <h2 className="mb-1 flex items-center gap-2 font-bold text-white"><CalendarDays className="size-4" />Lịch phỏng vấn</h2>
-        <p className="text-sm text-slate-400">
-          Không cần khai báo khung giờ trước. Khi ứng viên thanh toán, bạn xếp giờ cho từng vòng ở mục{" "}
-          <Link to="/company/practices" className="font-semibold text-violet-300 hover:text-white">Gói luyện phỏng vấn</Link>.
-          Ứng viên nhận thông báo và email để xác nhận tham gia, hoặc báo không tham gia kèm lý do để bạn xếp giờ khác.
-        </p>
       </section>
 
       <div className="flex flex-wrap items-center justify-end gap-2">
