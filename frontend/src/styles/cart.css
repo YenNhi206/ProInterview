@@ -514,6 +514,25 @@
   border-color: rgba(139, 92, 246, 0.6);
 }
 
+.cart-coupon-apply-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.cart-coupon-message {
+  margin-top: 0.35rem;
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+
+.cart-coupon-message--error {
+  color: #fb7185;
+}
+
+.cart-coupon-message--ok {
+  color: #93f72b;
+}
+
 /* ─── Uiverse Shimmer Checkout Button (Compact & Punchy) ─── */
 .cart-checkout-btn {
   position: relative;
@@ -1840,6 +1859,16 @@ html[data-workspace-theme="light"] .cart-coupon-apply-btn {
   background: #efe9fc;
   border-color: #ddd3f5;
   color: #6d28d9;
+}
+
+:root[data-workspace-theme="light"] .cart-coupon-message--error,
+html[data-workspace-theme="light"] .cart-coupon-message--error {
+  color: #e11d48;
+}
+
+:root[data-workspace-theme="light"] .cart-coupon-message--ok,
+html[data-workspace-theme="light"] .cart-coupon-message--ok {
+  color: #15803d;
 }
 
 :root[data-workspace-theme="light"] .cart-checkout-btn,
