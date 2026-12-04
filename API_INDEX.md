@@ -637,7 +637,7 @@ Vòng đời câu doanh nghiệp (quyết định CO-16, 23/11/2026): `draft` �
 | POST | `/api/company/questions/batch-approve` | Body `{ ids, reason? }`. Chỉ chuyển câu `draft` / `rejected` của chính công ty sang `pending_platform_review`; câu khác giữ nguyên. Trả `modifiedCount`. Id sai → **400** |
 | POST | `/api/company/questions/batch-reject` | Body `{ ids, reason? }` → `rejected`, `lastAction: "deprecate"` (ngừng dùng hàng loạt). Id sai → **400** |
 
-`GET /api/company/dashboard` trả thêm `stats.questions.pendingPlatformReview`. Rubric công ty gắn được câu `pending_platform_review` hoặc `approved` của chính công ty.
+`GET /api/company/dashboard` trả thêm `stats.questions.pendingPlatformReview`, `stats.jobs { published, draft }` (theo `JobPost.status`) và `stats.applications { total, unread }` (`total` bỏ đơn `withdrawn`, `unread` = đơn `submitted`), mọi số chỉ tính trong công ty của người gọi. Rubric công ty gắn được câu `pending_platform_review` hoặc `approved` của chính công ty.
 
 #### Platform Moderator duyệt câu doanh nghiệp — `/api/moderator/company-questions` (CO-16)
 

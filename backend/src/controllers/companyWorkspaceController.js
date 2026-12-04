@@ -7,6 +7,7 @@ import {
 } from "../models/QuestionBank.js";
 import { CompanyRubric } from "../models/CompanyRubric.js";
 import { JobPost } from "../models/JobPost.js";
+import { Application } from "../models/Application.js";
 import { assertSameCompany } from "../utils/assertSameCompany.js";
 import { isValidCompetencyKey } from "../services/competencyFramework.js";
 import { scheduleRubricReview } from "../services/rubricReviewService.js";
@@ -144,15 +145,30 @@ export const CompanyWorkspaceController = {
   async getDashboardStats(req, res) {
     const companyId = req.companyId;
 
-    const [questionsTotal, questionsApproved, questionsDraft, questionsPendingPlatform, rubricsApproved, rubricsPending] =
-      await Promise.all([
-        QuestionBank.countDocuments({ orgId: companyId }),
-        QuestionBank.countDocuments({ orgId: companyId, status: "approved" }),
-        QuestionBank.countDocuments({ orgId: companyId, status: "draft" }),
-        QuestionBank.countDocuments({ orgId: companyId, status: COMPANY_APPROVED_STATUS }),
-        CompanyRubric.countDocuments({ companyId, status: "approved" }),
-        CompanyRubric.countDocuments({ companyId, status: "pending_review" }),
-      ]);
+    const [
+      questionsTotal,
+      questionsApproved,
+      questionsDraft,
+      questionsPendingPlatform,
+      rubricsApproved,
+      rubricsPending,
+      jobsPublished,
+      jobsDraft,
+      applicationsTotal,
+      applicationsUnread,
+    ] = await Promise.all([
+      QuestionBank.countDocuments({ orgId: companyId }),
+      QuestionBank.countDocuments({ orgId: companyId, status: "approved" }),
+      QuestionBank.countDocuments({ orgId: companyId, status: "draft" }),
+      QuestionBank.countDocuments({ orgId: companyId, status: COMPANY_APPROVED_STATUS }),
+      CompanyRubric.countDocuments({ companyId, status: "approved" }),
+      CompanyRubric.countDocuments({ companyId, status: "pending_review" }),
+      JobPost.countDocuments({ companyId, status: "published" }),
+      JobPost.countDocuments({ companyId, status: "draft" }),
+      // Đơn ứng viên đã rút không còn chia sẻ hồ sơ với công ty, nên không tính.
+      Application.countDocuments({ companyId, status: { $ne: "withdrawn" } }),
+      Application.countDocuments({ companyId, status: "submitted" }),
+    ]);
 
     return res.json({
       success: true,
@@ -166,6 +182,14 @@ export const CompanyWorkspaceController = {
         rubrics: {
           approved: rubricsApproved,
           pending: rubricsPending,
+        },
+        jobs: {
+          published: jobsPublished,
+          draft: jobsDraft,
+        },
+        applications: {
+          total: applicationsTotal,
+          unread: applicationsUnread,
         },
       },
     });
