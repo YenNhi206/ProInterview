@@ -21,6 +21,7 @@ import {
 import { CUSTOMER_SHELL_GUTTER, CUSTOMER_SHELL_MAX } from "../../components/layout/customerShellLayout";
 import { useCart } from "../../hooks/useCart.jsx";
 import { cartApi } from "../../api/cartApi.js";
+import { validateCoupon } from "../../api/couponsApi.js";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
 import { mediaSrc } from "../../utils/shared/mediaUrl.js";
 import {
@@ -65,6 +66,9 @@ export function Cart() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
   const [coupon, setCoupon] = useState("");
+  /** Mã đã kiểm hợp lệ với tổng giỏ hiện tại: { code, discountAmount }. Backend kiểm lại khi tạo đơn. */
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [couponError, setCouponError] = useState("");
   const [now, setNow] = useState(Date.now());
   const [copied, setCopied] = useState("");
 
@@ -117,6 +121,32 @@ export function Cart() {
     return () => clearInterval(timer);
   }, []);
 
+  // Giỏ đổi tổng tiền (thêm / bớt khóa) thì số giảm đã kiểm không còn đúng: bỏ mã, người dùng áp lại.
+  useEffect(() => {
+    setAppliedCoupon(null);
+  }, [cart.totalAmount]);
+
+  const applyCoupon = async () => {
+    const code = coupon.trim();
+    if (!code) return;
+    setBusy("coupon");
+    setCouponError("");
+    const res = await validateCoupon({ code, type: "enrollment", amount: cart.totalAmount });
+    setBusy("");
+    if (!res.success) {
+      setAppliedCoupon(null);
+      setCouponError(res.error || "Mã giảm giá không hợp lệ.");
+      return;
+    }
+    setAppliedCoupon({ code: res.coupon?.code || code.toUpperCase(), discountAmount: res.discountAmount });
+  };
+
+  const removeCoupon = () => {
+    setCoupon("");
+    setAppliedCoupon(null);
+    setCouponError("");
+  };
+
   const checkout = async () => {
     setBusy("checkout");
     setError("");
@@ -156,6 +186,7 @@ export function Cart() {
 
   const items = order?.items || cart.items;
   const total = order?.totalAmount ?? cart.totalAmount;
+  const couponDiscount = !order && appliedCoupon ? Math.min(appliedCoupon.discountAmount, total) : 0;
   const remaining =
     Math.max(0, Math.ceil((new Date(order?.paymentExpiresAt).getTime() - now) / 1000)) || 0;
   const expired = order?.status === "expired" || (order?.status === "pending" && remaining === 0);
@@ -633,33 +664,76 @@ export function Cart() {
                     </div>
                   )}
 
+                  {couponDiscount > 0 && (
+                    <div className="cart-breakdown-row cart-breakdown-row--discount">
+                      <span>Mã {appliedCoupon.code}</span>
+                      <strong>-{formatVnd(couponDiscount)}</strong>
+                    </div>
+                  )}
+
                   <div className="cart-breakdown-divider" />
 
                   <div className="cart-total-row">
                     <span>Tổng cộng</span>
-                    <strong>{formatVnd(total)}</strong>
+                    <strong>{formatVnd(total - couponDiscount)}</strong>
                   </div>
                 </div>
 
-                {/* Coupon input */}
-                <div className="cart-coupon-wrap">
-                  <label htmlFor="cart-coupon">Mã giảm giá</label>
-                  <div className="cart-coupon-input-box">
-                    <Tag size={16} className="cart-coupon-icon" />
-                    <input
-                      id="cart-coupon"
-                      value={coupon}
-                      onChange={(event) => setCoupon(event.target.value)}
-                      placeholder="Nhập mã ưu đãi..."
-                      className="cart-coupon-input"
-                    />
-                    {coupon.trim() && (
-                      <button type="button" data-button-surface="none" className="cart-coupon-apply-btn" onClick={() => {}}>
-                        Áp dụng
-                      </button>
+                {/* Coupon input: chỉ áp cho đơn sắp tạo; đã có đơn chờ thanh toán thì giá đã chốt */}
+                {!cart.pendingOrder && (
+                  <div className="cart-coupon-wrap">
+                    <label htmlFor="cart-coupon">Mã giảm giá</label>
+                    <div className="cart-coupon-input-box">
+                      <Tag size={16} className="cart-coupon-icon" />
+                      <input
+                        id="cart-coupon"
+                        value={coupon}
+                        onChange={(event) => {
+                          setCoupon(event.target.value);
+                          setAppliedCoupon(null);
+                          setCouponError("");
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter") {
+                            event.preventDefault();
+                            void applyCoupon();
+                          }
+                        }}
+                        placeholder="Nhập mã ưu đãi..."
+                        className="cart-coupon-input"
+                        aria-invalid={Boolean(couponError)}
+                        aria-describedby={couponError || appliedCoupon ? "cart-coupon-message" : undefined}
+                      />
+                      {appliedCoupon ? (
+                        <button type="button" data-button-surface="none" className="cart-coupon-apply-btn" onClick={removeCoupon}>
+                          Bỏ mã
+                        </button>
+                      ) : (
+                        coupon.trim() && (
+                          <button
+                            type="button"
+                            data-button-surface="none"
+                            className="cart-coupon-apply-btn"
+                            disabled={Boolean(busy)}
+                            onClick={applyCoupon}
+                          >
+                            {busy === "coupon" ? "Đang kiểm tra…" : "Áp dụng"}
+                          </button>
+                        )
+                      )}
+                    </div>
+                    {couponError && (
+                      <p id="cart-coupon-message" className="cart-coupon-message cart-coupon-message--error" role="alert">
+                        {couponError}
+                      </p>
+                    )}
+                    {appliedCoupon && (
+                      <p id="cart-coupon-message" className="cart-coupon-message cart-coupon-message--ok">
+                        Đã áp dụng mã {appliedCoupon.code}, giảm {formatVnd(couponDiscount)}.
+                      </p>
                     )}
                   </div>
-                </div>
+                )}
 
                 {/* Checkout / Pay Options */}
                 {cart.pendingOrder ? (

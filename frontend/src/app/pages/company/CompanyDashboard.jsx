@@ -140,12 +140,14 @@ export function CompanyDashboard() {
             </div>
           </div>
           <div className="mt-4 flex items-baseline gap-2">
-            <span className="font-headline text-3xl font-extrabold text-white">0</span>
-            <span className="text-xs text-slate-400">vị trí mở</span>
+            <span className="font-headline text-3xl font-extrabold text-white">
+              {stats?.jobs?.published ?? 0}
+            </span>
+            <span className="text-xs text-slate-400">vị trí đang đăng</span>
           </div>
           <div className="mt-3 flex items-center justify-between text-xs border-t border-white/10 pt-2.5 text-slate-400">
-            <span>Giai đoạn 4</span>
-            <span className="text-violet-400 font-medium">Sắp ra mắt</span>
+            <span>Bản nháp:</span>
+            <strong className="text-amber-400">{stats?.jobs?.draft ?? 0}</strong>
           </div>
         </div>
 
@@ -160,12 +162,14 @@ export function CompanyDashboard() {
             </div>
           </div>
           <div className="mt-4 flex items-baseline gap-2">
-            <span className="font-headline text-3xl font-extrabold text-white">0</span>
-            <span className="text-xs text-slate-400">ứng viên</span>
+            <span className="font-headline text-3xl font-extrabold text-white">
+              {stats?.applications?.total ?? 0}
+            </span>
+            <span className="text-xs text-slate-400">đơn đã nhận</span>
           </div>
           <div className="mt-3 flex items-center justify-between text-xs border-t border-white/10 pt-2.5 text-slate-400">
-            <span>Đã đồng ý chia sẻ CV</span>
-            <span className="text-emerald-400">100% consent</span>
+            <span>Chưa xem:</span>
+            <strong className="text-amber-400">{stats?.applications?.unread ?? 0}</strong>
           </div>
         </div>
       </div>
