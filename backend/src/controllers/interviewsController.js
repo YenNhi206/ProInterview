@@ -80,6 +80,15 @@ function freeQuestionCountOf(session) {
   return questions.filter((q) => q.source !== "llm_followup").length;
 }
 
+/** Lỗi ngân hàng câu hỏi chỉ log + Sentry, không bao giờ chặn luồng phỏng vấn. */
+function reportBankError(event, err, sessionId) {
+  logger.error(event, { sessionId, error: err?.message });
+  if (isSentryEnabled()) Sentry.captureException(err);
+}
+import { mergeInterviewAnswersForEval } from "../utils/mergeInterviewAnswers.js";
+import { SHRM_LEVELS } from "../utils/evaluationCompleteness.js";
+import { rubricFeedbackByQuestion, scoreCompanyRubrics, scoreMissingRubricsWithClaim } from "../services/rubricScoringService.js";
+
 /**
  * Đánh `completed` cho buổi `in_progress` (chưa lưu): bù câu trả lời dự phòng từ client cho câu chưa có transcript
  * (PATCH fire-and-forget chưa kịp ghi), lưu behavioral summary, tính thời lượng. Dùng ở `/complete` và ở `/evaluate`
@@ -125,15 +134,6 @@ function applySessionCompletion(session, { answers, totalDurationSeconds, behavi
   session.status    = "completed";
   session.completedAt = new Date();
 }
-
-/** Lỗi ngân hàng câu hỏi chỉ log + Sentry, không bao giờ chặn luồng phỏng vấn. */
-function reportBankError(event, err, sessionId) {
-  logger.error(event, { sessionId, error: err?.message });
-  if (isSentryEnabled()) Sentry.captureException(err);
-}
-import { mergeInterviewAnswersForEval } from "../utils/mergeInterviewAnswers.js";
-import { SHRM_LEVELS } from "../utils/evaluationCompleteness.js";
-import { rubricFeedbackByQuestion, scoreCompanyRubrics, scoreMissingRubricsWithClaim } from "../services/rubricScoringService.js";
 
 // ── Accumulation helper ───────────────────────────────────────────────────────
 /**
