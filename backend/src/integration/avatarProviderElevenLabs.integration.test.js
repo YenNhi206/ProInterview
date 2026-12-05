@@ -202,9 +202,27 @@ describe("AI-15: provider ElevenLabs", () => {
     const did = avatar.buildCacheKey({ ...base, provider: "did", model: "express" });
     const aurora = avatar.buildCacheKey({ ...base, provider: "elevenlabs", model: "creatify-aurora" });
     const fabric = avatar.buildCacheKey({ ...base, provider: "elevenlabs", model: "veed-fabric" });
-    assert.match(did, /^did:v3:/, "D-ID giữ key cũ để không render lại baseline");
+    assert.match(did, /^did:v4:/, "D-ID bật chuyển động mặc định → key mới");
     assert.match(aurora, /^avatar:elevenlabs:creatify-aurora:/);
     assert.notEqual(aurora, fabric);
+  });
+
+  it("D-ID: tắt chuyển động giữ key did:v3, đổi biểu cảm đổi key", () => {
+    const base = { questionText: "Câu?", avatarImageUrl: "img", azureVoiceId: "vi", elevenLabsVoiceId: "v", provider: "did", model: "express" };
+    const prev = { d: process.env.DID_DRIVER_URL, e: process.env.DID_EXPRESSION };
+    try {
+      process.env.DID_DRIVER_URL = "none";
+      process.env.DID_EXPRESSION = "none";
+      assert.match(avatar.buildCacheKey(base), /^did:v3:/);
+      process.env.DID_DRIVER_URL = "bank://lively";
+      process.env.DID_EXPRESSION = "happy";
+      const happy = avatar.buildCacheKey(base);
+      process.env.DID_EXPRESSION = "serious";
+      assert.notEqual(avatar.buildCacheKey(base), happy);
+    } finally {
+      if (prev.d === undefined) delete process.env.DID_DRIVER_URL; else process.env.DID_DRIVER_URL = prev.d;
+      if (prev.e === undefined) delete process.env.DID_EXPRESSION; else process.env.DID_EXPRESSION = prev.e;
+    }
   });
 
   it("generation failed: ném lỗi có failure_reason, 1 dòng timing warn với provider/model", async () => {
