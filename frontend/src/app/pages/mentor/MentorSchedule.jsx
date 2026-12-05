@@ -96,6 +96,13 @@ function isSameCalendarDay(a, b) {
   );
 }
 
+/** Ngày đã qua (trước hôm nay, theo giờ máy). Lịch rảnh lặp theo tuần nên không mở ca cho ngày này. */
+function isPastCalendarDay(date) {
+  const today = new Date();
+  const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  return date < startOfToday;
+}
+
 /* ── Manage Availability Modal ────────────────────────────────────────── */
 const DAY_ROWS = [
   { key: 0, label: "Thứ 2" },
@@ -442,6 +449,8 @@ export function MentorSchedule() {
     );
   }, [sourceMeetings, selectedDate]);
 
+  const selectedDayIsPast = isPastCalendarDay(selectedDate);
+
   // Today Meetings
   const todayMeetings = useMemo(() => {
     const today = new Date();
@@ -671,14 +680,17 @@ export function MentorSchedule() {
                   {selectedDayMeetings.length} lịch hẹn được xếp trong ngày
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setShowAvailability(true)}
-                className="inline-flex items-center justify-center h-8 w-8 rounded-xl border border-white/10 bg-white/5 text-slate-300 hover:border-[#93f72b]/40 hover:bg-[#93f72b]/10 hover:text-[#93f72b] transition"
-                title="Cài đặt khung giờ rảnh"
-              >
-                <Plus size={16} />
-              </button>
+              {!selectedDayIsPast && (
+                <button
+                  type="button"
+                  onClick={() => setShowAvailability(true)}
+                  className="inline-flex items-center justify-center h-8 w-8 rounded-xl border border-white/10 bg-white/5 text-slate-300 hover:border-[#93f72b]/40 hover:bg-[#93f72b]/10 hover:text-[#93f72b] transition"
+                  title="Cài đặt lịch rảnh hằng tuần"
+                  aria-label="Cài đặt lịch rảnh hằng tuần"
+                >
+                  <Plus size={16} />
+                </button>
+              )}
             </div>
 
             {/* List */}
@@ -740,18 +752,22 @@ export function MentorSchedule() {
                   </div>
                   <p className="text-sm font-bold text-white">Không có lịch hẹn ngày này</p>
                   <p className="text-xs text-slate-400 mt-1 max-w-xs mx-auto leading-relaxed">
-                    Chưa có học viên nào đặt lịch trong ngày này. Bạn có thể mở thêm ca rảnh để đón học viên mới.
+                    {selectedDayIsPast
+                      ? "Ngày này đã qua, không mở thêm ca rảnh được."
+                      : "Chưa có học viên nào đặt lịch trong ngày này. Ca rảnh lặp lại theo tuần, bạn có thể mở thêm để đón học viên mới."}
                   </p>
                 </div>
               )}
 
-              <button
-                type="button"
-                onClick={() => setShowAvailability(true)}
-                className="w-full py-3 rounded-xl border border-dashed border-white/20 bg-white/[0.02] hover:bg-[#93f72b]/10 hover:border-[#93f72b]/40 text-xs font-bold text-slate-300 hover:text-[#93f72b] transition flex items-center justify-center gap-2 mt-3"
-              >
-                <Plus size={15} /> Thêm ca làm việc / Mở lịch rảnh
-              </button>
+              {!selectedDayIsPast && (
+                <button
+                  type="button"
+                  onClick={() => setShowAvailability(true)}
+                  className="w-full py-3 rounded-xl border border-dashed border-white/20 bg-white/[0.02] hover:bg-[#93f72b]/10 hover:border-[#93f72b]/40 text-xs font-bold text-slate-300 hover:text-[#93f72b] transition flex items-center justify-center gap-2 mt-3"
+                >
+                  <Plus size={15} /> Cài đặt lịch rảnh hằng tuần
+                </button>
+              )}
             </div>
           </div>
         </div>
