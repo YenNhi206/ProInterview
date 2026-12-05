@@ -25,6 +25,7 @@ import { Company } from "../models/Company.js";
 import { CompanyPractice } from "../models/CompanyPractice.js";
 import { CompanyPracticeRound } from "../models/CompanyPracticeRound.js";
 import { seedStagingDemo } from "./seedStagingDemo.js";
+import { seedRolePagesDemo } from "./seedRolePagesDemo.js";
 
 export const MEETING_TEST_REF_PREFIX = "SEED-MEET";
 export const MEETING_TEST_MENTEE_EMAIL = "candidate.mentee@prointerview.vn";
@@ -182,6 +183,7 @@ export async function seedMeetingTest({ date, timeSlot = "08:00", shouldDisconne
   const day = date || defaultMeetingDate(timeSlot);
   const mentorPart = await seedMentorBooking({ date: day, timeSlot });
   const companyPart = await seedCompanyRound({ date: day, timeSlot });
+  await seedRolePagesDemo({ menteeEmail: MEETING_TEST_MENTEE_EMAIL });
 
   console.log(`\n✅ Seed test phòng họp: ${day} ${timeSlot}–${pad2(Number(timeSlot.slice(0, 2)) + 1)}${timeSlot.slice(2)} (mở phòng từ 15 phút trước)`);
   console.log(`   Mật khẩu mọi tài khoản: ${PASSWORD}\n`);
