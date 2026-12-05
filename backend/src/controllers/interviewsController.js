@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { InterviewSession } from "../models/InterviewSession.js";
+import { InterviewSession, EXCLUDE_ABANDONED_SESSIONS } from "../models/InterviewSession.js";
 import { Report, AI_REPORT_TARGET_TYPES } from "../models/Report.js";
 import { MentorKnowledge } from "../models/MentorKnowledge.js";
 import { User } from "../models/User.js";
@@ -53,6 +53,13 @@ function moderationFieldsFor(session, questionIndex, openReports = new Map()) {
 
 const BASELINE_TEXTS = new Set(BASELINE_QUESTIONS.map((q) => q.question));
 
+/** Trường trả về ở danh sách lịch sử phỏng vấn (C-09); không kèm câu trả lời, transcript, hành vi. */
+const SESSION_LIST_FIELDS =
+  "status inferredRole hrGender createdAt completedAt totalDurationSeconds feedbackGeneratedAt feedback.overallScore feedback.generalComment";
+/** Trường chỉ đọc để tính `historyScoreOf`, bỏ khỏi response. */
+const SESSION_LIST_SCORE_FIELDS =
+  "questions.source feedback.perQuestion.questionIndex feedback.perQuestion.overall5 feedback.perQuestion.score answers.questionIndex answers.moderatorOverride.overall";
+
 /** Gói Pro còn hạn (cùng điều kiện chặn sinh câu follow-up). */
 function isProUser(user) {
   return ["starter_pro", "elite_pro"].includes(user?.plan) &&
@@ -78,6 +85,35 @@ function freeQuestionCountOf(session) {
   const questions = session.questions ?? [];
   if (!questions.some((q) => q.source)) return 3;
   return questions.filter((q) => q.source !== "llm_followup").length;
+}
+
+/**
+ * Điểm buổi ở danh sách lịch sử (C-09, đề xuất ax), tính như trang kết quả để hai nơi cùng một số:
+ * thang 0–5, mỗi câu lấy điểm moderator chấm lại nếu có (`answers[i].moderatorOverride.overall`), không thì
+ * `overall5`; user không Pro chỉ tính `freeQuestionCountOf` câu đầu. Chưa chấm → `score5: null`.
+ */
+function historyScoreOf(session, isPro) {
+  const perQuestion = session.feedback?.perQuestion ?? [];
+  if (!perQuestion.length) return { score5: null, scoredQuestionCount: 0, lockedQuestionCount: 0 };
+  const visible = isPro ? perQuestion : perQuestion.slice(0, freeQuestionCountOf(session));
+  const overrideByIndex = new Map(
+    (session.answers ?? [])
+      .filter((a) => typeof a?.moderatorOverride?.overall === "number")
+      .map((a) => [a.questionIndex, a.moderatorOverride.overall]),
+  );
+  const values = visible.map((q) => overrideByIndex.get(q.questionIndex) ?? q.overall5 ?? (q.score ?? 0) / 20);
+  const avg = values.length ? values.reduce((sum, v) => sum + Number(v || 0), 0) / values.length : null;
+  return {
+    score5: avg === null ? null : Math.round(avg * 10) / 10,
+    scoredQuestionCount: visible.length,
+    lockedQuestionCount: perQuestion.length - visible.length,
+  };
+}
+
+/** Tên vị trí lưu vào `inferredRole` lúc tạo buổi: giá trị FE gửi, không có thì vị trí ứng viên nhập (tối đa 120 ký tự). */
+function sessionRoleLabel(inferredRole, position) {
+  const pick = (v) => (typeof v === "string" ? v.trim().slice(0, 120) : "");
+  return pick(inferredRole) || pick(position);
 }
 
 /** Lỗi ngân hàng câu hỏi chỉ log + Sentry, không bao giờ chặn luồng phỏng vấn. */
@@ -260,6 +296,9 @@ export const InterviewsController = {
         ? (isProUser(user) ? 7 : 5)
         : user.quota.interviewQuestionsAllowed || 3;
 
+      // C-09 (đề xuất ax): buổi không qua LLM (3 baseline, gói free) lấy vị trí ứng viên đã nhập làm tên buổi,
+      // giống fallback `inferred_role || position` khi sinh câu follow-up; follow-up không ghi đè khi đã có.
+      const roleLabel = sessionRoleLabel(inferredRole, position);
       const session = await InterviewSession.create({
         userId,
         hrGender,
@@ -279,7 +318,7 @@ export const InterviewsController = {
             rubricId: item.rubricId,
           })),
         }),
-        ...(inferredRole       && { inferredRole }),
+        ...(roleLabel          && { inferredRole: roleLabel }),
         ...(inferredSeniority  && { inferredSeniority }),
         ...(coverageScore      && { coverageScore }),
       });
@@ -450,10 +489,25 @@ export const InterviewsController = {
     }
   },
 
-  /** GET /api/interviews/sessions — Lịch sử phỏng vấn */
+  /**
+   * GET /api/interviews/sessions — Lịch sử phỏng vấn (C-09): bỏ buổi `abandoned` (N-07), chỉ trả trường để
+   * hiện danh sách. Chi tiết từng câu lấy ở `GET /sessions/:id`.
+   */
   list: async (req, res) => {
     try {
-      const list = await InterviewSession.find({ userId: req.userId }).sort({ createdAt: -1 });
+      const [user, sessions] = await Promise.all([
+        User.findById(req.userId).select("plan planExpiresAt").lean(),
+        InterviewSession.find({ userId: req.userId, ...EXCLUDE_ABANDONED_SESSIONS })
+          .select(`${SESSION_LIST_FIELDS} ${SESSION_LIST_SCORE_FIELDS}`)
+          .sort({ createdAt: -1 })
+          .lean(),
+      ]);
+      const isPro = isProUser(user);
+      const list = sessions.map((s) => {
+        const { questions, answers, feedback, ...rest } = s;
+        const { perQuestion, ...feedbackSummary } = feedback ?? {};
+        return { ...rest, feedback: feedbackSummary, ...historyScoreOf(s, isPro) };
+      });
       res.json({ success: true, list });
     } catch (error) {
       res.status(500).json({ success: false, error: error.message });
