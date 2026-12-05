@@ -1694,8 +1694,12 @@
    color: #4b4763;
  }
 
- :root[data-workspace-theme="light"] .top-nav-pill :is(.text-white, .text-white\/80, .text-white\/70, .text-white\/90) {
+ :root[data-workspace-theme="light"] .top-nav-pill :is(.text-white, .text-white\/80, .text-white\/70, .text-white\/90):not([data-on-brand]) {
    color: #23252f !important;
+ }
+
+ :root[data-workspace-theme="light"] .top-nav-pill [data-on-brand] {
+   color: #ffffff !important;
  }
 
  :root[data-workspace-theme="light"] .top-nav-pill .border-white\/20 {
@@ -2468,11 +2472,20 @@
    color: #8037f4 !important;
  }
 
- :root[data-workspace-theme="light"] .cv-history-refresh:hover:not(:disabled) {
+ :root[data-workspace-theme="light"] .cv-history-refresh:hover:not(:disabled),
+ :root[data-workspace-theme="light"] .pi-refresh-icon-btn:hover:not(:disabled) {
    background: #f3f0ff !important;
    border-color: #8037f4 !important;
    color: #6d28d9 !important;
    box-shadow: 0 6px 20px -2px rgba(128, 55, 244, 0.16) !important;
+ }
+
+ :root[data-workspace-theme="light"] .pi-refresh-icon-btn {
+   background: #ffffff !important;
+   background-image: none !important;
+   border: 1.5px solid #ddd3f5 !important;
+   box-shadow: 0 4px 20px -2px rgba(128, 55, 244, 0.08) !important;
+   color: #8037f4 !important;
  }
 
  /* ── 12. Bookings & My Courses Header (/my-bookings, /my-courses) ── */

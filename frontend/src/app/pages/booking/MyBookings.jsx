@@ -590,7 +590,8 @@ export function MyBookings() {
 
               <motion.button
                 type="button"
-                className="relative flex items-center justify-center h-[46px] w-[46px] rounded-2xl border border-white/15 bg-gradient-to-b from-[#1c183d]/85 via-[#14122e]/90 to-[#0e0c24]/95 shadow-[0_8px_32px_rgba(5,3,20,0.5),inset_0_1px_1px_rgba(255,255,255,0.12)] backdrop-blur-2xl text-violet-300 hover:text-white hover:border-violet-400/40 hover:shadow-[0_8px_32px_rgba(5,3,20,0.5),0_0_16px_rgba(167,139,250,0.25)] transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed group shrink-0"
+                data-button-surface="none"
+                className="pi-refresh-icon-btn group"
                 onClick={load}
                 disabled={loading}
                 aria-label="Tải lại lịch hẹn"
@@ -600,6 +601,7 @@ export function MyBookings() {
               >
                 <RefreshCw
                   size={17}
+                  strokeWidth={1.85}
                   className={`transition-transform duration-500 ${loading ? "animate-spin" : "group-hover:rotate-180"}`}
                   aria-hidden="true"
                 />

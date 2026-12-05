@@ -166,7 +166,7 @@ export function PracticeDetail() {
       <header className="mr-panel mr-detail-overview">
         <div className="mr-meta">
           <span className={`mr-status ${practice.status}`}><span className="mr-status-dot" />{PRACTICE_STATUS[practice.status] || practice.status}</span>
-          <button type="button" data-button-surface="none" className="mr-secondary lp-refresh" onClick={() => load()}><RefreshCw size={14} />Làm mới</button>
+          <button type="button" data-button-surface="none" className="pi-refresh-icon-btn group" onClick={() => load()} aria-label="Làm mới" title="Làm mới"><RefreshCw size={17} strokeWidth={1.85} className="transition-transform duration-500 group-hover:rotate-180" aria-hidden="true" /></button>
         </div>
         <h1 className="lp-detail-title">Luyện phỏng vấn: {practice.job.title}</h1>
         <div className="lp-card-facts">
