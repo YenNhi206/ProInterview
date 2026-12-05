@@ -60,8 +60,8 @@ export function CvVault() {
           <h1>Kho CV của tôi</h1>
           <p>Lưu nhiều phiên bản CV cho từng vị trí. CV mặc định được dùng khi ứng tuyển và hiển thị trên hồ sơ.</p>
         </div>
-        <button type="button" data-button-surface="none" className="mr-secondary" disabled={loading} onClick={() => setReload((v) => v + 1)}>
-          <RefreshCw size={15} /> Làm mới
+        <button type="button" data-button-surface="none" className="pi-refresh-icon-btn group" disabled={loading} onClick={() => setReload((v) => v + 1)} aria-label="Làm mới kho CV" title="Làm mới">
+          <RefreshCw size={17} strokeWidth={1.85} className={`transition-transform duration-500 ${loading ? "animate-spin" : "group-hover:rotate-180"}`} aria-hidden="true" />
         </button>
       </header>
 

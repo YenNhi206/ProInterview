@@ -742,12 +742,13 @@ export function PaymentHistory() {
               {/* Refresh button */}
               <button
                 type="button"
-                className="inline-flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-2xl border border-white/15 border-t-white/30 bg-gradient-to-b from-white/[0.12] via-white/[0.05] to-transparent shadow-[0_8px_32px_rgba(5,3,20,0.5),inset_0_1px_1px_rgba(255,255,255,0.15)] backdrop-blur-2xl text-slate-300 hover:text-white hover:border-white/30 hover:shadow-[0_0_20px_rgba(128,55,244,0.3)] active:scale-95 transition-all cursor-pointer"
+                data-button-surface="none"
+                className="pi-refresh-icon-btn group"
                 onClick={() => setRevision((n) => n + 1)}
                 title="Tải lại danh sách"
                 aria-label="Tải lại danh sách"
               >
-                <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
+                <RefreshCw size={17} strokeWidth={1.85} className={`transition-transform duration-500 ${loading ? "animate-spin" : "group-hover:rotate-180"}`} aria-hidden="true" />
               </button>
             </div>
           </motion.div>

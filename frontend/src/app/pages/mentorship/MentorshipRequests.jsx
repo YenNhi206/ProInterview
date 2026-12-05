@@ -443,12 +443,14 @@ export function MentorshipRequests() {
           {!isNew && (
             <button
               type="button"
+              data-button-surface="none"
               disabled={busy || loading}
               onClick={() => setReload((v) => v + 1)}
-              className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-4 text-xs font-bold text-slate-200 transition hover:border-[#8037f4]/45 hover:bg-white/[0.08] disabled:opacity-50 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:text-[#23252f] [html[data-workspace-theme=light]_&]:hover:border-[#8037f4]"
+              aria-label="Làm mới danh sách"
+              title="Làm mới"
+              className="pi-refresh-icon-btn group"
             >
-              <RefreshCw size={14} strokeWidth={1.85} className={loading ? "animate-spin text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#8037f4]" : ""} />
-              Làm mới
+              <RefreshCw size={17} strokeWidth={1.85} className={`transition-transform duration-500 ${loading ? "animate-spin" : "group-hover:rotate-180"}`} aria-hidden="true" />
             </button>
           )}
           {!requestId && !mentor && (
