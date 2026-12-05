@@ -127,8 +127,10 @@ function HistoryRow({ session }) {
 /**
  * C-09 (đề xuất ax): lịch sử phỏng vấn AI trên /dashboard. Mỗi buổi đã xong mở trang kết quả
  * `/interview/feedback?sessionId=…`; buổi chưa xong chỉ hiện, không mở được.
+ * Cũng dùng ở tab "Lịch sử" của `/interview`.
+ * @param {{ embedded?: boolean }} props `embedded`: bỏ khung ngoài khi đặt trong thẻ có sẵn (tab trên `/interview`).
  */
-export function InterviewHistoryPanel() {
+export function InterviewHistoryPanel({ embedded = false } = {}) {
   const [state, setState] = useState({ loading: true, error: "", sessions: [] });
   const [reload, setReload] = useState(0);
   const [showAll, setShowAll] = useState(false);
@@ -152,7 +154,11 @@ export function InterviewHistoryPanel() {
   return (
     <section
       aria-labelledby="dashboard-interview-history-title"
-      className="rounded-[20px] border border-white/10 bg-[#18113c]/80 p-5 backdrop-blur-xl sm:p-6 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-white"
+      className={
+        embedded
+          ? ""
+          : "rounded-[20px] border border-white/10 bg-[#18113c]/80 p-5 backdrop-blur-xl sm:p-6 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-white"
+      }
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2

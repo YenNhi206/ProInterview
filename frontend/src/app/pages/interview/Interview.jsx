@@ -7,6 +7,8 @@ import {
 } from "../../components/interview/BrowserCompatibilityWarning";
 import { AiLoadingState } from "../../components/shared/AiLoadingState";
 import { InterviewStepBar } from "../../components/interview/InterviewStepBar";
+import { InterviewPageTabs } from "../../components/interview/InterviewPageTabs";
+import { InterviewHistoryPanel } from "../../components/interview/InterviewHistoryPanel.jsx";
 import {
   Check,
   Upload,
@@ -312,7 +314,16 @@ export function Interview() {
   const navigate = useNavigate();
   // JB-06: `/interview?jobPostId=…` (trang job JB-12, thẻ "job quan tâm gần đây" JB-21) → buổi có câu của job đó;
   // không có thì server tự chọn ngẫu nhiên một doanh nghiệp cùng vị trí.
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  // C-09: tab "Lịch sử" (`?tab=history`) chỉ cho ứng viên đã đăng nhập; khách và role khác chỉ thấy luồng phỏng vấn.
+  const canSeeHistory = hasAuthCredentials() && getUser()?.role === "customer";
+  const activeTab = canSeeHistory && searchParams.get("tab") === "history" ? "history" : "analysis";
+  const changeTab = (tab) => {
+    const next = new URLSearchParams(searchParams);
+    if (tab === "history") next.set("tab", "history");
+    else next.delete("tab");
+    setSearchParams(next, { replace: true });
+  };
   // JB-21: job chọn trên thẻ "job quan tâm gần đây" (hoặc chọn sẵn từ URL); rỗng = ngẫu nhiên.
   const [selectedJobId, setSelectedJobId] = useState(() => initialSelectedJobId(searchParams.get("jobPostId")));
   const [recentJobs, setRecentJobs] = useState([]);
@@ -724,6 +735,12 @@ export function Interview() {
           />
 
           <div className={INTERVIEW_CARD_DARK}>
+            {canSeeHistory ? <InterviewPageTabs activeTab={activeTab} onTabChange={changeTab} /> : null}
+            {activeTab === "history" ? (
+              <div className="px-4 py-5 sm:px-6 sm:py-6">
+                <InterviewHistoryPanel embedded />
+              </div>
+            ) : (
             <div className="px-4 py-5 sm:px-6 sm:py-6">
               <InterviewStepBar current={flowStep} />
 
@@ -992,6 +1009,7 @@ export function Interview() {
                   </section>
                 )}
               </div>
+            )}
           </div>
         </div>
       </div>
