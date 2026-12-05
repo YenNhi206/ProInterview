@@ -17,7 +17,7 @@ import "../../../styles/learning-paths.css";
 
 /** CP-13b: chọn khung giờ cho vòng đang mở (lịch doanh nghiệp, đã bỏ giờ người khác đặt). */
 /**
- * Đề xuất (au): doanh nghiệp đã xếp lịch → ứng viên xác nhận, hoặc báo không tham gia kèm lý do để được xếp giờ khác.
+ * Đề xuất (av): doanh nghiệp đã xếp lịch → ứng viên xác nhận, hoặc báo không tham gia kèm lý do để được xếp giờ khác.
  * Không trả lời tới giờ hẹn thì vòng bị huỷ, không hoàn tiền (backend `expireUnansweredProposals`).
  */
 function RoundResponse({ practice, round, onDone }) {
@@ -135,7 +135,7 @@ function RoundResult({ round }) {
 }
 
 /**
- * CP-13a/b: chi tiết gói luyện của ứng viên. pending_payment → chuyển khoản (CP-06) → active → HR xếp lịch, ứng viên xác nhận (đề xuất (au))
+ * CP-13a/b: chi tiết gói luyện của ứng viên. pending_payment → chuyển khoản (CP-06) → active → HR xếp lịch, ứng viên xác nhận (đề xuất (av))
  * vòng đang mở (CP-07, tuần tự) → vào phòng → xem kết quả từng vòng (CP-08).
  */
 export function PracticeDetail() {
@@ -205,7 +205,7 @@ export function PracticeDetail() {
       <header>
         <div className="mr-meta">
           <span className={`mr-status ${practice.status}`}><span className="mr-status-dot" />{PRACTICE_STATUS[practice.status] || practice.status}</span>
-          <button type="button" data-button-surface="none" className="mr-secondary lp-refresh" onClick={() => load()}><RefreshCw size={14} />Làm mới</button>
+          <button type="button" data-button-surface="none" className="pi-refresh-icon-btn group" onClick={() => load()} aria-label="Làm mới" title="Làm mới"><RefreshCw size={17} strokeWidth={1.85} className="transition-transform duration-500 group-hover:rotate-180" aria-hidden="true" /></button>
         </div>
         <h1 className="lp-detail-title">Luyện phỏng vấn: {practice.job.title}</h1>
         <div className="lp-card-facts">

@@ -18,7 +18,7 @@ const emptyRound = () => ({ name: "", durationMinutes: 60, description: "", rubr
 /**
  * CP-12a (CM-05): Company Moderator soạn quy trình luyện của một job — các vòng (tên, thời lượng, mô tả, rubric),
  * giá trọn gói; bật / tắt bán; chép từ job khác (Q1). Lịch không khai báo ở đây: HR xếp giờ từng vòng cho từng
- * ứng viên ở trang gói luyện (đề xuất (au)). Backend (CP-04) kiểm lại: bật bán cần giá > 0, ≥ 1 vòng, job không đóng / bị ẩn.
+ * ứng viên ở trang gói luyện (đề xuất (av)). Backend (CP-04) kiểm lại: bật bán cần giá > 0, ≥ 1 vòng, job không đóng / bị ẩn.
  */
 export function CompanyPracticeProgram() {
   const { id } = useParams();

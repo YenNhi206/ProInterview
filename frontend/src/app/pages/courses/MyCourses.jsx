@@ -566,16 +566,18 @@ export function MyCourses() {
 
               <motion.button
                 type="button"
-                className="relative flex items-center justify-center h-[46px] w-[46px] rounded-2xl border border-white/15 bg-gradient-to-b from-[#1c183d]/85 via-[#14122e]/90 to-[#0e0c24]/95 shadow-[0_8px_32px_rgba(5,3,20,0.5),inset_0_1px_1px_rgba(255,255,255,0.12)] backdrop-blur-2xl text-violet-300 hover:text-white hover:border-violet-400/50 hover:shadow-[0_8px_32px_rgba(5,3,20,0.5),0_0_20px_rgba(167,139,250,0.3)] transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed group shrink-0 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-none [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:text-[#6d28d9] [html[data-workspace-theme=light]_&]:shadow-sm [html[data-workspace-theme=light]_&]:hover:border-[#8037f4] [html[data-workspace-theme=light]_&]:hover:bg-[#f6f3fc] [html[data-workspace-theme=light]_&]:hover:text-[#6d28d9]"
+                data-button-surface="none"
+                className="pi-refresh-icon-btn group"
                 onClick={loadData}
                 disabled={loading}
                 aria-label="Tải lại khóa học"
                 title="Tải lại khóa học"
-                whileHover={{ scale: 1.08 }}
-                whileTap={{ scale: 0.92 }}
+                whileHover={{ scale: 1.06 }}
+                whileTap={{ scale: 0.94 }}
               >
                 <RefreshCw
                   size={17}
+                  strokeWidth={1.85}
                   className={`transition-transform duration-500 ${loading ? "animate-spin" : "group-hover:rotate-180"}`}
                   aria-hidden="true"
                 />

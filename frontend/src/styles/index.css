@@ -424,3 +424,37 @@ p {
   height: 1px;
   background: linear-gradient(90deg, transparent, rgba(128, 55, 244, 0.2), transparent);
 }
+
+/* ── Shared icon-only refresh button (customer pages) ── */
+.pi-refresh-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: linear-gradient(180deg, rgba(28, 24, 61, 0.85) 0%, rgba(20, 18, 46, 0.9) 50%, rgba(14, 12, 36, 0.95) 100%);
+  box-shadow: 0 8px 32px rgba(5, 3, 20, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  color: #c4b5fd;
+  cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.pi-refresh-icon-btn:hover:not(:disabled) {
+  border-color: rgba(128, 55, 244, 0.55);
+  color: #ffffff;
+  box-shadow: 0 8px 32px rgba(5, 3, 20, 0.5), 0 0 18px rgba(128, 55, 244, 0.28);
+}
+
+.pi-refresh-icon-btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.pi-refresh-icon-btn:disabled {
+  opacity: 0.45;
+  cursor: wait;
+}

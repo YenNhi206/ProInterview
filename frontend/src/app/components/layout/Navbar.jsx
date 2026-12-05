@@ -238,7 +238,7 @@ function CustomerNavbar() {
             onClick={() => theme.setMode(theme.resolved === "light" ? "dark" : "light")}
             aria-label={theme.resolved === "light" ? "Chuyển sang giao diện tối" : "Chuyển sang giao diện sáng"}
             title={theme.resolved === "light" ? "Giao diện: Sáng (bấm để đổi tối)" : "Giao diện: Tối (bấm để đổi sáng)"}
-            className={`${loggedIn ? "hidden sm:inline-flex" : "inline-flex"} size-9 items-center justify-center rounded-xl text-slate-300 transition-colors hover:bg-white/10 hover:text-white`}
+            className={`${loggedIn ? "hidden sm:inline-flex" : "inline-flex"} size-9 items-center justify-center rounded-xl text-slate-300 transition-colors hover:bg-white/10 hover:text-white [html[data-workspace-theme=light]_&]:border [html[data-workspace-theme=light]_&]:border-[#e4dbfa] [html[data-workspace-theme=light]_&]:bg-[#faf8ff] [html[data-workspace-theme=light]_&]:hover:border-[#8037f4]/50 [html[data-workspace-theme=light]_&]:hover:bg-[#f3f0ff]`}
           >
             {theme.resolved === "light" ? (
               <Moon className="size-4 text-violet-700" />
@@ -251,7 +251,7 @@ function CustomerNavbar() {
             aria-label={`Giỏ hàng, ${cart.items.length} khóa học`}
             aria-current={location.pathname === "/cart" ? "page" : undefined}
             title="Giỏ hàng"
-            className="relative inline-flex size-9 items-center justify-center rounded-xl text-slate-300 transition-colors hover:bg-white/10 hover:text-white"
+            className="relative inline-flex size-9 items-center justify-center rounded-xl text-slate-300 transition-colors hover:bg-white/10 hover:text-white [html[data-workspace-theme=light]_&]:border [html[data-workspace-theme=light]_&]:border-[#e4dbfa] [html[data-workspace-theme=light]_&]:bg-[#faf8ff] [html[data-workspace-theme=light]_&]:text-[#4b4763] [html[data-workspace-theme=light]_&]:hover:border-[#8037f4]/50 [html[data-workspace-theme=light]_&]:hover:bg-[#f3f0ff] [html[data-workspace-theme=light]_&]:hover:text-[#6d28d9]"
           >
             <ShoppingCart className="size-5" />
             {cart.items.length > 0 && (
@@ -350,16 +350,15 @@ function CustomerNavbar() {
             <>
               <Link
                 to={loginHref}
-                data-button-surface="none"
-                className="hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium text-white/80 transition-all hover:text-white [html[data-workspace-theme=light]_&]:!text-[#4b4763] [html[data-workspace-theme=light]_&]:hover:!bg-[#f3f0ff] [html[data-workspace-theme=light]_&]:hover:!text-[#6d28d9]"
+                className="hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/20 bg-white/[0.04] px-4 py-2 text-sm font-medium text-white/90 transition-all hover:border-white/40 hover:bg-white/[0.1] hover:text-white [html[data-workspace-theme=light]_&]:!border-[#d8c8f8] [html[data-workspace-theme=light]_&]:!bg-[#faf8ff] [html[data-workspace-theme=light]_&]:!text-[#23252f] [html[data-workspace-theme=light]_&]:hover:!border-[#8037f4] [html[data-workspace-theme=light]_&]:hover:!bg-[#f3f0ff] [html[data-workspace-theme=light]_&]:hover:!text-[#6d28d9]"
               >
                 <LogIn className="size-3.5 shrink-0" aria-hidden />
                 Đăng nhập
               </Link>
               <Link
                 to={registerHref}
-                data-button-surface="none"
-                className="hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/20 px-5 py-2 text-sm font-medium text-white transition-all hover:border-[#93f72b] hover:text-[#93f72b] [html[data-workspace-theme=light]_&]:!border-[#d8c8f8] [html[data-workspace-theme=light]_&]:!text-[#23252f] [html[data-workspace-theme=light]_&]:hover:!border-[#8037f4] [html[data-workspace-theme=light]_&]:hover:!bg-[#f3f0ff] [html[data-workspace-theme=light]_&]:hover:!text-[#6d28d9]"
+                data-on-brand
+                className="hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#c4b5fd]/35 bg-[#8037f4] px-5 py-2 text-sm font-semibold text-white transition-all hover:bg-[#6d28d9] [html[data-workspace-theme=light]_&]:!border-[#8037f4] [html[data-workspace-theme=light]_&]:!bg-[#8037f4] [html[data-workspace-theme=light]_&]:!text-white [html[data-workspace-theme=light]_&]:hover:!bg-[#6d28d9]"
               >
                 <UserPlus className="size-3.5 shrink-0" aria-hidden />
                 Đăng ký

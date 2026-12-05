@@ -153,7 +153,7 @@ export function LearningPathDetail() {
         <div className="mr-meta">
           <span className={`mr-status ${path.status}`}><span className="mr-status-dot" />{CANDIDATE_PATH_STATUS[path.status] || path.status}</span>
           <span>{path.version > 1 ? `Bản ${path.version}` : ""}{path.proposedAt ? ` · Gửi ngày ${new Date(path.proposedAt).toLocaleDateString("vi-VN")}` : ""}</span>
-          <button type="button" data-button-surface="none" className="mr-secondary lp-refresh" onClick={() => load()}><RefreshCw size={14} />Làm mới</button>
+          <button type="button" data-button-surface="none" className="pi-refresh-icon-btn group" onClick={() => load()} aria-label="Làm mới" title="Làm mới"><RefreshCw size={17} strokeWidth={1.85} className="transition-transform duration-500 group-hover:rotate-180" aria-hidden="true" /></button>
         </div>
         <h1 className="lp-detail-title">{path.goal || path.request?.title || "Lộ trình học"}</h1>
         <p className="mr-row-position">

@@ -8,7 +8,7 @@ const { Schema } = mongoose;
  * không tạo `Booking` (quyết định F1). Mọi vòng là buổi gặp live 1-1 với người của công ty (Q2).
  *
  * State machine (docs/STATE_MACHINES.md mục 20):
- *   locked → open (gói active và vòng trước có kết quả, Q8) → proposed (HR xếp lịch) → scheduled (ứng viên xác nhận, đề xuất (au));
+ *   locked → open (gói active và vòng trước có kết quả, Q8) → proposed (HR xếp lịch) → scheduled (ứng viên xác nhận, đề xuất (av));
  *   proposed → open (ứng viên báo không tham gia, kèm lý do) | done/not_passed (tới giờ mà chưa trả lời)
  *   scheduled → done (ghi kết quả; ứng viên vắng = done + not_passed, CP-08)
  *   scheduled → open (công ty vắng, Q13; hoặc Admin chọn phương án 1 của Q17, CP-09b)

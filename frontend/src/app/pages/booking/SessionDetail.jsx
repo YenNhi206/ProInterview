@@ -10,7 +10,6 @@ import {
   Star,
   MessageSquareText as ChatText,
   FileText,
-  Sparkles,
   ShieldCheck,
   ExternalLink,
   Timer,
@@ -19,7 +18,6 @@ import {
   CheckCircle,
   ChevronRight as CaretRight,
   Chrome as GoogleLogo,
-  Trophy,
   ThumbsUp,
   AlertCircle as WarningCircle,
   Zap,
@@ -27,7 +25,6 @@ import {
   X,
   CircleDollarSign,
   Eye,
-  Target,
   ArrowLeft,
 } from "lucide-react";
 import { toastApiError, toastApiSuccess } from "../../utils/shared/apiToast.js";
@@ -85,10 +82,10 @@ function CopyBtn({ text, label = "Sao chép" }) {
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
       }}
-      className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-slate-200 transition-all flex-shrink-0 cursor-pointer"
+      className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-slate-200 [html[data-workspace-theme=light]_&]:!border-[#d6c9fa] [html[data-workspace-theme=light]_&]:!bg-[#faf8ff] [html[data-workspace-theme=light]_&]:hover:!bg-[#efe9fc] [html[data-workspace-theme=light]_&]:!text-[#1f1c2e] transition-all flex-shrink-0 cursor-pointer"
     >
-      {copied ? <Check className="size-3.5 text-emerald-400" strokeWidth={2.5} /> : <Copy className="size-3.5 text-violet-300" strokeWidth={2} />}
-      <span className={copied ? "text-emerald-300 font-bold" : ""}>{copied ? "Đã sao chép!" : label}</span>
+      {copied ? <Check className="size-3.5 text-[#93f72b] [html[data-workspace-theme=light]_&]:!text-[#4d7c0f]" strokeWidth={2.5} /> : <Copy className="size-3.5 text-violet-300 [html[data-workspace-theme=light]_&]:!text-[#6d28d9]" strokeWidth={2} />}
+      <span className={copied ? "text-[#93f72b] [html[data-workspace-theme=light]_&]:!text-[#365314] font-bold" : ""}>{copied ? "Đã sao chép!" : label}</span>
     </button>
   );
 }
@@ -110,7 +107,8 @@ function MentorAvatarSafe({ src, name, size = "size-14", textClass = "text-base"
   if (!src || err) {
     return (
       <div
-        className={`${size} rounded-2xl bg-gradient-to-br from-violet-600 via-indigo-700 to-slate-800 flex items-center justify-center font-bold text-white ${textClass} shadow-inner border border-white/20 shrink-0`}
+        data-on-brand
+        className={`${size} rounded-2xl bg-gradient-to-br from-[#8037f4] to-[#5b21b6] flex items-center justify-center font-bold !text-white ${textClass} shadow-inner border border-white/20 shrink-0`}
       >
         {initials}
       </div>
@@ -168,10 +166,10 @@ function getPaymentMeta(paymentStatus) {
   if (paymentStatus === "refunded") {
     return {
       title: "Đã hoàn tiền",
-      titleClass: "text-sky-600",
+      titleClass: "text-[#93f72b] [html[data-workspace-theme=light]_&]:!text-[#365314]",
       note: "Khoản thanh toán đã được hoàn về ví/tài khoản theo chính sách.",
-      noteClass: "text-sky-600",
-      iconClass: "text-sky-500",
+      noteClass: "text-[#93f72b] [html[data-workspace-theme=light]_&]:!text-[#365314]",
+      iconClass: "text-[#93f72b] [html[data-workspace-theme=light]_&]:!text-[#4d7c0f]",
     };
   }
   if (paymentStatus === "paid") {
@@ -266,7 +264,7 @@ const MENTOR_INTERVIEW_TIPS = [
     tip: "Chuẩn bị sẵn giấy để ghi chú những điểm mentor nhận xét",
   },
   {
-    Icon: Target,
+    Icon: CheckCircle,
     tip: "Hỏi mentor về những gì thực sự diễn ra trong quy trình tuyển dụng",
   },
 ];
@@ -299,7 +297,7 @@ function sessionCalendarPayload(sessionData) {
 function SessionMeetingLinkCard({ sessionData }) {
   const platform = meetingPlatformLabel(sessionData.meetLink);
   const isJitsi = getMeetingProvider(sessionData.meetLink) === "jitsi";
-  const accent = isJitsi ? "from-violet-600 to-indigo-600" : "from-blue-600 to-sky-600";
+  const accent = "from-[#8037f4] to-[#6d28d9]";
   const openLabel = isJitsi ? "Vào phòng phỏng vấn" : `Mở ${platform}`;
   const googleCalUrl = buildGoogleCalendarEventUrl(sessionCalendarPayload(sessionData));
 
@@ -312,7 +310,10 @@ function SessionMeetingLinkCard({ sessionData }) {
       <div className="min-w-0 p-5 sm:p-6 space-y-4">
         <div className="flex min-w-0 flex-col gap-4 rounded-2xl border border-white/10 bg-[#0a061c]/80 p-4 sm:flex-row sm:items-center">
           <div className="flex min-w-0 items-start gap-4 sm:flex-1">
-            <div className={`size-12 flex-shrink-0 flex items-center justify-center rounded-2xl bg-gradient-to-tr ${accent} shadow-lg shadow-violet-600/30`}>
+            <div
+              data-on-brand
+              className={`size-12 flex-shrink-0 flex items-center justify-center rounded-2xl bg-gradient-to-tr ${accent} shadow-lg shadow-[#8037f4]/30`}
+            >
               {isJitsi ? (
                 <Video className="size-6 text-white" />
               ) : (
@@ -328,13 +329,14 @@ function SessionMeetingLinkCard({ sessionData }) {
           </div>
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-shrink-0">
             <a
+              data-on-brand
               href={sessionData.meetLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-violet-400/40 border-t-white/50 bg-gradient-to-b from-violet-500/85 via-violet-600/75 to-indigo-700/85 px-4 py-2.5 text-xs font-bold text-white shadow-[0_4px_16px_rgba(124,58,237,0.45),inset_0_1px_1px_rgba(255,255,255,0.35)] backdrop-blur-md hover:brightness-110 active:scale-95 transition-all cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#8037f4] bg-[#8037f4] hover:bg-[#6d28d9] px-4 py-2.5 text-xs font-bold !text-white shadow-[0_6px_20px_rgba(128,55,244,0.35)] active:scale-95 transition-all cursor-pointer"
             >
               <span>{openLabel}</span>
-              <ExternalLink className="size-3.5" />
+              <ExternalLink className="size-3.5 text-white" />
             </a>
             <CopyBtn text={sessionData.meetLink} label="Sao chép liên kết" />
           </div>
@@ -839,17 +841,19 @@ export function SessionDetail() {
             <p className="text-sm font-medium text-slate-300">{loadError || "Không tìm thấy thông tin buổi phỏng vấn."}</p>
             {!isLoggedIn() ? (
               <button
+                data-on-brand
                 type="button"
                 onClick={() => navigate(buildLoginPath(id ? `/session/${id}` : "/"))}
-                className="mt-6 w-full rounded-xl border border-violet-400/40 border-t-white/50 bg-gradient-to-b from-violet-500/85 via-violet-600/75 to-indigo-700/85 py-3 text-sm font-bold text-white shadow-[0_4px_20px_rgba(124,58,237,0.45)] backdrop-blur-xl hover:brightness-110 active:scale-95 transition-all cursor-pointer"
+                className="mt-6 w-full rounded-xl border border-[#8037f4] bg-[#8037f4] hover:bg-[#6d28d9] py-3 text-sm font-bold !text-white shadow-[0_6px_20px_rgba(128,55,244,0.35)] active:scale-95 transition-all cursor-pointer"
               >
                 Đăng nhập để xem buổi hẹn
               </button>
             ) : (
               <button
+                data-on-brand
                 type="button"
                 onClick={() => navigate("/")}
-                className="mt-6 w-full rounded-xl border border-violet-400/40 border-t-white/50 bg-gradient-to-b from-violet-500/85 via-violet-600/75 to-indigo-700/85 py-3 text-sm font-bold text-white shadow-[0_4px_20px_rgba(124,58,237,0.45)] backdrop-blur-xl hover:brightness-110 active:scale-95 transition-all cursor-pointer"
+                className="mt-6 w-full rounded-xl border border-[#8037f4] bg-[#8037f4] hover:bg-[#6d28d9] py-3 text-sm font-bold !text-white shadow-[0_6px_20px_rgba(128,55,244,0.35)] active:scale-95 transition-all cursor-pointer"
               >
                 Về trang chủ
               </button>
@@ -864,9 +868,9 @@ export function SessionDetail() {
     <div className={`relative min-h-screen text-slate-100 ${CUSTOMER_SHELL_GUTTER} pb-24 pt-6 sm:pt-10`}>
       {/* Ambient background glows */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -top-40 left-1/4 h-[550px] w-[550px] rounded-full bg-violet-600/15 blur-[130px]" />
-        <div className="absolute top-1/3 -right-20 h-[450px] w-[450px] rounded-full bg-indigo-600/12 blur-[110px]" />
-        <div className="absolute bottom-10 left-10 h-[400px] w-[400px] rounded-full bg-fuchsia-600/10 blur-[120px]" />
+        <div className="absolute -top-40 left-1/4 h-[550px] w-[550px] rounded-full bg-[#8037f4]/15 blur-[130px]" />
+        <div className="absolute top-1/3 -right-20 h-[450px] w-[450px] rounded-full bg-[#8037f4]/10 blur-[110px]" />
+        <div className="absolute bottom-10 left-10 h-[400px] w-[400px] rounded-full bg-[#93f72b]/8 blur-[120px]" />
       </div>
 
       <div className={`relative z-10 ${CUSTOMER_SHELL_MAX} mx-auto min-w-0 max-w-full antialiased`}>
@@ -1063,7 +1067,14 @@ export function SessionDetail() {
                       <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-white/10 bg-white/5 text-xs text-slate-300">
                         <FileText className="size-3.5 text-violet-400" />
                         <span className="max-w-[180px] truncate">{sessionData.cvFile}</span>
-                        {sessionData.mentorshipRequestId && <Link to={`/mentor-requests/${sessionData.mentorshipRequestId}`} className="mb-3 inline-block text-sm font-semibold text-[#93f72b]">Xem yêu cầu và CV/JD đính kèm →</Link>}
+                        {sessionData.mentorshipRequestId && (
+                          <Link
+                            to={`/mentor-requests/${sessionData.mentorshipRequestId}`}
+                            className="inline-block text-xs font-semibold text-[#93f72b] [html[data-workspace-theme=light]_&]:!text-[#365314] hover:underline"
+                          >
+                            Xem yêu cầu và CV/JD đính kèm →
+                          </Link>
+                        )}
                         {sessionData.cvFileUrl && (
                           <a
                             href={sessionData.cvFileUrl}
@@ -1100,9 +1111,10 @@ export function SessionDetail() {
               <div className="p-6 sm:p-7 bg-white/[0.015]">
                 <div className="flex flex-col sm:flex-row gap-3">
                   <button
+                    data-on-brand
                     type="button"
                     onClick={() => navigate(`/booking/${sessionData.mentorId}`)}
-                    className="flex-1 flex items-center justify-center gap-2.5 rounded-2xl border border-violet-400/40 border-t-white/40 bg-gradient-to-b from-violet-500/85 via-violet-600/75 to-indigo-700/85 px-6 py-3.5 text-sm font-extrabold text-white shadow-[0_4px_20px_rgba(124,58,237,0.45)] backdrop-blur-xl hover:brightness-110 active:scale-95 transition cursor-pointer"
+                    className="flex-1 flex items-center justify-center gap-2.5 rounded-2xl border border-[#8037f4] bg-[#8037f4] hover:bg-[#6d28d9] px-6 py-3.5 text-sm font-extrabold !text-white shadow-[0_6px_20px_rgba(128,55,244,0.35)] active:scale-95 transition cursor-pointer"
                   >
                     <Calendar className="size-4" />
                     <span>Đặt lại lịch với {sessionData.mentorName}</span>
@@ -1134,7 +1146,7 @@ export function SessionDetail() {
 
                   <div className="flex justify-between items-center text-sm">
                     <span className="text-slate-400">Số tiền đã trừ</span>
-                    <span className="font-semibold text-emerald-400">0 VNĐ</span>
+                    <span className="font-semibold text-[#93f72b] [html[data-workspace-theme=light]_&]:!text-[#365314]">0 VNĐ</span>
                   </div>
 
                   <div className="pt-3 border-t border-white/10 flex justify-between items-baseline">
@@ -1177,10 +1189,11 @@ export function SessionDetail() {
                     onAccountHolderChange={setRefundAccountHolder}
                   />
                   <button
+                    data-on-brand
                     type="button"
                     disabled={refundDestBusy}
                     onClick={() => void handleSubmitRefundDestination()}
-                    className="mt-4 w-full rounded-xl border border-violet-400/40 border-t-white/40 bg-gradient-to-b from-violet-500/85 via-violet-600/75 to-indigo-700/85 py-2.5 text-xs sm:text-sm font-bold text-white shadow-[0_4px_16px_rgba(124,58,237,0.4)] backdrop-blur-xl hover:brightness-110 active:scale-95 disabled:opacity-50 transition cursor-pointer"
+                    className="mt-4 w-full rounded-xl border border-[#8037f4] bg-[#8037f4] hover:bg-[#6d28d9] py-2.5 text-xs sm:text-sm font-bold !text-white shadow-[0_6px_20px_rgba(128,55,244,0.35)] active:scale-95 disabled:opacity-50 transition cursor-pointer"
                   >
                     {refundDestBusy ? "Đang lưu…" : "Lưu STK nhận hoàn"}
                   </button>
@@ -1209,9 +1222,9 @@ export function SessionDetail() {
         <div className="flex min-w-0 flex-col gap-6 lg:grid lg:grid-cols-3 lg:items-start lg:gap-6">
             {/* 1 — Trạng thái xác nhận */}
             <div className="order-1 lg:col-span-3">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 rounded-3xl border border-emerald-500/30 bg-gradient-to-r from-emerald-500/15 via-[#1a143d]/85 to-[#120e2e]/95 p-5 sm:p-6 shadow-[0_16px_40px_rgba(5,3,20,0.4)] backdrop-blur-2xl">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 rounded-3xl border border-[#8037f4]/25 bg-gradient-to-r from-[#8037f4]/15 via-[#1a143d]/85 to-[#120e2e]/95 [html[data-workspace-theme=light]_&]:!bg-none [html[data-workspace-theme=light]_&]:!bg-[#faf8ff] [html[data-workspace-theme=light]_&]:!border-[#d6c9fa] p-5 sm:p-6 shadow-[0_16px_40px_rgba(5,3,20,0.4)] backdrop-blur-2xl">
                 <div className="flex min-w-0 items-center gap-3.5">
-                  <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 shadow-[0_0_20px_rgba(16,185,129,0.3)]">
+                  <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-[#93f72b]/15 border border-[#93f72b]/40 text-[#93f72b] shadow-[0_0_20px_rgba(147,247,43,0.2)] [html[data-workspace-theme=light]_&]:!bg-[#ecfccb] [html[data-workspace-theme=light]_&]:!border-[#7fd925]/60 [html[data-workspace-theme=light]_&]:!text-[#365314] [html[data-workspace-theme=light]_&]:!shadow-none">
                     <CheckCircle className="size-6" />
                   </div>
                   <div>
@@ -1331,13 +1344,13 @@ export function SessionDetail() {
                             Mở
                           </a>
                         ) : (
-                          <Check className="size-4 shrink-0 text-emerald-400" />
+                          <Check className="size-4 shrink-0 text-[#93f72b] [html[data-workspace-theme=light]_&]:!text-[#4d7c0f]" />
                         )}
                       </div>
                     )}
                     {sessionData.jdFile && (
                       <div className="flex items-center gap-3 p-3 rounded-2xl border border-white/10 bg-white/[0.04]">
-                        <FileText className="size-4 shrink-0 text-amber-300" />
+                        <FileText className="size-4 shrink-0 text-[#8037f4] [html[data-workspace-theme=light]_&]:!text-[#6d28d9]" />
                         <div className="flex-1 min-w-0">
                           <p className="text-xs font-semibold text-slate-200 truncate">{sessionData.jdFile}</p>
                           <p className="text-[10px] text-slate-400">JD đính kèm</p>
@@ -1352,7 +1365,7 @@ export function SessionDetail() {
                             Mở
                           </a>
                         ) : (
-                          <Check className="size-4 shrink-0 text-emerald-400" />
+                          <Check className="size-4 shrink-0 text-[#93f72b] [html[data-workspace-theme=light]_&]:!text-[#4d7c0f]" />
                         )}
                       </div>
                     )}
@@ -1400,10 +1413,11 @@ export function SessionDetail() {
                         onAccountHolderChange={setRefundAccountHolder}
                       />
                       <button
+                        data-on-brand
                         type="button"
                         disabled={refundDestBusy}
                         onClick={() => void handleSubmitRefundDestination()}
-                        className="mt-4 w-full rounded-xl border border-violet-400/40 border-t-white/40 bg-gradient-to-b from-violet-500/85 via-violet-600/75 to-indigo-700/85 py-2.5 text-xs sm:text-sm font-bold text-white shadow-[0_4px_16px_rgba(124,58,237,0.4)] backdrop-blur-xl hover:brightness-110 active:scale-95 disabled:opacity-50 transition cursor-pointer"
+                        className="mt-4 w-full rounded-xl border border-[#8037f4] bg-[#8037f4] hover:bg-[#6d28d9] py-2.5 text-xs sm:text-sm font-bold !text-white shadow-[0_6px_20px_rgba(128,55,244,0.35)] active:scale-95 disabled:opacity-50 transition cursor-pointer"
                       >
                         {refundDestBusy ? "Đang lưu…" : "Lưu STK nhận hoàn"}
                       </button>
@@ -1443,10 +1457,10 @@ export function SessionDetail() {
         <div className="grid min-w-0 gap-6 lg:grid-cols-3">
           <div className="min-w-0 space-y-6 lg:col-span-2">
             {/* Live banner */}
-            <div className="rounded-3xl border border-emerald-500/30 bg-gradient-to-r from-emerald-500/15 via-[#1a143d]/85 to-[#120e2e]/95 p-5 sm:p-6 flex items-center gap-4 shadow-[0_16px_40px_rgba(5,3,20,0.5)] backdrop-blur-2xl">
+            <div className="rounded-3xl border border-[#8037f4]/25 bg-gradient-to-r from-[#8037f4]/15 via-[#1a143d]/85 to-[#120e2e]/95 [html[data-workspace-theme=light]_&]:!bg-none [html[data-workspace-theme=light]_&]:!bg-[#faf8ff] [html[data-workspace-theme=light]_&]:!border-[#d6c9fa] p-5 sm:p-6 flex items-center gap-4 shadow-[0_16px_40px_rgba(5,3,20,0.5)] backdrop-blur-2xl">
               <div className="relative flex size-4 items-center justify-center">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex size-3.5 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.8)]" />
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#93f72b] opacity-75 [html[data-workspace-theme=light]_&]:!bg-[#4d7c0f]" />
+                <span className="relative inline-flex size-3.5 rounded-full bg-[#93f72b] shadow-[0_0_12px_rgba(147,247,43,0.75)] [html[data-workspace-theme=light]_&]:!bg-[#4d7c0f] [html[data-workspace-theme=light]_&]:!shadow-none" />
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-white font-black text-base sm:text-lg tracking-tight">
@@ -1469,14 +1483,15 @@ export function SessionDetail() {
                   </div>
                 )}
                 <motion.button
+                  data-on-brand
                   whileHover={{ scale: 1.01 }}
                   whileTap={{ scale: 0.98 }}
                   type="button"
                   onClick={() => navigate(`/meeting/${id}`)}
-                  className="w-full flex items-center justify-center gap-3 py-4 sm:py-5 rounded-2xl border border-violet-400/40 border-t-white/50 bg-gradient-to-b from-violet-500/90 via-violet-600/80 to-indigo-700/90 text-white font-extrabold text-base sm:text-lg shadow-[0_8px_32px_rgba(124,58,237,0.5),inset_0_1px_1px_rgba(255,255,255,0.4)] backdrop-blur-xl hover:brightness-110 transition-all cursor-pointer"
+                  className="w-full flex items-center justify-center gap-3 py-4 sm:py-5 rounded-2xl border border-[#8037f4] bg-[#8037f4] hover:bg-[#6d28d9] !text-white font-extrabold text-base sm:text-lg shadow-[0_8px_28px_rgba(128,55,244,0.4)] transition-all cursor-pointer"
                 >
-                  <div className="size-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0 border border-white/30">
-                    <Video className="size-5" />
+                  <div className="size-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0 border border-white/30 text-white">
+                    <Video className="size-5 text-white" />
                   </div>
                   <span>{inLiveWindow ? "Vào phòng phỏng vấn ngay" : "Vào thử phòng sớm"}</span>
                 </motion.button>
@@ -1546,8 +1561,8 @@ export function SessionDetail() {
               <p className="text-white font-bold text-base">{sessionData.mentorName}</p>
               <p className="text-slate-400 text-xs">{sessionData.mentorTitle}</p>
               <p className="text-xs font-bold mt-1 text-violet-300">{sessionData.mentorCompany}</p>
-              <div className="mt-4 pt-4 border-t border-white/10 flex items-center gap-2 text-xs font-bold text-emerald-400">
-                <div className="size-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.8)]" />
+              <div className="mt-4 pt-4 border-t border-white/10 flex items-center gap-2 text-xs font-bold text-[#93f72b] [html[data-workspace-theme=light]_&]:!text-[#365314]">
+                <div className="size-2 rounded-full bg-[#93f72b] shadow-[0_0_8px_rgba(147,247,43,0.75)] [html[data-workspace-theme=light]_&]:!bg-[#4d7c0f] [html[data-workspace-theme=light]_&]:!shadow-none" />
                 Đang trong phòng họp
               </div>
             </div>
@@ -1588,19 +1603,19 @@ export function SessionDetail() {
               initial={{ opacity: 0, y: -12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-              className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-3xl border border-emerald-500/30 bg-gradient-to-r from-emerald-500/15 via-[#1a143d]/85 to-[#120e2e]/95 p-5 sm:p-6 shadow-[0_16px_40px_rgba(5,3,20,0.5)] backdrop-blur-2xl relative overflow-hidden"
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-3xl border border-[#8037f4]/25 bg-gradient-to-r from-[#8037f4]/15 via-[#1a143d]/85 to-[#120e2e]/95 [html[data-workspace-theme=light]_&]:!bg-none [html[data-workspace-theme=light]_&]:!bg-[#faf8ff] [html[data-workspace-theme=light]_&]:!border-[#d6c9fa] p-5 sm:p-6 shadow-[0_16px_40px_rgba(5,3,20,0.5)] backdrop-blur-2xl relative overflow-hidden"
             >
-              <div className="pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-emerald-500/10 blur-2xl" />
+              <div className="pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-[#93f72b]/10 blur-2xl" />
               <div className="flex items-center gap-4 relative z-10">
-                <div className="size-13 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 flex items-center justify-center shrink-0 shadow-[0_0_24px_rgba(16,185,129,0.35)]">
-                  <Trophy className="size-7" />
+                <div className="size-13 rounded-2xl bg-[#93f72b]/15 border border-[#93f72b]/40 text-[#93f72b] [html[data-workspace-theme=light]_&]:!bg-[#ecfccb] [html[data-workspace-theme=light]_&]:!border-[#7fd925]/60 [html[data-workspace-theme=light]_&]:!text-[#365314] flex items-center justify-center shrink-0 shadow-[0_0_24px_rgba(147,247,43,0.22)] [html[data-workspace-theme=light]_&]:!shadow-none">
+                  <CheckCircle className="size-7" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2.5 flex-wrap">
                     <h2 className="text-lg sm:text-xl font-black text-white tracking-tight">
                       Buổi phỏng vấn đã hoàn thành
                     </h2>
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wide bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wide bg-[#93f72b]/15 text-[#93f72b] border border-[#93f72b]/35 [html[data-workspace-theme=light]_&]:!bg-[#ecfccb] [html[data-workspace-theme=light]_&]:!text-[#365314] [html[data-workspace-theme=light]_&]:!border-[#7fd925]/60">
                       <CheckCircle className="size-3" />
                       Hoàn tất
                     </span>
@@ -1620,8 +1635,8 @@ export function SessionDetail() {
                 transition={{ duration: 0.4 }}
                 className="rounded-3xl border border-white/12 bg-gradient-to-b from-[#1b1540]/90 via-[#130f32]/92 to-[#0c0822]/96 p-8 sm:p-12 text-center shadow-[0_20px_50px_rgba(5,3,20,0.55)] backdrop-blur-2xl relative overflow-hidden"
               >
-                <div className="pointer-events-none absolute -top-12 left-1/2 -translate-x-1/2 size-48 rounded-full bg-emerald-500/15 blur-3xl" />
-                <div className="mx-auto mb-5 size-16 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 flex items-center justify-center shadow-[0_0_24px_rgba(16,185,129,0.3)]">
+                <div className="pointer-events-none absolute -top-12 left-1/2 -translate-x-1/2 size-48 rounded-full bg-[#93f72b]/12 blur-3xl" />
+                <div className="mx-auto mb-5 size-16 rounded-2xl bg-[#93f72b]/15 border border-[#93f72b]/40 text-[#93f72b] [html[data-workspace-theme=light]_&]:!bg-[#ecfccb] [html[data-workspace-theme=light]_&]:!border-[#7fd925]/60 [html[data-workspace-theme=light]_&]:!text-[#365314] flex items-center justify-center shadow-[0_0_24px_rgba(147,247,43,0.22)] [html[data-workspace-theme=light]_&]:!shadow-none">
                   <CheckCircle className="size-8" />
                 </div>
                 <h3 className="mb-2 text-xl sm:text-2xl font-black text-white tracking-tight">
@@ -1630,8 +1645,8 @@ export function SessionDetail() {
                 <p className="mx-auto mb-6 max-w-md text-xs sm:text-sm leading-relaxed text-slate-300/80">
                   Đánh giá của bạn đã được ghi nhận thành công. Những chia sẻ thực tế này giúp cộng đồng và mentor ngày càng hoàn thiện chất lượng hơn.
                 </p>
-                <div className="mx-auto inline-flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/15 px-4 py-2 text-xs font-bold text-emerald-300">
-                  <Star className="size-4 fill-emerald-400 text-emerald-400" />
+                <div className="mx-auto inline-flex items-center gap-2 rounded-xl border border-[#93f72b]/35 bg-[#93f72b]/15 px-4 py-2 text-xs font-bold text-[#93f72b] [html[data-workspace-theme=light]_&]:!border-[#7fd925]/60 [html[data-workspace-theme=light]_&]:!bg-[#ecfccb] [html[data-workspace-theme=light]_&]:!text-[#365314]">
+                  <Star className="size-4 fill-[#93f72b] text-[#93f72b] [html[data-workspace-theme=light]_&]:!fill-[#4d7c0f] [html[data-workspace-theme=light]_&]:!text-[#4d7c0f]" />
                   <span>Đã hoàn tất đánh giá</span>
                 </div>
               </motion.div>
@@ -1642,21 +1657,21 @@ export function SessionDetail() {
                 transition={{ duration: 0.4 }}
                 className="rounded-3xl border border-white/12 bg-gradient-to-b from-[#1c1745]/90 via-[#141035]/92 to-[#0c0824]/96 p-8 sm:p-12 text-center shadow-[0_20px_50px_rgba(5,3,20,0.55)] backdrop-blur-2xl relative overflow-hidden"
               >
-                <div className="pointer-events-none absolute -top-12 left-1/2 -translate-x-1/2 size-56 rounded-full bg-violet-600/20 blur-3xl" />
+                <div className="pointer-events-none absolute -top-12 left-1/2 -translate-x-1/2 size-56 rounded-full bg-[#8037f4]/20 blur-3xl" />
                 
-                {/* Glowing Star Icon Badge */}
-                <div className="mx-auto mb-5 size-16 rounded-2xl bg-gradient-to-b from-amber-400/25 to-amber-500/10 border border-amber-400/40 text-amber-300 flex items-center justify-center shadow-[0_0_30px_rgba(251,191,36,0.35)]">
-                  <Star className="size-8 fill-amber-400 text-amber-400" />
+                {/* Brand Purple Star Icon Badge */}
+                <div className="mx-auto mb-5 size-16 rounded-2xl bg-[#8037f4]/15 border border-[#8037f4]/35 text-[#c4b5fd] [html[data-workspace-theme=light]_&]:!bg-[#efe9fc] [html[data-workspace-theme=light]_&]:!border-[#8037f4]/30 [html[data-workspace-theme=light]_&]:!text-[#6d28d9] flex items-center justify-center shadow-[0_0_24px_rgba(128,55,244,0.25)] [html[data-workspace-theme=light]_&]:!shadow-none">
+                  <Star className="size-8 fill-current" />
                 </div>
 
                 <h3 className="mb-2 text-2xl sm:text-3xl font-black text-white tracking-tight">
                   Bạn thấy buổi phỏng vấn thế nào?
                 </h3>
                 <p className="mx-auto mb-8 max-w-md text-xs sm:text-sm leading-relaxed text-slate-300">
-                  Chia sẻ trải nghiệm giúp <span className="font-bold text-violet-300">{sessionData.mentorName}</span> và cộng đồng ProInterview.
+                  Chia sẻ trải nghiệm giúp <span className="font-bold text-[#c4b5fd] [html[data-workspace-theme=light]_&]:!text-[#6d28d9]">{sessionData.mentorName}</span> và cộng đồng ProInterview.
                 </p>
 
-                {/* Star Row with Micro-bounce & Glow */}
+                {/* Star Row with Brand Purple Hover */}
                 <div className="mb-8 flex justify-center gap-2.5 sm:gap-3.5">
                   {[1, 2, 3, 4, 5].map((i) => (
                     <motion.button
@@ -1667,32 +1682,33 @@ export function SessionDetail() {
                       onClick={() =>
                         navigate(`/review/${sessionData.sessionId}`, { state: { initialRating: i } })
                       }
-                      className="group rounded-2xl p-2 sm:p-2.5 transition-all bg-white/[0.04] hover:bg-amber-400/15 border border-white/10 hover:border-amber-400/50 cursor-pointer"
+                      className="group rounded-2xl p-2 sm:p-2.5 transition-all bg-white/[0.04] hover:bg-[#8037f4]/15 border border-white/10 hover:border-[#8037f4]/60 [html[data-workspace-theme=light]_&]:!bg-[#faf8ff] [html[data-workspace-theme=light]_&]:hover:!bg-[#efe9fc] [html[data-workspace-theme=light]_&]:!border-[#d6c9fa] [html[data-workspace-theme=light]_&]:hover:!border-[#8037f4] cursor-pointer"
                       aria-label={`Đánh giá ${i} sao`}
                     >
                       <Star
-                        className="size-9 sm:size-11 text-slate-500 group-hover:text-amber-400 group-hover:fill-amber-400 transition-colors drop-shadow-[0_0_12px_rgba(251,191,36,0)] group-hover:drop-shadow-[0_0_14px_rgba(251,191,36,0.5)]"
+                        className="size-9 sm:size-11 text-slate-500 [html[data-workspace-theme=light]_&]:!text-[#8a85a3] group-hover:text-[#8037f4] group-hover:fill-[#8037f4] transition-colors"
                       />
                     </motion.button>
                   ))}
                 </div>
 
-                {/* Primary CTA Liquid Glass Button with nested icon circle */}
+                {/* Primary CTA Brand Purple Button */}
                 <div className="flex flex-col items-center">
                   <motion.button
+                    data-on-brand
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
                     type="button"
                     onClick={() => navigate(`/review/${sessionData.sessionId}`)}
-                    className="inline-flex w-full sm:w-auto items-center justify-center gap-3 rounded-2xl border border-violet-400/40 border-t-white/50 bg-gradient-to-b from-violet-500/85 via-violet-600/75 to-indigo-700/85 px-8 py-4 text-sm sm:text-base font-bold text-white shadow-[0_6px_28px_rgba(124,58,237,0.5),inset_0_1px_1px_rgba(255,255,255,0.35)] backdrop-blur-xl hover:brightness-110 transition-all cursor-pointer group"
+                    className="inline-flex w-full sm:w-auto items-center justify-center gap-3 rounded-2xl border border-[#8037f4] bg-[#8037f4] hover:bg-[#6d28d9] px-8 py-4 text-sm sm:text-base font-bold !text-white shadow-[0_6px_24px_rgba(128,55,244,0.35)] transition-all cursor-pointer group"
                   >
                     <span>Viết đánh giá ngay</span>
-                    <span className="size-6 rounded-full bg-white/15 flex items-center justify-center group-hover:translate-x-0.5 transition-transform">
-                      <CaretRight className="size-4" />
+                    <span className="size-6 rounded-full bg-white/20 flex items-center justify-center text-white group-hover:translate-x-0.5 transition-transform">
+                      <CaretRight className="size-4 text-white" />
                     </span>
                   </motion.button>
                   <p className="mt-4 text-xs font-semibold text-slate-400 flex items-center gap-1.5">
-                    <Clock className="size-3.5 text-violet-400" />
+                    <Clock className="size-3.5 text-[#8037f4] [html[data-workspace-theme=light]_&]:!text-[#6d28d9]" />
                     Chỉ mất 1 phút · Đánh giá của bạn rất quan trọng
                   </p>
                 </div>
@@ -1701,8 +1717,8 @@ export function SessionDetail() {
 
             {/* Mentor feedback */}
             <div className="rounded-3xl border border-white/12 bg-gradient-to-b from-[#18133d]/85 via-[#130f32]/90 to-[#0e0c24]/95 p-6 sm:p-8 shadow-[0_20px_50px_rgba(5,3,20,0.45)] backdrop-blur-2xl">
-              <p className="mb-1 text-xs font-bold uppercase tracking-wider text-violet-400 flex items-center gap-1.5">
-                <Sparkles className="size-3.5" />
+              <p className="mb-1 text-xs font-bold uppercase tracking-wider text-violet-400 [html[data-workspace-theme=light]_&]:!text-[#6d28d9] flex items-center gap-1.5">
+                <FileText className="size-3.5" />
                 Kết quả đánh giá
               </p>
               <h2 className="mb-6 text-lg sm:text-xl font-black text-white tracking-tight">
@@ -1768,13 +1784,13 @@ export function SessionDetail() {
             {/* Next steps */}
             <div className="rounded-3xl border border-white/12 bg-gradient-to-b from-[#18133d]/85 via-[#130f32]/90 to-[#0e0c24]/95 p-6 sm:p-7 shadow-[0_20px_50px_rgba(5,3,20,0.45)] backdrop-blur-2xl">
               <p className="mb-4 text-sm sm:text-base font-bold text-white flex items-center gap-2">
-                <Target className="size-4 text-violet-400" />
+                <Zap className="size-4 text-[#8037f4] [html[data-workspace-theme=light]_&]:!text-[#6d28d9]" />
                 Tiếp theo sau buổi phỏng vấn
               </p>
               <div className="space-y-3">
                 {[
                   {
-                    icon: Sparkles,
+                    icon: Video,
                     title: "Luyện tập với AI Interview",
                     desc: "Áp dụng feedback từ mentor vào các vòng mock interview với Pio AI.",
                     action: () => navigate("/interview"),
@@ -1803,10 +1819,10 @@ export function SessionDetail() {
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") item.action();
                     }}
-                    className="flex cursor-pointer items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#0c0822]/60 hover:bg-[#120d2e]/80 hover:border-violet-500/35 p-4 transition-all duration-200 group"
+                    className="flex cursor-pointer items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#0c0822]/60 hover:bg-[#120d2e]/80 hover:border-violet-500/35 [html[data-workspace-theme=light]_&]:hover:!bg-[#f5f0ff] p-4 transition-all duration-200 group"
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
-                      <div className="size-10 rounded-xl bg-violet-500/20 border border-violet-400/30 text-violet-300 flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(124,58,237,0.2)]">
+                      <div className="size-10 rounded-xl bg-[#8037f4]/20 border border-[#8037f4]/35 text-[#c4b5fd] [html[data-workspace-theme=light]_&]:!bg-[#efe9fc] [html[data-workspace-theme=light]_&]:!border-[#8037f4]/25 [html[data-workspace-theme=light]_&]:!text-[#6d28d9] flex items-center justify-center shrink-0">
                         <item.icon className="size-5" />
                       </div>
                       <div className="min-w-0">
@@ -1872,14 +1888,14 @@ export function SessionDetail() {
             {/* Trạng thái đánh giá */}
             <div className="rounded-3xl border border-white/12 bg-gradient-to-b from-[#18133d]/85 via-[#130f32]/90 to-[#0e0c24]/95 p-6 shadow-[0_20px_50px_rgba(5,3,20,0.45)] backdrop-blur-2xl">
               <p className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
-                <Star className="size-3.5 text-amber-400" />
+                <Star className="size-3.5 text-[#8037f4] [html[data-workspace-theme=light]_&]:!text-[#6d28d9]" />
                 Trạng thái đánh giá
               </p>
               {sessionData.isReviewed ? (
                 <div>
                   <div className="mb-2 flex items-center gap-2">
-                    <div className="size-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.8)]" />
-                    <span className="text-xs font-bold text-emerald-300">Đã đánh giá mentor</span>
+                    <div className="size-2 rounded-full bg-[#93f72b] shadow-[0_0_8px_rgba(147,247,43,0.75)] [html[data-workspace-theme=light]_&]:!bg-[#4d7c0f] [html[data-workspace-theme=light]_&]:!shadow-none" />
+                    <span className="text-xs font-bold text-[#93f72b] [html[data-workspace-theme=light]_&]:!text-[#365314]">Đã đánh giá mentor</span>
                   </div>
                   <p className="text-xs text-slate-400 leading-relaxed">
                     Cảm ơn bạn đã gửi nhận xét sau buổi phỏng vấn.
@@ -1889,23 +1905,23 @@ export function SessionDetail() {
                 <div className="space-y-3">
                   <div className="flex items-center gap-2">
                     <span className="relative flex size-2.5">
-                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
-                      <span className="relative inline-flex size-2.5 rounded-full bg-amber-400" />
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#8037f4] opacity-75" />
+                      <span className="relative inline-flex size-2.5 rounded-full bg-[#8037f4]" />
                     </span>
-                    <span className="text-xs font-bold text-amber-300">
+                    <span className="text-xs font-bold text-[#c4b5fd] [html[data-workspace-theme=light]_&]:!text-[#6d28d9]">
                       Chờ đánh giá
                     </span>
                   </div>
                   
-                  {/* Liquid glass button matching reference */}
                   <motion.button
+                    data-on-brand
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
                     type="button"
                     onClick={() => navigate(`/review/${sessionData.sessionId}`)}
-                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-violet-400/40 border-t-white/50 bg-gradient-to-b from-violet-500/85 via-violet-600/75 to-indigo-700/85 py-3 text-xs sm:text-sm font-bold text-white shadow-[0_4px_16px_rgba(124,58,237,0.45),inset_0_1px_1px_rgba(255,255,255,0.35)] backdrop-blur-xl hover:brightness-110 transition-all cursor-pointer"
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#8037f4] bg-[#8037f4] hover:bg-[#6d28d9] py-3 text-xs sm:text-sm font-bold !text-white shadow-[0_6px_20px_rgba(128,55,244,0.35)] transition-all cursor-pointer"
                   >
-                    <Star className="size-4 fill-amber-300 text-amber-300" />
+                    <Star className="size-4 fill-[#93f72b] text-[#93f72b]" />
                     <span>Đánh giá ngay</span>
                   </motion.button>
                 </div>

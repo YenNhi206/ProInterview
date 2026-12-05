@@ -37,7 +37,7 @@ const NEW_TYPES = [
   "company_practice_purchased",
   "company_practice_paid",
   "company_practice_round_scheduled",
-  // Đề xuất (au): HR xếp lịch, ứng viên xác nhận / báo không tham gia.
+  // Đề xuất (av): HR xếp lịch, ứng viên xác nhận / báo không tham gia.
   "company_practice_round_proposed",
   "company_practice_round_confirmed",
   "company_practice_round_declined",

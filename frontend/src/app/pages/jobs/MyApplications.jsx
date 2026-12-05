@@ -227,12 +227,14 @@ export function MyApplications() {
               ) : null}
               <button
                 type="button"
+                data-button-surface="none"
                 disabled={loading}
                 onClick={() => setReload((v) => v + 1)}
-                className={SECONDARY_BTN_CLASS}
+                aria-label="Tải lại đơn ứng tuyển"
+                title="Tải lại"
+                className="pi-refresh-icon-btn group"
               >
-                <RefreshCw size={14} className={loading ? "animate-spin" : ""} aria-hidden />
-                <span>Tải lại</span>
+                <RefreshCw size={17} strokeWidth={1.85} className={`transition-transform duration-500 ${loading ? "animate-spin" : "group-hover:rotate-180"}`} aria-hidden="true" />
               </button>
             </div>
           </motion.header>
