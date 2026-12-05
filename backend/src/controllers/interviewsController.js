@@ -125,6 +125,52 @@ import { mergeInterviewAnswersForEval } from "../utils/mergeInterviewAnswers.js"
 import { SHRM_LEVELS } from "../utils/evaluationCompleteness.js";
 import { rubricFeedbackByQuestion, scoreCompanyRubrics, scoreMissingRubricsWithClaim } from "../services/rubricScoringService.js";
 
+/**
+ * Đánh `completed` cho buổi `in_progress` (chưa lưu): bù câu trả lời dự phòng từ client cho câu chưa có transcript
+ * (PATCH fire-and-forget chưa kịp ghi), lưu behavioral summary, tính thời lượng. Dùng ở `/complete` và ở `/evaluate`
+ * khi `/complete` trước đó lỗi (đề xuất ay). Không ghi đè transcript đã lưu.
+ */
+function applySessionCompletion(session, { answers, totalDurationSeconds, behavioralSummary } = {}) {
+  if (Array.isArray(answers) && answers.length > 0) {
+    for (const backupAnswer of answers) {
+      const idx = backupAnswer?.questionIndex ?? -1;
+      if (idx < 0) continue;
+      const existing = session.answers.find((a) => a.questionIndex === idx);
+      if (!existing || !existing.transcript) {
+        session.answers = session.answers.filter((a) => a.questionIndex !== idx);
+        session.answers.push({
+          questionIndex:   idx,
+          questionText:    backupAnswer.questionText ?? "",
+          transcript:      backupAnswer.transcript ?? "",
+          durationSeconds: backupAnswer.durationSeconds ?? 0,
+          recordedAt:      new Date(),
+          ...(backupAnswer.behavioralData && { behavioralData: backupAnswer.behavioralData }),
+          ...(Array.isArray(backupAnswer.redFlags) && backupAnswer.redFlags.length > 0 && { redFlags: backupAnswer.redFlags }),
+        });
+      } else if (existing) {
+        // Patch behavioral data / red flags nếu PATCH fire-and-forget không mang theo
+        if (backupAnswer.behavioralData && !existing.behavioralData?.eyeContactScore) {
+          existing.behavioralData = backupAnswer.behavioralData;
+        }
+        if (Array.isArray(backupAnswer.redFlags) && backupAnswer.redFlags.length > 0 && !existing.redFlags?.length) {
+          existing.redFlags = backupAnswer.redFlags;
+        }
+      }
+    }
+  }
+
+  // Lưu behavioral summary session-level
+  if (behavioralSummary && typeof behavioralSummary === "object") {
+    session.behavioralSummary = behavioralSummary;
+  }
+
+  // Tính tổng thời gian: ưu tiên giá trị từ FE (timer chạy thực tế)
+  const computedDuration = session.answers.reduce((acc, a) => acc + (a.durationSeconds || 0), 0);
+  session.totalDurationSeconds = totalDurationSeconds ?? computedDuration;
+  session.status    = "completed";
+  session.completedAt = new Date();
+}
+
 // ── Accumulation helper ───────────────────────────────────────────────────────
 /**
  * Lấy few-shot examples từ MongoDB: câu hỏi chất lượng cao từ sessions cùng role/competency.
@@ -422,46 +468,7 @@ export const InterviewsController = {
         });
       }
 
-      // Merge backup answers từ request body — bảo vệ trường hợp fire-and-forget PATCH
-      // chưa kịp ghi trước khi user thoát trang
-      if (Array.isArray(answers) && answers.length > 0) {
-        for (const backupAnswer of answers) {
-          const idx = backupAnswer.questionIndex ?? -1;
-          if (idx < 0) continue;
-          const existing = session.answers.find((a) => a.questionIndex === idx);
-          if (!existing || !existing.transcript) {
-            session.answers = session.answers.filter((a) => a.questionIndex !== idx);
-            session.answers.push({
-              questionIndex:   idx,
-              questionText:    backupAnswer.questionText ?? "",
-              transcript:      backupAnswer.transcript ?? "",
-              durationSeconds: backupAnswer.durationSeconds ?? 0,
-              recordedAt:      new Date(),
-              ...(backupAnswer.behavioralData && { behavioralData: backupAnswer.behavioralData }),
-              ...(Array.isArray(backupAnswer.redFlags) && backupAnswer.redFlags.length > 0 && { redFlags: backupAnswer.redFlags }),
-            });
-          } else if (existing) {
-            // Patch behavioral data / red flags nếu PATCH fire-and-forget không mang theo
-            if (backupAnswer.behavioralData && !existing.behavioralData?.eyeContactScore) {
-              existing.behavioralData = backupAnswer.behavioralData;
-            }
-            if (Array.isArray(backupAnswer.redFlags) && backupAnswer.redFlags.length > 0 && !existing.redFlags?.length) {
-              existing.redFlags = backupAnswer.redFlags;
-            }
-          }
-        }
-      }
-
-      // Lưu behavioral summary session-level
-      if (behavioralSummary && typeof behavioralSummary === "object") {
-        session.behavioralSummary = behavioralSummary;
-      }
-
-      // Tính tổng thời gian: ưu tiên giá trị từ FE (timer chạy thực tế)
-      const computedDuration = session.answers.reduce((acc, a) => acc + (a.durationSeconds || 0), 0);
-      session.totalDurationSeconds = totalDurationSeconds ?? computedDuration;
-      session.status    = "completed";
-      session.completedAt = new Date();
+      applySessionCompletion(session, { answers, totalDurationSeconds, behavioralSummary });
       // Feedback sẽ được tạo bởi /evaluate — không gán gì ở đây
 
       await session.save();
@@ -804,6 +811,27 @@ export const InterviewsController = {
           behavioralSummary:      session.behavioralSummary ?? null,
           behavioralPerQuestion:  cachedBehavioralPerQuestion,
           freeQuestionCount:      freeQuestionCountOf(session),
+        });
+      }
+
+      // Đề xuất ay: buổi bỏ dở (N-07) không chấm — không vào lịch sử hay hồ sơ năng lực, chấm chỉ tốn lượt gọi LLM.
+      if (session.status === "abandoned") {
+        return res.status(409).json({
+          success: false,
+          error: "Phiên phỏng vấn đã quá 24 giờ và bị đánh dấu bỏ dở. Vui lòng bắt đầu buổi mới.",
+        });
+      }
+      // Đề xuất ay: phòng phỏng vấn vẫn chuyển sang trang kết quả khi POST /complete lỗi (mạng, server). Hoàn thành
+      // buổi tại đây trước khi chấm, để buổi đã chấm không bị job N-07 đánh bỏ dở và mất khỏi lịch sử (C-09).
+      if (session.status === "in_progress") {
+        applySessionCompletion(session, {
+          answers: Array.isArray(answers) ? answers.filter((a) => String(a?.transcript ?? "").trim()) : [],
+        });
+        await session.save();
+        logger.info("interview_session_completed_on_evaluate", {
+          userId: req.userId,
+          sessionId: id,
+          answerCount: session.answers.filter((a) => a?.transcript).length,
         });
       }
 

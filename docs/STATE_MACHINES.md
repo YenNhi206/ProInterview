@@ -261,7 +261,7 @@ Trạng thái `Report` cho báo cáo mentor/booking/review/course (không qua h�
 stateDiagram-v2
     [*] --> in_progress : POST /sessions<br/>(3 câu baseline)
     in_progress --> in_progress : Ghi câu trả lời (PATCH)<br/>· sinh 2 follow-up [Pro]
-    in_progress --> completed : POST complete
+    in_progress --> completed : POST complete<br/>· POST /evaluate khi complete lỗi (đề xuất ay)
     in_progress --> abandoned : job 20 phút<br/>[createdAt ≤ now − 24h] (N-07)
     completed --> completed : POST /evaluate<br/>(sinh feedback)
     completed --> [*]
@@ -276,6 +276,7 @@ stateDiagram-v2
 ```
 
 - `abandoned` (N-07): `markAbandonedInterviewSessions` (`services/interviewSessionCleanupService.js`) chạy trong nhịp 20 phút của `jobs/bookingStaleSweepJob.js`, đánh buổi `in_progress` có `createdAt ≤ now − 24h` (`INTERVIEW_ABANDON_AFTER_MS`), ghi `abandonedAt`. Cập nhật có điều kiện theo `status`, chạy lại không đổi gì. Hoàn lượt (BR-11, đề xuất al): buổi bỏ dở chưa có câu trả lời nào (không `answers[].transcript` khác rỗng) được trả 1 lượt `interviewUsed` nếu kỳ quota chưa đổi (`User.quota.resetAt` = `quotaCharge.resetAt` chụp lúc tạo buổi) và lượt > 0; ghi `quotaCharge.refundedAt`, không hoàn hai lần; không hoàn thì ghi `quotaCharge.refundSkipped` (`period_changed` / `nothing_used`). Buổi tạo trước thay đổi này (không có `quotaCharge`) và buổi đã trả lời ít nhất 1 câu không hoàn. `POST /sessions/:id/complete` trả 409 với buổi `abandoned`; `PATCH /sessions/:id` vốn chỉ nhận `in_progress`. Thống kê (`/api/admin/content/stats`, `/api/admin/interview-metrics` trừ bảng theo trạng thái, `/api/public/home-data`) trải `EXCLUDE_ABANDONED_SESSIONS`; hồ sơ năng lực chỉ đọc `completed`.
+- `in_progress → completed` qua `POST /sessions/:id/evaluate` (đề xuất ay): phòng phỏng vấn vẫn sang trang kết quả khi `POST /complete` lỗi, trước đây buổi được chấm mà vẫn `in_progress` rồi bị đánh `abandoned`. Nay `evaluate` hoàn thành buổi trước (cùng hàm `applySessionCompletion` với `/complete`); buổi `abandoned` chưa chấm trả 409.
 - `incomplete` = `answers[i].evaluationIncomplete = true`; `overridden` = `answers[i].moderatorOverride != null`. FE phải ưu tiên `moderatorOverride.overall` khi hiển thị (bước 7 của S1 — chưa làm).
 - Chấm rubric câu doanh nghiệp (JB-07) — `answers[i].rubricScoring.status`, chỉ câu trong `companyQuestions`: chưa có (`null`) → `scored` (LLM trả đủ tiêu chí áp dụng) | `no_answer` (transcript rỗng, không gọi LLM) | `failed`. `scored`, `no_answer` và `failed` vì rubric không còn có `scoredAt`, không chấm lại. `failed` do lỗi LLM có `scoredAt = null` → `scored`/`failed` ở lần `POST /sessions/:id/evaluate` sau (`scoreMissingRubricsWithClaim`, khóa `rubricScoringClaimedAt` 2 phút). Hàm: `scoreCompanyRubrics` (`services/rubricScoringService.js`). Không job nào lọc theo status này.
 
