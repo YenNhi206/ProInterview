@@ -186,3 +186,76 @@ describe("AI-13: shrm_level lạ hoặc thiếu không thành \"proficient\"", (
     assert.deepEqual(saved.feedback.perQuestion.map((q) => q.badge), ["Xuất sắc", "Cần cải thiện"]);
   });
 });
+
+describe("Chấm buổi chưa hoàn thành (đề xuất ay)", () => {
+  function evaluateWith(user, sessionId, body) {
+    return fetch(`${http.baseUrl}/api/interviews/sessions/${sessionId}/evaluate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${mintAccessToken(user._id)}` },
+      body: JSON.stringify(body),
+    });
+  }
+
+  async function sessionWithStatus(status, extra = {}) {
+    seq++;
+    const user = await User.create({ name: "Eval ay", email: `eval-ay-${seq}-${Date.now()}@test.local` });
+    const session = await InterviewSession.create({
+      userId: user._id,
+      hrGender: "female",
+      status,
+      questions: [
+        { id: "b1", question: "Giới thiệu về bản thân bạn", competencyName: "Giao tiếp" },
+        { id: "b2", question: "Kể về một dự án khó bạn từng làm", competencyName: "Giải quyết vấn đề" },
+      ],
+      answers: [{ questionIndex: 0, transcript: "Em là kỹ sư backend 3 năm kinh nghiệm.", durationSeconds: 40 }],
+      ...extra,
+    });
+    return { user, session };
+  }
+
+  it("POST /complete lỗi rồi vào trang kết quả: evaluate hoàn thành buổi, bù câu chưa lưu, không ghi đè câu đã lưu", async () => {
+    const { user, session } = await sessionWithStatus("in_progress");
+    llmQueue.push({ overall_comment: "Ổn", questions: [evalQ(0), evalQ(1)] });
+
+    const res = await evaluateWith(user, session._id, {
+      answers: [
+        { questionIndex: 0, transcript: "Câu trả lời giả để ghi đè." },
+        { questionIndex: 1, transcript: "Em tối ưu hệ thống thanh toán giảm 40% độ trễ.", questionText: "Kể về một dự án khó" },
+        { questionIndex: 2, transcript: "   " },
+      ],
+    });
+    assert.equal(res.status, 200);
+
+    const saved = await InterviewSession.findById(session._id).lean();
+    assert.equal(saved.status, "completed");
+    assert.ok(saved.completedAt);
+    assert.ok(saved.feedbackGeneratedAt);
+    assert.equal(saved.totalDurationSeconds, 40);
+    const byIndex = new Map(saved.answers.map((a) => [a.questionIndex, a.transcript]));
+    assert.equal(byIndex.get(0), "Em là kỹ sư backend 3 năm kinh nghiệm.");
+    assert.equal(byIndex.get(1), "Em tối ưu hệ thống thanh toán giảm 40% độ trễ.");
+    assert.equal(byIndex.has(2), false, "câu trả lời rỗng không được lưu");
+  });
+
+  it("buổi bỏ dở chưa chấm: 409, không gọi LLM", async () => {
+    const { user, session } = await sessionWithStatus("abandoned", { abandonedAt: new Date() });
+    const res = await evaluateWith(user, session._id, {});
+    assert.equal(res.status, 409);
+    const body = await res.json();
+    assert.match(body.error, /bỏ dở/);
+    assert.equal(llmUserPrompts.length, 0);
+    assert.equal((await InterviewSession.findById(session._id).lean()).status, "abandoned");
+  });
+
+  it("buổi bỏ dở đã chấm từ trước: vẫn trả kết quả đã lưu, không gọi LLM", async () => {
+    const { user, session } = await sessionWithStatus("abandoned", {
+      abandonedAt: new Date(),
+      feedbackGeneratedAt: new Date(),
+      feedback: { overallScore: 76, generalComment: "Ổn", perQuestion: [{ questionIndex: 0, score: 76, overall5: 3.8 }] },
+    });
+    const res = await evaluateWith(user, session._id, {});
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).overallScore, 76);
+    assert.equal(llmUserPrompts.length, 0);
+  });
+});
