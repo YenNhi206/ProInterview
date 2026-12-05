@@ -112,6 +112,7 @@ CV_ANALYZER_URL=http://localhost:8000
 ELEVENLABS_API_KEY=<sk_...>  ELEVENLABS_VOICE_ID_MALE=<id>  ELEVENLABS_VOICE_ID_FEMALE=<id>
 D_ID_API_KEY=<key>
 AVATAR_PROVIDER=did                         # did | elevenlabs (AI-15); elevenlabs cần ELEVENLABS_API_KEY gói Pro + giọng
+DID_DRIVER_URL=bank://lively  DID_EXPRESSION=happy  DID_EXPRESSION_INTENSITY=0.4   # D-ID: chuyển động đầu + biểu cảm (mặc định như bên trái); `none` để tắt; đổi thì chạy lại warmup video
 ELEVENLABS_VIDEO_MODEL=creatify-aurora  ELEVENLABS_VIDEO_RESOLUTION=720p  ELEVENLABS_VIDEO_POLL_MS=10000
 ELEVENLABS_VIDEO_CREDITS_PER_SECOND=     # AI-16: lấy từ `npm run trial:elevenlabs-video -- --yes` (AI-14); trống → CostEvent 0 USD, `priceUnconfigured`
 GOOGLE_VISION_API_KEY=<key>

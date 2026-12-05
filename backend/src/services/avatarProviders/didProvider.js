@@ -25,6 +25,34 @@ export function isDIDEnabled() {
   return Boolean(process.env.D_ID_API_KEY);
 }
 
+const DID_EXPRESSIONS = new Set(["neutral", "happy", "serious", "surprise"]);
+const isOff = (v) => v === "" || v === "none" || v === "off";
+
+/**
+ * Chuyển động đầu + biểu cảm cho `/talks` (ảnh chân dung nên vẫn không có tay).
+ * Env (đọc mỗi lần gọi):
+ *   DID_DRIVER_URL — `bank://lively` (mặc định) | `bank://subtle` | `none`
+ *   DID_EXPRESSION — `happy` (mặc định) | `serious` | `neutral` | `surprise` | `none`
+ *   DID_EXPRESSION_INTENSITY — 0..1, mặc định 0.4 (nhà tuyển dụng nên 0.3–0.5)
+ * @returns {{ driverUrl: string|null, expression: string|null, intensity: number }}
+ */
+export function didMotionSettings() {
+  const driverRaw = (process.env.DID_DRIVER_URL ?? "bank://lively").trim();
+  const exprRaw = (process.env.DID_EXPRESSION ?? "happy").trim().toLowerCase();
+  const intensityRaw = Number.parseFloat(process.env.DID_EXPRESSION_INTENSITY ?? "0.4");
+  const intensity = Number.isFinite(intensityRaw) ? Math.min(1, Math.max(0, intensityRaw)) : 0.4;
+  const driverUrl = isOff(driverRaw) ? null : driverRaw;
+  const expression = isOff(exprRaw) || !DID_EXPRESSIONS.has(exprRaw) ? null : exprRaw;
+  return { driverUrl, expression, intensity };
+}
+
+/** Chuỗi đặc trưng chuyển động, dùng trong cache key; rỗng khi tắt hết (giữ key cũ `did:v3:`). */
+export function didMotionSignature() {
+  const { driverUrl, expression, intensity } = didMotionSettings();
+  if (!driverUrl && !expression) return "";
+  return `${driverUrl ?? "nodriver"}|${expression ? `${expression}@${intensity}` : "noexpr"}`;
+}
+
 /**
  * @param {object} p
  * @param {string} p.imageUrl
@@ -37,13 +65,22 @@ async function createJob({ imageUrl, audio, text, azureVoiceId }) {
     ? { type: "audio", audio_url: audio.url }
     : { type: "text", input: text, provider: { type: "microsoft", voice_id: azureVoiceId ?? "vi-VN-HoaiMyNeural" } };
 
+  const { driverUrl, expression, intensity } = didMotionSettings();
+  const config = { stitch: true, result_format: "mp4", fluent: true, pad_audio: 0.5 };
+  if (expression) {
+    config.driver_expressions = {
+      expressions: [{ start_frame: 0, expression, intensity }],
+    };
+  }
+
   const res = await fetch(`${DID_BASE}/talks`, {
     method: "POST",
     headers: didHeaders(),
     body: JSON.stringify({
       source_url: imageUrl,
       script,
-      config: { stitch: true, result_format: "mp4", fluent: true, pad_audio: 0.5 },
+      ...(driverUrl ? { driver_url: driverUrl } : {}),
+      config,
     }),
     signal: AbortSignal.timeout(30_000),
   });

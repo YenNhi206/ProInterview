@@ -28,6 +28,7 @@ import { cacheGet, cacheSet } from "./cacheService.js";
 import { logEvent } from "./langfuseService.js";
 import { calcTTSCost, calcAvatarVideoCost } from "./costCalculator.js";
 import { logger } from "../config/logger.js";
+import { didMotionSignature } from "./avatarProviders/didProvider.js";
 import { createStepTimer } from "../utils/stepTimer.js";
 import { getAvatarProvider, getActiveAvatarProvider } from "./avatarProviders/index.js";
 import { DID_BASE, didHeaders, isDIDEnabled } from "./avatarProviders/didProvider.js";
@@ -79,14 +80,21 @@ const AVATAR_PIPELINE_VERSION = process.env.AVATAR_PIPELINE_VERSION ?? "";
 
 /**
  * Key gồm nội dung câu, ảnh, giọng, provider và model, để đổi provider/model không trả video cũ.
- * D-ID giữ nguyên dạng key cũ (`did:v3:`) để không phải render lại video baseline đã cache;
+ * D-ID tắt chuyển động (DID_DRIVER_URL=none, DID_EXPRESSION=none) giữ key cũ `did:v3:`;
+ * bật chuyển động thì `did:v4:` (hash có thêm tham số chuyển động);
  * provider khác dùng `avatar:<provider>:<model>:`.
  */
 export function buildCacheKey({ provider, model, questionText, avatarImageUrl, azureVoiceId, elevenLabsVoiceId }) {
   const versionPrefix = AVATAR_PIPELINE_VERSION ? `${AVATAR_PIPELINE_VERSION}::` : "";
   const raw = `${versionPrefix}${questionText.trim()}::${avatarImageUrl}::${azureVoiceId ?? "default"}::${elevenLabsVoiceId ?? "azure"}`;
   const hash = crypto.createHash("md5").update(raw).digest("hex");
-  if (provider === "did") return `did:v3:${hash}`;
+  if (provider === "did") {
+    // Bật chuyển động đầu / biểu cảm (didProvider.js) thì video khác hẳn bản cũ chỉ nhép miệng → key mới.
+    const motion = didMotionSignature();
+    if (!motion) return `did:v3:${hash}`;
+    const motionHash = crypto.createHash("md5").update(`${raw}::${motion}`).digest("hex");
+    return `did:v4:${motionHash}`;
+  }
   return `avatar:${provider}:${model}:${hash}`;
 }
 
