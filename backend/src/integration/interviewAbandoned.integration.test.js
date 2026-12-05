@@ -108,6 +108,90 @@ describe("Loại abandoned khỏi thống kê (N-07)", () => {
   });
 });
 
+describe("Lịch sử phỏng vấn trên /dashboard (C-09, đề xuất ax)", () => {
+  it("GET /api/interviews/sessions bỏ buổi abandoned, không trả buổi của người khác, không kèm transcript", async () => {
+    const { User } = await import("../models/User.js");
+    const other = await User.create({ name: "Ứng viên khác", email: `c09-other-${Date.now()}@test.local`, role: "customer" });
+    const done = await session({
+      status: "completed",
+      completedAt: new Date(),
+      inferredRole: "Backend Developer",
+      answers: [{ questionIndex: 0, transcript: "Em làm backend 2 năm." }],
+      feedback: { overallScore: 72, generalComment: "Trả lời rõ ý." },
+    }, 2 * HOUR);
+    const running = await session();
+    await session({ status: "abandoned", abandonedAt: new Date() });
+    await InterviewSession.create({ userId: other._id, hrGender: "male", status: "completed" });
+
+    const res = await call(candidate, "/api/interviews/sessions");
+    assert.equal(res.status, 200, res.error);
+    // Mới nhất trước: buổi đã xong tạo từ 2 giờ trước.
+    assert.deepEqual(res.list.map((s) => String(s._id)), [String(running._id), String(done._id)]);
+    const item = res.list[1];
+    assert.equal(item.status, "completed");
+    assert.equal(item.inferredRole, "Backend Developer");
+    assert.equal(item.feedback.overallScore, 72);
+    assert.equal(item.feedback.generalComment, "Trả lời rõ ý.");
+    assert.equal(item.answers, undefined);
+    assert.equal(item.questions, undefined);
+    assert.equal(item.feedback.perQuestion, undefined);
+    // Buổi chưa chấm: không có điểm (không phải 0).
+    assert.equal(res.list[0].score5, null);
+  });
+
+  // Buổi Pro cũ: 3 baseline + 2 follow-up; câu 1 có điểm moderator chấm lại (2 → 4).
+  async function scoredProSession(user) {
+    const q = (source) => ({ question: `Câu ${source}`, source });
+    const pq = (questionIndex, overall5) => ({ questionIndex, overall5, score: overall5 * 20 });
+    return InterviewSession.create({
+      userId: user._id,
+      hrGender: "female",
+      status: "completed",
+      completedAt: new Date(),
+      questions: [q("baseline"), q("baseline"), q("baseline"), q("llm_followup"), q("llm_followup")],
+      answers: [{ questionIndex: 1, transcript: "Trả lời câu 2.", moderatorOverride: { overall: 4, scores: {} } }],
+      feedback: { overallScore: 56, perQuestion: [pq(0, 3), pq(1, 2), pq(2, 3), pq(3, 1), pq(4, 5)] },
+    });
+  }
+
+  it("score5 tính như trang kết quả: thang 5, điểm moderator chấm lại, user free chỉ tính câu xem được", async () => {
+    await scoredProSession(candidate);
+    const free = (await call(candidate, "/api/interviews/sessions")).list[0];
+    // Free: (3 + 4 + 3) / 3 — bỏ 2 câu follow-up bị khóa, câu 2 lấy điểm moderator thay vì 2.
+    assert.equal(free.score5, 3.3);
+    assert.equal(free.scoredQuestionCount, 3);
+    assert.equal(free.lockedQuestionCount, 2);
+
+    const { User } = await import("../models/User.js");
+    const pro = await User.create({
+      name: "Ứng viên Pro", email: `c09-pro-${Date.now()}@test.local`, role: "customer",
+      plan: "starter_pro", planExpiresAt: new Date(Date.now() + 10 * 24 * HOUR),
+    });
+    await scoredProSession(pro);
+    const proItem = (await call(pro, "/api/interviews/sessions")).list[0];
+    // Pro: (3 + 4 + 3 + 1 + 5) / 5.
+    assert.equal(proItem.score5, 3.2);
+    assert.equal(proItem.lockedQuestionCount, 0);
+  });
+
+  it("tạo buổi không có inferredRole thì lấy vị trí ứng viên nhập làm tên buổi", async () => {
+    const { User } = await import("../models/User.js");
+    const u = await User.create({
+      name: "Ứng viên vị trí", email: `c09-role-${Date.now()}@test.local`, role: "customer",
+      quota: { interviewUsed: 0, interviewLimit: 5, resetAt: new Date(Date.now() + 10 * 24 * HOUR) },
+    });
+    const withPosition = await call(u, "/api/interviews/sessions", "POST", { hrGender: "female", position: "  Kế toán tổng hợp  " });
+    assert.equal(withPosition.status, 201, withPosition.error);
+    assert.equal((await InterviewSession.findById(withPosition.session._id).lean()).inferredRole, "Kế toán tổng hợp");
+
+    const explicit = await call(u, "/api/interviews/sessions", "POST", { hrGender: "female", position: "Kế toán", inferredRole: "Kế toán thuế" });
+    assert.equal((await InterviewSession.findById(explicit.session._id).lean()).inferredRole, "Kế toán thuế");
+
+    const none = await call(u, "/api/interviews/sessions", "POST", { hrGender: "female" });
+    assert.equal((await InterviewSession.findById(none.session._id).lean()).inferredRole, "");
+  });
+});
+
 describe("Hoàn lượt buổi bỏ dở chưa có câu trả lời (BR-11, đề xuất al)", () => {
   let User;
   const RESET = new Date("2027-01-01T00:00:00Z");

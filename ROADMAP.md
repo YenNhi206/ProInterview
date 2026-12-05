@@ -202,7 +202,7 @@ Các nhóm endpoint theo phase (bookings, payments, plans, courses, enrollments,
 | ✅ | POST | `/api/interviews/sessions` | `[AUTH]` | Tạo session phỏng vấn AI |
 | ✅ | PATCH | `/api/interviews/sessions/:id` | `[AUTH]` | Cập nhật câu trả lời / transcript |
 | ✅ | POST | `/api/interviews/sessions/:id/complete` | `[AUTH]` | Kết thúc + feedback |
-| ✅ | GET | `/api/interviews/sessions` | `[AUTH]` | Lịch sử |
+| ✅ | GET | `/api/interviews/sessions` | `[AUTH]` | Lịch sử (bỏ buổi `abandoned`, chỉ trường hiển thị; khối lịch sử trên `/dashboard`, C-09) |
 | ✅ | GET | `/api/interviews/sessions/:id` | `[AUTH]` | Chi tiết một session (khớp C.5) |
 | ✅ | GET | `/api/notifications` | `[AUTH]` | Danh sách thông báo |
 | ✅ | PATCH | `/api/notifications/:id/read` | `[AUTH]` | Đã đọc |
