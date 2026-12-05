@@ -301,13 +301,13 @@ Các endpoint triển khai sau Phase 1–4 gốc. Chi tiết contract: [`API_IND
 |:--|:-------|:-----|:------|
 | ✅ | POST | `/api/jobs/:id/practice` | `[AUTH][CUSTOMER]` mua gói luyện `{ cvId, consent: true }` → gói `pending_payment` + vòng `locked` (CP-05) |
 | ✅ | GET | `/api/jobs/:id` (khối `practice`) | Công khai — giá, số vòng, các vòng của gói luyện (CP-05) |
-| ✅ | GET · PUT | `/api/company/jobs/:id/practice-program` | `[AUTH][COMPANY_MOD]` đọc / lưu quy trình luyện (vòng, giá, lịch); bật bán cần giá > 0, ≥ 1 vòng, có lịch (CP-04) |
+| ✅ | GET · PUT | `/api/company/jobs/:id/practice-program` | `[AUTH][COMPANY_MOD]` đọc / lưu quy trình luyện (vòng, giá); bật bán cần giá > 0, ≥ 1 vòng (CP-04; lịch không còn bắt buộc, đề xuất (av)) |
 | ✅ | POST | `/api/company/jobs/:id/practice-program/copy` | `[AUTH][COMPANY_MOD]` chép quy trình từ job khác cùng công ty (CP-04) |
 | ✅ | GET | `/api/company-practices/me` · `/:id` | `[AUTH][CUSTOMER]` gói luyện của tôi, chi tiết từng vòng (CP-06) |
 | ✅ | POST · PATCH | `/api/company-practices/:id/checkout` · `/submit-transfer` | `[AUTH][CUSTOMER]` thanh toán trọn gói qua CK + SePay (CP-06) |
 | ✅ | POST | `/api/company-practices/:id/cancel` | `[AUTH][CUSTOMER]` bỏ gói chưa thanh toán (CP-06) |
 | ✅ | GET · PATCH | `/api/admin/payments/company-practice-transfers` · `/:id/confirm-company-practice-transfer` | `[AUTH][ADMIN]` đối soát tay CK gói luyện (CP-06) |
-| ✅ | GET · POST | `/api/company-practices/:id/rounds/:rid/slots` · `/schedule` | `[AUTH][CUSTOMER]` khung giờ trống, đặt lịch vòng đang mở, tuần tự (CP-07) |
+| ✅ | POST · POST | `/api/company/practices/:id/rounds/:rid/schedule` · `/api/company-practices/:id/rounds/:rid/respond` | `[AUTH][COMPANY_MOD]` HR xếp / đổi lịch vòng; `[AUTH][CUSTOMER]` xác nhận hoặc báo không tham gia kèm lý do (CP-07, đề xuất (av)) |
 | ✅ | GET | `/api/company-practices/:id/rounds/:rid/meeting` · `/api/company/practices/:id/rounds/:rid/meeting` | Vào phòng JaaS của vòng (ứng viên / Company Moderator) (CP-07) |
 | ✅ | POST · GET | `/api/company/practices/:id/rounds/:rid/guest-link` · `/api/company-practices/guest-meeting` | Link khách có token theo vòng, hết hạn 2 giờ sau giờ kết thúc (CP-07, Q19) |
 | ✅ | GET | `/api/company/practices` · `/:id` | `[AUTH][COMPANY_MOD]` gói luyện của công ty, ứng viên + CV đã chọn (CP-08) |

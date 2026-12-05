@@ -18,7 +18,8 @@ test("canJoinRound: 15 phút trước giờ bắt đầu tới 60 phút sau gi�
 
 test("candidateNextStep theo trạng thái", () => {
   assert.match(candidateNextStep({ status: "pending_payment" }), /Chuyển khoản/);
-  assert.match(candidateNextStep({ status: "active", rounds: [{ status: "done", order: 1 }, { status: "open", order: 2, name: "Kỹ thuật" }] }), /Đặt lịch vòng 2/);
+  assert.match(candidateNextStep({ status: "active", rounds: [{ status: "done", order: 1 }, { status: "open", order: 2, name: "Kỹ thuật" }] }), /đang xếp lịch vòng 2/);
+  assert.match(candidateNextStep({ status: "active", rounds: [{ status: "proposed", order: 1, timeSlot: "09:00", date: "05/12/2026" }] }), /Xác nhận lịch vòng 1/);
   assert.match(candidateNextStep({ status: "active", rounds: [{ status: "scheduled", order: 1, timeSlot: "19:00", date: "05/12/2026" }] }), /19:00 ngày 05\/12\/2026/);
   assert.match(candidateNextStep({ status: "active", rounds: [{ status: "done" }, { status: "locked" }] }), /Chờ doanh nghiệp/);
 });
@@ -32,12 +33,12 @@ test("formatPracticeDay / slotStartMs", () => {
   assert.ok(Number.isNaN(slotStartMs("sai", "19:00")));
 });
 
-test("programFormError: bật bán cần giá, vòng, lịch", () => {
+test("programFormError: bật bán cần giá, vòng (lịch do HR tự xếp, không bắt buộc)", () => {
   const base = { enabled: true, price: 900000, rounds: [{ name: "HR", durationMinutes: 30 }], recurringSchedule: [{ dayOfWeek: 0, slots: ["19:00"] }] };
   assert.equal(programFormError(base), "");
   assert.match(programFormError({ ...base, price: 0 }), /giá/);
   assert.match(programFormError({ ...base, rounds: [] }), /ít nhất 1 vòng/);
-  assert.match(programFormError({ ...base, recurringSchedule: [] }), /khung giờ/);
+  assert.equal(programFormError({ ...base, recurringSchedule: [] }), "");
   assert.match(programFormError({ ...base, rounds: [{ name: "HR", durationMinutes: 10 }] }), /15 đến 240/);
   assert.equal(programFormError({ enabled: false, rounds: [] }), "");
 });

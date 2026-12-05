@@ -27,6 +27,7 @@ import { runInTransaction } from "../helpers/dbHelper.js";
 import { httpError } from "../utils/apiErrors.js";
 import { isTransferPaymentExpired, resolvePaymentExpiresAt } from "../utils/transferPaymentExpiry.js";
 import { notifyCompanyPractice } from "./companyPracticeNotify.js";
+import { roundEventDTO } from "./companyPracticeRoundEvents.js";
 
 export const PRACTICE_STATUS_LABEL = {
   pending_payment: "Chờ thanh toán",
@@ -36,8 +37,9 @@ export const PRACTICE_STATUS_LABEL = {
 };
 export const ROUND_STATUS_LABEL = {
   locked: "Chưa mở",
-  open: "Đặt lịch được",
-  scheduled: "Đã đặt lịch",
+  open: "Chờ xếp lịch",
+  proposed: "Chờ xác nhận",
+  scheduled: "Đã chốt lịch",
   done: "Đã có kết quả",
   cancelled: "Đã huỷ",
 };
@@ -63,6 +65,15 @@ export function roundDTO(round) {
     statusLabel: ROUND_STATUS_LABEL[round.status] ?? round.status,
     date: round.date || "",
     timeSlot: round.timeSlot || "",
+    proposedAt: round.proposedAt ?? null,
+    proposalNote: round.proposalNote || "",
+    /** Lần gần nhất ứng viên báo không tham gia (giờ đã xếp + lý do), để HR xếp lại. */
+    lastDecline: round.declines?.length ? round.declines[round.declines.length - 1] : null,
+    declineCount: round.declines?.length ?? 0,
+    /** Các giờ ứng viên đã báo không tham gia — HR không xếp lại đúng giờ đó. */
+    declinedSlots: (round.declines ?? []).map((d) => ({ date: d.date, timeSlot: d.timeSlot })),
+    /** Lịch sử vòng (cũ → mới) để hai bên và Admin đối chiếu khi có tranh chấp. */
+    events: (round.events ?? []).map(roundEventDTO),
     outcome: round.outcome ?? null,
     shareAmount: round.shareAmount,
     hasRubric: Boolean(round.rubricId),

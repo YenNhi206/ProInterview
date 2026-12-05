@@ -1,14 +1,16 @@
 /**
- * CP-07 (C-11): đặt lịch và vào phòng các vòng luyện công ty. Không tạo Booking (quyết định F1).
+ * CP-07 (C-11): xếp lịch và vào phòng các vòng luyện công ty. Không tạo Booking (quyết định F1).
  *
- * Ứng viên:
- *   - `GET  /api/company-practices/:id/rounds/:rid/slots?days=` khung giờ còn trống của vòng đang mở;
- *   - `POST /api/company-practices/:id/rounds/:rid/schedule` { date, timeSlot } → vòng `open → scheduled`.
- *     Vòng mở tuần tự (Q8): vòng sau chỉ `open` khi vòng trước có kết quả (CP-08), nên vòng `locked` không đặt được.
- *     Khung giờ phải nằm trong lịch công ty mở (công ty chưa khai báo lịch → không giờ nào mở), cách hiện tại
- *     ≥ PRACTICE_MIN_LEAD_MINUTES, không trùng lịch khác của ứng viên (Booking + vòng khác, CP-03) và chưa có
- *     ứng viên khác đặt (index `slot_scheduled_unique`).
- *   - `GET /api/company-practices/:id/rounds/:rid/meeting` → phòng JaaS theo id vòng.
+ * Xếp lịch giống một vòng phỏng vấn thật (đề xuất (av), 03/12/2026): HR xếp, ứng viên xác nhận.
+ *   - Company Moderator: `POST /api/company/practices/:id/rounds/:rid/schedule` { date, timeSlot, note? }
+ *     → vòng `open | proposed → proposed` (gửi lại = đổi lịch). Vòng mở tuần tự (Q8) nên vòng `locked` không xếp được.
+ *     Giờ do công ty tự sắp (không theo khung giờ khai báo), cách hiện tại ≥ PRACTICE_MIN_LEAD_MINUTES, không trùng
+ *     lịch khác của ứng viên (Booking + vòng khác, CP-03) và chưa xếp cho ứng viên khác cùng tin vào đúng giờ đó.
+ *   - Ứng viên: `POST /api/company-practices/:id/rounds/:rid/respond` { accept: true } → `scheduled`;
+ *     { accept: false, reason } → `open` (lưu lý do vào `declines`), HR xếp giờ khác.
+ *   - Tới giờ hẹn mà ứng viên chưa trả lời (`expireUnansweredProposals`, bookingStaleSweepJob): vòng `done` +
+ *     `not_passed`, coi như ứng viên vắng, không hoàn tiền (email lúc xếp lịch đã báo trước).
+ *   - `GET /api/company-practices/:id/rounds/:rid/meeting` → phòng JaaS theo id vòng (chỉ vòng `scheduled`).
  * Company Moderator (Q19): vào phòng với vai `company` (moderator phòng), tạo / tạo lại link khách cho người
  *   nội bộ; link có token ký theo vòng (chỉ lưu hash), hết hạn 2 giờ sau giờ kết thúc; tạo lại thì link cũ hết hiệu lực.
  * Khách: `GET /api/company-practices/guest-meeting?token=` (không cần đăng nhập) → JWT JaaS chỉ cho đúng phòng
@@ -18,30 +20,24 @@ import crypto from "crypto";
 import mongoose from "mongoose";
 import { CompanyPractice } from "../models/CompanyPractice.js";
 import { CompanyPracticeRound } from "../models/CompanyPracticeRound.js";
-import { JobPost } from "../models/JobPost.js";
 import { httpError } from "../utils/apiErrors.js";
-import { scheduleSlotClosedReason, getScheduleSlotsForDate, hasExplicitSchedule } from "../utils/availability.js";
 import { isBookingInLiveWindow, isBookingSlotInFuture, parseBookingEndMs, parseBookingStartMs } from "../utils/bookingSchedule.js";
+import { afterRoundDone } from "./companyPracticeOutcomeService.js";
 import { candidateConflictMessage, findCandidateBookingConflict } from "./bookingConflictService.js";
 import { buildJaasMeetingLaunch, proInterviewJaasRoomSlug } from "./jaasService.js";
 import { loadPracticeForCandidate, roundDTO } from "./companyPracticeService.js";
 import { notifyCompanyPractice } from "./companyPracticeNotify.js";
+import { actorNameOf, logRoundEvent } from "./companyPracticeRoundEvents.js";
 
-/** Đặt trước ít nhất 60 phút để công ty kịp chuẩn bị. */
+/** Xếp lịch trước ít nhất 60 phút để ứng viên kịp trả lời. */
 export const PRACTICE_MIN_LEAD_MINUTES = 60;
 /** Link khách hết hạn sau giờ kết thúc vòng (Q19). */
 export const GUEST_LINK_GRACE_MINUTES = 120;
-const MAX_SLOT_DAYS = 60;
-const COMPANY_OWNER = { openWhenUndeclared: false, owner: "công ty" };
 
 const hashToken = (raw) => crypto.createHash("sha256").update(String(raw)).digest("hex");
 
 function assertId(value, label) {
   if (!mongoose.isValidObjectId(value)) throw httpError(400, `${label} không hợp lệ.`);
-}
-
-function formatDate(d) {
-  return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
 }
 
 /** Tên phòng JaaS của vòng (khác không gian tên với booking `ProInterview-<bookingId>`). */
@@ -67,77 +63,144 @@ async function loadRoundForCompany(companyId, practiceId, roundId) {
   return { practice, round };
 }
 
-async function programOf(jobPostId) {
-  const job = await JobPost.findById(jobPostId).select("practiceProgram status").lean();
-  return job?.practiceProgram ?? {};
+const DATE_RE = /^\d{2}\/\d{2}\/\d{4}$/;
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function cleanText(v, max) {
+  return typeof v === "string" ? v.trim().slice(0, max) : "";
 }
 
-/**
- * Khung giờ còn trống của vòng trong `days` ngày tới: theo lịch công ty, trừ giờ đã có ứng viên khác đặt,
- * giờ quá gần (< PRACTICE_MIN_LEAD_MINUTES). Không lọc trùng lịch riêng của ứng viên (kiểm lúc đặt).
- */
-export async function listRoundSlots(userId, practiceId, roundId, { days = 14, now = new Date() } = {}) {
-  const { practice, round } = await loadRoundForCandidate(userId, practiceId, roundId);
-  if (practice.status !== "active" || round.status !== "open") return { roundId: String(round._id), days: [] };
-  const program = await programOf(practice.jobPostId);
-  if (!hasExplicitSchedule(program)) return { roundId: String(round._id), days: [] };
-  const span = Math.min(MAX_SLOT_DAYS, Math.max(1, Number(days) || 14));
-  const dates = [];
-  for (let i = 0; i < span; i += 1) dates.push(formatDate(new Date(now.getTime() + i * 86_400_000)));
-  const taken = await CompanyPracticeRound.find({ jobPostId: practice.jobPostId, status: "scheduled", date: { $in: dates } })
-    .select("date timeSlot")
-    .lean();
-  const takenSet = new Set(taken.map((t) => `${t.date} ${t.timeSlot}`));
-  const minStart = now.getTime() + PRACTICE_MIN_LEAD_MINUTES * 60_000;
-  const out = [];
-  for (const date of dates) {
-    const slots = (getScheduleSlotsForDate(program, date) ?? [])
-      .filter((t) => !takenSet.has(`${date} ${t}`))
-      .filter((t) => parseBookingStartMs(date, t) >= minStart)
-      .sort();
-    if (slots.length) out.push({ date, slots });
-  }
-  return { roundId: String(round._id), durationMinutes: round.durationMinutes, days: out };
-}
-
-/** Ứng viên đặt lịch vòng đang mở. */
-export async function scheduleRound(userId, practiceId, roundId, body = {}) {
-  const { practice, round } = await loadRoundForCandidate(userId, practiceId, roundId);
-  if (practice.status !== "active") throw httpError(409, "Gói luyện chưa được kích hoạt hoặc đã kết thúc.");
-  if (round.status === "locked") throw httpError(409, "Vòng này chưa mở. Hoàn thành vòng trước để đặt lịch.");
-  if (round.status !== "open") throw httpError(409, "Vòng này đã được đặt lịch hoặc đã kết thúc.");
+/** HR xếp (hoặc đổi) lịch một vòng: `open | proposed → proposed`, báo ứng viên (app + email). */
+export async function proposeRoundSchedule(companyId, userId, practiceId, roundId, body = {}) {
+  const { practice, round } = await loadRoundForCompany(companyId, practiceId, roundId);
+  if (practice.status !== "active") throw httpError(409, "Gói luyện chưa được thanh toán hoặc đã kết thúc.");
+  if (round.status === "locked") throw httpError(409, "Vòng này chưa mở. Ghi kết quả vòng trước rồi mới xếp lịch.");
+  if (!["open", "proposed"].includes(round.status)) throw httpError(409, "Vòng đã chốt lịch hoặc đã kết thúc.");
 
   const date = String(body?.date ?? "").trim();
   const timeSlot = String(body?.timeSlot ?? "").trim();
-  if (!date || !/^\d{2}\/\d{2}\/\d{4}$/.test(date)) throw httpError(400, "Chọn ngày (dd/mm/yyyy).");
-  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(timeSlot)) throw httpError(400, "Chọn giờ (HH:mm).");
+  const note = cleanText(body?.note, 1000);
+  if (!DATE_RE.test(date)) throw httpError(400, "Chọn ngày (dd/mm/yyyy).");
+  if (!TIME_RE.test(timeSlot)) throw httpError(400, "Chọn giờ (HH:mm).");
   if (!isBookingSlotInFuture(date, timeSlot, Date.now() + PRACTICE_MIN_LEAD_MINUTES * 60_000)) {
-    throw httpError(400, `Chọn giờ bắt đầu cách hiện tại ít nhất ${PRACTICE_MIN_LEAD_MINUTES} phút.`);
+    throw httpError(400, `Chọn giờ bắt đầu cách hiện tại ít nhất ${PRACTICE_MIN_LEAD_MINUTES} phút để ứng viên kịp xác nhận.`);
   }
-
-  const program = await programOf(practice.jobPostId);
-  const closed = scheduleSlotClosedReason(program, date, timeSlot, COMPANY_OWNER);
-  if (closed) throw httpError(400, closed);
-
-  const conflict = await findCandidateBookingConflict(userId, {
+  if ((round.declines ?? []).some((d) => d.date === date && d.timeSlot === timeSlot)) {
+    throw httpError(409, "Ứng viên đã báo không tham gia được giờ này. Chọn giờ khác.");
+  }
+  const sameSlot = await CompanyPracticeRound.exists({
+    _id: { $ne: round._id }, jobPostId: round.jobPostId, date, timeSlot, status: { $in: ["proposed", "scheduled"] },
+  });
+  if (sameSlot) throw httpError(409, "Giờ này đã xếp cho một ứng viên khác của tin này. Chọn giờ khác.");
+  const conflict = await findCandidateBookingConflict(practice.candidateId, {
     date, timeSlot, durationMinutes: round.durationMinutes, excludeRoundId: round._id,
   });
-  if (conflict) throw httpError(409, candidateConflictMessage(conflict));
+  // Không lộ lịch riêng của ứng viên cho công ty (như MENTEE_BUSY_MESSAGE của mentor).
+  if (conflict) throw httpError(409, "Ứng viên đã có lịch khác trùng giờ này. Chọn giờ khác.");
 
-  let updated;
-  try {
-    updated = await CompanyPracticeRound.findOneAndUpdate(
-      { _id: round._id, status: "open" },
-      { $set: { status: "scheduled", date, timeSlot, scheduledAt: new Date(), staleFlaggedAt: null } },
+  const isChange = round.status === "proposed";
+  const updated = await CompanyPracticeRound.findOneAndUpdate(
+    { _id: round._id, status: round.status },
+    {
+      $set: {
+        status: "proposed", date, timeSlot, proposedAt: new Date(), proposedBy: userId, proposalNote: note,
+        scheduledAt: null, reminderSentAt: null, staleFlaggedAt: null,
+      },
+    },
+    { new: true },
+  ).lean();
+  if (!updated) throw httpError(409, "Vòng vừa đổi trạng thái. Vui lòng tải lại trang.");
+  await logRoundEvent(round._id, {
+    type: isChange ? "rescheduled" : "proposed", actorRole: "company", actorId: userId, actorName: await actorNameOf(userId),
+    date, timeSlot, detail: note,
+  });
+  await notifyCompanyPractice("proposed", { practice, round: updated, isChange }).catch(() => {});
+  return roundDTO(updated);
+}
+
+/**
+ * Ứng viên trả lời lịch HR xếp: xác nhận → `scheduled`; không tham gia (bắt buộc lý do) → `open` để HR xếp lại.
+ * Đã quá giờ hẹn thì không trả lời được nữa (vòng bị huỷ ở `expireUnansweredProposals`).
+ */
+export async function respondRoundSchedule(userId, practiceId, roundId, body = {}) {
+  const { practice, round } = await loadRoundForCandidate(userId, practiceId, roundId);
+  if (practice.status !== "active") throw httpError(409, "Gói luyện không còn hoạt động.");
+  if (round.status !== "proposed") throw httpError(409, "Vòng này không có lịch chờ bạn xác nhận.");
+  if (!isBookingSlotInFuture(round.date, round.timeSlot, Date.now())) {
+    throw httpError(409, "Đã quá giờ hẹn, không trả lời được nữa.");
+  }
+  const when = { date: round.date, timeSlot: round.timeSlot };
+
+  if (body?.accept === true) {
+    const conflict = await findCandidateBookingConflict(userId, {
+      ...when, durationMinutes: round.durationMinutes, excludeRoundId: round._id,
+    });
+    if (conflict) throw httpError(409, candidateConflictMessage(conflict));
+    let updated;
+    try {
+      updated = await CompanyPracticeRound.findOneAndUpdate(
+        { _id: round._id, status: "proposed", ...when },
+        { $set: { status: "scheduled", scheduledAt: new Date(), staleFlaggedAt: null } },
+        { new: true },
+      ).lean();
+    } catch (err) {
+      if (err?.code === 11000) throw httpError(409, "Giờ này vừa được chốt cho ứng viên khác. Báo không tham gia để doanh nghiệp xếp giờ khác.");
+      throw err;
+    }
+    if (!updated) throw httpError(409, "Lịch vừa được doanh nghiệp thay đổi. Vui lòng tải lại trang.");
+    await logRoundEvent(round._id, { type: "confirmed", actorRole: "candidate", actorId: userId, actorName: await actorNameOf(userId), ...when });
+    await notifyCompanyPractice("confirmed", { practice, round: updated, ...when }).catch(() => {});
+    return roundDTO(updated);
+  }
+
+  if (body?.accept !== false) throw httpError(400, "Chọn xác nhận tham gia hoặc không tham gia.");
+  const reason = cleanText(body?.reason, 500);
+  if (reason.length < 5) throw httpError(400, "Nhập lý do không tham gia (ít nhất 5 ký tự) để doanh nghiệp xếp giờ khác.");
+  const updated = await CompanyPracticeRound.findOneAndUpdate(
+    { _id: round._id, status: "proposed", ...when },
+    {
+      // Giữ `proposalNote` để HR xếp lại không phải gõ lại; giờ cũ nằm ở `declines[]`.
+      $set: { status: "open", date: "", timeSlot: "", proposedAt: null },
+      $push: { declines: { ...when, reason, at: new Date() } },
+    },
+    { new: true },
+  ).lean();
+  if (!updated) throw httpError(409, "Lịch vừa được doanh nghiệp thay đổi. Vui lòng tải lại trang.");
+  await logRoundEvent(round._id, { type: "declined", actorRole: "candidate", actorId: userId, actorName: await actorNameOf(userId), ...when, detail: reason });
+  await notifyCompanyPractice("declined", { practice, round: updated, ...when, reason }).catch(() => {});
+  return roundDTO(updated);
+}
+
+/**
+ * Lịch HR xếp tới giờ bắt đầu mà ứng viên chưa trả lời: vòng `done` + `not_passed`, coi như ứng viên vắng
+ * (công ty vẫn được ghi tiền, không hoàn). Gọi từ bookingStaleSweepJob; chạy lại an toàn.
+ */
+export async function expireUnansweredProposals(now = Date.now()) {
+  const rows = await CompanyPracticeRound.find({ status: "proposed" }).lean();
+  let expired = 0;
+  for (const round of rows) {
+    const start = parseBookingStartMs(round.date, round.timeSlot);
+    if (!Number.isFinite(start) || start > now) continue;
+    const practice = await CompanyPractice.findById(round.practiceId).lean();
+    if (!practice || practice.status !== "active") continue;
+    const at = new Date(now);
+    const updated = await CompanyPracticeRound.findOneAndUpdate(
+      { _id: round._id, status: "proposed", date: round.date, timeSlot: round.timeSlot },
+      {
+        $set: {
+          status: "done", outcome: "not_passed", noShowBy: "candidate", noShowAt: at, doneAt: at,
+          feedback: { summary: "Ứng viên không xác nhận lịch trước giờ hẹn nên vòng bị huỷ (không hoàn tiền).", strengths: [], improvements: [] },
+        },
+      },
       { new: true },
     ).lean();
-  } catch (err) {
-    if (err?.code === 11000) throw httpError(409, "Khung giờ này vừa có ứng viên khác đặt. Vui lòng chọn giờ khác.");
-    throw err;
+    if (!updated) continue;
+    expired += 1;
+    await logRoundEvent(round._id, { type: "unanswered", actorRole: "system", date: round.date, timeSlot: round.timeSlot, at });
+    await afterRoundDone(practice, updated);
+    await notifyCompanyPractice("unanswered", { practice, round: updated, date: round.date, timeSlot: round.timeSlot }).catch(() => {});
   }
-  if (!updated) throw httpError(409, "Vòng vừa đổi trạng thái. Vui lòng tải lại trang.");
-  await notifyCompanyPractice("scheduled", { practice, round: updated }).catch(() => {});
-  return roundDTO(updated);
+  return { expired };
 }
 
 function meetingLaunch(round, user, { asModerator }) {
@@ -175,6 +238,7 @@ function meetingInfo(practice, round) {
 export async function candidateRoundMeeting(user, practiceId, roundId) {
   const { practice, round } = await loadRoundForCandidate(user._id, practiceId, roundId);
   assertJoinable(round);
+  await logRoundEvent(round._id, { type: "joined", actorRole: "candidate", actorId: user._id, actorName: user.name, date: round.date, timeSlot: round.timeSlot });
   return { round: meetingInfo(practice, round), meeting: meetingLaunch(round, { id: user._id, name: user.name, email: user.email, avatar: user.avatar }, { asModerator: false }) };
 }
 
@@ -182,6 +246,7 @@ export async function candidateRoundMeeting(user, practiceId, roundId) {
 export async function companyRoundMeeting(companyId, user, practiceId, roundId) {
   const { practice, round } = await loadRoundForCompany(companyId, practiceId, roundId);
   assertJoinable(round);
+  await logRoundEvent(round._id, { type: "joined", actorRole: "company", actorId: user._id, actorName: user.name, date: round.date, timeSlot: round.timeSlot });
   return { round: meetingInfo(practice, round), meeting: meetingLaunch(round, { id: user._id, name: user.name, email: user.email, avatar: user.avatar }, { asModerator: true }) };
 }
 
@@ -204,6 +269,7 @@ export async function issueGuestLink(companyId, userId, practiceId, roundId) {
     { $set: { guestLink: { tokenHash: hashToken(token), expiresAt, issuedAt, issuedBy: userId } } },
   );
   if (res.modifiedCount !== 1) throw httpError(409, "Vòng vừa đổi trạng thái. Vui lòng tải lại trang.");
+  await logRoundEvent(round._id, { type: "guest_link_issued", actorRole: "company", actorId: userId, actorName: await actorNameOf(userId), date: round.date, timeSlot: round.timeSlot });
   return {
     url: `${frontendBase()}/practice-meeting/guest?token=${encodeURIComponent(token)}`,
     token,
@@ -227,6 +293,7 @@ export async function guestRoundMeeting(token, { name } = {}) {
   }
   const practice = await CompanyPractice.findById(round.practiceId).select("jobTitle").lean();
   const displayName = String(name ?? "").trim().slice(0, 80) || "Người phỏng vấn";
+  await logRoundEvent(round._id, { type: "joined", actorRole: "guest", actorName: displayName, date: round.date, timeSlot: round.timeSlot, detail: "Vào bằng link khách" });
   return {
     round: meetingInfo(practice ?? { _id: round.practiceId }, round),
     meeting: meetingLaunch(round, { id: `guest-${round._id}`, name: displayName, email: "" }, { asModerator: true }),
@@ -253,6 +320,7 @@ export async function runPracticeRoundReminders({ now = Date.now(), windowMin = 
     if (claim.modifiedCount !== 1) continue;
     const practice = await CompanyPractice.findById(round.practiceId).lean();
     if (!practice) continue;
+    await logRoundEvent(round._id, { type: "reminder_sent", actorRole: "system", date: round.date, timeSlot: round.timeSlot });
     await notifyCompanyPractice("reminder", { practice, round }).catch(() => {});
     sent += 1;
   }

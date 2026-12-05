@@ -1,6 +1,6 @@
 /**
  * CP-15 (C-11, CM-05, CM-06, A-06): test toàn luồng Company Interview Practice qua HTTP.
- *   Company Mod khai báo quy trình 3 vòng → ứng viên mua → chuyển khoản, SePay xác nhận → đặt lịch và có kết quả
+ *   Company Mod khai báo quy trình 3 vòng → ứng viên mua → chuyển khoản, SePay xác nhận → HR xếp lịch, ứng viên xác nhận, có kết quả
  *   từng vòng → gói hoàn thành → clearing → available → công ty rút tiền, Admin chi.
  * Kèm: truy cập chéo công ty (404/403), Q17 (vòng quá hạn bị gắn cờ, Admin huỷ vòng và hoàn), Q20 (khoá công ty).
  */
@@ -45,7 +45,6 @@ async function declareProgram(mod) {
     enabled: true,
     price: PRICE,
     rounds: [{ name: "HR", durationMinutes: 30 }, { name: "Kỹ thuật", durationMinutes: 90 }, { name: "Quản lý", durationMinutes: 45 }],
-    availableSlots: Object.fromEntries(DAYS.map((d) => [d, ["09:00", "14:00"]])),
   });
   assert.equal(res.status, 200, JSON.stringify(res.body));
   return job;
@@ -63,10 +62,16 @@ async function buyAndPay(job) {
   return { user, practice: detail.body.practice };
 }
 
-/** Ứng viên đặt lịch vòng `i` vào ngày DAYS[i] 09:00, rồi dời giờ hẹn về quá khứ để công ty ghi kết quả. */
-async function scheduleAndRun(user, practiceId, round, i) {
-  const sch = await call(user, `/api/company-practices/${practiceId}/rounds/${round.id}/schedule`, "POST", { date: DAYS[i], timeSlot: "09:00" });
+/** HR xếp lịch vòng (đề xuất (av)); trả response của API. */
+const propose = (modUser, practiceId, roundId, slot) =>
+  call(modUser, `/api/company/practices/${practiceId}/rounds/${roundId}/schedule`, "POST", slot);
+
+/** HR xếp vòng `i` vào ngày DAYS[i] 09:00, ứng viên xác nhận, rồi dời giờ hẹn về quá khứ để công ty ghi kết quả. */
+async function scheduleAndRun(modUser, user, practiceId, round, i) {
+  const sch = await propose(modUser, practiceId, round.id, { date: DAYS[i], timeSlot: "09:00" });
   assert.equal(sch.status, 200, JSON.stringify(sch.body));
+  const ok = await call(user, `/api/company-practices/${practiceId}/rounds/${round.id}/respond`, "POST", { accept: true });
+  assert.equal(ok.status, 200, JSON.stringify(ok.body));
   await M.CompanyPracticeRound.updateOne({ _id: round.id }, { $set: localTime(-(round.durationMinutes + 30)) });
 }
 
@@ -106,9 +111,9 @@ describe("CP-15 toàn luồng: mua → trả → 3 vòng → xong → payout", (
       assert.equal(current.status, "open", `vòng ${i + 1} mở`);
       if (i < 2) {
         const next = (await call(user, `/api/company-practices/${practice.id}`)).body.practice.rounds[i + 1];
-        assert.equal((await call(user, `/api/company-practices/${practice.id}/rounds/${next.id}/schedule`, "POST", { date: DAYS[i + 1], timeSlot: "14:00" })).status, 409, "vòng sau chưa mở");
+        assert.equal((await propose(mod.user, practice.id, next.id, { date: DAYS[i + 1], timeSlot: "14:00" })).status, 409, "vòng sau chưa mở");
       }
-      await scheduleAndRun(user, practice.id, current, i);
+      await scheduleAndRun(mod.user, user, practice.id, current, i);
       const res = await call(mod.user, `/api/company/practices/${practice.id}/rounds/${current.id}/outcome`, "PATCH", {
         outcome: i === 1 ? "not_passed" : "passed",
         interviewerName: `Người phỏng vấn ${i + 1}`,
@@ -166,7 +171,8 @@ describe("CP-15 truy cập chéo công ty", () => {
       [b.user, `/api/company/practices/${practice.id}/rounds/${r1.id}/meeting`, "GET"],
       [b.user, `/api/company/practices/${practice.id}/rounds/${r1.id}/guest-link`, "POST"],
       [other.user, `/api/company-practices/${practice.id}`, "GET"],
-      [other.user, `/api/company-practices/${practice.id}/rounds/${r1.id}/schedule`, "POST", { date: DAYS[0], timeSlot: "09:00" }],
+      [b.user, `/api/company/practices/${practice.id}/rounds/${r1.id}/schedule`, "POST", { date: DAYS[0], timeSlot: "09:00" }],
+      [other.user, `/api/company-practices/${practice.id}/rounds/${r1.id}/respond`, "POST", { accept: true }],
     ];
     for (const [who, path, method, body] of checks) {
       assert.equal((await call(who, path, method, body)).status, 404, `${method} ${path}`);
@@ -180,12 +186,13 @@ describe("CP-15 truy cập chéo công ty", () => {
 });
 
 describe("CP-15 Q17 và Q20", () => {
-  it("Q17: vòng quá 48 giờ bị gắn cờ; Admin huỷ vòng, hoàn share, ứng viên đặt vòng sau", async () => {
+  it("Q17: vòng quá 48 giờ bị gắn cờ; Admin huỷ vòng, hoàn share, HR xếp vòng sau", async () => {
     const mod = await newCompanyMod();
     const job = await declareProgram(mod);
     const { user, practice } = await buyAndPay(job);
     const r1 = practice.rounds[0];
-    await call(user, `/api/company-practices/${practice.id}/rounds/${r1.id}/schedule`, "POST", { date: DAYS[0], timeSlot: "09:00" });
+    await propose(mod.user, practice.id, r1.id, { date: DAYS[0], timeSlot: "09:00" });
+    await call(user, `/api/company-practices/${practice.id}/rounds/${r1.id}/respond`, "POST", { accept: true });
     await M.CompanyPracticeRound.updateOne({ _id: r1.id }, { $set: localTime(-(50 * 60)) });
     await outcomeSvc.flagStalePracticeRounds();
     const flagged = await call(admin, "/api/admin/company-practices?flagged=1");
@@ -195,7 +202,7 @@ describe("CP-15 Q17 và Q20", () => {
     assert.equal(res.body.refundAmount, 500_000);
     const r2 = (await call(user, `/api/company-practices/${practice.id}`)).body.practice.rounds[1];
     assert.equal(r2.status, "open");
-    assert.equal((await call(user, `/api/company-practices/${practice.id}/rounds/${r2.id}/schedule`, "POST", { date: DAYS[1], timeSlot: "14:00" })).status, 200);
+    assert.equal((await propose(mod.user, practice.id, r2.id, { date: DAYS[1], timeSlot: "14:00" })).status, 200);
     assert.equal((await M.Company.findById(mod.company._id).lean()).finance.clearingBalance, 0);
   });
 

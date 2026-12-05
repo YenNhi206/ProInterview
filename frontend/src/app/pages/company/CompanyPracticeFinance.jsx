@@ -41,8 +41,7 @@ export function CompanyPracticeFinance() {
   return (
     <div className="space-y-5 text-slate-200">
       <div>
-        <Link to="/company/practices" className="text-xs font-semibold text-violet-300 hover:text-white">← Gói luyện phỏng vấn</Link>
-        <h1 className="mt-1 flex items-center gap-2.5 text-2xl font-bold text-white"><Wallet className="size-6 text-violet-400" />Số dư gói luyện</h1>
+        <h1 className="flex items-center gap-2.5 text-2xl font-bold text-white"><Wallet className="size-6 text-violet-400" />Số dư gói luyện</h1>
         <p className="text-sm text-slate-400">Mỗi vòng có kết quả, phần của công ty (sau phí nền tảng {Math.round(fin.practiceFeeRate * 100)}%) chờ {fin.holdDays} ngày rồi vào số dư khả dụng.</p>
       </div>
       {state.error && <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200" role="alert">{state.error}</div>}

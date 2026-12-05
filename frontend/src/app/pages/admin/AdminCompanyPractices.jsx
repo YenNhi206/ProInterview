@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, Ban, CheckCircle2, Loader2, Presentation, RefreshCw, RotateCcw, Undo2, X } from "lucide-react";
 import { adminPracticeApi } from "../../api/companyPracticesApi.js";
 import { PRACTICE_STATUS, ROUND_OUTCOME, ROUND_STATUS } from "../../utils/practice/practiceView.js";
+import { RoundHistory } from "../../components/practice/RoundHistory.jsx";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
 
 /**
@@ -105,7 +106,7 @@ export function AdminCompanyPractices() {
   const resolveRound = (p, r, action) => setDialog({
     title: action === "reopen" ? "Mở lại vòng (coi là công ty vắng)" : "Huỷ vòng và hoàn tiền",
     description: action === "reopen"
-      ? "Vòng về trạng thái đặt lịch được để ứng viên đặt lại; công ty không nhận thêm tiền."
+      ? "Vòng về trạng thái chờ xếp lịch để công ty xếp lại; công ty không nhận thêm tiền."
       : `Hoàn ${formatVnd(r.shareAmount)} cho ứng viên, mở vòng sau. Công ty không nhận tiền vòng này.`,
     label: "Lý do (ít nhất 5 ký tự)", confirmLabel: action === "reopen" ? "Mở lại vòng" : "Huỷ vòng",
     onSubmit: async (reason) => {
@@ -191,7 +192,8 @@ export function AdminCompanyPractices() {
                 {p.rounds.map((r) => {
                   const flagged = r.status === "scheduled" && r.staleFlaggedAt;
                   return (
-                    <li key={r.id} className={`flex flex-wrap items-center justify-between gap-2 rounded-lg px-2 py-1 ${flagged ? "bg-rose-500/10" : ""}`}>
+                    <li key={r.id} className={`rounded-lg px-2 py-1 ${flagged ? "bg-rose-500/10" : ""}`}>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                       <span>{flagged && <AlertTriangle className="mr-1 inline size-3 text-rose-400" />}Vòng {r.order}: {r.name} · {ROUND_STATUS[r.status]}{r.outcome ? ` · ${ROUND_OUTCOME[r.outcome]}` : ""}{r.date ? ` · ${r.timeSlot} ${r.date}` : ""}</span>
                       {flagged && (
                         <span className="flex gap-1">
@@ -199,6 +201,8 @@ export function AdminCompanyPractices() {
                           <button type="button" className={btn} onClick={() => resolveRound(p, r, "cancel_round")}><Ban className="size-3" />Huỷ vòng, hoàn {formatVnd(r.shareAmount)}</button>
                         </span>
                       )}
+                      </div>
+                      <RoundHistory events={r.events} />
                     </li>
                   );
                 })}

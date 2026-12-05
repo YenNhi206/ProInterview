@@ -1862,7 +1862,7 @@ export function Checkout() {
     const primaryCta = isLearningPath
       ? "Đặt lịch buổi 1"
       : isPractice
-      ? "Đặt lịch vòng 1"
+      ? "Xem gói luyện"
       : isCourse
       ? "Vào học ngay"
       : isBooking

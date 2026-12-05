@@ -3,7 +3,7 @@
  * Mua gói ở `POST /api/jobs/:id/practice` (CP-05).
  *
  * CP-06: thanh toán trọn gói qua đường ray CK + SePay (checkout, submit-transfer); ứng viên bỏ gói chưa thanh toán.
- * CP-07: đặt lịch vòng đang mở, vào phòng.
+ * CP-07: trả lời lịch HR xếp cho vòng (xác nhận / không tham gia kèm lý do, đề xuất (av)), vào phòng.
  */
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
@@ -68,13 +68,10 @@ companyPracticesRouter.post("/:id/cancel", mutationLimit, asyncHandler(async (re
   res.json({ success: true, practice: await practices.cancelUnpaidPractice(req.userId, req.params.id) });
 }));
 
-// CP-07: khung giờ trống, đặt lịch vòng đang mở (tuần tự, Q8), vào phòng JaaS của vòng.
-companyPracticesRouter.get("/:id/rounds/:rid/slots", asyncHandler(async (req, res) => {
-  res.json({ success: true, ...(await rounds.listRoundSlots(req.userId, req.params.id, req.params.rid, { days: req.query.days })) });
-}));
-
-companyPracticesRouter.post("/:id/rounds/:rid/schedule", mutationLimit, asyncHandler(async (req, res) => {
-  res.json({ success: true, round: await rounds.scheduleRound(req.userId, req.params.id, req.params.rid, req.body) });
+// CP-07: trả lời lịch HR xếp cho vòng đang mở (tuần tự, Q8), vào phòng JaaS của vòng.
+// Trả lời lịch HR xếp: { accept: true } hoặc { accept: false, reason } (đề xuất (av)).
+companyPracticesRouter.post("/:id/rounds/:rid/respond", mutationLimit, asyncHandler(async (req, res) => {
+  res.json({ success: true, round: await rounds.respondRoundSchedule(req.userId, req.params.id, req.params.rid, req.body) });
 }));
 
 companyPracticesRouter.get("/:id/rounds/:rid/meeting", asyncHandler(async (req, res) => {

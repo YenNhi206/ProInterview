@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router";
-import { ArrowDown, ArrowUp, CalendarDays, Copy, Globe, Loader2, Plus, Presentation, Save, Trash2, X } from "lucide-react";
-import { AppSelect } from "../../components/ui/AppSelect";
+import { useEffect, useState } from "react";
+import { useParams } from "react-router";
+import { ArrowDown, ArrowUp, Copy, Loader2, Plus, Presentation, Save, Trash2 } from "lucide-react";
 import { companyApi } from "../../api/companyApi.js";
 import { companyPracticeApi } from "../../api/companyPracticesApi.js";
-import { SCHEDULE_WEEKDAYS, programFormError } from "../../utils/practice/practiceView.js";
+import { programFormError } from "../../utils/practice/practiceView.js";
+import { PageBreadcrumb } from "../../components/shared/PageBreadcrumb.jsx";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
 
 const card = "rounded-2xl border border-slate-800 bg-[#120c22]/60 p-5 backdrop-blur-xl";
@@ -13,19 +13,12 @@ const labelCls = "block text-xs font-semibold uppercase tracking-wider text-slat
 const btn = "inline-flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800 disabled:opacity-50";
 const primary = "inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-500 disabled:opacity-50";
 
-/** Giờ bắt đầu chọn được cho lịch tuần, giống trang lịch rảnh của mentor (07:00 → 22:00). */
-const START_OPTIONS = Array.from({ length: 16 }, (_, i) => `${String(i + 7).padStart(2, "0")}:00`);
-const SLOT_CHIP = "inline-flex items-center gap-1.5 rounded-lg border border-[#93f72b]/30 bg-[#93f72b]/10 px-2.5 py-1 text-xs font-semibold text-[#b8ff78]";
-
 const emptyRound = () => ({ name: "", durationMinutes: 60, description: "", rubricId: "" });
-
-/** "2026-12-05" (input date) → "05/12/2026". */
-const toDdMm = (iso) => (iso ? iso.split("-").reverse().join("/") : "");
 
 /**
  * CP-12a (CM-05): Company Moderator soạn quy trình luyện của một job — các vòng (tên, thời lượng, mô tả, rubric),
- * giá trọn gói, lịch theo tuần (0 = Thứ Hai) và theo ngày, ngày nghỉ; bật / tắt bán; chép từ job khác (Q1).
- * Backend (CP-04) kiểm lại: bật bán cần giá > 0, ≥ 1 vòng, đã khai báo lịch, job không đóng / bị ẩn.
+ * giá trọn gói; bật / tắt bán; chép từ job khác (Q1). Lịch không khai báo ở đây: HR xếp giờ từng vòng cho từng
+ * ứng viên ở trang gói luyện (đề xuất (av)). Backend (CP-04) kiểm lại: bật bán cần giá > 0, ≥ 1 vòng, job không đóng / bị ẩn.
  */
 export function CompanyPracticeProgram() {
   const { id } = useParams();
@@ -34,8 +27,6 @@ export function CompanyPracticeProgram() {
   const [rubrics, setRubrics] = useState([]);
   const [otherJobs, setOtherJobs] = useState([]);
   const [copyFrom, setCopyFrom] = useState("");
-  const [newSlot, setNewSlot] = useState({ dayOfWeek: "0", time: "09:00" });
-  const [blocked, setBlocked] = useState("");
   const [state, setState] = useState({ loading: true, saving: false, error: "", notice: "" });
 
   const fromProgram = (p) => ({
@@ -67,11 +58,6 @@ export function CompanyPracticeProgram() {
     return () => { active = false; };
   }, [id]);
 
-  const weekly = useMemo(() => {
-    const map = new Map((form?.recurringSchedule || []).map((r) => [r.dayOfWeek, r.slots]));
-    return SCHEDULE_WEEKDAYS.map((label, dayOfWeek) => ({ label, dayOfWeek, slots: map.get(dayOfWeek) || [] }));
-  }, [form?.recurringSchedule]);
-
   if (state.loading) return <div className="flex items-center gap-2 text-slate-300" role="status"><Loader2 className="size-4 animate-spin" />Đang tải quy trình…</div>;
   if (!form) return <div className={`${card} text-rose-300`} role="alert">{state.error || "Không tìm thấy tin tuyển dụng."}</div>;
 
@@ -81,10 +67,6 @@ export function CompanyPracticeProgram() {
     const rounds = [...form.rounds];
     [rounds[i], rounds[i + d]] = [rounds[i + d], rounds[i]];
     set({ rounds });
-  };
-  const setWeekSlots = (dayOfWeek, slots) => {
-    const rest = form.recurringSchedule.filter((r) => r.dayOfWeek !== dayOfWeek);
-    set({ recurringSchedule: slots.length ? [...rest, { dayOfWeek, slots: [...new Set(slots)].sort() }].sort((a, b) => a.dayOfWeek - b.dayOfWeek) : rest });
   };
   const formError = programFormError(form);
   // Lý do chưa mở bán được, hiện cạnh nút để Company Moderator biết còn thiếu gì.
@@ -121,8 +103,8 @@ export function CompanyPracticeProgram() {
   return (
     <div className="space-y-5 text-slate-200">
       <div>
-        <Link to="/company/jobs" className="text-xs font-semibold text-violet-300 hover:text-white">← Tin tuyển dụng</Link>
-        <h1 className="mt-1 flex items-center gap-2.5 text-2xl font-bold tracking-tight text-white"><Presentation className="size-6 text-violet-400" />Quy trình luyện phỏng vấn</h1>
+        <PageBreadcrumb className="mb-3" items={[{ label: "Tin tuyển dụng", to: "/company/jobs" }]} current={job?.title ? `${job.title} · Quy trình luyện` : "Quy trình luyện"} />
+        <h1 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight text-white"><Presentation className="size-6 text-violet-400" />Quy trình luyện phỏng vấn</h1>
         <p className="text-sm text-slate-400">{job?.title || ""} · Ứng viên mua trọn gói và luyện lần lượt từng vòng với người của công ty qua video.</p>
       </div>
 
@@ -182,70 +164,6 @@ export function CompanyPracticeProgram() {
             </li>
           ))}
         </ol>
-      </section>
-
-      <section className={card}>
-        <h2 className="mb-1 flex items-center gap-2 font-bold text-white"><CalendarDays className="size-4" />Lịch mở cho ứng viên đặt</h2>
-        <p className="mb-3 text-xs text-slate-400">Mỗi khung giờ chỉ một ứng viên đặt. Chưa khai báo lịch thì ứng viên không đặt được giờ nào.</p>
-        <div className="mb-3 flex items-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] p-3 text-xs text-slate-300">
-          <Globe className="size-4 text-[#93f72b]" aria-hidden />
-          <span>Múi giờ hệ thống: <strong className="text-white">GMT+07:00 (Asia/Ho_Chi_Minh)</strong>. Mỗi ca là giờ bắt đầu, kéo dài theo thời lượng của vòng.</span>
-        </div>
-        <div className="space-y-2.5">
-          {weekly.map((d) => (
-            <div key={d.dayOfWeek} className="flex flex-col justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#18102a]/80 p-3.5 sm:flex-row sm:items-center">
-              <span className="w-20 shrink-0 text-xs font-bold text-white">{d.label}</span>
-              <div className="flex flex-1 flex-wrap gap-1.5">
-                {d.slots.map((t) => (
-                  <span key={t} className={SLOT_CHIP}>
-                    {t}
-                    <button type="button" aria-label={`Bỏ ${t} ${d.label}`} title="Xóa ca này" onClick={() => setWeekSlots(d.dayOfWeek, d.slots.filter((x) => x !== t))} className="p-0.5 text-[#93f72b]/60 transition hover:text-rose-400">
-                      <X className="size-3" />
-                    </button>
-                  </span>
-                ))}
-                {d.slots.length === 0 && <span className="text-xs italic text-slate-500">Chưa mở khung giờ</span>}
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className="pt-4">
-          <p className="mb-2 text-xs font-bold text-slate-300">Thêm khung giờ mới</p>
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
-            <div className="sm:col-span-5">
-              <AppSelect size="compact" value={newSlot.dayOfWeek} onValueChange={(v) => setNewSlot({ ...newSlot, dayOfWeek: String(v) })}
-                options={SCHEDULE_WEEKDAYS.map((label, i) => ({ value: String(i), label }))} />
-            </div>
-            <div className="sm:col-span-4">
-              <AppSelect size="compact" value={newSlot.time} onValueChange={(v) => setNewSlot({ ...newSlot, time: v })}
-                options={START_OPTIONS.map((t) => ({ value: t, label: `Bắt đầu ${t}` }))} />
-            </div>
-            <div className="sm:col-span-3">
-              <button type="button"
-                onClick={() => { const day = weekly[Number(newSlot.dayOfWeek)]; if (day) setWeekSlots(day.dayOfWeek, [...day.slots, newSlot.time]); }}
-                className="flex h-full min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 text-xs font-bold text-white transition hover:border-[#93f72b]/40 hover:bg-[#93f72b]/15 hover:text-[#93f72b]">
-                <Plus className="size-3.5" />Thêm ca
-              </button>
-            </div>
-          </div>
-        </div>
-        <div className="pt-4">
-          <p className="mb-2 text-xs font-bold text-slate-300">Ngày nghỉ <span className="font-normal text-slate-500">(không mở ca nào trong ngày này, kể cả ca theo tuần)</span></p>
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
-            <input type="date" value={blocked} onChange={(e) => setBlocked(e.target.value)} aria-label="Chọn ngày nghỉ"
-              className="min-h-[38px] rounded-xl border border-white/10 bg-[#120c22] px-3 text-xs text-white focus:border-violet-500 focus:outline-none sm:col-span-9" />
-            <button type="button" disabled={!blocked}
-              onClick={() => { set({ blockedDates: [...new Set([...form.blockedDates, toDdMm(blocked)])] }); setBlocked(""); }}
-              className="flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 text-xs font-bold text-white transition hover:border-[#93f72b]/40 hover:bg-[#93f72b]/15 hover:text-[#93f72b] disabled:opacity-50 disabled:hover:border-white/10 disabled:hover:bg-white/5 disabled:hover:text-white sm:col-span-3">
-              <Plus className="size-3.5" />Thêm ngày nghỉ
-            </button>
-          </div>
-          {form.blockedDates.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
-              {form.blockedDates.map((d) => <span key={d} className="inline-flex items-center gap-1.5 rounded-lg border border-rose-400/30 bg-rose-500/10 px-2.5 py-1 font-semibold text-rose-200">{d}<button type="button" aria-label={`Bỏ ngày nghỉ ${d}`} onClick={() => set({ blockedDates: form.blockedDates.filter((x) => x !== d) })} className="p-0.5 text-rose-300/70 transition hover:text-white"><X className="size-3" /></button></span>)}
-            </div>
-          )}
-        </div>
       </section>
 
       <div className="flex flex-wrap items-center justify-end gap-2">

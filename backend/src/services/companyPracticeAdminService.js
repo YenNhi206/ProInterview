@@ -18,6 +18,7 @@ import { Company } from "../models/Company.js";
 import { User } from "../models/User.js";
 import { httpError } from "../utils/apiErrors.js";
 import { notifyCompanyPractice } from "./companyPracticeNotify.js";
+import { actorNameOf, logRoundEvent, logRoundsEvent } from "./companyPracticeRoundEvents.js";
 import { reopenRoundAsCompanyNoShow } from "./companyPracticeOutcomeService.js";
 import { companyNetFromRound } from "./companyPracticeEarningsService.js";
 import { PRACTICE_STATUS_LABEL, roundDTO } from "./companyPracticeService.js";
@@ -147,8 +148,12 @@ async function cancelPractice(practice, { adminUserId, reason, kind = "admin_can
     { new: true },
   ).lean();
   if (!claimed) throw httpError(409, "Gói vừa được cập nhật bởi thao tác khác. Vui lòng tải lại.");
+  await logRoundsEvent({ practiceId: practice._id }, {
+    type: "practice_cancelled", actorRole: adminUserId ? "admin" : "system", actorId: adminUserId ?? null,
+    actorName: await actorNameOf(adminUserId), detail: reason,
+  });
   await CompanyPracticeRound.updateMany(
-    { practiceId: practice._id, status: { $in: ["locked", "open", "scheduled"] } },
+    { practiceId: practice._id, status: { $in: ["locked", "open", "proposed", "scheduled"] } },
     { $set: { status: "cancelled", cancelledAt: now, cancelReason: reason, guestLink: {} } },
   );
   let refundAmount = 0;
@@ -193,7 +198,7 @@ export async function resolveFlaggedRound(practiceId, roundId, { action, reason,
   if (round.status !== "scheduled" || !round.staleFlaggedAt) throw httpError(409, "Chỉ xử lý vòng đã đặt lịch và đang bị gắn cờ quá hạn.");
 
   if (action === "reopen") {
-    await reopenRoundAsCompanyNoShow(practice, round, { by: "admin" });
+    await reopenRoundAsCompanyNoShow(practice, round, { by: "admin", actorId: adminUserId, detail: text });
     return { practice: await getPracticeForAdmin(practiceId), refundAmount: 0 };
   }
   if (action !== "cancel_round") throw httpError(400, "Chọn cách xử lý: mở lại vòng hoặc huỷ vòng và hoàn tiền.");
@@ -206,6 +211,10 @@ export async function resolveFlaggedRound(practiceId, roundId, { action, reason,
   ).lean();
   if (!cancelled) throw httpError(409, "Vòng vừa đổi trạng thái. Vui lòng tải lại trang.");
   const refundAmount = Math.round(Number(round.shareAmount) || 0);
+  await logRoundEvent(round._id, {
+    type: "admin_cancel_round", actorRole: "admin", actorId: adminUserId, actorName: await actorNameOf(adminUserId),
+    date: round.date, timeSlot: round.timeSlot, detail: `${text} · Hoàn ${refundAmount.toLocaleString("vi-VN")}₫`,
+  });
   await addRefund(practice._id, refundAmount, { adminUserId, reason: text, kind: "round_cancel" });
   // Mở vòng sau; không còn vòng nào chưa xong thì gói hoàn thành.
   const next = await CompanyPracticeRound.findOneAndUpdate(
@@ -213,7 +222,7 @@ export async function resolveFlaggedRound(practiceId, roundId, { action, reason,
     { $set: { status: "open" } },
   );
   if (!next) {
-    const remaining = await CompanyPracticeRound.countDocuments({ practiceId: practice._id, status: { $in: ["locked", "open", "scheduled"] } });
+    const remaining = await CompanyPracticeRound.countDocuments({ practiceId: practice._id, status: { $in: ["locked", "open", "proposed", "scheduled"] } });
     if (remaining === 0) await CompanyPractice.updateOne({ _id: practice._id, status: "active" }, { $set: { status: "completed", completedAt: now } });
   }
   await notifyCompanyPractice("round_cancelled", { practice, round: cancelled, refundAmount, note: text }).catch(() => {});

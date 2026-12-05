@@ -1,7 +1,8 @@
 /**
  * Company Interview Practice (GĐ 7) — hàm thuần dùng chung cho trang ứng viên, công ty, admin.
  * Trạng thái khớp backend: gói `pending_payment | active | completed | cancelled`,
- * vòng `locked | open | scheduled | done | cancelled`, kết quả `passed | not_passed`.
+ * vòng `locked | open | proposed | scheduled | done | cancelled`, kết quả `passed | not_passed`.
+ * Xếp lịch (đề xuất (av)): HR xếp giờ (`proposed`) → ứng viên xác nhận (`scheduled`) hoặc báo không tham gia (`open`).
  */
 
 export const PRACTICE_STATUS = {
@@ -13,8 +14,9 @@ export const PRACTICE_STATUS = {
 
 export const ROUND_STATUS = {
   locked: "Chưa mở",
-  open: "Đặt lịch được",
-  scheduled: "Đã đặt lịch",
+  open: "Chờ xếp lịch",
+  proposed: "Chờ xác nhận",
+  scheduled: "Đã chốt lịch",
   done: "Đã có kết quả",
   cancelled: "Đã huỷ",
 };
@@ -27,8 +29,10 @@ export function candidateNextStep(practice) {
   if (practice.status === "pending_payment") return "Chuyển khoản trọn gói để mở vòng 1.";
   if (practice.status === "cancelled") return practice.cancelReason ? `Gói đã huỷ: ${practice.cancelReason}` : "Gói đã huỷ.";
   if (practice.status === "completed") return "Bạn đã đi hết quy trình. Xem nhận xét từng vòng bên dưới.";
+  const proposed = (practice.rounds ?? []).find((r) => r.status === "proposed");
+  if (proposed) return `Xác nhận lịch vòng ${proposed.order} (${proposed.timeSlot} ngày ${proposed.date}) trước giờ hẹn.`;
   const open = (practice.rounds ?? []).find((r) => r.status === "open");
-  if (open) return `Đặt lịch vòng ${open.order}: ${open.name}.`;
+  if (open) return `Doanh nghiệp đang xếp lịch vòng ${open.order}: ${open.name}. Bạn sẽ nhận thông báo và email để xác nhận.`;
   const scheduled = (practice.rounds ?? []).find((r) => r.status === "scheduled");
   if (scheduled) return `Vòng ${scheduled.order} lúc ${scheduled.timeSlot} ngày ${scheduled.date}. Vào phòng trước giờ bắt đầu 15 phút.`;
   return "Chờ doanh nghiệp ghi kết quả vòng vừa xong.";
@@ -57,6 +61,15 @@ export function canJoinRound(round, now = Date.now()) {
   return now >= start - 15 * 60_000 && now <= end + 60 * 60_000;
 }
 
+/** Công ty ghi "ứng viên vắng" được sau giờ bắt đầu bao nhiêu phút (khớp backend `CANDIDATE_NO_SHOW_GRACE_MINUTES`). */
+export const CANDIDATE_NO_SHOW_GRACE_MINUTES = 5;
+
+/** Đã qua giờ bắt đầu ít nhất `CANDIDATE_NO_SHOW_GRACE_MINUTES` phút (công ty ghi ứng viên vắng được). */
+export function candidateNoShowAllowed(round, now = Date.now()) {
+  const start = slotStartMs(round?.date, round?.timeSlot);
+  return Number.isFinite(start) && now >= start + CANDIDATE_NO_SHOW_GRACE_MINUTES * 60_000;
+}
+
 /** Đã tới giờ bắt đầu (công ty ghi kết quả được). */
 export function roundStarted(round, now = Date.now()) {
   const start = slotStartMs(round?.date, round?.timeSlot);
@@ -73,11 +86,8 @@ export function formatPracticeDay(date) {
   return `${WEEKDAY[d.getDay()]}, ${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
 
-/** Lịch tuần của công ty dùng 0 = Thứ Hai … 6 = Chủ nhật (như Mentor). */
-export const SCHEDULE_WEEKDAYS = ["Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ nhật"];
-
 /** Kiểm form quy trình trước khi gửi (CP-04 kiểm lại ở backend). Trả thông báo lỗi hoặc "". */
-export function programFormError({ enabled, price, rounds = [], recurringSchedule = [], availableSlots = {} }) {
+export function programFormError({ enabled, price, rounds = [] }) {
   if (rounds.length > 10) return "Tối đa 10 vòng.";
   for (const [i, r] of rounds.entries()) {
     if (!String(r.name || "").trim()) return `Nhập tên vòng ${i + 1}.`;
@@ -87,8 +97,5 @@ export function programFormError({ enabled, price, rounds = [], recurringSchedul
   if (!enabled) return "";
   if (!(Number(price) > 0) || !Number.isInteger(Number(price))) return "Nhập giá trọn gói (số nguyên lớn hơn 0).";
   if (!rounds.length) return "Thêm ít nhất 1 vòng trước khi mở bán.";
-  const hasWeekly = recurringSchedule.some((r) => r.slots?.length);
-  const hasDated = Object.values(availableSlots).some((s) => s?.length);
-  if (!hasWeekly && !hasDated) return "Chọn ít nhất một khung giờ trước khi mở bán.";
   return "";
 }
