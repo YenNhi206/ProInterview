@@ -34,6 +34,25 @@ export const moderatorApi = {
     authedFetch(`/api/moderator/questions/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
   /** Danh mục kỹ năng (IV-01) cho bộ lọc / form sửa câu. */
   listInterviewSkills: () => authedFetch("/api/moderator/skills"),
+  // ── Kịch bản phỏng vấn AI (IV-04, IV-05) ──
+  /** @param {{ status?, roleCategory?, level? }} params */
+  listInterviewScripts: (params = {}) => authedFetch(`/api/moderator/interview-scripts${toQuery(params)}`),
+  getInterviewScript: (id) => authedFetch(`/api/moderator/interview-scripts/${id}`),
+  /** Body: `{ roleCategory, title?, stages? }` hoặc `{ fromScriptId }` (chép kịch bản để sửa). */
+  createInterviewScript: (body) =>
+    authedFetch("/api/moderator/interview-scripts", { method: "POST", body: JSON.stringify(body) }),
+  updateInterviewScript: (id, patch) =>
+    authedFetch(`/api/moderator/interview-scripts/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
+  submitInterviewScript: (id) => authedFetch(`/api/moderator/interview-scripts/${id}/submit`, { method: "POST" }),
+  approveInterviewScript: (id, note = "") =>
+    authedFetch(`/api/moderator/interview-scripts/${id}/approve`, { method: "POST", body: JSON.stringify({ note }) }),
+  returnInterviewScript: (id, note) =>
+    authedFetch(`/api/moderator/interview-scripts/${id}/return`, { method: "POST", body: JSON.stringify({ note }) }),
+  archiveInterviewScript: (id, reason) =>
+    authedFetch(`/api/moderator/interview-scripts/${id}/archive`, { method: "POST", body: JSON.stringify({ reason }) }),
+  /** "Thiếu câu theo skill": gom `plan.questionGaps` của các buổi trong `days` ngày. */
+  listQuestionGaps: ({ days, roleCategory } = {}) =>
+    authedFetch(`/api/moderator/interview-scripts/question-gaps${toQuery({ days, roleCategory })}`),
   approveQuestion: (id, note = "") =>
     authedFetch(`/api/moderator/questions/${id}/approve`, { method: "PATCH", body: JSON.stringify({ note }) }),
   deprecateQuestion: (id, reason) =>

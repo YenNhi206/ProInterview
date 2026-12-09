@@ -39,6 +39,8 @@ moderatorRouter.patch("/courses/:id/archive", asyncHandler(AdminController.archi
 moderatorRouter.get("/skills", asyncHandler(ModeratorController.listInterviewSkills));
 // IV-04: kịch bản phỏng vấn AI (soạn → gửi duyệt → duyệt / trả lại; lưu trữ).
 moderatorRouter.get("/interview-scripts", asyncHandler(ModeratorController.listInterviewScripts));
+// IV-05: "Thiếu câu theo skill" gom từ `plan.questionGaps`; đứng trước "/:id".
+moderatorRouter.get("/interview-scripts/question-gaps", asyncHandler(ModeratorController.listQuestionGaps));
 moderatorRouter.post("/interview-scripts", asyncHandler(ModeratorController.createInterviewScript));
 moderatorRouter.get("/interview-scripts/:id", asyncHandler(ModeratorController.getInterviewScript));
 moderatorRouter.patch("/interview-scripts/:id", asyncHandler(ModeratorController.updateInterviewScript));

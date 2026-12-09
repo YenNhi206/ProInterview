@@ -92,6 +92,7 @@ import { AdminBookingDetail } from "./pages/admin/AdminBookingDetail.jsx";
 import { AdminBookingCheckIns } from "./pages/admin/AdminBookingCheckIns.jsx";
 import { ModeratorLayout } from "./pages/moderator/ModeratorLayout.jsx";
 import { ModeratorQuestions } from "./pages/moderator/ModeratorQuestions.jsx";
+import { ModeratorInterviewScripts } from "./pages/moderator/ModeratorInterviewScripts.jsx";
 import { ModeratorQueue } from "./pages/moderator/ModeratorQueue.jsx";
 import { ModeratorQueueItem } from "./pages/moderator/ModeratorQueueItem.jsx";
 import { ModeratorQuality } from "./pages/moderator/ModeratorQuality.jsx";
@@ -299,6 +300,7 @@ export const router = createBrowserRouter([
       { index: true, loader: () => redirect("/moderator/queue") },
       { path: "courses", Component: AdminContentCourses },
       { path: "questions", Component: ModeratorQuestions },
+      { path: "interview-scripts", Component: ModeratorInterviewScripts },
       { path: "company-questions", Component: ModeratorCompanyQuestions },
       { path: "job-reports", Component: ModeratorJobReports },
       { path: "rubrics", Component: ModeratorRubrics },
