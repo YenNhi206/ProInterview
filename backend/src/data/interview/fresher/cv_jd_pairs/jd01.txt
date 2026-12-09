@@ -1,0 +1,9 @@
+Tuyển Fresher Frontend Developer
+
+Yêu cầu:
+- Nắm vững HTML, CSS và JavaScript (ES6).
+- Có kinh nghiệm làm dự án với React.
+- Biết gọi REST API và xử lý dữ liệu JSON.
+- Đọc hiểu tài liệu tiếng Anh.
+
+Quyền lợi: lương thỏa thuận, được đào tạo bài bản.

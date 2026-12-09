@@ -1,0 +1,8 @@
+QA/QC Fresher
+
+Yêu cầu:
+- Thiết kế test case từ tài liệu yêu cầu.
+- Kiểm thử API bằng Postman.
+- Viết được câu lệnh SQL đơn giản để kiểm tra dữ liệu.
+- Báo lỗi và theo dõi trên Jira.
+- Làm việc theo Scrum.
