@@ -1,0 +1,100 @@
+{
+  "version": "fresher-2026-12-v1",
+  "source": "docs/plan/INTERVIEW_SCRIPTS_FRESHER.md mục 7.1, 8.1, 9.1 (IV-01). Alias ngoài bảng gợi ý của file kịch bản ghi trong `extraAliases` để dễ rà.",
+  "skills": [
+    {
+      "key": "fe_html_css", "name": "HTML, CSS và responsive", "type": "technical", "roleCategories": ["frontend"],
+      "aliases": ["html", "html5", "css", "css3", "scss", "sass", "tailwind", "bootstrap", "responsive", "flexbox", "grid"],
+      "extraAliases": ["tailwindcss", "tailwind css", "less", "css modules", "styled-components", "material ui", "mui", "ant design", "antd", "media query", "media queries"]
+    },
+    {
+      "key": "js_core", "name": "JavaScript cốt lõi", "type": "technical", "roleCategories": ["frontend"],
+      "aliases": ["javascript", "js", "es6", "ecmascript", "typescript", "ts"],
+      "extraAliases": ["es6+", "vanilla js"]
+    },
+    {
+      "key": "fe_react", "name": "React", "type": "technical", "roleCategories": ["frontend"],
+      "aliases": ["react", "reactjs", "react.js", "hooks", "redux", "next.js", "nextjs"],
+      "extraAliases": ["redux toolkit", "zustand", "react router", "react query", "tanstack query", "react hooks"]
+    },
+    {
+      "key": "web_http_api", "name": "HTTP và gọi API", "type": "technical", "roleCategories": ["frontend"],
+      "aliases": ["rest", "restful", "api", "axios", "fetch", "http", "json"],
+      "extraAliases": ["rest api", "restful api", "apis", "ajax", "graphql", "websocket"]
+    },
+    {
+      "key": "fe_performance", "name": "Trình duyệt và hiệu năng web", "type": "technical", "roleCategories": ["frontend"],
+      "aliases": ["performance", "lighthouse", "lazy load", "seo", "web vitals"],
+      "extraAliases": ["lazy loading", "code splitting", "pagespeed", "tối ưu hiệu năng", "tối ưu tốc độ tải trang"]
+    },
+    {
+      "key": "git", "name": "Git và làm việc nhóm", "type": "technical", "roleCategories": ["frontend", "backend"],
+      "aliases": ["git", "github", "gitlab", "bitbucket"],
+      "extraAliases": ["sourcetree", "pull request", "pull requests"]
+    },
+    {
+      "key": "be_oop", "name": "Lập trình hướng đối tượng", "type": "technical", "roleCategories": ["backend"],
+      "aliases": ["oop", "java", "c#", ".net", "design pattern", "solid"],
+      "extraAliases": ["design patterns", "lập trình hướng đối tượng", "hướng đối tượng", "object-oriented", "object oriented"]
+    },
+    {
+      "key": "be_rest_api", "name": "Thiết kế RESTful API", "type": "technical", "roleCategories": ["backend"],
+      "aliases": ["rest", "restful", "api", "express", "spring boot", "asp.net", "nestjs", "fastapi"],
+      "extraAliases": ["rest api", "restful api", "apis", "web api", "swagger", "openapi", "express.js", "expressjs"]
+    },
+    {
+      "key": "be_database", "name": "Cơ sở dữ liệu và SQL", "type": "technical", "roleCategories": ["backend"],
+      "aliases": ["sql", "mysql", "postgresql", "sql server", "mongodb", "nosql", "database", "orm", "redis"],
+      "extraAliases": ["postgres", "mssql", "oracle", "sqlite", "mongoose", "sequelize", "prisma", "typeorm", "hibernate", "jpa", "entity framework", "cơ sở dữ liệu"]
+    },
+    {
+      "key": "be_auth_security", "name": "Xác thực và bảo mật cơ bản", "type": "technical", "roleCategories": ["backend"],
+      "aliases": ["jwt", "oauth", "authentication", "authorization", "bcrypt", "security"],
+      "extraAliases": ["oauth2", "spring security", "rbac", "owasp", "passport.js", "đăng nhập", "phân quyền", "xác thực"]
+    },
+    {
+      "key": "be_framework", "name": "Cấu trúc ứng dụng backend", "type": "technical", "roleCategories": ["backend"],
+      "aliases": ["node.js", "nodejs", "express", "spring", "middleware", "mvc"],
+      "extraAliases": ["node", "express.js", "expressjs", "laravel", "django", "flask", "asp.net core"]
+    },
+    {
+      "key": "qa_fundamentals", "name": "Kiến thức kiểm thử", "type": "technical", "roleCategories": ["qa_tester"],
+      "aliases": ["testing", "istqb", "manual test", "test level", "stlc"],
+      "extraAliases": ["manual testing", "software testing", "functional testing", "regression testing", "regression test", "kiểm thử phần mềm", "kiểm thử thủ công", "kiểm thử chức năng", "kiểm thử hồi quy"]
+    },
+    {
+      "key": "qa_test_design", "name": "Thiết kế test case", "type": "technical", "roleCategories": ["qa_tester"],
+      "aliases": ["test case", "test scenario", "test plan", "boundary", "equivalence"],
+      "extraAliases": ["test cases", "test scenarios", "test plans", "test design", "decision table", "thiết kế test case"]
+    },
+    {
+      "key": "qa_bug_report", "name": "Báo lỗi và vòng đời lỗi", "type": "technical", "roleCategories": ["qa_tester"],
+      "aliases": ["bug", "defect", "jira", "bug report", "redmine"],
+      "extraAliases": ["bugs", "defects", "bug reports", "mantis", "bugzilla", "báo lỗi"]
+    },
+    {
+      "key": "qa_api_testing", "name": "Kiểm thử API", "type": "technical", "roleCategories": ["qa_tester"],
+      "aliases": ["postman", "api testing", "swagger", "rest"],
+      "extraAliases": ["api test", "kiểm thử api", "soapui", "rest assured", "restassured"]
+    },
+    {
+      "key": "qa_sql", "name": "SQL cho kiểm thử", "type": "technical", "roleCategories": ["qa_tester"],
+      "aliases": ["sql", "mysql", "database"],
+      "extraAliases": ["postgresql", "sql server", "cơ sở dữ liệu", "truy vấn"]
+    },
+    {
+      "key": "qa_automation", "name": "Kiểm thử tự động cơ bản", "type": "technical", "roleCategories": ["qa_tester"],
+      "aliases": ["selenium", "playwright", "cypress", "automation", "appium", "katalon"],
+      "extraAliases": ["webdriver", "testng", "robot framework", "automated testing", "kiểm thử tự động"]
+    },
+    {
+      "key": "qa_agile", "name": "Quy trình Agile và Scrum", "type": "technical", "roleCategories": ["qa_tester"],
+      "aliases": ["agile", "scrum", "sprint", "kanban"],
+      "extraAliases": ["sprints", "daily standup", "retrospective"]
+    },
+    { "key": "communication", "name": "Giao tiếp & Trình bày", "type": "competency", "roleCategories": ["frontend", "qa_tester"], "aliases": [] },
+    { "key": "problem_solving", "name": "Giải quyết vấn đề & Tư duy phản biện", "type": "competency", "roleCategories": ["frontend", "backend", "qa_tester"], "aliases": [] },
+    { "key": "technical_learning", "name": "Học hỏi kỹ thuật & Tự phát triển", "type": "competency", "roleCategories": ["frontend", "backend"], "aliases": [] },
+    { "key": "results_orientation", "name": "Định hướng kết quả", "type": "competency", "roleCategories": ["backend", "qa_tester"], "aliases": [] }
+  ]
+}

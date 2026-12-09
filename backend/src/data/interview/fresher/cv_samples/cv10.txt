@@ -1,0 +1,14 @@
+TRẦN KHÁNH LINH - THỰC TẬP SINH KIỂM THỬ PHẦN MỀM
+
+KỸ NĂNG
+- Kiểm thử chức năng trên web và mobile
+- Kiểm thử API bằng Postman, đọc tài liệu Swagger
+- Viết câu lệnh SQL để kiểm tra dữ liệu trong MySQL
+- Ghi nhận lỗi trên Redmine
+- Biết sử dụng Katalon Studio ở mức cơ bản
+
+KINH NGHIỆM
+Thực tập sinh QC - Công ty phần mềm DEF (4 tháng)
+- Đọc yêu cầu, viết kịch bản kiểm thử cho module quản lý khách hàng.
+- Thực hiện kiểm thử, báo lỗi và kiểm tra lại lỗi sau khi lập trình viên sửa.
+- Tham gia họp sprint cùng nhóm phát triển.

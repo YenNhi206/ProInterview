@@ -1,0 +1,15 @@
+{
+  "purpose": "Đo độ phủ alias của IV-01 (điều kiện Xong khi: khớp được >= 80% skill ghi trong 10 CV mẫu). CV là văn bản tự soạn theo dạng CV fresher thật, không lấy từ ứng viên thật. `expectedSkills` là kỹ năng của vai trò mà người đọc CV thấy được nêu rõ trong CV (gán nhãn bằng tay, kể cả khi CV dùng cách viết không có trong bảng alias). Kỹ năng ngoài hồ sơ vai trò (Docker, Vue.js, Figma) không tính.",
+  "samples": [
+    { "id": "cv01", "file": "cv01.txt", "roleCategory": "frontend", "expectedSkills": ["fe_html_css", "js_core", "fe_react", "web_http_api", "git"] },
+    { "id": "cv02", "file": "cv02.txt", "roleCategory": "frontend", "expectedSkills": ["fe_html_css", "js_core", "fe_react", "web_http_api", "fe_performance", "git"] },
+    { "id": "cv03", "file": "cv03.txt", "roleCategory": "frontend", "expectedSkills": ["fe_html_css", "js_core", "web_http_api", "fe_performance", "git"], "note": "Git viết là 'hệ thống quản lý mã nguồn'; hiệu năng viết là 'tối ưu ảnh để trang tải nhanh hơn'" },
+    { "id": "cv04", "file": "cv04.txt", "roleCategory": "frontend", "expectedSkills": ["fe_html_css", "js_core", "fe_react", "web_http_api", "fe_performance", "git"] },
+    { "id": "cv05", "file": "cv05.txt", "roleCategory": "backend", "expectedSkills": ["be_framework", "be_rest_api", "be_database", "be_auth_security", "git"] },
+    { "id": "cv06", "file": "cv06.txt", "roleCategory": "backend", "expectedSkills": ["be_oop", "be_rest_api", "be_database", "be_auth_security", "be_framework", "git"] },
+    { "id": "cv07", "file": "cv07.txt", "roleCategory": "backend", "expectedSkills": ["be_oop", "be_rest_api", "be_database", "be_framework"] },
+    { "id": "cv08", "file": "cv08.txt", "roleCategory": "qa_tester", "expectedSkills": ["qa_fundamentals", "qa_test_design", "qa_bug_report", "qa_agile"] },
+    { "id": "cv09", "file": "cv09.txt", "roleCategory": "qa_tester", "expectedSkills": ["qa_fundamentals", "qa_test_design", "qa_automation", "qa_api_testing", "qa_bug_report", "qa_agile"] },
+    { "id": "cv10", "file": "cv10.txt", "roleCategory": "qa_tester", "expectedSkills": ["qa_fundamentals", "qa_api_testing", "qa_sql", "qa_bug_report", "qa_automation", "qa_test_design", "qa_agile"], "note": "Thiết kế test viết là 'viết kịch bản kiểm thử'" }
+  ]
+}

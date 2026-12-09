@@ -309,6 +309,36 @@ ensureCollection("company_practice_rounds", {
   [{ "guestLink.tokenHash": 1 }, { unique: true, partialFilterExpression: { "guestLink.tokenHash": { $gt: "" } } }],
 ]);
 
+// IV-01: danh mục kỹ năng và hồ sơ kỹ năng theo vai trò (phỏng vấn AI có cấu trúc, GĐ 8)
+ensureCollection("skills", {
+  required: ["key", "name", "type"],
+  properties: {
+    key: { bsonType: "string", pattern: "^[a-z][a-z0-9_]*$" },
+    name: str,
+    type: en("technical", "competency"),
+    aliases: { bsonType: "array" },
+    roleCategories: { bsonType: "array" },
+    status: en("active", "archived"),
+  },
+}, [
+  [{ key: 1 }, { unique: true }],
+  [{ roleCategories: 1, status: 1 }],
+]);
+
+ensureCollection("role_skill_profiles", {
+  required: ["roleCategory", "level", "salaryBands"],
+  properties: {
+    roleCategory: str,
+    level: en("fresher"),
+    skills: { bsonType: "array" },
+    priorityCompetencies: { bsonType: "array" },
+    salaryBands: { bsonType: "object", required: ["basicMax", "standardMax", "advancedMax"] },
+    status: en("active", "archived"),
+  },
+}, [
+  [{ roleCategory: 1, level: 1 }, { unique: true }],
+]);
+
 // PR-01 / PR-06: hồ sơ ứng viên, năng lực gộp bằng competencyProfileService.
 ensureCollection("candidateprofiles", {
   required: ["userId"],

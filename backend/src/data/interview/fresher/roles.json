@@ -1,0 +1,46 @@
+{
+  "version": "fresher-2026-12-v1",
+  "source": "docs/plan/INTERVIEW_SCRIPTS_FRESHER.md mục 5, 7.1, 8.1, 9.1 (IV-01). `priorityCompetencies` ghi key của kịch bản (mục 6.4), đổi sang key LP-01 qua competencyMap.json khi đồng bộ. `salaryBands` đơn vị triệu đồng/tháng.",
+  "roles": [
+    {
+      "roleCategory": "frontend", "level": "fresher",
+      "salaryBands": { "basicMax": 11, "standardMax": 14, "advancedMax": 20 },
+      "priorityCompetencies": ["problem_solving", "communication", "learning_agility"],
+      "skills": [
+        { "skillKey": "fe_html_css", "weight": 0.15, "isCore": true },
+        { "skillKey": "js_core", "weight": 0.25, "isCore": true },
+        { "skillKey": "fe_react", "weight": 0.25, "isCore": true },
+        { "skillKey": "web_http_api", "weight": 0.15, "isCore": true },
+        { "skillKey": "fe_performance", "weight": 0.10, "isCore": false },
+        { "skillKey": "git", "weight": 0.10, "isCore": false }
+      ]
+    },
+    {
+      "roleCategory": "backend", "level": "fresher",
+      "salaryBands": { "basicMax": 12, "standardMax": 15, "advancedMax": 22 },
+      "priorityCompetencies": ["problem_solving", "quality_orientation", "learning_agility"],
+      "skills": [
+        { "skillKey": "be_oop", "weight": 0.15, "isCore": true },
+        { "skillKey": "be_rest_api", "weight": 0.25, "isCore": true },
+        { "skillKey": "be_database", "weight": 0.25, "isCore": true },
+        { "skillKey": "be_auth_security", "weight": 0.15, "isCore": true },
+        { "skillKey": "be_framework", "weight": 0.10, "isCore": false },
+        { "skillKey": "git", "weight": 0.10, "isCore": false }
+      ]
+    },
+    {
+      "roleCategory": "qa_tester", "level": "fresher",
+      "salaryBands": { "basicMax": 10, "standardMax": 12, "advancedMax": 18 },
+      "priorityCompetencies": ["quality_orientation", "communication", "problem_solving"],
+      "skills": [
+        { "skillKey": "qa_fundamentals", "weight": 0.20, "isCore": true },
+        { "skillKey": "qa_test_design", "weight": 0.25, "isCore": true },
+        { "skillKey": "qa_bug_report", "weight": 0.20, "isCore": true },
+        { "skillKey": "qa_api_testing", "weight": 0.10, "isCore": false },
+        { "skillKey": "qa_sql", "weight": 0.10, "isCore": false },
+        { "skillKey": "qa_automation", "weight": 0.10, "isCore": false },
+        { "skillKey": "qa_agile", "weight": 0.05, "isCore": false }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+ĐỖ VĂN KHOA - FRESHER BACKEND DEVELOPER (NODE.JS)
+
+KỸ NĂNG
+- Node.js, Express, MongoDB (Mongoose), Redis cơ bản
+- Xác thực bằng JWT, mã hóa mật khẩu bằng bcrypt
+- Viết tài liệu API bằng Swagger, kiểm thử API bằng Postman
+- Git, GitHub, Docker cơ bản
+
+DỰ ÁN
+Hệ thống đặt lịch khám bệnh (đồ án tốt nghiệp)
+- Thiết kế RESTful API cho các chức năng đặt lịch, hủy lịch, quản lý bác sĩ.
+- Thiết kế cơ sở dữ liệu MongoDB gồm các collection user, doctor, appointment.
+- Làm chức năng đăng nhập, phân quyền theo vai trò bệnh nhân, bác sĩ, quản trị viên bằng middleware.
+- Tổ chức code theo mô hình controller, service, model.

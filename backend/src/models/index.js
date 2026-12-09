@@ -40,3 +40,5 @@ export { CVDocument } from "./CVDocument.js";
 export { AIImprovementProposal } from "./AIImprovementProposal.js";
 export { CompanyPractice } from "./CompanyPractice.js";
 export { CompanyPracticeRound } from "./CompanyPracticeRound.js";
+export { Skill } from "./Skill.js";
+export { RoleSkillProfile } from "./RoleSkillProfile.js";

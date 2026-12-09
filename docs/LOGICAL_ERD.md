@@ -1,9 +1,9 @@
 # Logical ERD — ProInterview
 
-> Cập nhật: 2026-12-03 · nguồn: `backend/src/models/*.js` (40 model).
+> Cập nhật: 2026-12-03 · nguồn: `backend/src/models/*.js` (42 model).
 > Script tạo DB tương ứng: [database/prointerview_schema.mongodb.js](database/prointerview_schema.mongodb.js).
 > Mức khái niệm (chỉ tên thực thể): [SDD Figure 4.2.1](report/figures/image61.png).
-> Sơ đồ toàn bộ collection: [LOGICAL_ERD.drawio](LOGICAL_ERD.drawio) (cập nhật 03/12/2026: bỏ `MENTOR_PEER_REVIEW` sau khi gỡ model, còn 40 collection) · [LOGICAL_ERD.png](LOGICAL_ERD.png) (ảnh xuất ngày 30/11/2026, còn `MENTOR_PEER_REVIEW`). Các mục Mermaid bên dưới có đủ 40 model; `CompanyPractice`, `CompanyPracticeRound` ở mục A4.
+> Sơ đồ toàn bộ collection: [LOGICAL_ERD.drawio](LOGICAL_ERD.drawio) (cập nhật 03/12/2026: bỏ `MENTOR_PEER_REVIEW` sau khi gỡ model, còn 40 collection) · [LOGICAL_ERD.png](LOGICAL_ERD.png) (ảnh xuất ngày 30/11/2026, còn `MENTOR_PEER_REVIEW`). Các mục Mermaid bên dưới có đủ 42 model; `CompanyPractice`, `CompanyPracticeRound` ở mục A4; `Skill`, `RoleSkillProfile` ở mục A5 (chưa có trong file drawio).
 
 ## Quy ước
 
@@ -474,6 +474,38 @@ erDiagram
     }
 ```
 
+## A5. Phỏng vấn AI có cấu trúc (GĐ 8, IV-01)
+
+Danh mục kỹ năng và hồ sơ kỹ năng theo vai trò cho phỏng vấn AI cấp fresher (REQ AIS-01, AIS-05). Không có khóa ngoại ObjectId: liên kết bằng key chuỗi (`skillKey` → `SKILL.key`, `priorityCompetencies` → key bộ tiêu chí LP-01, `roleCategory` → `config/roleCategories.json`). Dữ liệu đồng bộ từ `backend/src/data/interview/fresher/` bằng `npm run db:sync-interview-skills`.
+
+```mermaid
+erDiagram
+    ROLE_SKILL_PROFILE ||--|{ PROFILE_SKILL : "«embedded» skills"
+    SKILL ||--o{ PROFILE_SKILL : "skillKey (chuỗi)"
+    SKILL {
+        ObjectId _id PK
+        string key "UK, ^[a-z][a-z0-9_]*$"
+        string name
+        enum type "technical|competency"
+        array aliases "chữ thường, NFC"
+        array roleCategories "key roleCategories.json"
+        enum status "active|archived"
+    }
+    ROLE_SKILL_PROFILE {
+        ObjectId _id PK
+        string roleCategory "UK cùng level"
+        enum level "fresher"
+        array priorityCompetencies "key LP-01"
+        object salaryBands "basicMax < standardMax < advancedMax"
+        enum status "active|archived"
+    }
+    PROFILE_SKILL {
+        string skillKey "→ SKILL.key"
+        number weight "0-1, tổng = 1"
+        bool isCore
+    }
+```
+
 ## B. Khóa học · Giỏ hàng · Đánh giá
 
 ```mermaid
@@ -891,6 +923,8 @@ erDiagram
 | COMPANY_PRACTICE – COMPANY_PRACTICE_ROUND | 1 – 1..10 | Unique `{practiceId, order}`; công ty vắng thì mở lại chính vòng đó (CP-02) |
 | JOB_POST khung giờ – COMPANY_PRACTICE_ROUND | 1 – 0..1 đã đặt | Partial unique `{jobPostId, date, timeSlot}` khi `status: scheduled` (`slot_scheduled_unique`) → mỗi khung giờ của job 1 vòng (CP-02) |
 | COMPANY_PRACTICE_ROUND link khách | — | Partial unique `guestLink.tokenHash` khi khác rỗng; chỉ lưu hash (Q19, CP-02) |
+| ROLE_SKILL_PROFILE – SKILL | 1 – 6..n kỹ năng kỹ thuật | Unique `{roleCategory, level}`; `skillKey` không trùng trong một hồ sơ; khớp alias CV/JD chỉ trong kỹ năng của hồ sơ (IV-01) |
+| SKILL `key` | — | Unique; `type: competency` thì `key` phải có trong bộ tiêu chí LP-01 (IV-01) |
 
 ## Thay đổi so với Conceptual ERD cũ
 

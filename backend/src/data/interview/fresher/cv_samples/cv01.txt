@@ -1,0 +1,20 @@
+NGUYỄN MINH ANH - FRESHER FRONTEND DEVELOPER
+Email: minhanh.dev@example.com | github.com/minhanh-dev
+
+MỤC TIÊU NGHỀ NGHIỆP
+Sinh viên mới tốt nghiệp ngành Kỹ thuật phần mềm, mong muốn trở thành Frontend Developer xây dựng giao diện web thân thiện.
+
+KỸ NĂNG
+- Ngôn ngữ: HTML5, CSS3, JavaScript (ES6+)
+- Thư viện: ReactJS, React Router, Redux Toolkit
+- Giao diện: Tailwind CSS, Bootstrap, thiết kế responsive cho điện thoại
+- Công cụ: Git, GitHub, Figma, VS Code
+
+DỰ ÁN
+Website bán sách trực tuyến (đồ án tốt nghiệp, nhóm 4 người)
+- Xây dựng trang danh sách sản phẩm, giỏ hàng và thanh toán bằng ReactJS.
+- Gọi REST API của backend bằng Axios, hiển thị trạng thái đang tải và thông báo lỗi.
+- Quản lý trạng thái giỏ hàng bằng Redux Toolkit.
+
+Ứng dụng ghi chú cá nhân
+- Dùng React Hooks (useState, useEffect), lưu dữ liệu vào localStorage.

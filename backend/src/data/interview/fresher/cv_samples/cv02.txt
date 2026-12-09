@@ -1,0 +1,18 @@
+TRAN QUOC BAO
+Junior Frontend Developer (Fresher)
+
+SUMMARY
+Recent IT graduate with hands-on experience building web applications with React and Next.js. Interested in clean UI and fast-loading pages.
+
+TECHNICAL SKILLS
+Languages: TypeScript, JavaScript, HTML, CSS
+Frameworks: React, Next.js, Zustand
+Styling: SCSS, Material UI
+Other: RESTful APIs, Lighthouse, Git
+
+EXPERIENCE
+Frontend Intern - ABC Software (06/2026 - 09/2026)
+- Built reusable components for an admin dashboard in React and TypeScript.
+- Integrated RESTful APIs and handled loading/error states.
+- Improved Lighthouse performance score from 62 to 88 by lazy loading images and code splitting routes.
+- Opened pull requests and fixed review comments on GitLab.

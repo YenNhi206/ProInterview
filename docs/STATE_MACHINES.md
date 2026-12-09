@@ -714,3 +714,9 @@ stateDiagram-v2
 | `unmatched` / `failed` → `received` | Lần gọi sau cùng `sepayId` chạy lại từ đầu (chỉ `processed`, `held_inactive_account` và `received` không phải giỏ hàng bị coi là trùng) | — |
 
 Webhook gửi lại khi bản ghi đang `processed` / `held_inactive_account` trả 200 `idempotent: true`, **không ghi gì** (không chuyển `ignored`). Bản ghi `received` của đơn không phải giỏ hàng (lần trước dừng giữa chừng) cũng bị coi là trùng nên không tự chạy lại; đơn đó chờ admin xác nhận tay. Lỗi trước khi ghi log (MongoDB chưa sẵn sàng 503, sai API key 401, thiếu id giao dịch 400) không tạo bản ghi. Mọi trường hợp đã ghi log đều trả HTTP 200 cho SePay. `npm run qa:sepay-reconcile` (QA-04) đọc 20 bản ghi `processed` mới nhất. Không job nào lọc theo status này.
+
+---
+
+## 25. Kỹ năng và hồ sơ kỹ năng — `Skill.status`, `RoleSkillProfile.status` (IV-01)
+
+Hai trạng thái `active` → `archived`, không có sơ đồ riêng. Chỉ đổi bằng cách sửa file trong `backend/src/data/interview/fresher/` rồi chạy `npm run db:sync-interview-skills` (`syncFresherSkills`, `services/interviewSkillCatalogService.js`); chưa có API. Script không tự lưu trữ skill có trong DB mà không có trong file, chỉ liệt kê (`untracked`). `buildRoleAliasIndex` (`utils/skillAliasMatcher.js`) bỏ skill `archived`. Không job nào lọc theo status này.

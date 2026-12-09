@@ -1,0 +1,17 @@
+NGUYỄN THẢO VY - FRESHER TESTER
+
+MỤC TIÊU
+Trở thành Tester chuyên nghiệp, góp phần đảm bảo chất lượng sản phẩm phần mềm.
+
+KỸ NĂNG
+- Kiến thức kiểm thử phần mềm, đang ôn chứng chỉ ISTQB Foundation
+- Phân tích tài liệu yêu cầu, viết test case, test plan
+- Áp dụng phân vùng tương đương và phân tích giá trị biên
+- Báo lỗi và theo dõi lỗi trên Jira
+- Quy trình Scrum: tham gia daily meeting, sprint planning
+
+DỰ ÁN
+Ứng dụng đặt đồ ăn (đồ án)
+- Kiểm thử thủ công các chức năng đăng ký, đặt món, thanh toán.
+- Viết hơn 150 test case và thực hiện kiểm thử hồi quy trước mỗi lần phát hành.
+- Log bug kèm ảnh chụp màn hình và các bước tái hiện.
