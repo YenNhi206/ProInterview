@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { INTERACTION_EVENT_TYPES, RESPONSE_STATUSES } from "../constants/interviewInteraction.js";
 
 const { Schema } = mongoose;
 
@@ -156,6 +157,17 @@ const interviewSessionSchema = new Schema(
         durationSeconds: { type: Number, default: 0 },
         recordedAt: { type: Date },
         questionBankId: { type: Schema.Types.ObjectId, ref: "QuestionBank", default: null },
+        // IV-10: kết quả xử lý im lặng (spec mục 6.2). null ở buổi trước IV-10.
+        responseStatus: { type: String, enum: [...RESPONSE_STATUSES, null], default: null },
+        interactionEvents: {
+          type: [
+            new Schema(
+              { type: { type: String, enum: INTERACTION_EVENT_TYPES, required: true }, at: { type: Date, required: true } },
+              { _id: false },
+            ),
+          ],
+          default: undefined,
+        },
         // LLM chấm thiếu tiêu chí (sau retry) → điểm fallback 3 + vào hàng đợi moderator
         evaluationIncomplete: { type: Boolean, default: false },
         incompleteFields:     [{ type: String }],

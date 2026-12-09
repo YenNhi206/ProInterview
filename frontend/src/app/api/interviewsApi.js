@@ -158,18 +158,37 @@ export async function evaluateInterviewSession(sessionId, answers = [], question
  * Lưu câu trả lời + behavioral data cho 1 câu hỏi. Fire-and-forget từ client.
  * Route: PATCH /api/interviews/sessions/:id
  * @param {string} sessionId
- * @param {{ questionIndex, questionText, transcript, durationSeconds, behavioralData?, redFlags? }} params
+ * IV-10: kèm `responseStatus` (answered | no_response | skipped) và `interactionEvents[] {type, at}`.
+ * @param {{ questionIndex, questionText, transcript, durationSeconds, behavioralData?, redFlags?, responseStatus?, interactionEvents? }} params
  */
-export async function saveAnswer(sessionId, { questionIndex, questionText, transcript, durationSeconds, behavioralData, redFlags }) {
+export async function saveAnswer(sessionId, { questionIndex, questionText, transcript, durationSeconds, behavioralData, redFlags, responseStatus, interactionEvents }) {
   if (!hasAuthCredentials() || !sessionId) return { success: false };
   try {
     const res = await authFetch(`/api/interviews/sessions/${encodeURIComponent(sessionId)}`, {
       method: "PATCH",
       headers: { ...jsonHeaders },
-      body: JSON.stringify({ questionIndex, questionText, transcript, durationSeconds, behavioralData, redFlags }),
+      body: JSON.stringify({ questionIndex, questionText, transcript, durationSeconds, behavioralData, redFlags, responseStatus, interactionEvents }),
     });
     const body = await res.json().catch(() => ({}));
     return res.ok && body.success ? { success: true } : { success: false };
+  } catch {
+    return { success: false };
+  }
+}
+
+/**
+ * IV-10: ngưỡng im lặng của buổi (chụp lúc tạo, IV-18) và chữ câu nhắc đã duyệt.
+ * @returns {Promise<{ success: boolean, silence?: object, promptLines?: Record<string, string> }>}
+ */
+export async function getInterviewRoomConfig(sessionId) {
+  if (!hasAuthCredentials() || !sessionId) return { success: false };
+  try {
+    const res = await authFetch(`/api/interviews/sessions/${encodeURIComponent(sessionId)}/room-config`, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+    });
+    const body = await res.json().catch(() => ({}));
+    return res.ok && body.success ? { success: true, silence: body.silence, promptLines: body.promptLines } : { success: false };
   } catch {
     return { success: false };
   }

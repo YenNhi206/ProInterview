@@ -437,6 +437,7 @@ export function InterviewFeedback() {
           suggestion:    evalQ.suggestion,
           ...effectiveEvaluation(evalQ),
           rubric:        companyRubricView(evalQ), // JB-14: chỉ câu doanh nghiệp, câu khác null
+          responseStatus: evalQ.responseStatus ?? null, // IV-10
         }));
         setRealFeedback(mapped);
         if (res.freeQuestionCount) setFreeLimit(res.freeQuestionCount);
@@ -1044,7 +1045,11 @@ export function InterviewFeedback() {
                     <div className="mb-4 mt-4 flex items-center gap-2.5 rounded-md border border-dashed border-violet-200 bg-violet-50/30 px-4 py-3">
                       <Microphone className="h-4 w-4 text-violet-400" />
                       <p className="text-xs text-violet-600">
-                        Chưa có ghi âm cho câu này, trả lời bằng giọng nói trong lần phỏng vấn tiếp theo để xem transcript tại đây.
+                        {item.responseStatus === "no_response"
+                          ? "Ứng viên không trả lời câu này."
+                          : item.responseStatus === "skipped"
+                            ? "Bạn đã bỏ qua câu này."
+                            : "Chưa có ghi âm cho câu này, trả lời bằng giọng nói trong lần phỏng vấn tiếp theo để xem transcript tại đây."}
                       </p>
                     </div>
                   )}
