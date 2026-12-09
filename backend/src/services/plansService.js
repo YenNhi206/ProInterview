@@ -73,13 +73,11 @@ export async function activatePlan(userId, body) {
     updates["quota.cvAnalysisUsed"]            = 0;
     updates["quota.interviewLimit"]            = 3;
     updates["quota.interviewUsed"]             = 0;
-    updates["quota.interviewQuestionsAllowed"] = 5;
   } else if (plan === "elite_pro") {
     updates["quota.cvAnalysisLimit"]           = 30;
     updates["quota.cvAnalysisUsed"]            = 0;
     updates["quota.interviewLimit"]            = 8;
     updates["quota.interviewUsed"]             = 0;
-    updates["quota.interviewQuestionsAllowed"] = 5;
   }
 
   const u = await User.findByIdAndUpdate(userId, { $set: updates }, { new: true }).select("plan planExpiresAt quota").lean();
@@ -98,7 +96,6 @@ export async function cancelPlan(userId) {
         planExpiresAt: null,
         "quota.cvAnalysisLimit": 3,
         "quota.interviewLimit": 1,
-        "quota.interviewQuestionsAllowed": 3,
         "quota.resetAt": null,
         // Dùng $min để clamp used về giới hạn free, không zero ra hoàn toàn
         // (xử lý bằng $min trong update riêng bên dưới)

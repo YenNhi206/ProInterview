@@ -1,7 +1,6 @@
 import { Router } from "express";
 import multer from "multer";
 import { authJwt } from "../middleware/authJwt.js";
-import { injectionRateLimit } from "../middleware/injectionRateLimit.js";
 import { analyzeFaceLimiter } from "../middleware/rateLimiters.js";
 import { InterviewsController } from "../controllers/interviewsController.js";
 import { asyncHandler } from "../middleware/asyncHandler.js";
@@ -42,21 +41,12 @@ interviewsRouter.post(
   asyncHandler(InterviewsController.analyzeFace),
 );
 
-// AI question generation — injectionRateLimit blocks users with ≥3 injection attempts/hour
-// Không còn được Interview.jsx gọi (xem generate-followup-questions) — giữ làm rollback path.
-interviewsRouter.post(
-  "/generate-questions",
-  authJwt,
-  injectionRateLimit,
-  asyncHandler(InterviewsController.generateQuestions),
-);
-
-// Mid-interview: 2 câu hỏi cá nhân hóa dựa trên CV/JD + câu trả lời thật của 3 câu baseline
+// IV-09: 2 endpoint sinh câu bằng LLM đã ngừng (quyết định IV-00), trả 410.
+interviewsRouter.post("/generate-questions", authJwt, asyncHandler(InterviewsController.retiredQuestionGeneration));
 interviewsRouter.post(
   "/sessions/:id/generate-followup-questions",
   authJwt,
-  injectionRateLimit,
-  asyncHandler(InterviewsController.generateFollowUpQuestions),
+  asyncHandler(InterviewsController.retiredQuestionGeneration),
 );
 interviewsRouter.post(
   "/extract-cv-text",

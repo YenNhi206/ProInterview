@@ -146,7 +146,7 @@ const PLANS = [
     subtitle: "Khởi đầu",
     features: [
       "03 lượt phân tích CV theo vị trí ứng tuyển",
-      "01 phiên AI Interview trải nghiệm với 03 câu hỏi cơ bản",
+      "01 phiên AI Interview theo CV và vị trí ứng tuyển (05 câu hỏi chấm điểm)",
       "Nhận kết quả đánh giá tổng quan sau phiên luyện tập",
     ],
     cta: "Bắt đầu ngay",
@@ -159,7 +159,7 @@ const PLANS = [
     subtitle: "Tăng tốc",
     features: [
       "10 lượt phân tích CV theo từng vị trí ứng tuyển",
-      "03 phiên AI Interview cá nhân hóa theo CV và vị trí ứng tuyển (05 câu hỏi/phiên)",
+      "03 phiên AI Interview theo CV và vị trí ứng tuyển (07 câu hỏi chấm điểm/phiên, thêm 1 câu chuyên môn và 1 câu hành vi)",
       "Đánh giá câu trả lời và gợi ý cải thiện chi tiết cho từng câu hỏi",
       "Ưu đãi 5% khi booking Mentor và đăng ký khóa học từ Mentor",
     ],
@@ -173,7 +173,7 @@ const PLANS = [
     subtitle: "Bứt phá",
     features: [
       "30 lượt phân tích CV theo từng vị trí ứng tuyển",
-      "08 phiên AI Interview cá nhân hóa theo CV và vị trí ứng tuyển (05 câu hỏi/phiên)",
+      "08 phiên AI Interview theo CV và vị trí ứng tuyển (07 câu hỏi chấm điểm/phiên, thêm 1 câu chuyên môn và 1 câu hành vi)",
       "Đánh giá câu trả lời và gợi ý cải thiện chi tiết cho từng câu hỏi",
       "Ưu đãi 10% khi booking Mentor và đăng ký khóa học từ Mentor",
     ],

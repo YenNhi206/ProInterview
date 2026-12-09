@@ -1,22 +1,12 @@
-import mongoose from "mongoose";
 import { InterviewSession, EXCLUDE_ABANDONED_SESSIONS } from "../models/InterviewSession.js";
 import { Report, AI_REPORT_TARGET_TYPES } from "../models/Report.js";
-import { MentorKnowledge } from "../models/MentorKnowledge.js";
 import { User } from "../models/User.js";
-import {
-  generateQuestionsFromText,
-  computeCoverage,
-  extractPDFText,
-  evaluateTranscripts,
-} from "../services/interviewQuestionService.js";
-import { resolveTopCompetencies } from "../services/competencyFramework.js";
+import { extractPDFText, evaluateTranscripts } from "../services/interviewQuestionService.js";
 import { BASELINE_QUESTIONS } from "../config/baselineQuestions.js";
 import { scheduleCompetencyRecompute } from "../services/competencyProfileService.js";
 import { logger } from "../config/logger.js";
 import { syncPlanExpiry } from "../services/plansService.js";
-import { harvest as harvestQuestions, applyDeprecationPolicy, toSessionQuestion } from "../services/questionBankService.js";
-import { selectCompanyQuestionsForSession } from "../services/companyInterviewQuestionService.js";
-import { roleCategoryKeysForInterviewRole, getRoleCategory, roleCategoryName } from "../services/roleCategories.js";
+import { getRoleCategory, roleCategoryName } from "../services/roleCategories.js";
 import { InterviewScript } from "../models/InterviewScript.js";
 import { RoleSkillProfile } from "../models/RoleSkillProfile.js";
 import { upsertIncompleteEvaluationItem } from "../services/moderationQueueService.js";
@@ -141,17 +131,6 @@ function isProUser(user) {
 }
 
 /**
- * Câu follow-up LLM đã sinh của buổi (JB-06 sửa (1)). Session mới đánh `source`; session cũ (trước JB-06,
- * không có câu doanh nghiệp) thì follow-up là mọi câu sau 3 câu baseline.
- */
-function followUpQuestionsOf(session) {
-  const questions = session.questions ?? [];
-  const tagged = questions.filter((q) => q.source === "llm_followup");
-  if (tagged.length || questions.some((q) => q.source)) return tagged;
-  return session.companyQuestions?.length ? [] : questions.slice(3);
-}
-
-/**
  * Số câu đầu buổi user free xem được kết quả: 3 câu baseline + câu doanh nghiệp (JB-06, mọi gói).
  * Câu follow-up (Pro) không tính. Session cũ không đánh nguồn → 3.
  */
@@ -245,88 +224,6 @@ function applySessionCompletion(session, { answers, totalDurationSeconds, behavi
   session.completedAt = new Date();
 }
 
-// ── Accumulation helper ───────────────────────────────────────────────────────
-/**
- * Lấy few-shot examples từ MongoDB: câu hỏi chất lượng cao từ sessions cùng role/competency.
- * Trả về mảng string câu hỏi — inject vào LLM prompt để "học" từ data thực tế.
- * Ban đầu trả [] (chưa có data), tự cải thiện khi user dùng nhiều.
- */
-async function getFewShotExamples(roleCategory, competencyIds, limit = 3) {
-  try {
-    // ── Nguồn 1: AI sessions đã hoàn thành (behavior questions chất lượng cao) ──
-    const sessions = await InterviewSession.find({
-      "competencyProfile.roleCategory": roleCategory,
-      "competencyProfile.competencyIds": { $in: competencyIds },
-      status: "completed",
-    })
-      .sort({ createdAt: -1 })
-      .limit(20)
-      .select("questions competencyProfile")
-      .lean();
-
-    const candidates = sessions
-      .flatMap(s => s.questions ?? [])
-      .filter(q =>
-        q.layer === "behavior" &&
-        q.question?.length > 20 &&
-        competencyIds.includes(q.competencyId)
-      );
-
-    const seen = new Set();
-    const aiExamples = candidates
-      .filter(q => {
-        const key = q.question.slice(0, 40);
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      })
-      .slice(0, limit)
-      .map(q =>
-        `[${q.competencyName || q.competencyId}] ${q.question}` +
-        (q.ddiKeyActionTargeted ? ` (DDI: ${q.ddiKeyActionTargeted})` : "")
-      );
-
-    // ── Nguồn 2: Mentor knowledge (chuyên gia thật — trọng số cao hơn) ──────────
-    // Guard: bỏ qua khi roleCategory rỗng — $regex:"" sẽ match toàn bộ collection
-    const roleKey = roleCategory.trim().slice(0, 20);
-    let mentorDocs = [];
-    if (roleKey) {
-      mentorDocs = await MentorKnowledge.find({
-        $or: [
-          { menteeRole: { $regex: roleKey, $options: "i" } },
-          { field:      { $regex: roleKey, $options: "i" } },
-        ],
-        "questionsAsked.0": { $exists: true }, // chỉ lấy docs có ít nhất 1 câu hỏi
-      })
-        .sort({ createdAt: -1 })
-        .limit(10)
-        .lean();
-    }
-
-    const mentorExamples = mentorDocs
-      .flatMap(mk => [
-        ...mk.questionsAsked.slice(0, 2).map(q => `[MENTOR_INSIGHT: ${mk.menteeRole || mk.field}] ${q}`),
-        ...mk.keyInsights.slice(0, 1).map(i => `[MENTOR_ADVICE] ${i}`),
-      ])
-      .slice(0, limit);
-
-    // Mentor examples ưu tiên đầu danh sách — inject trước AI examples
-    const examples = [...mentorExamples, ...aiExamples].slice(0, limit * 2);
-
-    logger.info("few_shot_examples_fetched", {
-      roleCategory,
-      competencyIds,
-      aiCount:     aiExamples.length,
-      mentorCount: mentorExamples.length,
-      total:       examples.length,
-    });
-
-    return examples;
-  } catch {
-    return [];
-  }
-}
-
 // ── Controller ────────────────────────────────────────────────────────────────
 export const InterviewsController = {
 
@@ -384,126 +281,14 @@ export const InterviewsController = {
   },
 
   /**
-   * POST /api/interviews/sessions — Tạo buổi phỏng vấn mới.
-   * IV-08: có `roleCategory` → buổi theo kịch bản (plan builder, chỉ câu đã duyệt). Không có → buổi cũ 3 câu
-   * baseline (gỡ ở IV-09). Cả hai luồng **không nhận câu hỏi từ body**: câu do server chọn.
+   * POST /api/interviews/sessions — Tạo buổi phỏng vấn theo kịch bản đã duyệt (IV-08). Bắt buộc `roleCategory`;
+   * IV-09 gỡ luồng cũ 3 câu baseline + follow-up LLM. Không nhận câu hỏi từ body: câu do plan builder chọn.
    */
   createSession: async (req, res) => {
-    if (req.body?.roleCategory !== undefined) return createPlannedSession(req, res);
-    try {
-      const {
-        hrGender = "female", competencyProfile, questions, inferredRole, inferredSeniority, coverageScore,
-        cvText = "", jdText = "", position = "", field = "", jobPostId = null,
-      } = req.body;
-      const userId = req.userId;
-
-      // JB-06: kiểm định dạng trước khi trừ lượt; job đóng / không có câu hợp lệ thì buổi chạy như cũ.
-      if (jobPostId && !mongoose.isValidObjectId(jobPostId)) {
-        return res.status(400).json({ success: false, error: "Mã tin tuyển dụng không hợp lệ." });
-      }
-
-      await syncPlanExpiry(userId);
-
-      // Atomic quota check+increment: ngăn race condition khi 2 request đồng thời
-      // $expr cho phép so sánh 2 field trong cùng document trong một atomic op
-      const userForQuota = await User.findOneAndUpdate(
-        { _id: userId, $expr: { $lt: ["$quota.interviewUsed", "$quota.interviewLimit"] } },
-        { $inc: { "quota.interviewUsed": 1 } },
-        { new: false },
-      );
-      // findOneAndUpdate trả null → không match: user không tồn tại hoặc hết quota
-      if (!userForQuota) {
-        const userCheck = await User.findById(userId).lean();
-        if (!userCheck) return res.status(404).json({ success: false, error: "Không tìm thấy người dùng." });
-        return res.status(403).json({ success: false, error: "Bạn đã hết lượt phỏng vấn thử miễn phí." });
-      }
-      const user = userForQuota;
-
-      // Baseline-question flow không gọi LLM trước khi tạo session → competencyProfile sẽ trống
-      // cho user free (không bao giờ trigger follow-up generation). Tính trước bằng keyword
-      // matching (zero LLM cost) để few-shot accumulation + admin analytics vẫn có data cho
-      // mọi user, không chỉ Pro user đã sinh được follow-up questions.
-      let resolvedProfile = competencyProfile;
-      if (!resolvedProfile && (cvText || jdText || position)) {
-        const { roleCategory, competencyIds } = resolveTopCompetencies(position, field, cvText, jdText, 3);
-        resolvedProfile = {
-          roleCategory,
-          competencyIds,
-          competencyCoverage: competencyIds,
-          detectedFromText: competencyIds,
-          generatedAt: new Date().toISOString(),
-        };
-      }
-
-      // JB-06: câu doanh nghiệp đi sau 3 câu baseline (chỉ buổi tạo kèm câu baseline từ FE).
-      // Lỗi chọn câu không được chặn buổi phỏng vấn: log rồi chạy như cũ.
-      // IV-08: body `questions` chỉ còn là cờ "buổi có câu baseline"; chữ và metadata câu lấy từ config, không
-      // từ body (trước đây câu lạ do client gửi được lưu nguyên vào buổi).
-      const baseQuestions = Array.isArray(questions) && questions.length
-        ? BASELINE_QUESTIONS.map((q) => ({ ...q, source: "baseline", competencyId: q.competencyId ?? "" }))
-        : [];
-      let companyItems = [];
-      if (baseQuestions.length) {
-        try {
-          companyItems = await selectCompanyQuestionsForSession({
-            jobPostId,
-            roleCategoryKeys: roleCategoryKeysForInterviewRole(resolvedProfile?.roleCategory),
-          });
-        } catch (err) {
-          logger.error("company_questions_select_failed", { userId, jobPostId, error: err?.message });
-        }
-      }
-      const companyQuestions = companyItems.map((item, i) => ({
-        ...toSessionQuestion(item.question, baseQuestions.length + i),
-        id: `company${i + 1}`,
-        source: "company",
-      }));
-
-      // JB-06 sửa (2): buổi có câu doanh nghiệp được 5 câu (free) / 7 câu (Pro), không theo quota thường.
-      const questionsAllowed = companyItems.length
-        ? (isProUser(user) ? 7 : 5)
-        : user.quota.interviewQuestionsAllowed || 3;
-
-      // C-09 (đề xuất ax): buổi không qua LLM (3 baseline, gói free) lấy vị trí ứng viên đã nhập làm tên buổi,
-      // giống fallback `inferred_role || position` khi sinh câu follow-up; follow-up không ghi đè khi đã có.
-      const roleLabel = sessionRoleLabel(inferredRole, position);
-      const session = await InterviewSession.create({
-        userId,
-        hrGender,
-        questionsAllowed,
-        status: "in_progress",
-        planAtTime: user.plan,
-        // BR-11: ghi kỳ quota đã trừ lượt (user là bản trước $inc) để job bỏ dở hoàn đúng kỳ.
-        quotaCharge: { resetAt: user.quota?.resetAt ?? null },
-        // Lưu competency data từ generate step (passed from frontend)
-        ...(resolvedProfile    && { competencyProfile: resolvedProfile }),
-        ...(baseQuestions.length && { questions: [...baseQuestions, ...companyQuestions] }),
-        ...(companyItems.length && {
-          companyQuestions: companyItems.map((item) => ({
-            questionId: item.question._id,
-            companyId: item.companyId,
-            jobPostId: item.jobPostId,
-            rubricId: item.rubricId,
-          })),
-        }),
-        ...(roleLabel          && { inferredRole: roleLabel }),
-        ...(inferredSeniority  && { inferredSeniority }),
-        ...(coverageScore      && { coverageScore }),
-      });
-
-      if (companyItems.length) {
-        logger.info("company_questions_inserted", {
-          sessionId: String(session._id),
-          companyId: String(companyItems[0].companyId),
-          count: companyItems.length,
-          byJob: Boolean(jobPostId),
-        });
-      }
-
-      res.status(201).json({ success: true, session });
-    } catch (error) {
-      res.status(500).json({ success: false, error: error.message });
+    if (!req.body?.roleCategory) {
+      return res.status(400).json({ success: false, error: "Vui lòng chọn vị trí phỏng vấn." });
     }
+    return createPlannedSession(req, res);
   },
 
   /** PATCH /api/interviews/sessions/:id — Cập nhật câu trả lời + behavioral data */
@@ -655,214 +440,11 @@ export const InterviewsController = {
   },
 
   /**
-   * POST /api/interviews/generate-questions
-   * Body: { cvText?, jdText?, position?, field?, level? }
-   *
-   * Flow:
-   *  1. getFewShotExamples — query MongoDB (trả [] nếu chưa có data)
-   *  2. generateQuestionsFromText — SHRM/DDI competency-grounded generation
-   *  3. Trả về questions + competencyProfile (frontend lưu sessionStorage để attach vào session)
-   *
-   * Không còn được Interview.jsx gọi từ sau khi chuyển sang flow 3 baseline + 2 follow-up
-   * (xem generateFollowUpQuestions dưới). Giữ lại làm rollback path — xoá sau khi flow mới ổn định.
+   * IV-09: `POST /api/interviews/generate-questions` và `POST /sessions/:id/generate-followup-questions` đã ngừng
+   * (quyết định IV-00: không sinh chữ bằng LLM trong vòng đời buổi phỏng vấn). Trả 410, dữ liệu cũ giữ nguyên.
    */
-  generateQuestions: async (req, res) => {
-    try {
-      const { cvText = "", jdText = "", position = "", field = "", level = "" } = req.body;
-
-      // Quota pre-check BEFORE calling LLM — prevents token waste when user has no quota left.
-      // createSession also checks quota, but that runs after the LLM call. Checking here ensures
-      // we never consume expensive LLM tokens for a request that will be rejected at session creation.
-      await syncPlanExpiry(req.userId);
-      const userForQuota = await User.findById(req.userId).select("quota").lean();
-      if (!userForQuota) {
-        return res.status(404).json({ success: false, error: "Người dùng không tồn tại" });
-      }
-      if (userForQuota.quota.interviewUsed >= userForQuota.quota.interviewLimit) {
-        return res.status(403).json({ success: false, error: "quota_exceeded", message: "Bạn đã hết lượt phỏng vấn thử. Vui lòng nâng cấp gói." });
-      }
-
-      logger.info("generate_questions_start", { userId: req.userId, position, field, cvTextLen: cvText.length });
-
-      // Layer 3: Accumulation — lấy few-shot từ MongoDB (sẽ giàu dần theo thời gian)
-      // Detect role sơ bộ để query đúng collection
-      const { resolveTopCompetencies } = await import("../services/competencyFramework.js");
-      const { roleCategory, competencyIds: preIds } = resolveTopCompetencies(position, field, cvText, jdText, 4);
-      const fewShotExamples = await getFewShotExamples(roleCategory, preIds);
-
-      if (fewShotExamples.length > 0) {
-        logger.info("generate_questions_fewshot", { userId: req.userId, count: fewShotExamples.length });
-      }
-
-      // Layer 1+2: SHRM/DDI grounded generation
-      const result = await generateQuestionsFromText({
-        cvText, jdText, position, field, level, fewShotExamples,
-        userId: req.userId,
-        sessionId: null, // session created after question generation
-      });
-
-      const combined = `${cvText} ${jdText}`;
-      const coverage = computeCoverage(result.questions, combined);
-
-      // Fallback: nếu pre-LLM keyword matching không detect được competencies (thường xảy ra
-      // khi user dùng form-only, không có CV/JD text), reconstruct từ questions LLM đã sinh.
-      // Đảm bảo competencyProfile luôn có data để few-shot accumulation hoạt động.
-      const profile = result.competencyProfile;
-      if (!profile.competencyIds?.length && result.questions?.length) {
-        const uniqueIds   = [...new Set(result.questions.map((q) => q.competencyId).filter(Boolean))];
-        const uniqueNames = [...new Set(result.questions.map((q) => q.competencyName).filter(Boolean))];
-        profile.competencyIds      = uniqueIds;
-        profile.competencyCoverage = uniqueNames;
-        profile.roleCategory       = profile.roleCategory || result.inferredRole || position || field || "general";
-        profile.generatedAt        = profile.generatedAt  || new Date().toISOString();
-      }
-
-      logger.info("generate_questions_ok", {
-        userId:       req.userId,
-        questionCount: result.questions.length,
-        inferredRole:  result.inferredRole,
-        competencies:  profile.competencyIds.join(","),
-        fewShotCount:  fewShotExamples.length,
-      });
-
-      res.json({
-        success: true,
-        questions:         result.questions,
-        inferredRole:      result.inferredRole,
-        inferredSeniority: result.inferredSeniority,
-        competencyProfile: profile,
-        coverageScore:     coverage,
-      });
-    } catch (error) {
-      logger.error("generate_questions_failed", { userId: req.userId, error: error.message });
-      res.status(500).json({ success: false, error: error.message });
-    }
-  },
-
-  /**
-   * POST /api/interviews/sessions/:id/generate-followup-questions
-   * Body: { cvText?, jdText?, position?, field?, level?, baselineAnswers: [{questionIndex, transcript}] }
-   *
-   * Sinh 2 câu hỏi cá nhân hóa GIỮA buổi phỏng vấn — dựa trên CV/JD + câu trả lời thật của
-   * ứng viên cho 3 câu baseline (đào sâu vào điều ứng viên vừa nói, không chỉ CV facts chung).
-   * Chỉ Pro user gọi tới đây (free user bị chặn ở UpgradeModal trước khi tới bước này) — đây
-   * chính là cost-win của refactor: free user không tốn LLM/D-ID nào cho 2 câu này nữa.
-   */
-  generateFollowUpQuestions: async (req, res) => {
-    try {
-      const { id } = req.params;
-
-      // Backend guard: chỉ Pro user được sinh câu hỏi cá nhân hóa (FE chặn bằng UpgradeModal
-      // nhưng không đủ — user có thể gọi API trực tiếp để tốn LLM/D-ID credit của hệ thống).
-      await syncPlanExpiry(req.userId);
-      const userForPlan = await User.findById(req.userId).select("plan planExpiresAt").lean();
-      if (!userForPlan) {
-        return res.status(404).json({ success: false, error: "Người dùng không tồn tại." });
-      }
-      if (!isProUser(userForPlan)) {
-        return res.status(403).json({
-          success: false,
-          error: "Tính năng câu hỏi cá nhân hóa chỉ dành cho gói Pro. Vui lòng nâng cấp tài khoản.",
-        });
-      }
-
-      const session = await InterviewSession.findOne({ _id: id, userId: req.userId, status: "in_progress" });
-      if (!session) {
-        return res.status(404).json({ success: false, error: "Phiên phỏng vấn không tồn tại hoặc đã kết thúc" });
-      }
-      // IV-08: buổi theo kịch bản đã đủ câu từ lúc tạo, không sinh thêm câu bằng LLM (IV-09 gỡ hẳn endpoint).
-      if (session.plan) {
-        return res.status(409).json({ success: false, error: "Buổi phỏng vấn theo kịch bản không sinh thêm câu hỏi." });
-      }
-
-      // Idempotency: double-click / retry / back-forward-cache replay → trả lại kết quả đã có,
-      // không gọi LLM lại lần thứ 2. JB-06 sửa (1): xét câu follow-up thực tế, không đếm "đủ 5 câu"
-      // (buổi có câu doanh nghiệp đã có 5 câu từ đầu nhưng chưa có follow-up).
-      const existingFollowUps = followUpQuestionsOf(session);
-      if (existingFollowUps.length) {
-        return res.json({ success: true, questions: existingFollowUps, alreadyGenerated: true });
-      }
-
-      const { cvText = "", jdText = "", position = "", field = "", level = "", baselineAnswers = [] } = req.body;
-
-      const priorQA = session.questions.slice(0, 3).map((q, i) => ({
-        question: q.question,
-        transcript: baselineAnswers.find((a) => a.questionIndex === i)?.transcript ?? "",
-      }));
-
-      const { roleCategory, competencyIds } = resolveTopCompetencies(position, field, cvText, jdText, 2);
-      const fewShotExamples = await getFewShotExamples(roleCategory, competencyIds);
-
-      logger.info("generate_followup_start", { userId: req.userId, sessionId: id });
-
-      const genArgs = {
-        cvText, jdText, position, field, level, fewShotExamples, priorQA,
-        userId: req.userId,
-        sessionId: id,
-      };
-      const result = await generateQuestionsFromText({ ...genArgs, questionCount: 2 });
-      let followUps = result.questions.map((q) => ({ ...q, promptVersion: result.promptVersion, source: "llm_followup" }));
-
-      // Chính sách #2 (spec S1): câu deprecated không được phục vụ lại. Lỗi bank → giữ câu LLM.
-      try {
-        const policy = await applyDeprecationPolicy(followUps, {
-          excludeTexts: session.questions.map((q) => q.question),
-          regenerate: async (count) => {
-            const again = await generateQuestionsFromText({ ...genArgs, questionCount: count });
-            return again.questions.map((q) => ({ ...q, promptVersion: again.promptVersion, source: "llm_followup" }));
-          },
-        });
-        followUps = policy.questions;
-        if (policy.replaced || policy.regenerated || policy.fallback) {
-          logger.info("followup_deprecated_replaced", { sessionId: id, ...policy, questions: undefined });
-        }
-      } catch (err) {
-        reportBankError("question_bank_policy_failed", err, id);
-      }
-
-      // Harvest vào QuestionBank (pending_review) — post-hoc, KHÔNG được làm hỏng phỏng vấn.
-      try {
-        const bankIds = await harvestQuestions(followUps, {
-          sessionId: id, model: result.model, promptVersion: result.promptVersion,
-        });
-        followUps = followUps.map((q, i) => ({ ...q, questionBankId: q.questionBankId ?? bankIds[i] ?? null }));
-      } catch (err) {
-        reportBankError("question_bank_harvest_failed", err, id);
-      }
-
-      // Câu thay thế từ ngân hàng (chính sách deprecated) cũng là follow-up của buổi.
-      session.questions.push(...followUps.map((q) => ({ ...q, source: "llm_followup" })));
-      if (!session.competencyProfile?.competencyIds?.length) {
-        session.competencyProfile = result.competencyProfile;
-      }
-      if (!session.inferredRole && result.inferredRole) {
-        session.inferredRole = result.inferredRole;
-      }
-      await session.save();
-
-      logger.info("generate_followup_ok", { userId: req.userId, sessionId: id, questionCount: followUps.length });
-
-      res.json({ success: true, questions: followUpQuestionsOf(session) });
-    } catch (error) {
-      logger.error("generate_followup_failed", { userId: req.userId, sessionId: req.params.id, error: error.message });
-
-      // Provider AI quá tải/rate-limit không phải bug server: trả 503 + thông điệp tiếng Việt để
-      // InterviewRoom hiện đúng lý do và mời thử lại, thay vì "Lỗi 500" vô nghĩa với ứng viên.
-      if (error.llmStatus) {
-        const retryAfterSeconds = Math.ceil((error.retryAfterMs ?? 30_000) / 1000);
-        res.setHeader("Retry-After", retryAfterSeconds);
-        return res.status(503).json({
-          success: false,
-          code:    error.code ?? "llm_unavailable",
-          error:   error.code === "llm_rate_limited"
-            ? "Hệ thống AI đang quá tải. Vui lòng đợi vài giây rồi thử lại."
-            : "Không tạo được câu hỏi cá nhân hóa lúc này. Vui lòng thử lại.",
-          retryAfterSeconds,
-        });
-      }
-
-      res.status(500).json({ success: false, error: error.message });
-    }
+  retiredQuestionGeneration: async (_req, res) => {
+    res.status(410).json({ success: false, error: "Chức năng này đã ngừng sử dụng." });
   },
 
   /**

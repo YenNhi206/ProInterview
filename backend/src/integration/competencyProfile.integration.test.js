@@ -202,26 +202,13 @@ describe("PR-06: API và cập nhật theo sự kiện", () => {
   });
 });
 
-describe("PR-06: câu baseline và câu follow-up", () => {
+describe("PR-06: câu baseline", () => {
   it("key câu baseline có trong bộ tiêu chí; câu 3 để trống", async () => {
     const { isValidCompetencyKey } = await import("../services/competencyFramework.js");
     assert.equal(baseline[0].competencyId, "communication");
     assert.equal(baseline[1].competencyId, "problem_solving");
     assert.equal(baseline[2].competencyId, "");
     for (const q of baseline.slice(0, 2)) assert.ok(isValidCompetencyKey(q.competencyId));
-  });
-
-  it("POST /api/interviews/sessions gắn key câu baseline theo config, không tin FE", async () => {
-    const u = await candidate();
-    const res = await fetch(`${http.baseUrl}/api/interviews/sessions`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${mintAccessToken(u._id)}` },
-      body: JSON.stringify({ hrGender: "female", questions: baseline.map((q) => ({ ...q, competencyId: "leadership" })) }),
-    });
-    const body = await res.json();
-    assert.ok(res.status === 200 || res.status === 201, JSON.stringify(body));
-    const saved = await models.InterviewSession.findOne({ userId: u._id }).lean();
-    assert.deepEqual(saved.questions.slice(0, 3).map((q) => q.competencyId), ["communication", "problem_solving", ""]);
   });
 });
 

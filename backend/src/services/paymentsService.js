@@ -984,8 +984,8 @@ async function applySubscriptionPlanFromPayment(pay) {
   nextQuotaReset.setMonth(nextQuotaReset.getMonth() + 1);
   const quota =
     plan === "elite_pro"
-      ? { cvAnalysisLimit: 30, interviewLimit: 8, interviewQuestionsAllowed: 5 }
-      : { cvAnalysisLimit: 10, interviewLimit: 3, interviewQuestionsAllowed: 5 };
+      ? { cvAnalysisLimit: 30, interviewLimit: 8 }
+      : { cvAnalysisLimit: 10, interviewLimit: 3 };
   await User.findByIdAndUpdate(pay.userId, {
     $set: {
       plan,
@@ -994,7 +994,6 @@ async function applySubscriptionPlanFromPayment(pay) {
       "quota.cvAnalysisUsed":            0,
       "quota.interviewLimit":            quota.interviewLimit,
       "quota.interviewUsed":             0,
-      "quota.interviewQuestionsAllowed": quota.interviewQuestionsAllowed,
       "quota.resetAt":                   nextQuotaReset,
     },
   });

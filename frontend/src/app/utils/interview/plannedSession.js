@@ -8,11 +8,6 @@ export function transitionLineOf(question) {
   return typeof question === "object" && question ? String(question.transitionLine ?? "").trim() : "";
 }
 
-/** Buổi theo kịch bản: có câu `source: "plan"` (buổi cũ chỉ có baseline / company / llm_followup). */
-export function isPlannedSession(questions) {
-  return Array.isArray(questions) && questions.some((q) => q?.source === "plan");
-}
-
 /** Mốc thời gian trả lời (giây) của câu: theo kịch bản nếu có, không thì mốc cũ. */
 export function answerTimeLimitOf(question, fallback) {
   const sec = Number(question?.answerTimeSec);

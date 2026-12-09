@@ -1,7 +1,7 @@
 /**
- * Bộ câu hỏi dự phòng tĩnh — mắt xích CUỐI của chính sách thay câu deprecated
- * (services/questionBankService.js → applyDeprecationPolicy). Bảo đảm buổi phỏng vấn không bao giờ
- * thiếu câu khi LLM sinh lại vẫn ra câu deprecated và kho chưa có câu approved nào.
+ * Bộ câu hỏi dự phòng tĩnh — trước IV-09 là mắt xích cuối của chính sách thay câu deprecated cho câu
+ * follow-up LLM (`applyDeprecationPolicy`, đã gỡ). Buổi phỏng vấn giờ chọn câu theo kịch bản (IV-07) nên không
+ * dùng bộ này; câu đã seed (`stage: null`) chỉ còn trong ngân hàng chung để moderator tra cứu.
  *
  * Seed vào QuestionBank (status approved, source moderator) bằng
  * `npm run db:sync-fallback-questions` — idempotent theo textHash, chạy được ở production.
