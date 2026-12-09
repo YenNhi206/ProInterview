@@ -424,6 +424,8 @@ Admin list user/mentor trả thêm `isOnline`, `lastSeenAt` (cửa sổ 3 phút 
 | ✅ | GET | `/api/moderator/ai-improvements` · `/:id` — đề xuất cải tiến AI kèm backtest trước/sau trên bộ AI-01 (AI-04, AI-05) | `[AUTH][MODERATOR]` |
 | ✅ | PATCH | `/api/moderator/ai-improvements/:id` — `approve` bật PromptVersion mới, `reject`, `rollback` bật lại bản trước, `rebase` (AI-05) | `[AUTH][MODERATOR]` |
 | ✅ | POST | `/api/moderator/ai-improvements/:id/backtest` — chạy lại backtest ở nền, 202 (AI-05) | `[AUTH][MODERATOR]` |
+| ✅ | GET · PATCH | `/api/moderator/questions` · `/:id` — lọc và sửa field câu có cấu trúc (`stage`, `questionType`, `difficulty`, `skillKeys`, `answerGuide`, `answerTimeSec`, `scored`, `scoreWeight`); 78 câu seed fresher `platform_seed` (IV-02) | `[AUTH][MODERATOR]` |
+| ✅ | GET | `/api/moderator/skills` — danh mục kỹ năng (IV-01) cho bộ lọc câu hỏi (IV-02) | `[AUTH][MODERATOR]` |
 
 ### Upload, mentor, courses, admin
 

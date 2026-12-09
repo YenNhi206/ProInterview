@@ -49,8 +49,8 @@ npm run db:mark-google-verified:dry     # N-01 (BR-01): đếm tài khoản Goog
 npm run db:mark-google-verified         # ghi `isEmailVerified: true` cho tài khoản có `googleId`; chạy 1 lần trên production sau khi merge
 npm run db:sync-prompt-versions:dry  # xem trước đồng bộ bảng PromptVersion (AI-02, không ghi DB)
 npm run db:sync-prompt-versions      # tạo eval-v1/followup-v1/companyq-v1/prescreen-v1/rubric-v1/rubricreview-v1/anchor-v1 + chuỗi cũ legacy; chạy lại được (chạy lại sau khi merge CO-04, AI-08, JB-07, CO-09, AI-18)
-npm run db:sync-interview-skills:dry  # IV-01: kiểm và xem trước đồng bộ Skill/RoleSkillProfile từ data/interview/fresher/ (không ghi DB)
-npm run db:sync-interview-skills      # upsert theo key / {roleCategory, level}; chạy lại được; staging/production: đặt TARGET_MONGO_URI
+npm run db:sync-interview-skills:dry  # IV-01, IV-02: kiểm và xem trước đồng bộ Skill/RoleSkillProfile + 78 câu seed QuestionBank từ data/interview/fresher/ (không ghi DB)
+npm run db:sync-interview-skills      # skill/hồ sơ: upsert theo file; câu seed: chỉ thêm câu chưa có theo seedId, không ghi đè câu moderator đã sửa; chạy lại được; staging/production: đặt TARGET_MONGO_URI
 npm run interview:skill-coverage      # IV-01: đo recall/precision của bộ khớp alias trên 10 CV mẫu (không cần DB)
 node src/scripts/activatePromptVersion.js <key> <version> [--note "..."]   # đổi bản prompt active, không cần deploy
 npm run db:recompute-competency-profiles:dry  # đếm hồ sơ năng lực cần gộp lại (PR-06, không ghi DB)

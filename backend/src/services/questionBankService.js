@@ -12,6 +12,8 @@ import { InterviewSession } from "../models/InterviewSession.js";
 import { logger } from "../config/logger.js";
 import { listFallbackQuestions } from "../config/fallbackQuestions.js";
 import { COMPETENCY_LIBRARY } from "./competencyFramework.js";
+import { Skill } from "../models/Skill.js";
+import { structuredQuestionErrors } from "../utils/structuredQuestion.js";
 
 const SAMPLE_SESSION_LIMIT = 20;
 
@@ -104,9 +106,13 @@ export async function harvest(questions, { sessionId = null, model = "", promptV
   return ids;
 }
 
-/** Câu thay thế: approved, pool chung, (cùng competency nếu có), chưa có trong buổi; ít bị flag trước. */
+/**
+ * Câu thay thế: approved, pool chung, (cùng competency nếu có), chưa có trong buổi; ít bị flag trước.
+ * Chỉ lấy câu kiểu cũ (`stage: null`): câu có cấu trúc (IV-02, như câu kỹ thuật theo vai trò) chỉ vào
+ * buổi qua kế hoạch theo kịch bản (IV-07), không chen vào buổi kiểu cũ.
+ */
 async function findApprovedReplacement(competencyId, excludeHashes) {
-  const filter = { status: "approved", orgId: null, textHash: { $nin: [...excludeHashes] } };
+  const filter = { status: "approved", orgId: null, stage: null, textHash: { $nin: [...excludeHashes] } };
   if (competencyId) filter.competencyId = competencyId;
   return QuestionBank.findOne(filter).sort({ flagCount: 1, usageCount: 1 }).lean();
 }
@@ -267,12 +273,36 @@ function escapeRegex(s) {
   return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/** Chỉ pool chung (orgId null) — template Enterprise ngoài phạm vi S1. */
-export async function listQuestions({ status, competencyId, source, q, sort = "updatedAt", page = 1, limit = 20 }) {
+/** Giá trị lọc `roleCategory` cho câu dùng chung nhiều vai trò (`roleCategory: ""`). */
+export const SHARED_ROLE_FILTER = "shared";
+
+/**
+ * Chỉ pool chung (orgId null) — template Enterprise ngoài phạm vi S1.
+ * IV-02: lọc thêm theo phần (`stage`, `legacy` = câu kiểu cũ), loại câu, độ khó, kỹ năng, vai trò.
+ */
+export async function listQuestions({
+  status,
+  competencyId,
+  source,
+  stage,
+  questionType,
+  difficulty,
+  skillKey,
+  roleCategory,
+  q,
+  sort = "updatedAt",
+  page = 1,
+  limit = 20,
+}) {
   const filter = { orgId: null };
   if (status) filter.status = status;
   if (competencyId) filter.competencyId = competencyId;
   if (source) filter.source = source;
+  if (stage) filter.stage = stage === "legacy" ? null : stage;
+  if (questionType) filter.questionType = questionType;
+  if (difficulty) filter.difficulty = difficulty;
+  if (skillKey) filter.skillKeys = skillKey;
+  if (roleCategory) filter.roleCategory = roleCategory === SHARED_ROLE_FILTER ? "" : roleCategory;
   if (q) filter.text = { $regex: escapeRegex(q), $options: "i" };
   const [items, total] = await Promise.all([
     QuestionBank.find(filter)
@@ -346,10 +376,61 @@ export async function createQuestion({ text, competencyId, layer, language }, mo
   }
 }
 
-/** Sửa text/competency (bắt buộc lý do) → revisions; textHash mới trùng câu khác → 409. */
-export async function editQuestion(id, { text, competencyId, reason }, moderatorId) {
+/** Field cấu trúc (IV-02) moderator sửa được; `seedId` và `source` không sửa. */
+export const EDITABLE_STRUCTURED_FIELDS = [
+  "stage",
+  "questionType",
+  "difficulty",
+  "skillKeys",
+  "answerGuide",
+  "answerTimeSec",
+  "scored",
+  "scoreWeight",
+];
+
+/** Kỹ năng không có trong danh mục `Skill` (technical, active). */
+async function unknownSkillKeys(keys) {
+  if (!keys?.length) return [];
+  const found = await Skill.find({ key: { $in: keys }, type: "technical", status: "active" }, { key: 1 }).lean();
+  const known = new Set(found.map((s) => s.key));
+  return keys.filter((k) => !known.has(k));
+}
+
+/**
+ * Sửa câu (bắt buộc lý do). Đổi chữ / năng lực → thêm `revisions`; mọi lần sửa ghi `history`.
+ * Field không gửi lên giữ nguyên (sửa chữ không làm mất `stage`, `skillKeys`, `answerGuide`…).
+ * textHash mới trùng câu khác → 409; field cấu trúc không nhất quán hoặc kỹ năng lạ → 400.
+ */
+export async function editQuestion(id, body, moderatorId) {
+  const { text, competencyId, reason } = body;
   const doc = await QuestionBank.findById(id);
   if (!doc) return { ok: false, status: 404, error: "Không tìm thấy câu hỏi." };
+
+  const structured = Object.fromEntries(EDITABLE_STRUCTURED_FIELDS.filter((f) => body[f] !== undefined).map((f) => [f, body[f]]));
+  if (structured.answerGuide) {
+    // Gửi một nửa (chỉ keyPoints) thì nửa còn lại giữ nguyên.
+    structured.answerGuide = {
+      keyPoints: structured.answerGuide.keyPoints ?? doc.answerGuide?.keyPoints ?? [],
+      redFlags: structured.answerGuide.redFlags ?? doc.answerGuide?.redFlags ?? [],
+    };
+  }
+  if (Object.keys(structured).length) {
+    const next = {
+      stage: doc.stage,
+      questionType: doc.questionType,
+      difficulty: doc.difficulty,
+      skillKeys: doc.skillKeys,
+      ...structured,
+    };
+    // Bỏ phần → câu thành câu kiểu cũ: xóa luôn các field chỉ có nghĩa khi có phần.
+    if (structured.stage === null) Object.assign(next, { questionType: null, difficulty: null });
+    const errors = structuredQuestionErrors(next);
+    const unknown = await unknownSkillKeys(structured.skillKeys);
+    if (unknown.length) errors.push(`Kỹ năng không có trong danh mục: ${unknown.join(", ")}.`);
+    if (errors.length) return { ok: false, status: 400, error: errors.join(" ") };
+    for (const [field, value] of Object.entries(structured)) doc.set(field, value);
+    if (structured.stage === null) doc.set({ questionType: null, difficulty: null });
+  }
 
   const nextText = text ?? doc.text;
   const nextCompetency = competencyId ?? doc.competencyId;
@@ -362,9 +443,11 @@ export async function editQuestion(id, { text, competencyId, reason }, moderator
   doc.text = nextText;
   doc.textHash = nextHash;
   doc.competencyId = nextCompetency;
-  if (competencyId) doc.competencyName = COMPETENCY_LIBRARY[competencyId]?.nameVi ?? doc.competencyName;
+  if (competencyId !== undefined) doc.competencyName = competencyId ? (COMPETENCY_LIBRARY[competencyId]?.nameVi ?? doc.competencyName) : "";
   if (!doc.originalText) doc.originalText = previousText;
-  doc.revisions.push({ text: nextText, competencyId: nextCompetency, editedBy: moderatorId, editedAt: new Date(), reason });
+  if (text !== undefined || competencyId !== undefined) {
+    doc.revisions.push({ text: nextText, competencyId: nextCompetency, editedBy: moderatorId, editedAt: new Date(), reason });
+  }
   doc.history.push({ action: "edit", actorId: moderatorId, reason, previousQuestion: previousText });
   try {
     await doc.save();
@@ -423,4 +506,12 @@ export async function bulkUpdateQuestions({ ids, action, reason = "" }, moderato
   const found = await QuestionBank.find({ _id: { $in: ids }, orgId: null }, { _id: 1 }).lean();
   const foundSet = new Set(found.map((d) => String(d._id)));
   return { ok: true, updated: res.modifiedCount, notFound: ids.filter((i) => !foundSet.has(String(i))) };
+}
+
+/** Danh mục kỹ năng đang dùng (IV-01) cho bộ lọc và form sửa trên `/moderator/questions`. */
+export async function listInterviewSkills() {
+  const skills = await Skill.find({ status: "active" }, { _id: 0, key: 1, name: 1, type: 1, roleCategories: 1 })
+    .sort({ type: -1, key: 1 })
+    .lean();
+  return { ok: true, skills };
 }

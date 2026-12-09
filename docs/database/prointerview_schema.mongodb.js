@@ -551,8 +551,12 @@ ensureCollection("question_bank", {
     textHash: str,
     language: en("vi", "en"),
     layer: en("theory", "project", "behavior"),
-    seniority: en("intern", "junior", "middle", "senior"),
-    source: en("baseline", "llm_followup", "moderator", "org_template", "ai_generated", "moderator_authored", "enterprise_template"),
+    seniority: en("fresher", "intern", "junior", "middle", "senior"),
+    source: en("baseline", "llm_followup", "moderator", "org_template", "platform_seed", "ai_generated", "moderator_authored", "enterprise_template"),
+    // IV-02: câu có cấu trúc; null = câu kiểu cũ
+    stage: { enum: ["opening", "cv_experience", "technical", "behavioral", "company", "closing", null] },
+    difficulty: { enum: ["basic", "standard", "advanced", null] },
+    skillKeys: { bsonType: "array" },
     status: en("draft", "pending_review", "approved", "rejected", "deprecated"),
     orgId: oidOrNull,
   },
@@ -567,6 +571,9 @@ ensureCollection("question_bank", {
   [{ status: 1, competencyId: 1, updatedAt: -1 }],
   [{ status: 1, orgId: 1, roleCategory: 1, competencyId: 1 }],
   [{ textHash: 1, orgId: 1 }, { unique: true }],
+  [{ seedId: 1 }, { unique: true, partialFilterExpression: { seedId: { $type: "string" } } }],
+  [{ status: 1, orgId: 1, stage: 1, difficulty: 1 }],
+  [{ skillKeys: 1, status: 1 }],
   [{ flagCount: -1 }],
 ]);
 

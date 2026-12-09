@@ -173,7 +173,7 @@ stateDiagram-v2
 | Chuyển | Hàm (`services/questionBankService.js`) | Endpoint |
 |:-------|:----------------------------------------|:---------|
 | `[*] → pending_review` | `harvest` (upsert theo `textHash`; trùng → giữ nguyên bản cũ) | gọi nội bộ từ `generateFollowUpQuestions` |
-| `[*] → approved` | `createQuestion`, `syncFallbackQuestions` | `POST /api/moderator/questions` |
+| `[*] → approved` | `createQuestion`, `syncFallbackQuestions`; `syncFresherQuestions` (`services/interviewQuestionSeedService.js`, IV-02: 78 câu `platform_seed`) | `POST /api/moderator/questions`; `npm run db:sync-interview-skills` |
 | `→ approved` | `approveQuestion`, `bulkUpdateQuestions` | `PATCH /api/moderator/questions/:id/approve`, `POST .../questions/bulk` |
 | `→ deprecated` | `deprecateQuestion`, `bulkUpdateQuestions` | `PATCH /api/moderator/questions/:id/deprecate` |
 | Sửa nội dung | `editQuestion` | `PATCH /api/moderator/questions/:id` |

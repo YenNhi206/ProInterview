@@ -1,0 +1,1721 @@
+{
+  "version": "fresher-2026-12-v1",
+  "source": "docs/plan/INTERVIEW_SCRIPTS_FRESHER.md mục 6 đến 9 (nguyên văn; answerGuide tách cột 'Ý chính mong đợi' / 'Dấu hiệu yếu' theo dấu chấm phẩy)",
+  "notes": "competencyKey là key của kịch bản (mục 6.4), ánh xạ sang LP-01 qua competencyMap.json khi đồng bộ. questionType technical_scenario/technical_concept do IV-02 phân loại (file nguồn không ghi)",
+  "questions": [
+    {
+      "seedId": "OP-01",
+      "roleCategory": "",
+      "skillKeys": [],
+      "competencyKey": "communication",
+      "difficulty": null,
+      "stage": "opening",
+      "questionType": "opening",
+      "text": "Bạn hãy giới thiệu ngắn gọn về bản thân trong khoảng hai phút: quá trình học, kỹ năng nổi bật nhất, và lý do bạn ứng tuyển vị trí này.",
+      "answerGuide": {
+        "keyPoints": [
+          "Ngành học và trường",
+          "1 đến 2 kỹ năng hoặc dự án nổi bật",
+          "lý do chọn vị trí gắn với kỹ năng"
+        ],
+        "redFlags": [
+          "Đọc lại CV",
+          "kể chuyện gia đình, sở thích không liên quan",
+          "không nêu lý do"
+        ]
+      }
+    },
+    {
+      "seedId": "OP-02",
+      "roleCategory": "",
+      "skillKeys": [],
+      "competencyKey": "communication",
+      "difficulty": null,
+      "stage": "opening",
+      "questionType": "opening",
+      "text": "Vì sao bạn chọn theo đuổi vị trí này, và bạn đã chuẩn bị những gì để sẵn sàng cho nó?",
+      "answerGuide": {
+        "keyPoints": [
+          "Động lực cụ thể",
+          "việc đã làm để chuẩn bị (học, dự án, thực tập, chứng chỉ)"
+        ],
+        "redFlags": [
+          "Chỉ nói \"vì lương cao\", \"vì dễ xin việc\"",
+          "không có hành động chuẩn bị"
+        ]
+      }
+    },
+    {
+      "seedId": "CV-GEN-01",
+      "roleCategory": "",
+      "skillKeys": [],
+      "competencyKey": "",
+      "difficulty": null,
+      "stage": "cv_experience",
+      "questionType": "cv",
+      "text": "Trong CV, dự án nào bạn tâm đắc nhất? Bạn hãy nói rõ dự án giải quyết vấn đề gì, phần việc do chính bạn làm, công nghệ bạn dùng, và kết quả đạt được.",
+      "usageNote": "Không có skill nào khớp nhóm A hoặc C có câu CV riêng",
+      "answerGuide": {
+        "keyPoints": [
+          "Đủ 4 ý: vấn đề, phần việc của mình, công nghệ, kết quả"
+        ],
+        "redFlags": [
+          "Chỉ nói \"nhóm em làm\"",
+          "không nói được kết quả"
+        ]
+      }
+    },
+    {
+      "seedId": "CV-GEN-02",
+      "roleCategory": "",
+      "skillKeys": [],
+      "competencyKey": "",
+      "difficulty": null,
+      "stage": "cv_experience",
+      "questionType": "cv",
+      "text": "Trong quá trình làm dự án bạn vừa nhắc tới, khó khăn kỹ thuật lớn nhất bạn gặp là gì, và bạn đã xử lý nó như thế nào?",
+      "usageNote": "Dự phòng khi CV-GEN-01 đã dùng gần đây",
+      "answerGuide": {
+        "keyPoints": [
+          "Mô tả lỗi hoặc vấn đề cụ thể",
+          "cách tìm nguyên nhân",
+          "cách xử lý",
+          "kết quả"
+        ],
+        "redFlags": [
+          "\"Không gặp khó khăn gì\"",
+          "chỉ nói \"lên mạng tìm\""
+        ]
+      }
+    },
+    {
+      "seedId": "BH-01",
+      "roleCategory": "",
+      "skillKeys": [],
+      "competencyKey": "learning_agility",
+      "difficulty": "basic",
+      "stage": "behavioral",
+      "questionType": "behavioral",
+      "text": "Hãy kể về một lần bạn phải tự học một công nghệ hoặc công cụ mới trong thời gian ngắn để kịp làm một việc. Bạn đã học như thế nào?",
+      "answerGuide": {
+        "keyPoints": [
+          "Bối cảnh và hạn chót",
+          "cách học có kế hoạch (tài liệu chính thức, làm thử, hỏi người khác)",
+          "áp dụng được vào việc thật"
+        ],
+        "redFlags": [
+          "Không có ví dụ",
+          "chỉ \"xem video trên mạng\" mà không có kết quả"
+        ]
+      }
+    },
+    {
+      "seedId": "BH-02",
+      "roleCategory": "",
+      "skillKeys": [],
+      "competencyKey": "planning_organizing",
+      "difficulty": "basic",
+      "stage": "behavioral",
+      "questionType": "behavioral",
+      "text": "Hãy kể về một lần bạn phải xử lý nhiều hạn chót cùng lúc, ví dụ đồ án, bài thi và việc làm thêm. Bạn sắp xếp công việc ra sao?",
+      "answerGuide": {
+        "keyPoints": [
+          "Liệt kê việc",
+          "ưu tiên theo hạn và mức quan trọng",
+          "chia nhỏ việc",
+          "báo sớm khi có rủi ro",
+          "kết quả"
+        ],
+        "redFlags": [
+          "Thức đêm làm dồn, không có cách ưu tiên",
+          "trễ hạn mà không báo"
+        ]
+      }
+    },
+    {
+      "seedId": "BH-03",
+      "roleCategory": "",
+      "skillKeys": [],
+      "competencyKey": "learning_agility",
+      "difficulty": "basic",
+      "stage": "behavioral",
+      "questionType": "behavioral",
+      "text": "Hãy kể về một lần bạn nhận góp ý thẳng thắn, thậm chí là bị chê, từ giảng viên, mentor hoặc trưởng nhóm. Bạn đã phản ứng và làm gì sau đó?",
+      "answerGuide": {
+        "keyPoints": [
+          "Tiếp nhận bình tĩnh",
+          "hỏi rõ điểm chưa tốt",
+          "sửa cụ thể",
+          "kết quả sau khi sửa"
+        ],
+        "redFlags": [
+          "Đổ lỗi cho người góp ý",
+          "không thay đổi gì"
+        ]
+      }
+    },
+    {
+      "seedId": "BH-04",
+      "roleCategory": "",
+      "skillKeys": [],
+      "competencyKey": "collaboration",
+      "difficulty": "standard",
+      "stage": "behavioral",
+      "questionType": "behavioral",
+      "text": "Hãy kể về một lần trong đồ án nhóm có thành viên không hoàn thành phần việc đúng hạn. Bạn đã làm gì?",
+      "answerGuide": {
+        "keyPoints": [
+          "Tìm hiểu nguyên nhân",
+          "trao đổi trực tiếp, tôn trọng",
+          "điều chỉnh phân công hoặc hỗ trợ",
+          "báo người phụ trách khi cần",
+          "kết quả cho nhóm"
+        ],
+        "redFlags": [
+          "Tự làm thay hết trong im lặng",
+          "nói xấu sau lưng",
+          "mặc kệ"
+        ]
+      }
+    },
+    {
+      "seedId": "BH-05",
+      "roleCategory": "",
+      "skillKeys": [],
+      "competencyKey": "problem_solving",
+      "difficulty": "standard",
+      "stage": "behavioral",
+      "questionType": "behavioral",
+      "text": "Hãy kể về lỗi hoặc vấn đề khó nhất bạn từng gặp khi làm dự án. Bạn đã tìm ra nguyên nhân bằng cách nào?",
+      "answerGuide": {
+        "keyPoints": [
+          "Mô tả triệu chứng",
+          "cách khoanh vùng (log, debug, tái hiện, thử từng phần)",
+          "nguyên nhân thật",
+          "cách sửa và phòng lặp lại"
+        ],
+        "redFlags": [
+          "Sửa thử may rủi",
+          "không biết nguyên nhân vẫn cho là xong"
+        ]
+      }
+    },
+    {
+      "seedId": "BH-06",
+      "roleCategory": "",
+      "skillKeys": [],
+      "competencyKey": "ownership",
+      "difficulty": "standard",
+      "stage": "behavioral",
+      "questionType": "behavioral",
+      "text": "Hãy kể về một lần bạn chủ động làm một việc không ai giao cho bạn, vì thấy nó cần thiết cho nhóm hoặc dự án.",
+      "answerGuide": {
+        "keyPoints": [
+          "Nhận ra vấn đề",
+          "chủ động đề xuất hoặc làm",
+          "trao đổi với nhóm",
+          "kết quả tạo ra"
+        ],
+        "redFlags": [
+          "Không có ví dụ",
+          "việc làm thêm không liên quan tới mục tiêu chung"
+        ]
+      }
+    },
+    {
+      "seedId": "BH-07",
+      "roleCategory": "",
+      "skillKeys": [],
+      "competencyKey": "communication",
+      "difficulty": "standard",
+      "stage": "behavioral",
+      "questionType": "behavioral",
+      "text": "Hãy kể về một lần bạn phải giải thích một vấn đề kỹ thuật cho người không chuyên, ví dụ khách hàng, giảng viên khác ngành hoặc bạn trong nhóm làm nội dung. Bạn đã làm thế nào để họ hiểu?",
+      "answerGuide": {
+        "keyPoints": [
+          "Xác định người nghe biết gì",
+          "dùng ví dụ, hình ảnh",
+          "kiểm tra lại người nghe đã hiểu",
+          "kết quả"
+        ],
+        "redFlags": [
+          "Dùng toàn thuật ngữ",
+          "cho rằng người nghe \"không hiểu là do họ\""
+        ]
+      }
+    },
+    {
+      "seedId": "BH-08",
+      "roleCategory": "",
+      "skillKeys": [],
+      "competencyKey": "ownership",
+      "difficulty": "advanced",
+      "stage": "behavioral",
+      "questionType": "behavioral",
+      "text": "Hãy kể về một lần bạn mắc lỗi ảnh hưởng tới nhóm hoặc người khác. Bạn đã xử lý và rút ra điều gì?",
+      "answerGuide": {
+        "keyPoints": [
+          "Nhận lỗi rõ ràng",
+          "báo sớm",
+          "khắc phục",
+          "thay đổi cách làm để không lặp lại"
+        ],
+        "redFlags": [
+          "Không nhận lỗi",
+          "kể lỗi \"giả\" như \"em quá cầu toàn\""
+        ]
+      }
+    },
+    {
+      "seedId": "SI-01",
+      "roleCategory": "",
+      "skillKeys": [],
+      "competencyKey": "quality_orientation",
+      "difficulty": "standard",
+      "stage": "behavioral",
+      "questionType": "situational",
+      "text": "Giả sử sắp tới hạn bàn giao, bạn phát hiện tính năng mình làm còn một lỗi nhỏ mà chưa ai biết. Bạn sẽ làm gì?",
+      "answerGuide": {
+        "keyPoints": [
+          "Báo trưởng nhóm ngay, nói rõ mức ảnh hưởng",
+          "đề xuất phương án (sửa nhanh, bàn giao kèm ghi chú, dời)",
+          "không che giấu"
+        ],
+        "redFlags": [
+          "Im lặng bàn giao",
+          "tự ý dời hạn không báo"
+        ]
+      }
+    },
+    {
+      "seedId": "SI-02",
+      "roleCategory": "",
+      "skillKeys": [],
+      "competencyKey": "learning_agility",
+      "difficulty": "standard",
+      "stage": "behavioral",
+      "questionType": "situational",
+      "text": "Giả sử bạn được giao một task dùng công nghệ bạn chưa từng dùng, hạn là ba ngày. Bạn sẽ lên kế hoạch như thế nào?",
+      "answerGuide": {
+        "keyPoints": [
+          "Ước lượng và chia nhỏ",
+          "học phần tối thiểu cần dùng",
+          "làm bản thử sớm",
+          "báo tiến độ và rủi ro sớm",
+          "biết hỏi người có kinh nghiệm"
+        ],
+        "redFlags": [
+          "Học lý thuyết hết rồi mới làm",
+          "ngày cuối mới báo không kịp"
+        ]
+      }
+    },
+    {
+      "seedId": "SI-03",
+      "roleCategory": "",
+      "skillKeys": [],
+      "competencyKey": "collaboration",
+      "difficulty": "advanced",
+      "stage": "behavioral",
+      "questionType": "situational",
+      "text": "Giả sử bạn không đồng ý với cách làm mà trưởng nhóm hoặc anh chị senior đã chọn. Bạn sẽ xử lý ra sao?",
+      "answerGuide": {
+        "keyPoints": [
+          "Tìm hiểu lý do của họ",
+          "trình bày quan điểm bằng dữ liệu, ví dụ",
+          "tôn trọng quyết định cuối",
+          "vẫn làm tốt phần việc"
+        ],
+        "redFlags": [
+          "Làm theo ý mình",
+          "tranh cãi gay gắt",
+          "im lặng rồi làm qua loa"
+        ]
+      }
+    },
+    {
+      "seedId": "SI-04",
+      "roleCategory": "",
+      "skillKeys": [],
+      "competencyKey": "communication",
+      "difficulty": "advanced",
+      "stage": "behavioral",
+      "questionType": "situational",
+      "text": "Giả sử khách hàng hoặc người dùng phản ánh tính năng bạn làm \"không dùng được\", nhưng bạn kiểm tra thấy chạy đúng theo yêu cầu. Bạn sẽ làm gì?",
+      "answerGuide": {
+        "keyPoints": [
+          "Lắng nghe, hỏi rõ bối cảnh",
+          "tái hiện theo cách người dùng làm",
+          "phân biệt lỗi và hiểu lầm yêu cầu",
+          "báo người phụ trách",
+          "cập nhật yêu cầu hoặc hướng dẫn"
+        ],
+        "redFlags": [
+          "Khẳng định \"lỗi do người dùng\"",
+          "bỏ qua phản ánh"
+        ]
+      }
+    },
+    {
+      "seedId": "CL-01",
+      "roleCategory": "",
+      "skillKeys": [],
+      "competencyKey": "",
+      "difficulty": null,
+      "stage": "closing",
+      "questionType": "closing",
+      "text": "Trước khi kết thúc, giả sử đây là buổi phỏng vấn thật với nhà tuyển dụng, bạn sẽ hỏi họ một đến hai câu gì về vị trí hoặc công việc?",
+      "answerGuide": {
+        "keyPoints": [
+          "Câu hỏi có cho thấy ứng viên tìm hiểu công việc không (quy trình làm việc, công nghệ, cách đánh giá thử việc, lộ trình học)"
+        ],
+        "redFlags": [
+          "Tránh hỏi ngay lương thưởng hay ngày nghỉ ở câu đầu tiên"
+        ]
+      }
+    },
+    {
+      "seedId": "CV-FE-01",
+      "roleCategory": "frontend",
+      "skillKeys": [
+        "fe_react"
+      ],
+      "competencyKey": "",
+      "difficulty": null,
+      "stage": "cv_experience",
+      "questionType": "cv",
+      "text": "Trong CV bạn có ghi đã làm việc với React. Hãy kể về một màn hình hoặc tính năng bạn đã tự làm bằng React: nó làm gì, bạn quản lý dữ liệu và trạng thái ra sao, và bạn gặp khó khăn gì?",
+      "answerGuide": {
+        "keyPoints": [],
+        "redFlags": []
+      }
+    },
+    {
+      "seedId": "CV-FE-02",
+      "roleCategory": "frontend",
+      "skillKeys": [
+        "fe_html_css"
+      ],
+      "competencyKey": "",
+      "difficulty": null,
+      "stage": "cv_experience",
+      "questionType": "cv",
+      "text": "Trong CV bạn có ghi kỹ năng HTML và CSS. Hãy kể về một giao diện bạn đã dựng từ bản thiết kế: bạn chia bố cục thế nào và làm cho nó hiển thị tốt trên điện thoại ra sao?",
+      "answerGuide": {
+        "keyPoints": [],
+        "redFlags": []
+      }
+    },
+    {
+      "seedId": "CV-FE-03",
+      "roleCategory": "frontend",
+      "skillKeys": [
+        "web_http_api"
+      ],
+      "competencyKey": "",
+      "difficulty": null,
+      "stage": "cv_experience",
+      "questionType": "cv",
+      "text": "Trong CV bạn có ghi đã làm việc với API. Hãy kể về một tính năng bạn đã nối frontend với backend: bạn gọi API thế nào, xử lý lúc đang tải và lúc lỗi ra sao?",
+      "answerGuide": {
+        "keyPoints": [],
+        "redFlags": []
+      }
+    },
+    {
+      "seedId": "FE-HC-01",
+      "roleCategory": "frontend",
+      "skillKeys": [
+        "fe_html_css"
+      ],
+      "competencyKey": "",
+      "difficulty": "basic",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "Semantic HTML là gì? Vì sao nên dùng các thẻ như header, nav, main, button thay vì dùng div cho mọi thứ?",
+      "answerGuide": {
+        "keyPoints": [
+          "Thẻ mang ý nghĩa nội dung",
+          "hỗ trợ trình đọc màn hình (accessibility)",
+          "tốt cho SEO",
+          "thẻ button có sẵn hành vi bàn phím và focus"
+        ],
+        "redFlags": [
+          "Chỉ nói \"cho code đẹp\"",
+          "không biết accessibility"
+        ]
+      }
+    },
+    {
+      "seedId": "FE-HC-02",
+      "roleCategory": "frontend",
+      "skillKeys": [
+        "fe_html_css"
+      ],
+      "competencyKey": "",
+      "difficulty": "standard",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "Flexbox và Grid khác nhau thế nào, khi nào bạn dùng cái nào? Bạn làm một trang hiển thị tốt trên cả điện thoại và máy tính bằng cách nào?",
+      "answerGuide": {
+        "keyPoints": [
+          "Flexbox bố cục một chiều, Grid hai chiều",
+          "media query",
+          "làm từ màn hình nhỏ lên (mobile first)",
+          "đơn vị tương đối (%, rem, vw)"
+        ],
+        "redFlags": [
+          "Dùng px cố định mọi nơi",
+          "không biết media query"
+        ]
+      }
+    },
+    {
+      "seedId": "FE-HC-03",
+      "roleCategory": "frontend",
+      "skillKeys": [
+        "fe_html_css"
+      ],
+      "competencyKey": "",
+      "difficulty": "advanced",
+      "stage": "technical",
+      "questionType": "technical_scenario",
+      "text": "Trong dự án lớn, CSS hay bị ghi đè lẫn nhau. Bạn hiểu độ ưu tiên của CSS thế nào và làm gì để tránh xung đột?",
+      "answerGuide": {
+        "keyPoints": [
+          "Thứ tự ưu tiên inline, id, class, thẻ",
+          "hạn chế !important",
+          "đặt tên theo quy ước như BEM, hoặc CSS Modules, Tailwind để giới hạn phạm vi"
+        ],
+        "redFlags": [
+          "Dùng !important để sửa mọi lỗi"
+        ]
+      }
+    },
+    {
+      "seedId": "FE-JS-01",
+      "roleCategory": "frontend",
+      "skillKeys": [
+        "js_core"
+      ],
+      "competencyKey": "",
+      "difficulty": "basic",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "Bạn hãy phân biệt var, let và const trong JavaScript, và cho biết toán tử == khác === ở điểm nào.",
+      "answerGuide": {
+        "keyPoints": [
+          "var theo phạm vi hàm, let và const theo khối",
+          "hoisting",
+          "const không gán lại được nhưng nội dung object vẫn đổi được",
+          "=== so sánh không ép kiểu"
+        ],
+        "redFlags": [
+          "Cho rằng const làm object không đổi được",
+          "không biết ép kiểu"
+        ]
+      }
+    },
+    {
+      "seedId": "FE-JS-02",
+      "roleCategory": "frontend",
+      "skillKeys": [
+        "js_core"
+      ],
+      "competencyKey": "",
+      "difficulty": "standard",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "Closure trong JavaScript là gì? Hãy cho một ví dụ bạn dùng closure trong thực tế.",
+      "answerGuide": {
+        "keyPoints": [
+          "Hàm nhớ được biến ở phạm vi bên ngoài nơi nó được tạo",
+          "ví dụ bộ đếm, debounce, giữ biến riêng tư, hàm trong event handler"
+        ],
+        "redFlags": [
+          "Nhầm closure với callback",
+          "không có ví dụ"
+        ]
+      }
+    },
+    {
+      "seedId": "FE-JS-03",
+      "roleCategory": "frontend",
+      "skillKeys": [
+        "js_core"
+      ],
+      "competencyKey": "",
+      "difficulty": "standard",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "Promise và async await dùng để làm gì? Khi gọi API bằng async await, bạn xử lý lỗi như thế nào?",
+      "answerGuide": {
+        "keyPoints": [
+          "Xử lý bất đồng bộ",
+          "trạng thái pending, fulfilled, rejected",
+          "await chỉ dùng trong hàm async",
+          "try catch",
+          "Promise.all chạy song song nhiều yêu cầu"
+        ],
+        "redFlags": [
+          "Không xử lý lỗi",
+          "nghĩ await làm trình duyệt bị đứng"
+        ]
+      }
+    },
+    {
+      "seedId": "FE-JS-04",
+      "roleCategory": "frontend",
+      "skillKeys": [
+        "js_core"
+      ],
+      "competencyKey": "",
+      "difficulty": "advanced",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "Vì sao một hàm đặt trong setTimeout với thời gian 0 vẫn chạy sau đoạn code đồng bộ phía dưới nó? Hãy giải thích event loop ở mức bạn hiểu.",
+      "answerGuide": {
+        "keyPoints": [
+          "Call stack chạy hết code đồng bộ",
+          "callback vào hàng đợi",
+          "microtask (Promise) chạy trước macrotask (setTimeout)",
+          "JavaScript chạy một luồng chính"
+        ],
+        "redFlags": [
+          "Cho rằng setTimeout 0 chạy ngay lập tức"
+        ]
+      }
+    },
+    {
+      "seedId": "FE-RE-01",
+      "roleCategory": "frontend",
+      "skillKeys": [
+        "fe_react"
+      ],
+      "competencyKey": "",
+      "difficulty": "basic",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "Trong React, props và state khác nhau thế nào?",
+      "answerGuide": {
+        "keyPoints": [
+          "Props do component cha truyền xuống, component con chỉ đọc",
+          "state là dữ liệu nội bộ, đổi state làm component render lại",
+          "không sửa state trực tiếp mà dùng hàm set"
+        ],
+        "redFlags": [
+          "Sửa props trong component con",
+          "gán trực tiếp vào state"
+        ]
+      }
+    },
+    {
+      "seedId": "FE-RE-02",
+      "roleCategory": "frontend",
+      "skillKeys": [
+        "fe_react"
+      ],
+      "competencyKey": "",
+      "difficulty": "standard",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "useEffect dùng để làm gì? Mảng phụ thuộc của useEffect ảnh hưởng ra sao, và bạn từng gặp lỗi gì với nó?",
+      "answerGuide": {
+        "keyPoints": [
+          "Chạy tác vụ phụ sau khi render (gọi API, đăng ký sự kiện)",
+          "mảng rỗng chạy một lần",
+          "chạy lại khi phụ thuộc đổi",
+          "hàm dọn dẹp",
+          "lỗi vòng lặp vô hạn khi set state không đúng phụ thuộc"
+        ],
+        "redFlags": [
+          "Không biết hàm dọn dẹp",
+          "bỏ mảng phụ thuộc tùy ý"
+        ]
+      }
+    },
+    {
+      "seedId": "FE-RE-03",
+      "roleCategory": "frontend",
+      "skillKeys": [
+        "fe_react"
+      ],
+      "competencyKey": "",
+      "difficulty": "standard",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "Vì sao khi render một danh sách trong React cần có key? Dùng chỉ số index làm key có vấn đề gì?",
+      "answerGuide": {
+        "keyPoints": [
+          "Key giúp React nhận diện phần tử khi so sánh và cập nhật",
+          "dùng index gây lỗi khi thêm, xóa, sắp xếp (trạng thái bị gán nhầm phần tử)",
+          "nên dùng id ổn định"
+        ],
+        "redFlags": [
+          "Chỉ nói \"để hết cảnh báo\""
+        ]
+      }
+    },
+    {
+      "seedId": "FE-RE-04",
+      "roleCategory": "frontend",
+      "skillKeys": [
+        "fe_react"
+      ],
+      "competencyKey": "",
+      "difficulty": "advanced",
+      "stage": "technical",
+      "questionType": "technical_scenario",
+      "text": "Một trang React bị chậm vì render lại quá nhiều. Bạn tìm nguyên nhân và xử lý như thế nào?",
+      "answerGuide": {
+        "keyPoints": [
+          "Đo bằng React DevTools Profiler",
+          "đặt state đúng chỗ, tách component",
+          "dùng memo, useMemo, useCallback khi đã đo",
+          "ảo hóa danh sách dài",
+          "tải chậm (lazy) component"
+        ],
+        "redFlags": [
+          "Bọc memo khắp nơi mà không đo"
+        ]
+      }
+    },
+    {
+      "seedId": "FE-AP-01",
+      "roleCategory": "frontend",
+      "skillKeys": [
+        "web_http_api"
+      ],
+      "competencyKey": "",
+      "difficulty": "basic",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "Bạn hãy kể các phương thức HTTP thường dùng và ý nghĩa của các mã trạng thái 200, 201, 400, 401, 403, 404 và 500.",
+      "answerGuide": {
+        "keyPoints": [
+          "GET, POST, PUT hoặc PATCH, DELETE",
+          "200 thành công, 201 đã tạo, 400 yêu cầu sai, 401 chưa xác thực, 403 không có quyền, 404 không tìm thấy, 500 lỗi máy chủ"
+        ],
+        "redFlags": [
+          "Nhầm 401 và 403",
+          "dùng GET để xóa dữ liệu"
+        ]
+      }
+    },
+    {
+      "seedId": "FE-AP-02",
+      "roleCategory": "frontend",
+      "skillKeys": [
+        "web_http_api"
+      ],
+      "competencyKey": "",
+      "difficulty": "standard",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "Lỗi CORS là gì, vì sao nó xảy ra và ai là người sửa?",
+      "answerGuide": {
+        "keyPoints": [
+          "Trình duyệt chặn yêu cầu khác nguồn (origin)",
+          "máy chủ phải trả header cho phép (Access-Control-Allow-Origin)",
+          "phía frontend không tự tắt được",
+          "khi phát triển có thể dùng proxy"
+        ],
+        "redFlags": [
+          "Cho rằng sửa ở frontend là xong",
+          "tắt bảo mật trình duyệt"
+        ]
+      }
+    },
+    {
+      "seedId": "FE-AP-03",
+      "roleCategory": "frontend",
+      "skillKeys": [
+        "web_http_api"
+      ],
+      "competencyKey": "",
+      "difficulty": "advanced",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "Sau khi đăng nhập, bạn lưu access token ở localStorage hay trong cookie? Mỗi cách có ưu và nhược điểm gì?",
+      "answerGuide": {
+        "keyPoints": [
+          "localStorage dễ dùng nhưng bị mã độc XSS đọc được",
+          "cookie HttpOnly chống XSS đọc token nhưng cần chống CSRF (SameSite, token CSRF)",
+          "token ngắn hạn kèm refresh token"
+        ],
+        "redFlags": [
+          "Không biết XSS, CSRF",
+          "lưu mật khẩu trên trình duyệt"
+        ]
+      }
+    },
+    {
+      "seedId": "FE-PF-01",
+      "roleCategory": "frontend",
+      "skillKeys": [
+        "fe_performance"
+      ],
+      "competencyKey": "",
+      "difficulty": "standard",
+      "stage": "technical",
+      "questionType": "technical_scenario",
+      "text": "Một trang web tải rất chậm. Bạn sẽ kiểm tra những gì để tìm nguyên nhân?",
+      "answerGuide": {
+        "keyPoints": [
+          "Tab Network và Lighthouse của DevTools",
+          "ảnh quá nặng (nén, định dạng mới, tải chậm)",
+          "file JS lớn (chia nhỏ, tải theo trang)",
+          "cache, CDN",
+          "quá nhiều yêu cầu API"
+        ],
+        "redFlags": [
+          "Đoán mò, không dùng công cụ đo"
+        ]
+      }
+    },
+    {
+      "seedId": "FE-PF-02",
+      "roleCategory": "frontend",
+      "skillKeys": [
+        "fe_performance"
+      ],
+      "competencyKey": "",
+      "difficulty": "advanced",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "Từ lúc bạn gõ một địa chỉ web vào trình duyệt đến lúc trang hiện ra, điều gì xảy ra? Hãy kể theo các bước chính.",
+      "answerGuide": {
+        "keyPoints": [
+          "Phân giải DNS",
+          "kết nối TCP và TLS",
+          "gửi yêu cầu HTTP",
+          "nhận HTML",
+          "dựng DOM và CSSOM",
+          "chạy JavaScript",
+          "bố cục và vẽ lên màn hình"
+        ],
+        "redFlags": [
+          "Bỏ qua phía mạng hoặc phía trình duyệt"
+        ]
+      }
+    },
+    {
+      "seedId": "GIT-01",
+      "roleCategory": "",
+      "skillKeys": [
+        "git"
+      ],
+      "competencyKey": "",
+      "difficulty": "basic",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "Khi làm việc nhóm với Git, bạn thường làm theo quy trình nào: tạo nhánh, commit, đưa code lên và gộp vào nhánh chính ra sao?",
+      "answerGuide": {
+        "keyPoints": [
+          "Mỗi tính năng một nhánh",
+          "commit nhỏ, thông điệp rõ",
+          "kéo code mới trước khi đẩy lên",
+          "tạo pull request để được review rồi mới gộp"
+        ],
+        "redFlags": [
+          "Làm thẳng trên nhánh chính",
+          "commit một lần cho cả tuần"
+        ]
+      }
+    },
+    {
+      "seedId": "GIT-02",
+      "roleCategory": "",
+      "skillKeys": [
+        "git"
+      ],
+      "competencyKey": "",
+      "difficulty": "standard",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "Bạn xử lý xung đột khi gộp code (merge conflict) như thế nào? Merge và rebase khác nhau ở điểm nào?",
+      "answerGuide": {
+        "keyPoints": [
+          "Đọc kỹ hai phía, hỏi người cùng sửa",
+          "chạy lại và kiểm thử sau khi gộp",
+          "merge giữ lịch sử và tạo commit gộp",
+          "rebase viết lại lịch sử cho gọn",
+          "không rebase nhánh dùng chung"
+        ],
+        "redFlags": [
+          "Xóa code của người khác để hết xung đột"
+        ]
+      }
+    },
+    {
+      "seedId": "CV-BE-01",
+      "roleCategory": "backend",
+      "skillKeys": [
+        "be_rest_api"
+      ],
+      "competencyKey": "",
+      "difficulty": null,
+      "stage": "cv_experience",
+      "questionType": "cv",
+      "text": "Trong CV bạn có ghi đã xây dựng API. Hãy kể về một nhóm API bạn đã tự làm: nó phục vụ chức năng gì, bạn thiết kế các endpoint ra sao và kiểm thử chúng bằng cách nào?",
+      "answerGuide": {
+        "keyPoints": [],
+        "redFlags": []
+      }
+    },
+    {
+      "seedId": "CV-BE-02",
+      "roleCategory": "backend",
+      "skillKeys": [
+        "be_database"
+      ],
+      "competencyKey": "",
+      "difficulty": null,
+      "stage": "cv_experience",
+      "questionType": "cv",
+      "text": "Trong CV bạn có ghi kỹ năng về cơ sở dữ liệu. Hãy kể về một cơ sở dữ liệu bạn đã thiết kế cho dự án: có những bảng hoặc collection chính nào, quan hệ giữa chúng ra sao, và vì sao bạn thiết kế như vậy?",
+      "answerGuide": {
+        "keyPoints": [],
+        "redFlags": []
+      }
+    },
+    {
+      "seedId": "CV-BE-03",
+      "roleCategory": "backend",
+      "skillKeys": [
+        "be_auth_security"
+      ],
+      "competencyKey": "",
+      "difficulty": null,
+      "stage": "cv_experience",
+      "questionType": "cv",
+      "text": "Trong CV bạn có ghi đã làm chức năng đăng nhập hoặc phân quyền. Hãy kể bạn đã làm phần đó như thế nào, từ lúc người dùng đăng nhập đến lúc hệ thống kiểm tra quyền?",
+      "answerGuide": {
+        "keyPoints": [],
+        "redFlags": []
+      }
+    },
+    {
+      "seedId": "BE-OO-01",
+      "roleCategory": "backend",
+      "skillKeys": [
+        "be_oop"
+      ],
+      "competencyKey": "",
+      "difficulty": "basic",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "Bạn hãy nêu bốn tính chất của lập trình hướng đối tượng và cho một ví dụ ở dự án bạn đã làm.",
+      "answerGuide": {
+        "keyPoints": [
+          "Đóng gói, kế thừa, đa hình, trừu tượng",
+          "ví dụ gắn với lớp thật trong dự án"
+        ],
+        "redFlags": [
+          "Chỉ đọc định nghĩa, không có ví dụ"
+        ]
+      }
+    },
+    {
+      "seedId": "BE-OO-02",
+      "roleCategory": "backend",
+      "skillKeys": [
+        "be_oop"
+      ],
+      "competencyKey": "",
+      "difficulty": "standard",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "Interface và abstract class khác nhau thế nào, khi nào bạn chọn cái nào?",
+      "answerGuide": {
+        "keyPoints": [
+          "Interface mô tả hành vi phải có, một lớp hiện thực nhiều interface",
+          "abstract class có thể có code dùng chung và trạng thái, chỉ kế thừa một lớp",
+          "chọn theo mục đích"
+        ],
+        "redFlags": [
+          "Cho rằng hai cái giống hệt nhau"
+        ]
+      }
+    },
+    {
+      "seedId": "BE-OO-03",
+      "roleCategory": "backend",
+      "skillKeys": [
+        "be_oop"
+      ],
+      "competencyKey": "",
+      "difficulty": "advanced",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "Bạn đã áp dụng nguyên tắc SOLID nào trong dự án, ví dụ đơn trách nhiệm hay đảo ngược phụ thuộc? Nó giúp gì cho code của bạn?",
+      "answerGuide": {
+        "keyPoints": [
+          "Nêu đúng một nguyên tắc",
+          "ví dụ cụ thể (tách service, tiêm phụ thuộc)",
+          "lợi ích dễ sửa, dễ test"
+        ],
+        "redFlags": [
+          "Kể tên cả năm mà không giải thích được nguyên tắc nào"
+        ]
+      }
+    },
+    {
+      "seedId": "BE-RA-01",
+      "roleCategory": "backend",
+      "skillKeys": [
+        "be_rest_api"
+      ],
+      "competencyKey": "",
+      "difficulty": "basic",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "RESTful API là gì? Nếu cần làm API quản lý sản phẩm với thêm, xem, sửa, xóa, bạn sẽ đặt các endpoint như thế nào?",
+      "answerGuide": {
+        "keyPoints": [
+          "Tài nguyên là danh từ số nhiều",
+          "GET /products, GET /products/{id}, POST /products, PUT hoặc PATCH /products/{id}, DELETE /products/{id}",
+          "trả mã trạng thái đúng"
+        ],
+        "redFlags": [
+          "Đặt URL theo động từ như /getProduct, /deleteProduct"
+        ]
+      }
+    },
+    {
+      "seedId": "BE-RA-02",
+      "roleCategory": "backend",
+      "skillKeys": [
+        "be_rest_api"
+      ],
+      "competencyKey": "",
+      "difficulty": "standard",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "PUT và PATCH khác nhau thế nào? Idempotent nghĩa là gì, và phương thức nào là idempotent?",
+      "answerGuide": {
+        "keyPoints": [
+          "PUT thay toàn bộ, PATCH sửa một phần",
+          "idempotent là gọi nhiều lần cho cùng kết quả",
+          "GET, PUT, DELETE idempotent, POST thì không"
+        ],
+        "redFlags": [
+          "Không biết khái niệm idempotent"
+        ]
+      }
+    },
+    {
+      "seedId": "BE-RA-03",
+      "roleCategory": "backend",
+      "skillKeys": [
+        "be_rest_api"
+      ],
+      "competencyKey": "",
+      "difficulty": "standard",
+      "stage": "technical",
+      "questionType": "technical_scenario",
+      "text": "Một API trả về danh sách rất nhiều bản ghi. Bạn thiết kế phân trang, lọc và sắp xếp ra sao?",
+      "answerGuide": {
+        "keyPoints": [
+          "Tham số page và limit hoặc cursor",
+          "tham số lọc và sắp xếp qua query string",
+          "trả kèm tổng số hoặc trang kế",
+          "giới hạn số bản ghi tối đa",
+          "index cho cột lọc"
+        ],
+        "redFlags": [
+          "Trả toàn bộ dữ liệu cho frontend tự xử lý"
+        ]
+      }
+    },
+    {
+      "seedId": "BE-RA-04",
+      "roleCategory": "backend",
+      "skillKeys": [
+        "be_rest_api"
+      ],
+      "competencyKey": "",
+      "difficulty": "advanced",
+      "stage": "technical",
+      "questionType": "technical_scenario",
+      "text": "Bạn xử lý kiểm tra dữ liệu đầu vào và trả lỗi thống nhất cho toàn bộ API như thế nào?",
+      "answerGuide": {
+        "keyPoints": [
+          "Kiểm tra dữ liệu ở lớp đầu vào (schema validation)",
+          "middleware xử lý lỗi tập trung",
+          "định dạng lỗi chung",
+          "không lộ chi tiết lỗi máy chủ ra ngoài",
+          "ghi log"
+        ],
+        "redFlags": [
+          "Mỗi hàm tự bắt lỗi kiểu khác nhau",
+          "trả nguyên stack trace"
+        ]
+      }
+    },
+    {
+      "seedId": "BE-DB-01",
+      "roleCategory": "backend",
+      "skillKeys": [
+        "be_database"
+      ],
+      "competencyKey": "",
+      "difficulty": "basic",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "Khóa chính và khóa ngoại là gì? INNER JOIN và LEFT JOIN khác nhau thế nào?",
+      "answerGuide": {
+        "keyPoints": [
+          "Khóa chính định danh duy nhất",
+          "khóa ngoại tham chiếu bảng khác, giữ toàn vẹn dữ liệu",
+          "INNER JOIN lấy phần khớp hai bảng",
+          "LEFT JOIN lấy hết bảng trái, phần không khớp là null"
+        ],
+        "redFlags": [
+          "Nhầm INNER và LEFT"
+        ]
+      }
+    },
+    {
+      "seedId": "BE-DB-02",
+      "roleCategory": "backend",
+      "skillKeys": [
+        "be_database"
+      ],
+      "competencyKey": "",
+      "difficulty": "standard",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "Index trong cơ sở dữ liệu là gì? Khi nào nên tạo index và nó có nhược điểm gì?",
+      "answerGuide": {
+        "keyPoints": [
+          "Cấu trúc giúp tìm nhanh theo cột",
+          "tạo cho cột hay dùng để lọc, nối bảng, sắp xếp",
+          "tốn bộ nhớ và làm chậm ghi",
+          "không đánh index mọi cột",
+          "xem kế hoạch truy vấn (EXPLAIN)"
+        ],
+        "redFlags": [
+          "Nghĩ index càng nhiều càng tốt"
+        ]
+      }
+    },
+    {
+      "seedId": "BE-DB-03",
+      "roleCategory": "backend",
+      "skillKeys": [
+        "be_database"
+      ],
+      "competencyKey": "",
+      "difficulty": "standard",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "Transaction là gì? Hãy giải thích ACID qua ví dụ chuyển tiền giữa hai tài khoản.",
+      "answerGuide": {
+        "keyPoints": [
+          "Nhóm thao tác chạy trọn vẹn hoặc không chạy gì",
+          "nguyên tử, nhất quán, cô lập, bền vững",
+          "trừ tiền và cộng tiền phải cùng thành công hoặc cùng hoàn tác"
+        ],
+        "redFlags": [
+          "Không biết hoàn tác (rollback)"
+        ]
+      }
+    },
+    {
+      "seedId": "BE-DB-04",
+      "roleCategory": "backend",
+      "skillKeys": [
+        "be_database"
+      ],
+      "competencyKey": "",
+      "difficulty": "advanced",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "Cơ sở dữ liệu SQL và NoSQL khác nhau ở điểm nào? Ở dự án của bạn, bạn chọn loại nào và vì sao?",
+      "answerGuide": {
+        "keyPoints": [
+          "SQL có lược đồ cố định, quan hệ, giao dịch mạnh",
+          "NoSQL lược đồ linh hoạt, dễ mở rộng ngang",
+          "lựa chọn gắn với dữ liệu thật của dự án và đánh đổi"
+        ],
+        "redFlags": [
+          "Chọn theo thói quen, không nêu được lý do"
+        ]
+      }
+    },
+    {
+      "seedId": "BE-DB-05",
+      "roleCategory": "backend",
+      "skillKeys": [
+        "be_database"
+      ],
+      "competencyKey": "",
+      "difficulty": "advanced",
+      "stage": "technical",
+      "questionType": "technical_scenario",
+      "text": "Một API bị chậm vì mỗi lần gọi phải truy vấn cơ sở dữ liệu rất nhiều lần. Bạn sẽ tìm nguyên nhân và cải thiện như thế nào?",
+      "answerGuide": {
+        "keyPoints": [
+          "Đo và xem log truy vấn",
+          "lỗi N+1 thì gom truy vấn hoặc nối bảng",
+          "thêm index",
+          "cache bằng Redis có thời hạn (TTL) và cách làm mới cache"
+        ],
+        "redFlags": [
+          "Tăng cấu hình máy chủ mà không tìm nguyên nhân"
+        ]
+      }
+    },
+    {
+      "seedId": "BE-AS-01",
+      "roleCategory": "backend",
+      "skillKeys": [
+        "be_auth_security"
+      ],
+      "competencyKey": "",
+      "difficulty": "basic",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "Xác thực (authentication) và phân quyền (authorization) khác nhau thế nào? Cho ví dụ.",
+      "answerGuide": {
+        "keyPoints": [
+          "Xác thực là kiểm tra bạn là ai (đăng nhập)",
+          "phân quyền là kiểm tra bạn được làm gì (vai trò)",
+          "ví dụ người dùng thường không vào được trang quản trị"
+        ],
+        "redFlags": [
+          "Dùng hai từ như nhau"
+        ]
+      }
+    },
+    {
+      "seedId": "BE-AS-02",
+      "roleCategory": "backend",
+      "skillKeys": [
+        "be_auth_security"
+      ],
+      "competencyKey": "",
+      "difficulty": "standard",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "JWT hoạt động như thế nào? Bạn lưu mật khẩu người dùng trong cơ sở dữ liệu ra sao?",
+      "answerGuide": {
+        "keyPoints": [
+          "JWT gồm header, payload, chữ ký",
+          "máy chủ ký bằng khóa bí mật và kiểm tra chữ ký",
+          "có thời hạn",
+          "không để thông tin nhạy cảm trong payload",
+          "mật khẩu băm bằng bcrypt có salt, không lưu dạng thường hay mã hóa hai chiều"
+        ],
+        "redFlags": [
+          "Lưu mật khẩu dạng chữ thường",
+          "nghĩ payload JWT được mã hóa"
+        ]
+      }
+    },
+    {
+      "seedId": "BE-AS-03",
+      "roleCategory": "backend",
+      "skillKeys": [
+        "be_auth_security"
+      ],
+      "competencyKey": "",
+      "difficulty": "advanced",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "SQL injection là gì? Bạn phòng tránh nó như thế nào?",
+      "answerGuide": {
+        "keyPoints": [
+          "Kẻ tấn công chèn câu lệnh qua dữ liệu đầu vào khi code nối chuỗi SQL",
+          "dùng truy vấn có tham số hoặc ORM",
+          "kiểm tra đầu vào",
+          "tài khoản cơ sở dữ liệu ít quyền nhất"
+        ],
+        "redFlags": [
+          "Chỉ lọc ký tự đặc biệt bằng tay"
+        ]
+      }
+    },
+    {
+      "seedId": "BE-FW-01",
+      "roleCategory": "backend",
+      "skillKeys": [
+        "be_framework"
+      ],
+      "competencyKey": "",
+      "difficulty": "standard",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "Middleware là gì? Hãy kể vài middleware bạn đã dùng trong framework của mình.",
+      "answerGuide": {
+        "keyPoints": [
+          "Hàm chạy giữa lúc nhận yêu cầu và lúc xử lý chính",
+          "ví dụ xác thực token, ghi log, đọc body, giới hạn tần suất, xử lý lỗi",
+          "thứ tự đăng ký quan trọng"
+        ],
+        "redFlags": [
+          "Không phân biệt được middleware và controller"
+        ]
+      }
+    },
+    {
+      "seedId": "BE-FW-02",
+      "roleCategory": "backend",
+      "skillKeys": [
+        "be_framework"
+      ],
+      "competencyKey": "",
+      "difficulty": "advanced",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "Vì sao nhiều dự án tách code thành các lớp như controller, service và repository? Bạn đã làm như vậy chưa?",
+      "answerGuide": {
+        "keyPoints": [
+          "Mỗi lớp một trách nhiệm: nhận yêu cầu, xử lý nghiệp vụ, truy cập dữ liệu",
+          "dễ test, dễ thay đổi, tái sử dụng",
+          "ví dụ từ dự án"
+        ],
+        "redFlags": [
+          "Viết toàn bộ logic trong route"
+        ]
+      }
+    },
+    {
+      "seedId": "CV-QA-01",
+      "roleCategory": "qa_tester",
+      "skillKeys": [
+        "qa_test_design"
+      ],
+      "competencyKey": "",
+      "difficulty": null,
+      "stage": "cv_experience",
+      "questionType": "cv",
+      "text": "Trong CV bạn có ghi kinh nghiệm viết test case. Hãy kể về một chức năng bạn đã kiểm thử: bạn đọc yêu cầu, chọn trường hợp kiểm thử và ghi lại kết quả như thế nào?",
+      "answerGuide": {
+        "keyPoints": [],
+        "redFlags": []
+      }
+    },
+    {
+      "seedId": "CV-QA-02",
+      "roleCategory": "qa_tester",
+      "skillKeys": [
+        "qa_bug_report"
+      ],
+      "competencyKey": "",
+      "difficulty": null,
+      "stage": "cv_experience",
+      "questionType": "cv",
+      "text": "Trong CV bạn có ghi đã báo lỗi bằng công cụ quản lý lỗi. Hãy kể về một lỗi đáng nhớ bạn tìm được: bạn phát hiện nó ra sao, báo lỗi thế nào và lỗi được xử lý đến đâu?",
+      "answerGuide": {
+        "keyPoints": [],
+        "redFlags": []
+      }
+    },
+    {
+      "seedId": "CV-QA-03",
+      "roleCategory": "qa_tester",
+      "skillKeys": [
+        "qa_automation"
+      ],
+      "competencyKey": "",
+      "difficulty": null,
+      "stage": "cv_experience",
+      "questionType": "cv",
+      "text": "Trong CV bạn có ghi đã làm kiểm thử tự động. Hãy kể bạn đã tự động hóa phần nào, bằng công cụ gì, và kết quả mang lại cho dự án là gì?",
+      "answerGuide": {
+        "keyPoints": [],
+        "redFlags": []
+      }
+    },
+    {
+      "seedId": "QA-FU-01",
+      "roleCategory": "qa_tester",
+      "skillKeys": [
+        "qa_fundamentals"
+      ],
+      "competencyKey": "",
+      "difficulty": "basic",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "Bạn hãy kể các cấp độ kiểm thử phần mềm và cho biết ai thường thực hiện mỗi cấp.",
+      "answerGuide": {
+        "keyPoints": [
+          "Unit (lập trình viên), integration (lập trình viên hoặc tester), system (tester), acceptance (khách hàng hoặc người dùng)"
+        ],
+        "redFlags": [
+          "Không phân biệt được các cấp"
+        ]
+      }
+    },
+    {
+      "seedId": "QA-FU-02",
+      "roleCategory": "qa_tester",
+      "skillKeys": [
+        "qa_fundamentals"
+      ],
+      "competencyKey": "",
+      "difficulty": "basic",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "Kiểm thử chức năng và kiểm thử phi chức năng khác nhau thế nào? Cho mỗi loại một ví dụ.",
+      "answerGuide": {
+        "keyPoints": [
+          "Chức năng kiểm tra hệ thống làm đúng yêu cầu (đăng nhập, thanh toán)",
+          "phi chức năng kiểm tra chất lượng như hiệu năng, bảo mật, khả năng dùng"
+        ],
+        "redFlags": [
+          "Chỉ kể được kiểm thử chức năng"
+        ]
+      }
+    },
+    {
+      "seedId": "QA-FU-03",
+      "roleCategory": "qa_tester",
+      "skillKeys": [
+        "qa_fundamentals"
+      ],
+      "competencyKey": "",
+      "difficulty": "standard",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "Retest và regression test khác nhau thế nào? Khi nào cần làm regression test?",
+      "answerGuide": {
+        "keyPoints": [
+          "Retest kiểm tra lại đúng lỗi đã sửa",
+          "regression kiểm tra phần khác không bị ảnh hưởng",
+          "làm khi sửa lỗi, thêm tính năng, đổi cấu hình, trước khi phát hành"
+        ],
+        "redFlags": [
+          "Dùng hai khái niệm như nhau"
+        ]
+      }
+    },
+    {
+      "seedId": "QA-FU-04",
+      "roleCategory": "qa_tester",
+      "skillKeys": [
+        "qa_fundamentals"
+      ],
+      "competencyKey": "",
+      "difficulty": "standard",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "Kiểm thử hộp đen và hộp trắng khác nhau ra sao? Tester thường làm loại nào?",
+      "answerGuide": {
+        "keyPoints": [
+          "Hộp đen dựa trên yêu cầu, không xem code",
+          "hộp trắng dựa trên cấu trúc code",
+          "tester thủ công chủ yếu làm hộp đen"
+        ],
+        "redFlags": [
+          "Nhầm định nghĩa"
+        ]
+      }
+    },
+    {
+      "seedId": "QA-TD-01",
+      "roleCategory": "qa_tester",
+      "skillKeys": [
+        "qa_test_design"
+      ],
+      "competencyKey": "",
+      "difficulty": "basic",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "Một test case tốt cần có những thông tin gì?",
+      "answerGuide": {
+        "keyPoints": [
+          "Mã, tiêu đề, điều kiện trước, các bước, dữ liệu kiểm thử, kết quả mong đợi, kết quả thực tế, trạng thái",
+          "mỗi test case kiểm một ý"
+        ],
+        "redFlags": [
+          "Thiếu kết quả mong đợi"
+        ]
+      }
+    },
+    {
+      "seedId": "QA-TD-02",
+      "roleCategory": "qa_tester",
+      "skillKeys": [
+        "qa_test_design"
+      ],
+      "competencyKey": "",
+      "difficulty": "standard",
+      "stage": "technical",
+      "questionType": "technical_scenario",
+      "text": "Một ô nhập tuổi chỉ chấp nhận giá trị từ 18 đến 60. Dùng phân vùng tương đương và giá trị biên, bạn sẽ chọn những giá trị nào để kiểm thử?",
+      "answerGuide": {
+        "keyPoints": [
+          "Ba vùng: nhỏ hơn 18, từ 18 đến 60, lớn hơn 60",
+          "biên 17, 18, 60, 61 (thêm 19, 59 nếu kiểm hai phía)",
+          "thêm ô trống, chữ, số âm, số thập phân"
+        ],
+        "redFlags": [
+          "Chỉ thử một giá trị hợp lệ"
+        ]
+      }
+    },
+    {
+      "seedId": "QA-TD-03",
+      "roleCategory": "qa_tester",
+      "skillKeys": [
+        "qa_test_design"
+      ],
+      "competencyKey": "",
+      "difficulty": "standard",
+      "stage": "technical",
+      "questionType": "technical_scenario",
+      "text": "Bạn sẽ kiểm thử chức năng đăng nhập như thế nào? Hãy kể các nhóm trường hợp chính.",
+      "answerGuide": {
+        "keyPoints": [
+          "Đúng thông tin",
+          "sai mật khẩu, sai email, để trống",
+          "khóa tài khoản sau nhiều lần sai",
+          "ẩn mật khẩu",
+          "ghi nhớ đăng nhập",
+          "đăng xuất và hết phiên",
+          "bảo mật cơ bản",
+          "giao diện trên nhiều trình duyệt"
+        ],
+        "redFlags": [
+          "Chỉ thử đăng nhập đúng"
+        ]
+      }
+    },
+    {
+      "seedId": "QA-TD-04",
+      "roleCategory": "qa_tester",
+      "skillKeys": [
+        "qa_test_design"
+      ],
+      "competencyKey": "",
+      "difficulty": "advanced",
+      "stage": "technical",
+      "questionType": "technical_scenario",
+      "text": "Dự án không có tài liệu yêu cầu, chỉ có sản phẩm đang chạy. Bạn sẽ kiểm thử như thế nào?",
+      "answerGuide": {
+        "keyPoints": [
+          "Kiểm thử thăm dò có ghi chép",
+          "hỏi PO hoặc lập trình viên",
+          "so với sản phẩm tương tự và thói quen người dùng",
+          "ghi lại giả định để xác nhận",
+          "lập checklist"
+        ],
+        "redFlags": [
+          "Từ chối kiểm thử vì \"không có tài liệu\""
+        ]
+      }
+    },
+    {
+      "seedId": "QA-BG-01",
+      "roleCategory": "qa_tester",
+      "skillKeys": [
+        "qa_bug_report"
+      ],
+      "competencyKey": "",
+      "difficulty": "basic",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "Một bug report cần có những thông tin gì để lập trình viên sửa được nhanh?",
+      "answerGuide": {
+        "keyPoints": [
+          "Tiêu đề rõ",
+          "môi trường (trình duyệt, phiên bản)",
+          "các bước tái hiện",
+          "kết quả mong đợi và thực tế",
+          "ảnh hoặc video, log",
+          "mức độ nghiêm trọng và ưu tiên"
+        ],
+        "redFlags": [
+          "Chỉ ghi \"chức năng X bị lỗi\""
+        ]
+      }
+    },
+    {
+      "seedId": "QA-BG-02",
+      "roleCategory": "qa_tester",
+      "skillKeys": [
+        "qa_bug_report"
+      ],
+      "competencyKey": "",
+      "difficulty": "standard",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "Severity và priority khác nhau thế nào? Hãy cho ví dụ một lỗi severity cao nhưng priority thấp, và ngược lại.",
+      "answerGuide": {
+        "keyPoints": [
+          "Severity là mức ảnh hưởng kỹ thuật, priority là mức cần sửa gấp theo kinh doanh",
+          "ví dụ ứng dụng lỗi nặng ở chức năng rất ít dùng",
+          "sai tên hoặc logo công ty trên trang chủ thì nhẹ về kỹ thuật nhưng cần sửa gấp"
+        ],
+        "redFlags": [
+          "Nghĩ hai khái niệm luôn đi cùng nhau"
+        ]
+      }
+    },
+    {
+      "seedId": "QA-BG-03",
+      "roleCategory": "qa_tester",
+      "skillKeys": [
+        "qa_bug_report"
+      ],
+      "competencyKey": "",
+      "difficulty": "standard",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "Bạn hãy mô tả vòng đời của một lỗi từ lúc được báo đến lúc đóng.",
+      "answerGuide": {
+        "keyPoints": [
+          "Mới, đã giao, đang sửa, đã sửa, kiểm tra lại, đóng",
+          "nhánh mở lại, từ chối, trùng, hoãn"
+        ],
+        "redFlags": [
+          "Không biết bước kiểm tra lại"
+        ]
+      }
+    },
+    {
+      "seedId": "QA-BG-04",
+      "roleCategory": "qa_tester",
+      "skillKeys": [
+        "qa_bug_report"
+      ],
+      "competencyKey": "",
+      "difficulty": "advanced",
+      "stage": "technical",
+      "questionType": "technical_scenario",
+      "text": "Lập trình viên trả lời lỗi bạn báo là \"không tái hiện được\" hoặc \"đây không phải lỗi\". Bạn sẽ xử lý thế nào?",
+      "answerGuide": {
+        "keyPoints": [
+          "Kiểm tra lại môi trường, dữ liệu, các bước",
+          "bổ sung video, log",
+          "đối chiếu yêu cầu",
+          "trao đổi trực tiếp, mời PO quyết định khi chưa rõ",
+          "giữ thái độ khách quan"
+        ],
+        "redFlags": [
+          "Tranh cãi cảm tính",
+          "đóng lỗi cho xong"
+        ]
+      }
+    },
+    {
+      "seedId": "QA-AP-01",
+      "roleCategory": "qa_tester",
+      "skillKeys": [
+        "qa_api_testing"
+      ],
+      "competencyKey": "",
+      "difficulty": "standard",
+      "stage": "technical",
+      "questionType": "technical_scenario",
+      "text": "Khi kiểm thử một API đăng nhập bằng Postman, bạn kiểm tra những gì?",
+      "answerGuide": {
+        "keyPoints": [
+          "Mã trạng thái",
+          "nội dung và cấu trúc phản hồi",
+          "token trả về",
+          "trường hợp sai (thiếu trường, sai kiểu, sai mật khẩu)",
+          "thời gian phản hồi",
+          "header xác thực ở API cần đăng nhập"
+        ],
+        "redFlags": [
+          "Chỉ xem API có trả về hay không"
+        ]
+      }
+    },
+    {
+      "seedId": "QA-SQ-01",
+      "roleCategory": "qa_tester",
+      "skillKeys": [
+        "qa_sql"
+      ],
+      "competencyKey": "",
+      "difficulty": "basic",
+      "stage": "technical",
+      "questionType": "technical_scenario",
+      "text": "Sau khi tạo một đơn hàng trên giao diện, bạn dùng SQL để kiểm tra dữ liệu đã lưu đúng chưa như thế nào? Hãy mô tả câu truy vấn bạn sẽ viết.",
+      "answerGuide": {
+        "keyPoints": [
+          "SELECT có điều kiện WHERE theo mã đơn hoặc email",
+          "nối bảng đơn hàng với bảng khách hàng hoặc chi tiết đơn",
+          "so từng trường với dữ liệu đã nhập"
+        ],
+        "redFlags": [
+          "Không biết WHERE, JOIN"
+        ]
+      }
+    },
+    {
+      "seedId": "QA-AU-01",
+      "roleCategory": "qa_tester",
+      "skillKeys": [
+        "qa_automation"
+      ],
+      "competencyKey": "",
+      "difficulty": "standard",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "Khi nào nên tự động hóa kiểm thử và khi nào không nên?",
+      "answerGuide": {
+        "keyPoints": [
+          "Nên: regression lặp lại nhiều lần, chức năng ổn định, nhiều bộ dữ liệu",
+          "không nên: giao diện đổi liên tục, kiểm thử một lần, kiểm thử thăm dò hay trải nghiệm người dùng"
+        ],
+        "redFlags": [
+          "Muốn tự động hóa tất cả"
+        ]
+      }
+    },
+    {
+      "seedId": "QA-AU-02",
+      "roleCategory": "qa_tester",
+      "skillKeys": [
+        "qa_automation"
+      ],
+      "competencyKey": "",
+      "difficulty": "advanced",
+      "stage": "technical",
+      "questionType": "technical_scenario",
+      "text": "Kiểm thử tự động của bạn lúc chạy đúng lúc chạy sai dù code không đổi. Nguyên nhân thường là gì và bạn xử lý ra sao?",
+      "answerGuide": {
+        "keyPoints": [
+          "Chờ phần tử chưa đúng cách (dùng chờ có điều kiện thay vì chờ cứng)",
+          "locator không ổn định (ưu tiên id hoặc data-testid)",
+          "dữ liệu test phụ thuộc nhau",
+          "môi trường không ổn định"
+        ],
+        "redFlags": [
+          "Thêm thời gian chờ cố định thật lâu"
+        ]
+      }
+    },
+    {
+      "seedId": "QA-AG-01",
+      "roleCategory": "qa_tester",
+      "skillKeys": [
+        "qa_agile"
+      ],
+      "competencyKey": "",
+      "difficulty": "standard",
+      "stage": "technical",
+      "questionType": "technical_concept",
+      "text": "Trong một sprint Scrum, tester tham gia vào những việc gì?",
+      "answerGuide": {
+        "keyPoints": [
+          "Tham gia lập kế hoạch sprint và làm rõ tiêu chí chấp nhận",
+          "viết test case sớm",
+          "kiểm thử khi tính năng xong",
+          "báo lỗi",
+          "regression trước khi kết thúc sprint",
+          "tham gia họp hằng ngày và họp cải tiến"
+        ],
+        "redFlags": [
+          "Nghĩ tester chỉ làm ở cuối sprint"
+        ]
+      }
+    }
+  ]
+}
