@@ -4,6 +4,7 @@ import React from "react";
 import { useParams, Link } from "react-router";
 import { AdminPanel } from "./AdminPanel.jsx";
 import { UserJourneyPanel } from "../../components/admin/UserJourneyPanel.jsx";
+import { InterviewSettingsCard } from "../../components/admin/InterviewSettingsCard.jsx";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
@@ -1747,6 +1748,9 @@ export function AdminSystemSettings() {
 
   return (
     <AdminPanel title="Cài đặt hệ thống" description="Tổng quan cấu hình auth, gói cước và dịch vụ.">
+      <div className="mb-4">
+        <InterviewSettingsCard />
+      </div>
       {loading ? (
         <p className="text-sm text-slate-500">Đang tải…</p>
       ) : overview ? (

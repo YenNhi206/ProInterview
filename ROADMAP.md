@@ -443,6 +443,7 @@ Admin list user/mentor trả thêm `isOnline`, `lastSeenAt` (cửa sổ 3 phút 
 | ✅ | PATCH | `/api/admin/mentors/:id/reject` | `[ADMIN]` — từ chối hồ sơ mentor |
 | ✅ | PATCH | `/api/admin/mentors/:id/commission` | `[ADMIN]` |
 | ✅ | GET | `/api/admin/system/overview`, `/api/admin/system/transaction-support` | `[ADMIN]` |
+| ✅ | GET · PATCH | `/api/admin/settings` — ngưỡng im lặng phòng phỏng vấn AI, áp dụng cho buổi tạo sau (IV-18) | `[ADMIN]` |
 | ✅ | GET | `/api/admin/content/stats`, `/api/admin/content/interview-sessions`, `/api/admin/content/course-media` | `[ADMIN]` |
 | ✅ | GET | `/api/admin/finance/courses`, `/api/admin/finance/platform-summary` | `[ADMIN]` |
 | ✅ | GET | `/api/admin/interview-metrics` | `[ADMIN]` |

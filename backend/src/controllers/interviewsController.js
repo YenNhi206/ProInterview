@@ -91,7 +91,8 @@ async function createPlannedSession(req, res) {
     planAtTime: user.plan,
     quotaCharge: { resetAt: user.quota?.resetAt ?? null },
     questions,
-    plan,
+    // IV-18: ngưỡng im lặng lấy lúc tạo buổi, buổi đang chạy không đổi theo cấu hình mới.
+    plan: { ...plan, silence: await getInterviewSilenceSettings() },
     companyQuestions,
     // Phân tích cũ (few-shot, admin analytics) nhóm theo key phỏng vấn (`interviewRole`), không theo key vị trí.
     competencyProfile: {
@@ -177,6 +178,7 @@ function reportBankError(event, err, sessionId) {
 import { mergeInterviewAnswersForEval } from "../utils/mergeInterviewAnswers.js";
 import { SHRM_LEVELS } from "../utils/evaluationCompleteness.js";
 import { rubricFeedbackByQuestion, scoreCompanyRubrics, scoreMissingRubricsWithClaim } from "../services/rubricScoringService.js";
+import { getInterviewSilenceSettings } from "../services/systemSettingsService.js";
 
 /**
  * Đánh `completed` cho buổi `in_progress` (chưa lưu): bù câu trả lời dự phòng từ client cho câu chưa có transcript

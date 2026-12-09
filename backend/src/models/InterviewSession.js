@@ -98,6 +98,18 @@ const interviewSessionSchema = new Schema(
             ],
             default: [],
           },
+          // IV-18: ngưỡng xử lý im lặng (spec mục 6.3) chụp lúc tạo buổi; Admin đổi thì chỉ buổi tạo sau áp dụng.
+          silence: {
+            type: new Schema(
+              {
+                silenceCheckAfterSec: { type: Number, required: true },
+                repromptWaitSec:      { type: Number, required: true },
+                maxReprompts:         { type: Number, required: true },
+              },
+              { _id: false },
+            ),
+            default: null,
+          },
         },
         { _id: false },
       ),

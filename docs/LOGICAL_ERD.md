@@ -3,7 +3,7 @@
 > Cập nhật: 2026-12-03 · nguồn: `backend/src/models/*.js` (43 model).
 > Script tạo DB tương ứng: [database/prointerview_schema.mongodb.js](database/prointerview_schema.mongodb.js).
 > Mức khái niệm (chỉ tên thực thể): [SDD Figure 4.2.1](report/figures/image61.png).
-> Sơ đồ toàn bộ collection: [LOGICAL_ERD.drawio](LOGICAL_ERD.drawio) (cập nhật 03/12/2026: bỏ `MENTOR_PEER_REVIEW` sau khi gỡ model, còn 40 collection) · [LOGICAL_ERD.png](LOGICAL_ERD.png) (ảnh xuất ngày 30/11/2026, còn `MENTOR_PEER_REVIEW`). Các mục Mermaid bên dưới có đủ 43 model; `CompanyPractice`, `CompanyPracticeRound` ở mục A4; `Skill`, `RoleSkillProfile`, `InterviewScript` ở mục A5 (chưa có trong file drawio).
+> Sơ đồ toàn bộ collection: [LOGICAL_ERD.drawio](LOGICAL_ERD.drawio) (cập nhật 03/12/2026: bỏ `MENTOR_PEER_REVIEW` sau khi gỡ model, còn 40 collection) · [LOGICAL_ERD.png](LOGICAL_ERD.png) (ảnh xuất ngày 30/11/2026, còn `MENTOR_PEER_REVIEW`). Các mục Mermaid bên dưới có đủ 44 model; `CompanyPractice`, `CompanyPracticeRound` ở mục A4; `Skill`, `RoleSkillProfile`, `InterviewScript`, `SystemSetting` ở mục A5 (chưa có trong file drawio).
 
 ## Quy ước
 
@@ -485,6 +485,7 @@ erDiagram
     INTERVIEW_SCRIPT ||--|{ SCRIPT_STAGE : "«embedded» stages"
     USER |o--o{ INTERVIEW_SCRIPT : "createdBy, approvedBy"
     INTERVIEW_SCRIPT ||..o{ INTERVIEW_SESSION : "plan.scriptId (IV-08)"
+    USER |o--o{ SYSTEM_SETTING : "updatedBy (IV-18)"
     SKILL ||--o{ PROFILE_SKILL : "skillKey (chuỗi)"
     SKILL {
         ObjectId _id PK
@@ -521,6 +522,12 @@ erDiagram
         int answerTimeSec
         string transitionLineKey
         object difficultyRule "basic|standard|advanced → free[], proExtra[]"
+    }
+    SYSTEM_SETTING {
+        ObjectId _id PK
+        string key "UK, ví dụ interview.silenceCheckAfterSec"
+        mixed value "khoảng hợp lệ ở config/systemSettings.js"
+        ObjectId updatedBy FK "→ USER"
     }
     PROFILE_SKILL {
         string skillKey "→ SKILL.key"
@@ -703,7 +710,7 @@ erDiagram
         string planAtTime
         int questionsAllowed "3 free / 5 Pro; có câu doanh nghiệp: 5 free / 7 Pro (JB-06); buổi theo kịch bản = số câu kế hoạch (IV-08)"
         array companyQuestions "questionId, companyId, jobPostId, rubricId (JB-06)"
-        object plan "scriptId FK → INTERVIEW_SCRIPT, scriptVersion, seed, tier, salaryBand, matchedSkills, skillsToAsk, questionGaps (IV-08); null ở buổi cũ"
+        object plan "scriptId FK → INTERVIEW_SCRIPT, scriptVersion, seed, tier, salaryBand, matchedSkills, skillsToAsk, questionGaps (IV-08), silence {silenceCheckAfterSec, repromptWaitSec, maxReprompts} (IV-18); null ở buổi cũ"
         string inferredRole
         string inferredSeniority
         object competencyProfile

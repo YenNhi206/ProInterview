@@ -356,6 +356,17 @@ ensureCollection("interview_scripts", {
   [{ seedId: 1 }, { unique: true, partialFilterExpression: { seedId: { $type: "string" } } }],
 ]);
 
+// IV-18: cấu hình hệ thống Admin chỉnh (khóa và khoảng hợp lệ ở backend/src/config/systemSettings.js)
+ensureCollection("system_settings", {
+  required: ["key", "value"],
+  properties: {
+    key: str,
+    updatedBy: oidOrNull,
+  },
+}, [
+  [{ key: 1 }, { unique: true }],
+]);
+
 // PR-01 / PR-06: hồ sơ ứng viên, năng lực gộp bằng competencyProfileService.
 ensureCollection("candidateprofiles", {
   required: ["userId"],
