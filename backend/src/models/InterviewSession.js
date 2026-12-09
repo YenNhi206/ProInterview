@@ -33,10 +33,76 @@ const interviewSessionSchema = new Schema(
         // Câu trong QuestionBank (harvest follow-up) — null với câu chưa thu hoạch
         questionBankId: { type: Schema.Types.ObjectId, ref: "QuestionBank", default: null },
         promptVersion:  { type: String, default: "" },
-        // JB-06: nguồn câu. "" = session cũ (trước JB-06), không suy ra được.
-        source: { type: String, enum: ["", "baseline", "company", "llm_followup"], default: "" },
+        // JB-06: nguồn câu. "" = session cũ (trước JB-06), không suy ra được. IV-08: "plan" = câu ngân hàng
+        // do plan builder chọn (buổi theo kịch bản); câu doanh nghiệp vẫn là "company".
+        source: { type: String, enum: ["", "baseline", "company", "llm_followup", "plan"], default: "" },
+        // IV-08: chụp lại cấu trúc câu lúc tạo buổi (câu trong ngân hàng có thể sửa sau đó). Buổi cũ để trống.
+        stage:             { type: String, default: null },
+        questionType:      { type: String, default: null },
+        difficulty:        { type: String, default: null },
+        skillKeys:         { type: [String], default: undefined },
+        skillKey:          { type: String, default: null },
+        skillReason:       { type: String, default: "" },
+        scored:            { type: Boolean, default: undefined },
+        scoreWeight:       { type: Number, default: undefined },
+        answerTimeSec:     { type: Number, default: undefined },
+        transitionLineKey: { type: String, default: "" },
+        // Chữ lời dẫn đọc trước câu (`config/interviewPromptLines.js`); avatar đọc lời dẫn + câu hỏi.
+        transitionLine:    { type: String, default: "" },
       },
     ],
+    // IV-08: kế hoạch buổi theo kịch bản (`services/interviewPlanService.js`). null = buổi cũ (baseline + follow-up).
+    plan: {
+      type: new Schema(
+        {
+          version:       { type: String, default: "" },
+          seed:          { type: Number, required: true },
+          scriptId:      { type: Schema.Types.ObjectId, ref: "InterviewScript", required: true },
+          scriptVersion: { type: Number, required: true },
+          roleCategory:  { type: String, required: true },
+          level:         { type: String, default: "fresher" },
+          tier:          { type: String, enum: ["free", "pro"], required: true },
+          salary:        { type: Number, default: null },
+          salaryBand:    { type: String, enum: ["basic", "standard", "advanced"], required: true },
+          outOfRange:    { type: Boolean, default: false },
+          hasJd:         { type: Boolean, default: false },
+          matchedSkills: {
+            type: [
+              new Schema(
+                {
+                  skillKey: { type: String, required: true },
+                  name:     { type: String, default: "" },
+                  priority: { type: String, enum: ["A", "B", "C"], required: true },
+                  reason:   { type: String, default: "" },
+                  sources:  { type: [String], default: [] },
+                  evidence: {
+                    type: [new Schema({ source: String, field: String, text: String, matched: String }, { _id: false })],
+                    default: [],
+                  },
+                },
+                { _id: false },
+              ),
+            ],
+            default: [],
+          },
+          skillsToAsk: {
+            type: [new Schema({ skillKey: String, name: String, reason: String }, { _id: false })],
+            default: [],
+          },
+          questionGaps: {
+            type: [
+              new Schema(
+                { stage: String, skillKey: { type: String, default: null }, difficulty: { type: String, default: null }, reason: String },
+                { _id: false },
+              ),
+            ],
+            default: [],
+          },
+        },
+        { _id: false },
+      ),
+      default: null,
+    },
     // JB-06 (quyết định JB-06 ngày 23/11/2026): câu doanh nghiệp chèn sau 3 câu baseline, tối đa 2 câu,
     // cùng một doanh nghiệp. Chấm rubric (JB-07) đọc `rubricId` ở đây.
     companyQuestions: {

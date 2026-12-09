@@ -13,6 +13,10 @@ export const interviewsRouter = Router();
 // Public — 3 câu hỏi baseline cố định cho free trial (không cần đăng nhập)
 interviewsRouter.get("/baseline-questions", asyncHandler(InterviewsController.getBaselineQuestions));
 
+// IV-08: vị trí có kịch bản đã duyệt + xem trước kế hoạch buổi (không trừ lượt)
+interviewsRouter.get("/roles", authJwt, asyncHandler(InterviewsController.listInterviewRoles));
+interviewsRouter.post("/sessions/plan-preview", authJwt, asyncHandler(InterviewsController.previewPlan));
+
 // Session lifecycle
 interviewsRouter.post("/sessions", authJwt, asyncHandler(InterviewsController.createSession));
 interviewsRouter.patch("/sessions/:id", authJwt, asyncHandler(InterviewsController.updateAnswer));

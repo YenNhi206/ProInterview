@@ -199,7 +199,9 @@ Các nhóm endpoint theo phase (bookings, payments, plans, courses, enrollments,
 | ✅ | GET | `/api/cv/analyses/:id` | `[AUTH]` | Chi tiết |
 | ✅ | DELETE | `/api/cv/analyses/:id` | `[AUTH]` | Xóa |
 | ✅ | GET | `/api/cv/quota` | `[AUTH]` | Quota còn — đồng bộ với `User.quota` |
-| ✅ | POST | `/api/interviews/sessions` | `[AUTH]` | Tạo session phỏng vấn AI |
+| ✅ | GET | `/api/interviews/roles` | `[AUTH]` | Vị trí có kịch bản phỏng vấn đã duyệt + mốc lương (IV-08) |
+| ✅ | POST | `/api/interviews/sessions/plan-preview` | `[AUTH]` | Xem trước kế hoạch buổi: kỹ năng sẽ được hỏi kèm lý do, không trừ lượt (IV-08) |
+| ✅ | POST | `/api/interviews/sessions` | `[AUTH]` | Tạo session phỏng vấn AI. IV-08: có `roleCategory` → câu theo kịch bản đã duyệt; không nhận câu hỏi từ body |
 | ✅ | PATCH | `/api/interviews/sessions/:id` | `[AUTH]` | Cập nhật câu trả lời / transcript |
 | ✅ | POST | `/api/interviews/sessions/:id/complete` | `[AUTH]` | Kết thúc + feedback |
 | ✅ | GET | `/api/interviews/sessions` | `[AUTH]` | Lịch sử (bỏ buổi `abandoned`, chỉ trường hiển thị; khối lịch sử trên `/dashboard`, C-09) |
