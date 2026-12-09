@@ -1,10 +1,17 @@
 import mongoose from "mongoose";
 import * as questionBankService from "../services/questionBankService.js";
+import * as interviewScriptService from "../services/interviewScriptService.js";
 import * as moderationQueueService from "../services/moderationQueueService.js";
 import { getQualityStats } from "../services/moderationQualityService.js";
 import {
   validate,
   listQuestionsQuery,
+  listInterviewScriptsQuery,
+  createInterviewScriptBody,
+  updateInterviewScriptBody,
+  approveInterviewScriptBody,
+  returnInterviewScriptBody,
+  archiveInterviewScriptBody,
   createQuestionBody,
   editQuestionBody,
   approveQuestionBody,
@@ -65,6 +72,16 @@ export const ModeratorController = {
   listQuestions: handle(listQuestionsQuery, "query", (q) => questionBankService.listQuestions(q)),
   getQuestion: handle(null, null, (_v, req) => questionBankService.getQuestionDetail(req.params.id), { needsId: true }),
   listInterviewSkills: handle(null, null, () => questionBankService.listInterviewSkills()),
+
+  // ── Kịch bản phỏng vấn AI (IV-04) ──
+  listInterviewScripts: handle(listInterviewScriptsQuery, "query", (q) => interviewScriptService.listScripts(q)),
+  getInterviewScript: handle(null, null, (_v, req) => interviewScriptService.getScript(req.params.id), { needsId: true }),
+  createInterviewScript: handle(createInterviewScriptBody, "body", (b, req) => interviewScriptService.createDraft(b, req.userId), { okStatus: 201 }),
+  updateInterviewScript: handle(updateInterviewScriptBody, "body", (b, req) => interviewScriptService.updateDraft(req.params.id, b, req.userId), { needsId: true }),
+  submitInterviewScript: handle(null, null, (_v, req) => interviewScriptService.submitScript(req.params.id, req.userId), { needsId: true }),
+  approveInterviewScript: handle(approveInterviewScriptBody, "body", (b, req) => interviewScriptService.approveScript(req.params.id, b, req.userId), { needsId: true }),
+  returnInterviewScript: handle(returnInterviewScriptBody, "body", (b, req) => interviewScriptService.returnScript(req.params.id, b, req.userId), { needsId: true }),
+  archiveInterviewScript: handle(archiveInterviewScriptBody, "body", (b, req) => interviewScriptService.archiveScript(req.params.id, b, req.userId), { needsId: true }),
   createQuestion: handle(createQuestionBody, "body", (b, req) => questionBankService.createQuestion(b, req.userId), { okStatus: 201 }),
   editQuestion: handle(editQuestionBody, "body", (b, req) => questionBankService.editQuestion(req.params.id, b, req.userId), { needsId: true }),
   approveQuestion: handle(approveQuestionBody, "body", (b, req) => questionBankService.approveQuestion(req.params.id, b, req.userId), { needsId: true }),

@@ -49,8 +49,8 @@ npm run db:mark-google-verified:dry     # N-01 (BR-01): đếm tài khoản Goog
 npm run db:mark-google-verified         # ghi `isEmailVerified: true` cho tài khoản có `googleId`; chạy 1 lần trên production sau khi merge
 npm run db:sync-prompt-versions:dry  # xem trước đồng bộ bảng PromptVersion (AI-02, không ghi DB)
 npm run db:sync-prompt-versions      # tạo eval-v1/followup-v1/companyq-v1/prescreen-v1/rubric-v1/rubricreview-v1/anchor-v1 + chuỗi cũ legacy; chạy lại được (chạy lại sau khi merge CO-04, AI-08, JB-07, CO-09, AI-18)
-npm run db:sync-interview-skills:dry  # IV-01, IV-02: kiểm và xem trước đồng bộ Skill/RoleSkillProfile + 78 câu seed QuestionBank từ data/interview/fresher/ (không ghi DB)
-npm run db:sync-interview-skills      # skill/hồ sơ: upsert theo file; câu seed: chỉ thêm câu chưa có theo seedId, không ghi đè câu moderator đã sửa; chạy lại được; staging/production: đặt TARGET_MONGO_URI
+npm run db:sync-interview-skills:dry  # IV-01, IV-02, IV-04: kiểm và xem trước đồng bộ Skill/RoleSkillProfile + 78 câu seed QuestionBank + 3 InterviewScript từ data/interview/fresher/ (không ghi DB)
+npm run db:sync-interview-skills      # skill/hồ sơ: upsert theo file; câu seed: chỉ thêm câu chưa có theo seedId, không ghi đè câu moderator đã sửa; kịch bản: chỉ tạo bản 1 approved cho vai trò chưa có; chạy lại được; staging/production: đặt TARGET_MONGO_URI
 npm run interview:skill-coverage      # IV-01: đo recall/precision của bộ khớp alias trên 10 CV mẫu (không cần DB)
 node src/scripts/activatePromptVersion.js <key> <version> [--note "..."]   # đổi bản prompt active, không cần deploy
 npm run db:recompute-competency-profiles:dry  # đếm hồ sơ năng lực cần gộp lại (PR-06, không ghi DB)
@@ -177,9 +177,9 @@ Domain nhiều logic có service (auth, bookings, payments, plans, cart, mentor 
 
 `/api/moderator` (`requireModerator` + `adminAuditLog`): duyệt khóa học (`/courses/*`), ngân hàng câu chung (`/questions/*`, chỉ `orgId: null`), duyệt tầng hai câu doanh nghiệp (`/company-questions/*`, CO-16), rubric (`/rubrics/*`), đề xuất cải tiến AI (`/ai-improvements/*`, AI-05), hàng đợi kiểm định (`/queue/*`), KPI chất lượng (`/quality/stats`), `/content/stats`.
 
-### Models (`models/`) — 42 schema
+### Models (`models/`) — 43 schema
 
-`User`, `Mentor`, `Booking`, `MentorshipRequest`, `MentorKnowledge`, `Payment`, `PayoutRequest`, `Subscription`, `Coupon`, `SepayWebhookEvent`, `Course`, `Enrollment`, `Cart`, `CartOrder`, `CourseQA`, `Review`, `Report`, `CVAnalysis`, `InterviewSession`, `QuestionBank`, `ModerationItem`, `Notification`, `Activity`, `UserEvent`, `SecurityLog`, `CostEvent`, `Achievement` (di sản: không route/service nào dùng từ khi gỡ `/api/achievements` ngày 25/11/2026), `LearningPath`, `LearningPathSession`, `PromptVersion`, `Company`, `CompanyInvite`, `CompanyRubric`, `CandidateProfile`, `CVDocument`, `JobPost`, `Application`, `AIImprovementProposal`, `CompanyPractice`, `CompanyPracticeRound` (CP-02), `Skill`, `RoleSkillProfile` (IV-01). Export qua `models/index.js`. Chi tiết field: `docs/LOGICAL_ERD.md`, `backend/DATABASE.md`.
+`User`, `Mentor`, `Booking`, `MentorshipRequest`, `MentorKnowledge`, `Payment`, `PayoutRequest`, `Subscription`, `Coupon`, `SepayWebhookEvent`, `Course`, `Enrollment`, `Cart`, `CartOrder`, `CourseQA`, `Review`, `Report`, `CVAnalysis`, `InterviewSession`, `QuestionBank`, `ModerationItem`, `Notification`, `Activity`, `UserEvent`, `SecurityLog`, `CostEvent`, `Achievement` (di sản: không route/service nào dùng từ khi gỡ `/api/achievements` ngày 25/11/2026), `LearningPath`, `LearningPathSession`, `PromptVersion`, `Company`, `CompanyInvite`, `CompanyRubric`, `CandidateProfile`, `CVDocument`, `JobPost`, `Application`, `AIImprovementProposal`, `CompanyPractice`, `CompanyPracticeRound` (CP-02), `Skill`, `RoleSkillProfile` (IV-01), `InterviewScript` (IV-04). Export qua `models/index.js`. Chi tiết field: `docs/LOGICAL_ERD.md`, `backend/DATABASE.md`.
 
 Plan và quota lưu trên `User` (`plan`, `planExpiresAt`, quota `cvAnalysisUsed`, `interviewUsed`, …).
 

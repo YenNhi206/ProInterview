@@ -1,9 +1,9 @@
 # Logical ERD — ProInterview
 
-> Cập nhật: 2026-12-03 · nguồn: `backend/src/models/*.js` (42 model).
+> Cập nhật: 2026-12-03 · nguồn: `backend/src/models/*.js` (43 model).
 > Script tạo DB tương ứng: [database/prointerview_schema.mongodb.js](database/prointerview_schema.mongodb.js).
 > Mức khái niệm (chỉ tên thực thể): [SDD Figure 4.2.1](report/figures/image61.png).
-> Sơ đồ toàn bộ collection: [LOGICAL_ERD.drawio](LOGICAL_ERD.drawio) (cập nhật 03/12/2026: bỏ `MENTOR_PEER_REVIEW` sau khi gỡ model, còn 40 collection) · [LOGICAL_ERD.png](LOGICAL_ERD.png) (ảnh xuất ngày 30/11/2026, còn `MENTOR_PEER_REVIEW`). Các mục Mermaid bên dưới có đủ 42 model; `CompanyPractice`, `CompanyPracticeRound` ở mục A4; `Skill`, `RoleSkillProfile` ở mục A5 (chưa có trong file drawio).
+> Sơ đồ toàn bộ collection: [LOGICAL_ERD.drawio](LOGICAL_ERD.drawio) (cập nhật 03/12/2026: bỏ `MENTOR_PEER_REVIEW` sau khi gỡ model, còn 40 collection) · [LOGICAL_ERD.png](LOGICAL_ERD.png) (ảnh xuất ngày 30/11/2026, còn `MENTOR_PEER_REVIEW`). Các mục Mermaid bên dưới có đủ 43 model; `CompanyPractice`, `CompanyPracticeRound` ở mục A4; `Skill`, `RoleSkillProfile`, `InterviewScript` ở mục A5 (chưa có trong file drawio).
 
 ## Quy ước
 
@@ -481,6 +481,9 @@ Danh mục kỹ năng và hồ sơ kỹ năng theo vai trò cho phỏng vấn AI
 ```mermaid
 erDiagram
     ROLE_SKILL_PROFILE ||--|{ PROFILE_SKILL : "«embedded» skills"
+    ROLE_SKILL_PROFILE ||..o{ INTERVIEW_SCRIPT : "cùng roleCategory + level (IV-04)"
+    INTERVIEW_SCRIPT ||--|{ SCRIPT_STAGE : "«embedded» stages"
+    USER |o--o{ INTERVIEW_SCRIPT : "createdBy, approvedBy"
     SKILL ||--o{ PROFILE_SKILL : "skillKey (chuỗi)"
     SKILL {
         ObjectId _id PK
@@ -498,6 +501,25 @@ erDiagram
         array priorityCompetencies "key LP-01"
         object salaryBands "basicMax < standardMax < advancedMax"
         enum status "active|archived"
+    }
+    INTERVIEW_SCRIPT {
+        ObjectId _id PK
+        string roleCategory "UK cùng level + version"
+        enum level "fresher"
+        int version
+        enum status "draft|pending_review|approved|archived"
+        string reviewNote
+        ObjectId approvedBy FK "→ USER"
+        string seedId "UK khi có"
+    }
+    SCRIPT_STAGE {
+        enum stage "opening|cv_experience|technical|behavioral|company|closing"
+        int order
+        object questionCount "free, pro"
+        bool scored
+        int answerTimeSec
+        string transitionLineKey
+        object difficultyRule "basic|standard|advanced → free[], proExtra[]"
     }
     PROFILE_SKILL {
         string skillKey "→ SKILL.key"
@@ -935,6 +957,7 @@ erDiagram
 | ROLE_SKILL_PROFILE – SKILL | 1 – 6..n kỹ năng kỹ thuật | Unique `{roleCategory, level}`; `skillKey` không trùng trong một hồ sơ; khớp alias CV/JD chỉ trong kỹ năng của hồ sơ (IV-01) |
 | SKILL `key` | — | Unique; `type: competency` thì `key` phải có trong bộ tiêu chí LP-01 (IV-01) |
 | QUESTION_BANK `seedId` – SKILL | — | Partial unique `seedId` (chỉ câu seed); `skillKeys` là key chuỗi của SKILL loại technical, kiểm khi moderator sửa (IV-02) |
+| INTERVIEW_SCRIPT theo vai trò | 1 approved – 0..n bản khác | Partial unique `{roleCategory, level}` khi `approved`; duyệt bản mới thì bản approved cũ → `archived` (IV-04) |
 
 ## Thay đổi so với Conceptual ERD cũ
 

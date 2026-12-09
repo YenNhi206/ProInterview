@@ -1,7 +1,8 @@
 /**
- * IV-01, IV-02: đồng bộ Skill, RoleSkillProfile và 78 câu seed (`QuestionBank`) của phỏng vấn AI fresher
+ * IV-01, IV-02, IV-04: đồng bộ Skill, RoleSkillProfile, 78 câu seed (`QuestionBank`) và 3 kịch bản (`InterviewScript`) của phỏng vấn AI fresher
  * từ `data/interview/fresher/`. Chạy lại nhiều lần không tạo bản trùng. Skill và hồ sơ vai trò theo file;
- * câu seed chỉ thêm câu chưa có, không ghi đè câu Platform Moderator đã sửa.
+ * câu seed chỉ thêm câu chưa có, không ghi đè câu Platform Moderator đã sửa; kịch bản chỉ tạo bản 1 `approved`
+ * cho vai trò chưa có kịch bản nào.
  *
  * Tên không bắt đầu bằng `seed` vì script seed bị `_devOnlyGuard` chặn ở production (dữ liệu này cần trên
  * staging và production).
@@ -14,6 +15,8 @@ import mongoose from "mongoose";
 import { connectDatabase } from "../db/connect.js";
 import { syncFresherSkills } from "../services/interviewSkillCatalogService.js";
 import { syncFresherQuestions } from "../services/interviewQuestionSeedService.js";
+import { syncFresherScripts } from "../services/interviewScriptService.js";
+import { loadFresherSkillData } from "../services/interviewSkillCatalogService.js";
 
 async function main() {
   // Nạp .env chỉ khi chạy từ dòng lệnh (bẫy loadEnv trong CLAUDE.md).
@@ -30,6 +33,7 @@ async function main() {
   await connectDatabase(uri);
   await syncFresherSkills({ dryRun });
   await syncFresherQuestions({ dryRun });
+  await syncFresherScripts({ dryRun, roles: loadFresherSkillData().roles });
   console.log(dryRun ? "DRY RUN (không ghi DB)." : "Đã đồng bộ.");
   await mongoose.disconnect();
 }

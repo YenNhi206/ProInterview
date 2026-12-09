@@ -720,3 +720,33 @@ Webhook gửi lại khi bản ghi đang `processed` / `held_inactive_account` tr
 ## 25. Kỹ năng và hồ sơ kỹ năng — `Skill.status`, `RoleSkillProfile.status` (IV-01)
 
 Hai trạng thái `active` → `archived`, không có sơ đồ riêng. Chỉ đổi bằng cách sửa file trong `backend/src/data/interview/fresher/` rồi chạy `npm run db:sync-interview-skills` (`syncFresherSkills`, `services/interviewSkillCatalogService.js`); chưa có API. Script không tự lưu trữ skill có trong DB mà không có trong file, chỉ liệt kê (`untracked`). `buildRoleAliasIndex` (`utils/skillAliasMatcher.js`) bỏ skill `archived`. Không job nào lọc theo status này.
+
+---
+
+## 26. Kịch bản phỏng vấn AI — `InterviewScript.status` (IV-04)
+
+```mermaid
+stateDiagram-v2
+    [*] --> draft : Platform Mod soạn mới<br/>hoặc chép bản đang dùng
+    [*] --> approved : Seed bản 1<br/>(vai trò chưa có kịch bản)
+    draft --> pending_review : Gửi duyệt<br/>[đủ cấu trúc, có phần kỹ thuật]
+    pending_review --> approved : Duyệt
+    pending_review --> draft : Trả lại (bắt buộc ghi chú)
+    approved --> archived : Bản khác cùng vai trò được duyệt
+    draft --> archived : Lưu trữ (bắt buộc lý do)
+    pending_review --> archived : Lưu trữ
+    approved --> archived : Lưu trữ thủ công<br/>(vai trò hết kịch bản dùng được)
+    archived --> [*]
+```
+
+| Chuyển | Hàm (`services/interviewScriptService.js`) | Endpoint |
+|:-------|:-------------------------------------------|:---------|
+| `[*] → draft` | `createDraft` | `POST /api/moderator/interview-scripts` |
+| Sửa nháp | `updateDraft` (chỉ `draft`, khác → 409) | `PATCH /api/moderator/interview-scripts/:id` |
+| `draft → pending_review` | `submitScript` (`scriptStageErrors` rỗng, không thì 400) | `POST .../:id/submit` |
+| `pending_review → approved` | `approveScript`: lưu trữ bản `approved` cũ trước, rồi duyệt | `POST .../:id/approve` |
+| `pending_review → draft` | `returnScript` | `POST .../:id/return` |
+| `→ archived` | `approveScript` (bản cũ), `archiveScript` | `POST .../:id/archive` |
+| `[*] → approved` | `syncFresherScripts` | `npm run db:sync-interview-skills` |
+
+Partial unique index `one_approved_per_role_level` giữ tối đa 1 bản `approved` mỗi `{roleCategory, level}`. Tạo buổi chỉ dùng `getApprovedScript` (không có bản `approved` → 409 "Vai trò này chưa có kịch bản phỏng vấn được duyệt."). Không job nào lọc theo status này.
