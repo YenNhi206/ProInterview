@@ -8,7 +8,7 @@ import { User } from "../models/User.js";
 import { enforceExpiry } from "../utils/planGuard.js";
 import { resolvePlanPerkDiscountRate } from "../constants/planCatalog.js";
 import { resolveCoursePlatformFeeRate } from "./mentorCommissionService.js";
-import { validateCoupon } from "./couponService.js";
+import { validateCoupon, reserveCouponUsage, releaseCouponReservation } from "./couponService.js";
 import { newPaymentExpiresAt, remainingTransferPaymentMs } from "../utils/transferPaymentExpiry.js";
 import { generatePiOrderRef } from "../utils/orderRef.js";
 import { expireEnrollmentTransferIfNeeded } from "./transferPaymentExpiryService.js";
@@ -44,6 +44,7 @@ export async function expireCartOrder(order) {
     { $set: { status: "expired", active: false } }, { new: true },
   );
   if (!expired) return false;
+  if (expired.couponCode) await releaseCouponReservation(expired.couponCode, expired.userId, expired._id);
   await Payment.updateMany(
     { referenceId: { $in: expired.items.map((i) => i.enrollmentId) }, provider: "transfer", status: "pending" },
     { $set: { status: "cancelled", failureReason: "payment_timeout" } },
@@ -93,6 +94,7 @@ export async function cancelCartOrder(userId, orderId = null) {
     { _id: order._id },
     { $set: { status: "expired", active: false } }
   );
+  if (order.couponCode) await releaseCouponReservation(order.couponCode, userId, order._id);
   await Payment.updateMany(
     { referenceId: { $in: order.items.map((i) => i.enrollmentId) }, provider: "transfer", status: "pending" },
     { $set: { status: "cancelled", failureReason: "order_cancelled" } }
@@ -182,10 +184,14 @@ export async function checkoutCart(userId, { couponCode = "" } = {}) {
       platformFee: Math.max(0, Math.round(item.originalPrice * rate) - item.discountAmount), couponDiscountAmount: 0 });
   }
   let normalizedCoupon = "";
+  let couponId = null;
+  const orderId = new mongoose.Types.ObjectId();
+  const paymentExpiresAt = newPaymentExpiresAt();
   if (String(couponCode).trim()) {
     const coupon = await validateCoupon({ code: couponCode, userId, type: "enrollment", amount: cart.totalAmount });
     if (!coupon.ok) fail(coupon.error, coupon.status);
     normalizedCoupon = coupon.coupon.code;
+    couponId = coupon.coupon._id;
     let cumulativeBase = 0;
     let allocated = 0;
     for (const item of items) {
@@ -197,12 +203,21 @@ export async function checkoutCart(userId, { couponCode = "" } = {}) {
       item.platformFee = Math.max(0, item.platformFee - item.couponDiscountAmount);
     }
   }
+  // A-04: giữ lượt dùng mã cho đơn này tới khi hết hạn CK; chốt `used` khi thanh toán (theo từng Enrollment).
+  if (couponId) {
+    const reserved = await reserveCouponUsage(couponId, userId, {
+      referenceModel: "CartOrder", referenceId: orderId, expiresAt: paymentExpiresAt,
+    });
+    if (!reserved.ok) fail(reserved.error, reserved.status);
+  }
+  const releaseCoupon = () => (normalizedCoupon ? releaseCouponReservation(normalizedCoupon, userId, orderId) : null);
   let order;
   try {
-    order = await CartOrder.create({ userId, items, couponCode: normalizedCoupon,
+    order = await CartOrder.create({ _id: orderId, userId, items, couponCode: normalizedCoupon,
       orderRef: generatePiOrderRef(),
-      totalAmount: items.reduce((sum, i) => sum + i.price, 0), paymentExpiresAt: newPaymentExpiresAt() });
+      totalAmount: items.reduce((sum, i) => sum + i.price, 0), paymentExpiresAt });
   } catch (error) {
+    await releaseCoupon();
     if (error.code === 11000) fail("Đơn hàng đang được tạo. Vui lòng thử lại sau.", 409);
     throw error;
   }
@@ -228,6 +243,7 @@ export async function checkoutCart(userId, { couponCode = "" } = {}) {
     await Enrollment.deleteMany({ cartOrderId: order._id, paymentStatus: "pending" });
     await Payment.updateMany({ referenceId: { $in: items.map((i) => i.enrollmentId) }, status: "pending" },
       { $set: { status: "cancelled", failureReason: "cart_checkout_failed" } });
+    await releaseCoupon();
     if (error.code === 11000) fail("Khóa học đã có đơn thanh toán. Vui lòng tải lại giỏ hàng.", 409);
     throw error;
   }

@@ -22,7 +22,7 @@ import { incrementCourseEnrollmentCount } from "./courseStatsService.js";
 import { tryCreditMentorForPaidEnrollment } from "./mentorEarningsService.js";
 import { Mentor } from "../models/Mentor.js";
 import { deliverNotification } from "./notificationDeliveryService.js";
-import { validateCoupon, claimCouponUsageByCode } from "./couponService.js";
+import { validateCoupon, claimCouponUsageByCode, reserveCouponUsage, releaseCouponReservation } from "./couponService.js";
 import { isProduction } from "../utils/prodGuard.js";
 
 const MONGO_ERR = "MongoDB chưa kết nối. Kiểm tra MONGO_URI trong .env.";
@@ -394,14 +394,18 @@ export async function recordTransferPending({
       if (billing && t === "subscription") {
         $set["providerResponse.billing"] = billing === "yearly" ? "yearly" : "monthly";
       }
+      let $unset = null;
       if (couponCode) {
         $set["providerResponse.couponCode"] = couponCode;
         $set["providerResponse.couponDiscountAmount"] = Math.round(Number(couponDiscountAmount) || 0);
+      } else if (t === "subscription") {
+        // Gói Pro: user bỏ mã khi tải lại checkout thì gỡ mã cũ, nếu không lúc thanh toán vẫn chốt lượt dùng mã đó.
+        $unset = { "providerResponse.couponCode": "", "providerResponse.couponDiscountAmount": "" };
       }
       if (paymentExpiresAt) {
         $set.paymentExpiresAt = paymentExpiresAt;
       }
-      await Payment.updateOne({ _id: existing._id }, { $set });
+      await Payment.updateOne({ _id: existing._id }, $unset ? { $set, $unset } : { $set });
       const refreshed = await Payment.findById(existing._id).select("providerRef status paymentExpiresAt createdAt").lean();
       return {
         ok: true,
@@ -532,12 +536,14 @@ export async function createSubscriptionTransferPending(
     type: "subscription",
     provider: "transfer",
     status: "pending",
-  }).select("_id referenceId providerRef paymentExpiresAt createdAt amount");
+  }).select("_id referenceId providerRef paymentExpiresAt createdAt amount providerResponse");
 
   if (pendingRow && forceNew) {
     pendingRow.status = "cancelled";
     pendingRow.failureReason = "user_retry";
     await pendingRow.save();
+    const oldCoupon = pendingRow.providerResponse?.couponCode;
+    if (oldCoupon) await releaseCouponReservation(oldCoupon, userId, pendingRow.referenceId);
     pendingRow = null;
   }
 
@@ -553,6 +559,20 @@ export async function createSubscriptionTransferPending(
   const referenceId = pendingRow
     ? String(pendingRow.referenceId)
     : String(new mongoose.Types.ObjectId());
+  // A-04: giữ lượt dùng mã cho đơn này tới khi hết hạn CK (chốt `used` lúc thanh toán thành công). Trước đây chỉ
+  // kiểm lúc tạo đơn nên hai đơn chờ CK cùng mã đều được giảm, mã "1 lần/người" dùng được nhiều lần.
+  const previousCoupon = pendingRow?.providerResponse?.couponCode || "";
+  if (couponDoc) {
+    const reserved = await reserveCouponUsage(couponDoc._id, userId, {
+      referenceModel: "Subscription",
+      referenceId,
+      expiresAt,
+    });
+    if (!reserved.ok) return reserved;
+  }
+  if (previousCoupon && previousCoupon !== couponCode) {
+    await releaseCouponReservation(previousCoupon, userId, referenceId);
+  }
   const ledger = await recordTransferPending({
     userId,
     type: "subscription",
@@ -566,9 +586,12 @@ export async function createSubscriptionTransferPending(
     couponCode,
     couponDiscountAmount,
   });
-  if (!ledger.ok) return { ok: false, status: 500, error: ledger.error || "Không tạo được giao dịch chờ CK." };
-  // Mã giảm giá chỉ claim khi thanh toán THÀNH CÔNG (xem finalizePaymentSuccess), không claim
-  // ở đây để tránh khóa mã oan nếu đơn CK này cũng hết hạn mà chưa từng trả tiền.
+  if (!ledger.ok) {
+    if (couponDoc && !pendingRow) await releaseCouponReservation(couponCode, userId, referenceId);
+    return { ok: false, status: 500, error: ledger.error || "Không tạo được giao dịch chờ CK." };
+  }
+  // Mã giảm giá chỉ chốt `used` khi thanh toán THÀNH CÔNG (xem finalizePaymentSuccess); tới lúc đó chỉ là chỗ giữ
+  // có hạn, đơn hết hạn CK thì mã tự dùng lại được.
   return {
     ok: true,
     paymentId: ledger.paymentId,

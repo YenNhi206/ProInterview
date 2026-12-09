@@ -22,9 +22,9 @@ stateDiagram-v2
     confirmed --> in_progress : Vào phòng họp<br/>[trong khung giờ, mentor đã check-in]
     in_progress --> confirmed : Vào phòng ngoài khung giờ<br/>(tự sửa trạng thái)
     in_progress --> completed : Mentor kết thúc buổi
-    confirmed --> completed : Tự hoàn tất buổi cũ<br/>[đã trả tiền & quá giờ kết thúc]
+    confirmed --> completed : Tự hoàn tất buổi cũ<br/>[đã trả tiền & quá giờ kết thúc & mentor đã check-in & không có báo vắng đang mở]
 
-    confirmed --> cancelled : Ứng viên hủy<br/>(hoàn % theo thời điểm hủy)
+    confirmed --> cancelled : Ứng viên hủy<br/>(hoàn % theo thời điểm hủy)<br/>[đã trả tiền thì chỉ trước giờ bắt đầu]
     confirmed --> cancelled : Mentor hủy
     cancelled --> confirmed : Ứng viên chọn "đổi lịch"<br/>[mentor hủy ≥ 24h, resolution=awaiting_user]
     confirmed --> confirmed : Mentor dời lịch<br/>(ghi rescheduleHistory)
@@ -44,19 +44,21 @@ stateDiagram-v2
 | `pending → confirmed` (mentor) | `confirmMentorBooking` — chặn nếu chưa qua cổng thanh toán | `PATCH /api/bookings/:id/confirm` |
 | `confirmed ⇄ in_progress` | `startBookingMeeting` → `prepareBookingForMeetingEntry` | `PATCH /api/bookings/:id/start`, `/mentor/:id/start` |
 | `in_progress → completed` | `completeMentorBooking` | `PATCH /api/bookings/:id/complete` |
-| `confirmed → completed` (tự động) | `maybeAutoCompleteStaleBooking` | — |
+| `confirmed → completed` (tự động) | `maybeAutoCompleteStaleBooking` — chỉ khi mentor đã check-in (`mentorCheckInAt`) và không có báo cáo no-show đang mở (`hasOpenNoShowDispute`), A-04 | — |
 | `* → cancelled` (ứng viên) | `cancelMyBooking` + `applyUserCancellationLedger` | `DELETE /api/bookings/:id` |
 | `* → cancelled` (mentor) | `cancelMentorBooking` — đặt `mentorCancelResolution` = `late_cancel_refund` (< 24h) hoặc `awaiting_user` (≥ 24h) | `PATCH /api/bookings/mentor/:id/cancel` |
 | `cancelled → confirmed` | `resolveMentorCancelBooking` (choice `reschedule`) | `PATCH /api/bookings/:id/mentor-cancel-resolution` |
 | `confirmed → confirmed` (dời) | `rescheduleMentorBooking` | `PATCH /api/bookings/mentor/:id/reschedule` |
-| `* → no_show` | `processBookingNoShow` | `POST /api/bookings/:id/report-no-show` |
+| `* → no_show` | `processBookingNoShow` — ứng viên báo mentor vắng mà mentor **đã check-in** thì không đổi status, không hoàn: mở `Report` (`targetType: booking`, `reason: no_show`) cho Admin, response `disputed: true` (A-04) | `POST /api/bookings/:id/report-no-show` |
 | `pending → cancelled` (job) | `jobs/bookingStaleSweepJob.js` — đồng thời `Payment` pending → `cancelled` | — |
 
 **Lưu ý:**
 - Ứng viên **không** tự đổi lịch: `rescheduleMyBooking` luôn trả 400 theo chính sách (hủy rồi đặt lại).
 - Giá trị `rescheduled` còn trong enum nhưng **không hàm nào ghi** — chỉ được đọc ở `dashboardStatsService`. Có thể dọn khi refactor.
 - Booking đã trả tiền nhưng quá giờ mà chưa kết thúc: job stale sweep **không đổi status**, chỉ gắn `staleFlaggedAt` để admin xử lý.
-- Hai lựa chọn còn lại khi mentor hủy ≥ 24h: `change_mentor` → sinh `rebookCreditStatus=available`; `refund` → `paymentStatus=refund_pending`.
+- Hai lựa chọn còn lại khi mentor hủy ≥ 24h: `change_mentor` → sinh `rebookCreditStatus=available`; `refund` → `paymentStatus=refund_pending`. Lựa chọn được chiếm bằng cập nhật có điều kiện `mentorCancelResolution: awaiting_user` (`claimMentorCancelChoice`), nên hai request song song chỉ một thắng (A-04). Credit đổi mentor cũng được chiếm có điều kiện (`available → consumed`) trước khi tạo booking mới, và chỉ dùng được khi booking nguồn còn `paymentStatus: paid`.
+- Ứng viên **không hủy được** booking đã trả tiền từ giờ bắt đầu trở đi (kể cả `in_progress`); mentor không tới thì dùng báo no-show (A-04).
+- Mentor check-in (`recordMentorMeetingCheckIn`) chỉ trong khung giờ vào phòng: 15 phút trước giờ bắt đầu → 60 phút sau giờ kết thúc. `completeMentorBooking` trả 409 khi đang có báo cáo no-show mở (A-04).
 - **Booking lộ trình (`learningPathId`) và buổi đánh giá 0đ (`sessionType: assessment`)** — LP-22: `cancelMyBooking`, `cancelMentorBooking`, `processBookingNoShow` chỉ đổi `status` (`cancelled` / `no_show`) và ghi `cancelledBy`; **không** hoàn tiền, **không** `awaiting_user`, **không** rebook credit, `paymentStatus` giữ `paid`. `LearningPathSession` của buổi quay về `planned` (gỡ `bookingId`) để ứng viên đặt lại. `resolveMentorCancelBooking` trả 400. Hoàn tiền lộ trình chỉ qua hủy cả lộ trình (LP-15). No-show của mentor vẫn tăng `stats.noShowCount`.
 
 ---
@@ -596,7 +598,8 @@ stateDiagram-v2
 | `open` / `proposed` → `proposed` | HR xếp / đổi lịch: `proposeRoundSchedule`, `POST /api/company/practices/:id/rounds/:rid/schedule` | CP-07, đề xuất (av) |
 | `proposed` → `scheduled` | ứng viên xác nhận: `respondRoundSchedule` `{ accept: true }` | CP-07, đề xuất (av) |
 | `proposed` → `open` | ứng viên báo không tham gia `{ accept: false, reason }`; lý do lưu ở `declines[]` | CP-07, đề xuất (av) |
-| `proposed` → `done` | tới giờ hẹn chưa trả lời: `expireUnansweredProposals` trong `bookingStaleSweepJob` (`not_passed`, `noShowBy: candidate`, công ty vẫn được ghi tiền) | đề xuất (av) |
+| `proposed` → `done` | tới giờ hẹn chưa trả lời **và lịch gửi trước giờ bắt đầu ≥ 24 giờ** (`proposalForfeitsIfUnanswered`): `expireUnansweredProposals` trong `bookingStaleSweepJob` (`not_passed`, `noShowBy: candidate`, công ty vẫn được ghi tiền) | đề xuất (av), A-04 |
+| `proposed` → `open` | tới giờ hẹn chưa trả lời mà lịch gửi sát giờ hơn 24 giờ: vòng quay về chờ HR xếp lại, không ghi kết quả, không ghi tiền (event `unanswered_reopened`) | A-04 |
 | `scheduled` → `done` | Company Mod ghi `outcome`, điểm rubric, nhận xét, `interviewerName` | CP-08 |
 | `scheduled` → `open` | công ty vắng; Admin xử lý vòng gắn cờ `staleFlaggedAt` (Q17, phương án 1) | CP-08, CP-09b |
 | → `cancelled` | huỷ gói; Q17 phương án 2 (hoàn `shareAmount` vòng đó, mở vòng sau) | CP-09b |

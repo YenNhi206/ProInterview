@@ -445,7 +445,7 @@ Routers mount: `/api/auth`, `/api/mentors`, `/api/bookings`, `/api/plans`, `/api
 | PATCH | `/api/bookings/mentor/:id/cancel` | Bearer + Mentor | Hủy (mentor) |
 | PATCH | `/api/bookings/:id/refund-destination` | Bearer | Cập nhật tài khoản hoàn tiền |
 | PATCH | `/api/bookings/:id/mentor-cancel-resolution` | Bearer | Xử lý hủy từ mentor. Chọn `reschedule` mà giờ mới chồng buổi khác của mình → 409, lựa chọn chưa được ghi |
-| POST | `/api/bookings/:id/report-no-show` | Bearer | Báo no-show |
+| POST | `/api/bookings/:id/report-no-show` | Bearer | Báo no-show. Mentor đã check-in → không tự hoàn: trả `{ disputed: true, reportId, message, refundAmountVnd: 0 }`, mở báo cáo cho Admin (bấm lại không tạo trùng) (A-04) |
 | GET | `/api/bookings/:id/rebook-credit` | Bearer | Credit đặt lại |
 | POST | `/api/bookings/:id/mentor-knowledge` | Bearer + Mentor | Ghi chú kiến thức sau buổi |
 
