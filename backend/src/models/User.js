@@ -38,6 +38,24 @@ const userSchema = new Schema(
     },
     plan: { type: String, enum: ["free", "starter_pro", "elite_pro", "professional", "pro", "basic", "premium"], default: "free" },
     planExpiresAt: { type: Date, default: null },
+    /**
+     * A-04: gói đã mua khác gói đang dùng (còn hạn) → xếp hàng, kích hoạt nối tiếp khi gói hiện tại hết hạn
+     * (`enforceExpiry`). Trước đây gói mới phủ lên cả quãng còn lại: Pro năm + Elite 1 tháng = Elite 13 tháng.
+     */
+    planQueue: {
+      type: [
+        new Schema(
+          {
+            plan: { type: String, enum: ["starter_pro", "elite_pro"], required: true },
+            months: { type: Number, min: 1, required: true },
+            paymentId: { type: Schema.Types.ObjectId, ref: "Payment", default: null },
+            addedAt: { type: Date, default: Date.now },
+          },
+          { _id: false },
+        ),
+      ],
+      default: [],
+    },
 
     quota: {
       cvAnalysisUsed: { type: Number, default: 0 },
@@ -239,6 +257,7 @@ export function toPublicUser(doc) {
     profileAwards: plain.profileAwards ?? "",
     plan: plain.plan,
     planExpiresAt: plain.planExpiresAt,
+    planQueue: (plain.planQueue ?? []).map((q) => ({ plan: q.plan, months: q.months })),
     /** Đổi mật khẩu: không bắt buộc mật khẩu cũ nếu đã liên kết Google */
     hasGoogleLogin: Boolean(
       (typeof googleId === "string" && googleId.trim()) ||

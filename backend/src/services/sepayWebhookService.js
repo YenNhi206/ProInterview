@@ -42,6 +42,7 @@ import {
   companyPracticeTransferStatusForUser,
 } from "./companyPracticePaymentService.js";
 
+import { confirmSupplementarySessionTransfer, findPendingSupplementaryTargets } from "./learningPathSupplementaryService.js";
 const MONGO_ERR = "MongoDB chưa kết nối. Kiểm tra MONGO_URI trong .env.";
 
 function isMongoReady() {
@@ -190,6 +191,8 @@ async function findPendingTargets(orderRef) {
 
   // LP-10: lộ trình trả trọn gói — Payment `learning_path` pending, providerRef = LearningPath.paymentRef.
   targets.push(...(await findPendingLearningPathTargets(norm)));
+  // A-04: buổi bổ sung có phí của lộ trình — Payment `learning_path` trỏ LearningPathSession.
+  targets.push(...(await findPendingSupplementaryTargets(norm)));
   // CP-06: gói luyện công ty trả trọn gói — Payment `company_practice` pending, providerRef = CompanyPractice.paymentRef.
   targets.push(...(await findPendingCompanyPracticeTargets(norm)));
 
@@ -240,6 +243,7 @@ async function autoConfirmTarget(target, { sepayId, amount }) {
     return confirmSubscriptionTransferByAdmin(target.entityId, opts);
   }
   if (target.entityType === "learning_path") {
+    if (target.supplementary) return confirmSupplementarySessionTransfer(target.entityId, { ...opts, amount });
     return confirmLearningPathTransfer(target.entityId, { ...opts, amount });
   }
   if (target.entityType === "company_practice") {

@@ -42,3 +42,8 @@ export const scheduleLearningPathSession = (id, sid, payload) => call(sessionPat
 export const recordLearningPathSessionOutcome = (id, sid, payload) => call(sessionPath(id, sid, "outcome"), "PATCH", payload);
 /** LP-13: mentor đề xuất buổi bổ sung có phí `{ price, note? }` sau khi buổi học lại vẫn chưa đạt. */
 export const proposeSupplementarySession = (id, sid, payload) => call(sessionPath(id, sid, "supplementary"), "POST", payload);
+// A-04 (mục 8): buổi bổ sung có phí trả bằng chuyển khoản + SePay như lộ trình; ứng viên khiếu nại đề xuất buổi bổ sung.
+export const checkoutSupplementarySession = (id, sid) => call(sessionPath(id, sid, "checkout"), "POST", {});
+export const submitSupplementarySessionTransfer = (id, sid) => call(sessionPath(id, sid, "submit-transfer"), "PATCH", {});
+/** reason ≥ 10 ký tự. Tạo báo cáo cho Admin; mỗi buổi khiếu nại một lần. */
+export const disputeSupplementarySession = (id, sid, reason) => call(sessionPath(id, sid, "supplementary/dispute"), "POST", { reason });

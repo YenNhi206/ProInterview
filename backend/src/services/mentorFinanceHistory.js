@@ -73,6 +73,8 @@ function ledgerDates(row) {
 export function bookingIncomeRow(b, now = new Date()) {
   const credited = Boolean(b.mentorEarningsCreditedAt);
   const isLearningPath = Boolean(b.learningPathId);
+  // A-04: học viên hủy muộn, mentor nhận phần của mình trong số tiền nền tảng giữ lại.
+  const isLateCancel = b.status === "cancelled" && b.cancelledBy === "user";
   const user = b.userId && typeof b.userId === "object" ? b.userId : null;
   return {
     id: String(b._id),
@@ -83,8 +85,9 @@ export function bookingIncomeRow(b, now = new Date()) {
     sessionTime: b.timeSlot || "",
     counterpartyName: String(user?.name || "").trim(),
     refunded: ["refunded", "partial_refund", "refund_pending"].includes(b.paymentStatus),
-    date: validDate(b.completedAt) || validDate(b.createdAt),
+    date: (isLateCancel && validDate(b.cancelledAt)) || validDate(b.completedAt) || validDate(b.createdAt),
     credited,
+    lateCancel: isLateCancel,
     earningsStatus: earningsStatusOf(b, now),
     ...ledgerDates(b),
     ...moneyParts({
@@ -94,7 +97,7 @@ export function bookingIncomeRow(b, now = new Date()) {
       snapshotNet: b.earningsNetAmount,
       credited,
     }),
-    description: isLearningPath ? "Thu từ buổi lộ trình" : "Thu từ booking",
+    description: isLateCancel ? "Phí hủy muộn của học viên" : isLearningPath ? "Thu từ buổi lộ trình" : "Thu từ booking",
     status: "completed",
   };
 }

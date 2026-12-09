@@ -298,6 +298,8 @@ stateDiagram-v2
 
 Số dư mentor đi theo chiều: buổi/khóa đã thanh toán → `finance.clearingBalance` → job `earningsClearanceJob` khi tới `earningsClearAt` và không có Report mở → `finance.availableBalance` (guard `clearingBalance >= net`, `mentorEarningsService.js`). Tạo payout: `availableBalance → pendingBalance`; `rejected` trả lại `availableBalance`; `paid` trừ hẳn `pendingBalance` (`payoutService.js`). `processing` có trong enum nhưng `payoutService` chỉ dùng `approve / reject / paid`.
 
+**Học viên hủy muộn (A-04):** khi `cancelMyBooking` giữ lại tiền (`cancelRetainedAmountVnd > 0`, hủy < 24h), `tryCreditMentorForLateCancel` ghi có mentor phần `floor(giữ lại × net / totalAmount)` (cùng tỷ lệ phí nền tảng với buổi thường) vào `clearingBalance`, snapshot `earningsNetAmount`, `earningsClearAt = cancelledAt + 7 ngày`; idempotent qua `mentorEarningsCreditedAt`. Job giải ngân nhận cả booking `cancelled` + `cancelledBy: user` + `paymentStatus ∈ {paid, refund_pending, partial_refund}`. Booking lộ trình, mentor hủy, hủy ≥ 24h: không ghi có.
+
 ---
 
 ## 10. Yêu cầu mentorship — `MentorshipRequest.status` / `offers[].status`
@@ -369,6 +371,10 @@ stateDiagram-v2
 
 Đây là trạng thái **suy ra** từ các trường (`isEmailVerified`, `lockUntil`, `isActive`), không có field `status` riêng trên `User`. Tiền chuyển tới sau khi tài khoản đóng → `Payment.held_inactive_account`.
 
+**Role admin (A-04):** production (`NODE_ENV=production`) từ chối `POST /api/auth/register` với `role: admin` (403) kể cả đúng `ADMIN_INVITE_CODE`. Cấp quyền bằng `ADMIN_EMAIL=<email> npm run admin:grant` trên server (`scripts/grantAdmin.js`): tài khoản phải có sẵn và đang mở; đổi `role`, `tokenVersion++`, ghi `SecurityLog` `admin_action` (`grant_admin_via_script`).
+
+**Gói trả phí — `User.plan` / `planExpiresAt` / `planQueue` (A-04):** mua gói khi đang có gói trả phí còn hạn: cùng gói và hàng chờ trống → cộng thêm tháng vào `planExpiresAt`; khác gói (hoặc hàng chờ đã có) → thêm vào `planQueue` (cùng gói với mục cuối thì cộng tháng), gói hiện tại giữ nguyên tới hết hạn. Không còn gói trả phí → bắt đầu ngay. `enforceExpiry` (`utils/planGuard.js`) khi gói hết hạn lấy mục đầu hàng chờ, bắt đầu từ mốc hết hạn cũ (bỏ qua kỳ đã trôi qua), đặt lại quota theo gói; hàng chờ rỗng mới về `free`. Áp dụng gói qua `applyPurchasedPlan`; xác nhận thanh toán gói chiếm `providerResponse.planAppliedAt` nên webhook + admin cùng lúc chỉ áp một lần. `POST /api/plans/cancel` xóa cả hàng chờ.
+
 ---
 
 ## 13. Lộ trình học — `LearningPath.status` (capstone FA26)
@@ -416,7 +422,7 @@ stateDiagram-v2
     planned --> scheduled : Ứng viên đặt lịch<br/>[buổi trước passed] (tạo Booking)
     scheduled --> done : Mentor ghi kết quả<br/>[booking completed]
     [*] --> pending_payment : Mentor đề xuất buổi bổ sung có phí<br/>[buổi học lại vẫn not_passed]
-    pending_payment --> planned : Ứng viên thanh toán (chưa làm)
+    pending_payment --> planned : Ứng viên chuyển khoản<br/>(SePay / admin xác nhận, A-04)
     pending_payment --> cancelled : Lộ trình bị hủy
     planned --> cancelled : Lộ trình bị hủy
     scheduled --> cancelled : Lộ trình bị hủy
@@ -433,10 +439,12 @@ stateDiagram-v2
 | `scheduled` → `done` (+ `outcome`) | `PATCH /api/learning-paths/:id/sessions/:sid/outcome` (`recordLearningPathSessionOutcome`) | LP-13 |
 | → `planned` (buổi học lại 0đ, `attempt` 2) | Tự tạo khi lần đầu `not_passed` | LP-13 |
 | → `pending_payment` (buổi bổ sung, `attempt ≥ 3`) | `POST /api/learning-paths/:id/sessions/:sid/supplementary` (`proposeSupplementarySession`) | LP-13 |
-| `pending_payment` → `planned` | Thanh toán buổi bổ sung — chưa làm, đề xuất (s) | — |
+| `pending_payment` → `planned` | `POST /api/learning-paths/:id/sessions/:sid/checkout` → SePay webhook / admin xác nhận (`confirmSupplementarySessionTransfer`, `learningPathSupplementaryService.js`) | A-04 |
 | → `cancelled` | Hủy lộ trình | LP-15 |
 
 **Đã code (LP-13):** mentor ghi kết quả khi booking của buổi đã `completed`; ghi có điều kiện (`status: scheduled`) nên chỉ một lần thắng. Bước kế tính bằng `resolveOutcomeNextStep` (`utils/learningPathOutcome.js`): đạt và mọi `order` có lần học mới nhất đạt → `LearningPath` `active → completed`; lần đầu chưa đạt → tạo buổi học lại 0đ ở `planned` (mở đặt lịch ngay); từ lần học lại trở đi chưa đạt → không tạo gì, mentor đề xuất buổi bổ sung có phí ở `pending_payment` (`findSchedulableSession` không mở buổi đó và chặn mọi buổi sau).
+
+**A-04 (rà soát 09/12/2026):** giá buổi bổ sung không vượt giá một buổi của mentor (`sessionTypes[].price` / `pricePerHour`; mentor chưa có giá thì lấy trung bình phần chia các buổi gốc), mỗi lộ trình tối đa 2 buổi bổ sung (409). Thanh toán đi đường ray chuyển khoản như lộ trình: Payment `type: learning_path`, `referenceModel: LearningPathSession`, `referenceId` = id buổi, mã `PI…` lưu ở `LearningPathSession.paymentRef`; tiền về → buổi `pending_payment → planned` (cập nhật có điều kiện, ghi `paidAt`), mở đặt lịch như buổi học lại. Ứng viên thấy đề xuất không hợp lý thì khiếu nại (`POST .../supplementary/dispute`): tạo `Report` (`targetType: mentor`, `reason: other`) cho Admin, ghi `disputeReportId`, mỗi buổi một lần; buổi vẫn ở `pending_payment`. Admin hủy lộ trình thì buổi bổ sung đã trả mà chưa học được hoàn đủ (`supplementaryRefund` trong `computeLearningPathCancel`).
 
 **Đã code (LP-12):** `planned → scheduled` (`scheduleLearningPathSession` trong `learningPathSessionsService.js`). Buổi mở đặt lịch tính bằng `findSchedulableSession` (`utils/learningPathSchedule.js`): lộ trình `active`; đi theo `order`, mỗi `order` lấy lần học mới nhất (bỏ `cancelled`); gặp buổi `planned` đầu tiên chưa đạt thì mở buổi đó, gặp buổi `scheduled` hoặc `not_passed` thì không mở buổi nào. Nên mỗi lúc chỉ có tối đa 1 buổi `scheduled`. Giữ buổi bằng cập nhật có điều kiện (`status: planned`, `bookingId: null`) trước khi tạo Booking; tạo Booking lỗi thì trả buổi về `planned`.
 

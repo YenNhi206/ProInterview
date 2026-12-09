@@ -11,6 +11,7 @@ import { runInTransaction } from "../helpers/dbHelper.js";
 import { planKeyFromSubscriptionMeta } from "../utils/planKeys.js";
 import { normalizeBillingCycle, resolveSubscriptionAmount } from "../constants/planCatalog.js";
 import { newPaymentExpiresAt } from "../utils/transferPaymentExpiry.js";
+import { applyPurchasedPlan } from "../utils/planGuard.js";
 import {
   expireSubscriptionTransferIfNeeded,
   expireBookingTransferById,
@@ -36,12 +37,15 @@ const TRANSFER_REFERENCE_MODELS = {
   company_practice: "CompanyPractice",
 };
 const TRANSFER_TYPE_ERROR = "type phải là booking, course, subscription, learning_path hoặc company_practice.";
+/** Model khác mà cùng loại khoản thu được trỏ tới: buổi bổ sung có phí thu riêng ngoài trọn gói lộ trình (A-04). */
+const TRANSFER_EXTRA_REFERENCE_MODELS = { learning_path: ["LearningPathSession"] };
 
 function resolveTransferReferenceModel(type, referenceModel) {
   const expected = TRANSFER_REFERENCE_MODELS[type];
   if (!expected) return { error: TRANSFER_TYPE_ERROR };
   const refModel = referenceModel || expected;
-  if (!Object.values(TRANSFER_REFERENCE_MODELS).includes(String(refModel))) {
+  const allowed = [...Object.values(TRANSFER_REFERENCE_MODELS), ...(TRANSFER_EXTRA_REFERENCE_MODELS[type] ?? [])];
+  if (!allowed.includes(String(refModel))) {
     return { error: "referenceModel không hợp lệ." };
   }
   return { refModel };
@@ -976,51 +980,25 @@ export async function listPaymentHistory(userId, limit = 50, options = {}) {
   };
 }
 
-const PLAN_TIER_RANK = { free: 0, starter_pro: 1, elite_pro: 2 };
 
 async function applySubscriptionPlanFromPayment(pay) {
   if (!pay || pay.type !== "subscription") return;
   const purchasedPlan = pay.providerResponse?.plan === "elite_pro" ? "elite_pro" : "starter_pro";
   const billing = pay.providerResponse?.billing === "yearly" ? "yearly" : "monthly";
-
-  const user = await User.findById(pay.userId).select("plan planExpiresAt").lean();
-  const now = new Date();
-  const currentExpiresAt = user?.planExpiresAt ? new Date(user.planExpiresAt) : null;
-  const currentStillActive = Boolean(currentExpiresAt && currentExpiresAt.getTime() > now.getTime());
-  const currentTierRank = currentStillActive ? (PLAN_TIER_RANK[user?.plan] ?? 0) : 0;
-  const purchasedTierRank = PLAN_TIER_RANK[purchasedPlan];
-
-  // Không hạ cấp và không mất thời gian đã trả tiền trước đó: gia hạn tiếp từ hạn hiện tại
-  // (nếu gói cũ còn hiệu lực) thay vì luôn tính lại từ "bây giờ", và giữ tier cao hơn giữa
-  // gói đang có với gói vừa mua (mua gói thấp hơn trong khi gói cao hơn còn hạn → chỉ cộng
-  // thêm thời gian, không đổi xuống gói thấp).
-  const plan = purchasedTierRank >= currentTierRank ? purchasedPlan : user.plan;
-  const planExpiresAt = currentStillActive ? new Date(currentExpiresAt) : new Date(now);
-  if (billing === "yearly") {
-    planExpiresAt.setFullYear(planExpiresAt.getFullYear() + 1);
-  } else {
-    planExpiresAt.setMonth(planExpiresAt.getMonth() + 1);
+  // Mỗi giao dịch chỉ áp gói một lần (webhook / admin xác nhận lặp lại không cộng thêm tháng).
+  const claim = await Payment.updateOne(
+    { _id: pay._id, "providerResponse.planAppliedAt": { $exists: false } },
+    { $set: { "providerResponse.planAppliedAt": new Date() } },
+  );
+  if (claim.modifiedCount !== 1) return;
+  // A-04: gói khác gói đang dùng (còn hạn) thì xếp hàng, bắt đầu khi gói hiện tại hết hạn; cùng gói thì gia hạn.
+  // Xem `applyPurchasedPlan` (utils/planGuard.js).
+  try {
+    await applyPurchasedPlan(pay.userId, purchasedPlan, billing === "yearly" ? 12 : 1, { paymentId: pay._id });
+  } catch (err) {
+    await Payment.updateOne({ _id: pay._id }, { $unset: { "providerResponse.planAppliedAt": "" } }).catch(() => {});
+    throw err;
   }
-  // Lượt dùng refresh mỗi tháng trong suốt kỳ hạn — quan trọng với gói năm (planExpiresAt xa
-  // nhưng vẫn phải cấp lại quota hàng tháng theo đúng quảng cáo "/tháng" ở trang giá).
-  const nextQuotaReset = new Date();
-  nextQuotaReset.setMonth(nextQuotaReset.getMonth() + 1);
-  const quota =
-    plan === "elite_pro"
-      ? { cvAnalysisLimit: 30, interviewLimit: 8, interviewQuestionsAllowed: 5 }
-      : { cvAnalysisLimit: 10, interviewLimit: 3, interviewQuestionsAllowed: 5 };
-  await User.findByIdAndUpdate(pay.userId, {
-    $set: {
-      plan,
-      planExpiresAt,
-      "quota.cvAnalysisLimit":           quota.cvAnalysisLimit,
-      "quota.cvAnalysisUsed":            0,
-      "quota.interviewLimit":            quota.interviewLimit,
-      "quota.interviewUsed":             0,
-      "quota.interviewQuestionsAllowed": quota.interviewQuestionsAllowed,
-      "quota.resetAt":                   nextQuotaReset,
-    },
-  });
 }
 
 async function finalizePaymentSuccess(paymentId) {

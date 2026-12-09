@@ -67,6 +67,14 @@ const learningPathSessionSchema = new Schema(
     /** Buổi bổ sung có phí (attempt ≥ 3): ghi chú mentor gửi kèm đề xuất và mốc đề xuất. */
     supplementaryNote: { type: String, trim: true, default: "", maxlength: 2000 },
     proposedAt: { type: Date },
+    /**
+     * A-04: thanh toán buổi bổ sung bằng CK + SePay (Payment `learning_path`, `referenceModel: LearningPathSession`).
+     * `paymentRef` = mã PI đang dùng (compare-and-set như `LearningPath.paymentRef`), `paidAt` lúc nhận tiền.
+     */
+    paymentRef: { type: String, trim: true, default: "" },
+    paidAt: { type: Date },
+    /** Ứng viên khiếu nại đề xuất buổi bổ sung (Report gửi Admin); một buổi chỉ một khiếu nại. */
+    disputeReportId: { type: Schema.Types.ObjectId, ref: "Report", default: null },
   },
   { collection: "learning_path_sessions", timestamps: true },
 );

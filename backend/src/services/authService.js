@@ -470,6 +470,15 @@ export async function registerUser(body) {
     };
   }
   if (role === "admin") {
+    // A-04: production không nhận đăng ký admin qua web (mã mời dùng chung, không hết hạn, không giới hạn số admin).
+    // Cấp quyền admin bằng `npm run admin:grant` chạy trên server (ghi SecurityLog).
+    if (process.env.NODE_ENV === "production") {
+      return {
+        ok: false,
+        status: 403,
+        error: "Không đăng ký tài khoản quản trị qua web. Quản trị viên được cấp quyền bằng script trên server.",
+      };
+    }
     if (!adminSecret) {
       return {
         ok: false,

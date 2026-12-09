@@ -18,7 +18,7 @@ import { LearningPathSession } from "../models/LearningPathSession.js";
 import { isLearningPathOrAssessmentBooking } from "../utils/learningPathBookingMoney.js";
 import { ensureMentorProfilesForAllMentorUsers } from "./mentorProfileService.js";
 import { recordAdminTransferSuccess, recordTransferPending, recordTransferSubmitted } from "./paymentsService.js";
-import { tryCreditMentorForCompletedBooking } from "./mentorEarningsService.js";
+import { EARNINGS_HOLD_DAYS, tryCreditMentorForCompletedBooking, tryCreditMentorForLateCancel } from "./mentorEarningsService.js";
 import { deliverNotification } from "./notificationDeliveryService.js";
 import { runInTransaction } from "../helpers/dbHelper.js";
 import { resolveStoredUploadUrl } from "../utils/resolveStoredUploadUrl.js";
@@ -2368,6 +2368,15 @@ export async function cancelMyBooking(userId, rawId, body) {
   if (booking.couponCode && booking.paymentStatus === "failed") {
     await releaseCouponReservation(booking.couponCode, booking.userId, booking._id);
   }
+  // A-04: hủy muộn, nền tảng giữ một phần tiền → mentor nhận phần của mình như buổi thường.
+  let mentorLateCancelVnd = 0;
+  if (Number(settlement.retainedAmountVnd) > 0) {
+    const credit = await tryCreditMentorForLateCancel(booking._id).catch((err) => {
+      console.error("[cancelMyBooking] ghi có mentor phí hủy muộn:", err?.message || err);
+      return null;
+    });
+    mentorLateCancelVnd = Number(credit?.credited) || 0;
+  }
 
   await notifyBookingOwner(booking.userId, {
     type: "booking_cancelled",
@@ -2387,7 +2396,11 @@ export async function cancelMyBooking(userId, rawId, body) {
     await notifyMentorBooking(mentorLean.userId, "booking_change", {
       type: "booking_cancelled",
       title: "Học viên đã hủy buổi",
-      body: `${student?.name || "Học viên"} hủy lịch ${booking.date} ${booking.timeSlot}.`,
+      body: `${student?.name || "Học viên"} hủy lịch ${booking.date} ${booking.timeSlot}.${
+        mentorLateCancelVnd > 0
+          ? ` Hủy muộn nên bạn nhận ${mentorLateCancelVnd.toLocaleString("vi-VN")}₫ phí hủy (giữ ${EARNINGS_HOLD_DAYS} ngày như buổi thường).`
+          : ""
+      }`,
       metadata: {
         bookingId: booking._id,
         actionUrl: "/mentor/schedule",
