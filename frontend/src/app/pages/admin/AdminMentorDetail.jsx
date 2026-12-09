@@ -69,7 +69,7 @@ function StatusPill({ ok, labelOk, labelNo }) {
       className={`inline-flex rounded-full border px-2.5 py-1 text-[10px] font-black uppercase tracking-wider ${
         ok
           ? "border-lime-400/25 bg-lime-500/10 text-lime-900"
-          : "border-orange-400/25 bg-orange-500/10 text-orange-900"
+          : "border-violet-400/25 bg-violet-500/10 text-violet-900"
       }`}
     >
       {ok ? labelOk : labelNo}
@@ -273,7 +273,7 @@ export function AdminMentorDetail() {
                   className={`inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold uppercase tracking-wider transition-all disabled:opacity-50 ${
                     mentor.isActive
                       ? "border-rose-500/40 bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 hover:border-rose-400"
-                      : "border-emerald-500/40 bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 hover:border-emerald-400"
+                      : "border-lime-500/40 bg-lime-500/20 text-lime-300 hover:bg-lime-500/30 hover:border-lime-400"
                   }`}
                 >
                   {mentor.isActive ? (
@@ -297,7 +297,7 @@ export function AdminMentorDetail() {
               <div>
                 <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Đánh giá</p>
                 <h3 className="flex items-center gap-1.5 text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-                  <Star className="h-5 w-5 fill-amber-400 text-amber-400" />
+                  <Star className="h-5 w-5 fill-violet-400 text-violet-400" />
                   {rating > 0 ? rating.toFixed(1) : "—"}
                 </h3>
                 <p className="mt-1 text-xs text-slate-400">{reviewCount} lượt đánh giá</p>
@@ -319,7 +319,7 @@ export function AdminMentorDetail() {
                   {vnd(mentor.pricePerHour || mentor.hourlyRate)}
                 </h3>
               </div>
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] text-emerald-400">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] text-lime-400">
                 <Banknote size={22} strokeWidth={2.2} />
               </div>
             </div>
@@ -328,7 +328,7 @@ export function AdminMentorDetail() {
                 <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Tham gia</p>
                 <h3 className="text-base sm:text-lg font-bold text-white">{formatDate(mentor.createdAt)}</h3>
               </div>
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] text-sky-400">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] text-violet-400">
                 <User size={22} strokeWidth={2.2} />
               </div>
             </div>
@@ -429,13 +429,13 @@ export function AdminMentorDetail() {
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="rounded-2xl border border-amber-200 bg-amber-50/80 p-5"
+              className="rounded-2xl border border-violet-200 bg-violet-50/80 p-5"
             >
-              <h4 className="mb-1 flex items-center gap-2 text-sm font-black uppercase tracking-wider text-amber-900">
+              <h4 className="mb-1 flex items-center gap-2 text-sm font-black uppercase tracking-wider text-violet-900">
                 <TrendingUp className="h-4 w-4" />
                 Yêu cầu đổi giá
               </h4>
-              <p className="mb-4 text-sm text-amber-900/90">
+              <p className="mb-4 text-sm text-violet-900/90">
                 Mentor đề xuất mức giá mới:{" "}
                 <span className="font-black">{vnd(mentor.pendingPricePerHour)}</span>
                 {" "}(hiện tại: {vnd(mentor.pricePerHour || mentor.hourlyRate)})

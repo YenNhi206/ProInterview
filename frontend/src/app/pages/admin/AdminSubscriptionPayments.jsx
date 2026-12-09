@@ -165,9 +165,9 @@ export function AdminSubscriptionPayments() {
           <div>
             <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Chờ đối soát</p>
             <h3 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">{rows.length}</h3>
-            <p className="mt-2 text-sm font-semibold text-amber-400">{vnd(totalPending)}</p>
+            <p className="mt-2 text-sm font-semibold text-violet-300 [html[data-workspace-theme=light]_&]:text-[#6d28d9]">{vnd(totalPending)}</p>
           </div>
-          <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-amber-400">
+          <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-violet-400/30 bg-violet-500/15 text-[#8037f4] [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-[#efe9fc] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">
             <Clock size={24} strokeWidth={2.2} />
           </div>
         </div>
@@ -175,9 +175,9 @@ export function AdminSubscriptionPayments() {
           <div>
             <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Đã kích hoạt</p>
             <h3 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">{paidStats.paidCount}</h3>
-            <p className="mt-2 text-sm font-semibold text-emerald-400">{vnd(paidStats.paidTotalAmount)}</p>
+            <p className="mt-2 text-sm font-semibold text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">{vnd(paidStats.paidTotalAmount)}</p>
           </div>
-          <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-emerald-400">
+          <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-[#93f72b]/35 bg-[#93f72b]/15 text-[#93f72b] [html[data-workspace-theme=light]_&]:border-[#7fd925] [html[data-workspace-theme=light]_&]:bg-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#131f00]">
             <CheckCircle2 size={24} strokeWidth={2.2} />
           </div>
         </div>
@@ -189,7 +189,7 @@ export function AdminSubscriptionPayments() {
             type="button"
             onClick={() => setActiveTab("pending")}
             className={`rounded-full border px-4 py-2 text-xs font-bold uppercase tracking-wide transition ${activeTab === "pending"
-                ? "border-violet-500/40 bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-lg shadow-violet-600/30"
+                ? "border-[#8037f4] bg-[#8037f4] text-white shadow-lg shadow-[#8037f4]/30"
                 : "border-white/10 bg-white/[0.04] text-slate-300 hover:border-violet-400/30 hover:bg-white/[0.08] hover:text-white"
               }`}
           >
@@ -199,7 +199,7 @@ export function AdminSubscriptionPayments() {
             type="button"
             onClick={() => setActiveTab("history")}
             className={`rounded-full border px-4 py-2 text-xs font-bold uppercase tracking-wide transition ${activeTab === "history"
-                ? "border-violet-500/40 bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-lg shadow-violet-600/30"
+                ? "border-[#8037f4] bg-[#8037f4] text-white shadow-lg shadow-[#8037f4]/30"
                 : "border-white/10 bg-white/[0.04] text-slate-300 hover:border-violet-400/30 hover:bg-white/[0.08] hover:text-white"
               }`}
           >
@@ -222,21 +222,21 @@ export function AdminSubscriptionPayments() {
             type="button"
             onClick={() => setPlanFilter("starter_pro")}
             className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-bold uppercase tracking-wide transition ${planFilter === "starter_pro"
-                ? "border-violet-500/40 bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-lg shadow-violet-600/30"
+                ? "border-[#8037f4] bg-[#8037f4] text-white shadow-lg shadow-[#8037f4]/30"
                 : "border-white/10 bg-white/[0.04] text-slate-300 hover:border-violet-400/30 hover:text-white"
               }`}
           >
-            <Crown size={12} className={planFilter === "starter_pro" ? "text-amber-300" : "text-violet-400"} /> Starter Pro ({planCounts.starter_pro})
+            <Crown size={12} className={planFilter === "starter_pro" ? "text-[#93f72b]" : "text-violet-400"} /> Starter Pro ({planCounts.starter_pro})
           </button>
           <button
             type="button"
             onClick={() => setPlanFilter("elite_pro")}
             className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-bold uppercase tracking-wide transition ${planFilter === "elite_pro"
-                ? "border-amber-500/40 bg-gradient-to-r from-amber-600 to-orange-600 text-white shadow-lg shadow-amber-600/30"
-                : "border-white/10 bg-white/[0.04] text-slate-300 hover:border-amber-400/30 hover:text-white"
+                ? "border-[#7fd925] bg-[#93f72b] text-[#131f00] shadow-lg shadow-[#93f72b]/25"
+                : "border-white/10 bg-white/[0.04] text-slate-300 hover:border-[#93f72b]/40 hover:text-white"
               }`}
           >
-            <Crown size={12} className={planFilter === "elite_pro" ? "text-yellow-200" : "text-amber-400"} /> Elite Pro ({planCounts.elite_pro})
+            <Crown size={12} className={planFilter === "elite_pro" ? "text-[#131f00]" : "text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]"} /> Elite Pro ({planCounts.elite_pro})
           </button>
         </div>
       </div>
@@ -295,8 +295,8 @@ export function AdminSubscriptionPayments() {
                   const ref = row.providerRef || row.paymentRef || "—";
                   const planTone =
                     row.plan === "elite_pro"
-                      ? "border-amber-500/30 bg-amber-500/10 text-amber-300"
-                      : "border-violet-500/30 bg-violet-500/10 text-violet-300";
+                      ? "border-[#93f72b]/45 bg-[#93f72b]/18 text-[#93f72b] [html[data-workspace-theme=light]_&]:border-[#7fd925] [html[data-workspace-theme=light]_&]:bg-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#131f00]"
+                      : "border-violet-400/35 bg-violet-500/15 text-violet-300 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-[#efe9fc] [html[data-workspace-theme=light]_&]:text-[#6d28d9]";
                   return (
                     <tr key={row.id} className="group transition-colors hover:bg-white/[0.03]">
                       <td className={`${tdCell} min-w-0`}>
@@ -329,7 +329,7 @@ export function AdminSubscriptionPayments() {
                       </td>
                       {activeTab === "history" ? (
                         <td className={`${tdCell} whitespace-nowrap text-right`}>
-                          <div className="ml-auto inline-flex items-center gap-1.5 text-emerald-700">
+                          <div className="ml-auto inline-flex items-center gap-1.5 text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">
                             <CheckCircle2 size={14} />
                             <span className="text-xs font-semibold">{formatDateTime(row.paidAt)}</span>
                           </div>

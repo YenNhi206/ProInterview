@@ -310,8 +310,8 @@ export function AdminCompanies() {
 
                     <td className="px-5 py-4">
                       {company.status === "active" ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-lime-200 bg-lime-50 px-2.5 py-0.5 text-[11px] font-bold text-lime-700">
+                          <span className="h-1.5 w-1.5 rounded-full bg-lime-500" />
                           Hoạt động
                         </span>
                       ) : (
@@ -344,7 +344,7 @@ export function AdminCompanies() {
                           className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition ${
                             company.status === "active"
                               ? "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
-                              : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                              : "border-lime-200 bg-lime-50 text-lime-700 hover:bg-lime-100"
                           }`}
                         >
                           {company.status === "active" ? (
@@ -473,7 +473,7 @@ export function AdminCompanies() {
             </p>
 
             {!inviteResult && (inviteContext.moderators.length > 0 || inviteContext.pending.length > 0) && (
-              <div className="mb-4 space-y-2 rounded-2xl border border-amber-200 bg-amber-50/70 p-3 text-[11px] text-amber-800">
+              <div className="mb-4 space-y-2 rounded-2xl border border-violet-200 bg-violet-50/70 p-3 text-[11px] text-violet-800">
                 <p className="font-bold">Mỗi công ty chỉ có 1 Company Moderator.</p>
                 {inviteContext.moderators.map((m) => (
                   <p key={m._id}>
@@ -534,16 +534,16 @@ export function AdminCompanies() {
               </form>
             ) : (
               <div className="space-y-4">
-                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
-                  <div className="flex items-center gap-2 text-emerald-800 font-bold text-xs mb-1">
-                    <Check size={16} className="text-emerald-600" />
+                <div className="rounded-2xl border border-lime-200 bg-lime-50/70 p-4">
+                  <div className="flex items-center gap-2 text-lime-800 font-bold text-xs mb-1">
+                    <Check size={16} className="text-lime-600" />
                     Đã tạo lời mời thành công!
                   </div>
-                  <p className="text-[11px] text-emerald-700">
+                  <p className="text-[11px] text-lime-700">
                     Liên kết có hiệu lực trong vòng 7 ngày. Hãy sao chép liên kết này và gửi cho đại diện doanh nghiệp:
                   </p>
 
-                  <div className="mt-3 flex items-center gap-2 rounded-xl border border-emerald-300/80 bg-white p-2">
+                  <div className="mt-3 flex items-center gap-2 rounded-xl border border-lime-300/80 bg-white p-2">
                     <input
                       type="text"
                       readOnly
@@ -553,7 +553,7 @@ export function AdminCompanies() {
                     <button
                       type="button"
                       onClick={handleCopyInviteUrl}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#93f72b] px-2.5 py-1 text-[11px] font-bold text-[#131f00] hover:bg-[#a8ff4e]"
                     >
                       {copied ? <Check size={12} /> : <Copy size={12} />}
                       <span>{copied ? "Đã chép" : "Sao chép"}</span>

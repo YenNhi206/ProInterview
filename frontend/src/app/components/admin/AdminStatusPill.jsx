@@ -23,22 +23,33 @@ export function StatusPill({ icon: Icon, label, toneClass }) {
   );
 }
 
+const LIME_SOFT =
+  "border-[#93f72b]/40 bg-[#93f72b]/12 text-[#93f72b] [html[data-workspace-theme=light]_&]:border-[#7fd925] [html[data-workspace-theme=light]_&]:bg-[#93f72b]/25 [html[data-workspace-theme=light]_&]:text-[#131f00]";
+const LIME_SOLID =
+  "border-[#93f72b]/50 bg-[#93f72b]/20 text-[#93f72b] [html[data-workspace-theme=light]_&]:border-[#7fd925] [html[data-workspace-theme=light]_&]:bg-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#131f00]";
+const PURPLE_SOFT =
+  "border-violet-400/35 bg-violet-500/12 text-violet-300 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-[#efe9fc] [html[data-workspace-theme=light]_&]:text-[#6d28d9]";
+const PURPLE_STRONG =
+  "border-[#8037f4]/50 bg-[#8037f4]/25 text-violet-200 [html[data-workspace-theme=light]_&]:border-[#8037f4] [html[data-workspace-theme=light]_&]:bg-[#8037f4] [html[data-workspace-theme=light]_&]:text-white";
+const ROSE_CANCEL =
+  "border-rose-500/30 bg-rose-500/10 text-rose-400 [html[data-workspace-theme=light]_&]:border-rose-300 [html[data-workspace-theme=light]_&]:bg-rose-50 [html[data-workspace-theme=light]_&]:text-rose-700";
+
 const BOOKING_TONES = {
-  pending: { Icon: Clock, label: "Chờ duyệt buổi", tone: "border-amber-500/30 bg-amber-500/10 text-amber-400" },
-  confirmed: { Icon: CheckCircle, label: "Đã duyệt buổi", tone: "border-cyan-500/30 bg-cyan-500/10 text-cyan-400" },
-  paid: { Icon: CheckCircle, label: "Đã duyệt buổi", tone: "border-cyan-500/30 bg-cyan-500/10 text-cyan-400" },
-  cancelled: { Icon: XCircle, label: "Đã hủy", tone: "border-rose-500/30 bg-rose-500/10 text-rose-400" },
-  in_progress: { Icon: AlertCircle, label: "Đang diễn ra", tone: "border-sky-500/30 bg-sky-500/10 text-sky-400" },
-  completed: { Icon: CheckCircle, label: "Hoàn thành", tone: "border-emerald-500/30 bg-emerald-500/10 text-emerald-400" },
-  no_show: { Icon: XCircle, label: "Không tham gia", tone: "border-rose-500/30 bg-rose-500/15 text-rose-400" },
+  pending: { Icon: Clock, label: "Chờ duyệt buổi", tone: PURPLE_SOFT },
+  confirmed: { Icon: CheckCircle, label: "Đã duyệt buổi", tone: LIME_SOFT },
+  paid: { Icon: CheckCircle, label: "Đã duyệt buổi", tone: LIME_SOFT },
+  cancelled: { Icon: XCircle, label: "Đã hủy", tone: ROSE_CANCEL },
+  in_progress: { Icon: AlertCircle, label: "Đang diễn ra", tone: PURPLE_STRONG },
+  completed: { Icon: CheckCircle, label: "Hoàn thành", tone: LIME_SOLID },
+  no_show: { Icon: XCircle, label: "Không tham gia", tone: ROSE_CANCEL },
 };
 
 const PAYMENT_TONES = {
-  pending: { Icon: Clock, label: "Chờ đối soát", tone: "border-violet-500/30 bg-violet-500/10 text-violet-400" },
-  paid: { Icon: CheckCircle, label: "Đã thanh toán", tone: "border-emerald-500/30 bg-emerald-500/10 text-emerald-400" },
-  refund_pending: { Icon: Clock, label: "Chờ hoàn tiền", tone: "border-sky-500/30 bg-sky-500/10 text-sky-400" },
-  refunded: { Icon: CheckCircle, label: "Đã hoàn tiền", tone: "border-white/10 bg-white/5 text-slate-300" },
-  partial_refund: { Icon: AlertCircle, label: "Hoàn một phần", tone: "border-indigo-500/30 bg-indigo-500/10 text-indigo-400" },
+  pending: { Icon: Clock, label: "Chờ đối soát", tone: PURPLE_SOFT },
+  paid: { Icon: CheckCircle, label: "Đã thanh toán", tone: LIME_SOLID },
+  refund_pending: { Icon: Clock, label: "Chờ hoàn tiền", tone: PURPLE_STRONG },
+  refunded: { Icon: CheckCircle, label: "Đã hoàn tiền", tone: "border-white/15 bg-white/5 text-slate-300 [html[data-workspace-theme=light]_&]:border-slate-200 [html[data-workspace-theme=light]_&]:bg-slate-100 [html[data-workspace-theme=light]_&]:text-slate-700" },
+  partial_refund: { Icon: AlertCircle, label: "Hoàn một phần", tone: PURPLE_SOFT },
 };
 
 export function BookingStatusPill({ status }) {

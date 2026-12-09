@@ -49,15 +49,15 @@ const LEVEL_LABELS = {
 const STATUS_META = {
   pending_review: {
     label: "Khóa mới",
-    className: "bg-amber-100 text-amber-900 ring-amber-200",
+    className: "bg-violet-100 text-violet-900 ring-violet-200",
   },
   pending_update: {
     label: "Cập nhật",
-    className: "bg-sky-100 text-sky-900 ring-sky-200",
+    className: "bg-violet-100 text-violet-900 ring-violet-200",
   },
   published: {
     label: "Đã xuất bản",
-    className: "bg-emerald-100 text-emerald-900 ring-emerald-200",
+    className: "bg-lime-100 text-lime-900 ring-lime-200",
   },
 };
 
@@ -169,7 +169,7 @@ function CourseModerationModal({ mode, course, busy, onClose, onConfirm }) {
           disabled={busy || (isReject && !reason.trim())}
           onClick={() => onConfirm(reason.trim())}
           className={`rounded-lg px-4 py-2 text-sm font-bold uppercase text-white disabled:opacity-50 ${
-            isReject ? "bg-red-600 hover:bg-red-700" : "bg-amber-700 hover:bg-amber-800"
+            isReject ? "bg-red-600 hover:bg-red-700" : "bg-violet-700 hover:bg-violet-800"
           }`}
         >
           {busy ? "Đang xử lý…" : isReject ? "Xác nhận từ chối" : "Gỡ khỏi marketplace"}
@@ -285,11 +285,11 @@ function ChapterList({ chapters, defaultOpen = false, allowVideoPreview = false 
                         </span>
                         <span className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
                           {lesson.hasVideo ? (
-                            <span className="inline-flex items-center gap-1 text-emerald-700">
+                            <span className="inline-flex items-center gap-1 text-lime-700">
                               <Film className="h-3 w-3" /> Có video
                             </span>
                           ) : (
-                            <span className="text-amber-700">Chưa có video</span>
+                            <span className="text-violet-700">Chưa có video</span>
                           )}
                           {lesson.durationMinutes > 0 ? (
                             <span>{lesson.durationMinutes} phút</span>
@@ -330,12 +330,12 @@ function ChapterList({ chapters, defaultOpen = false, allowVideoPreview = false 
 function PendingChangesBanner({ changes }) {
   if (!changes?.length) return null;
   return (
-    <div className="rounded-lg border border-sky-200 bg-sky-50/80 p-4">
-      <p className="text-xs font-bold uppercase tracking-wide text-sky-800">Thay đổi so với bản đang public</p>
+    <div className="rounded-lg border border-violet-200 bg-violet-50/80 p-4">
+      <p className="text-xs font-bold uppercase tracking-wide text-violet-800">Thay đổi so với bản đang public</p>
       <ul className="mt-2 space-y-2">
         {changes.map((c) => (
           <li key={c.label} className="text-sm text-slate-800">
-            <span className="font-semibold text-sky-900">{c.label}:</span>{" "}
+            <span className="font-semibold text-violet-900">{c.label}:</span>{" "}
             <span className="text-slate-500 line-through">{c.from}</span>
             <span className="mx-1 text-slate-400">→</span>
             <span className="font-medium text-slate-900">{c.to}</span>
@@ -468,7 +468,7 @@ function CourseReviewCard({ course, busy, onApprove, onReject, onPreview }) {
             type="button"
             disabled={busy}
             onClick={onApprove}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-500 px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-white shadow-sm disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#7fd925] bg-[#93f72b] px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-[#131f00] shadow-sm disabled:opacity-50"
           >
             <CheckCircle className="h-4 w-4" />
             {busy ? "Đang xử lý…" : "Duyệt & xuất bản"}
@@ -585,7 +585,7 @@ function CourseDetailModal({
             type="button"
             disabled={busy}
             onClick={onArchive}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-bold uppercase text-amber-900 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-violet-200 bg-violet-50 px-4 py-2.5 text-xs font-bold uppercase text-violet-900 disabled:opacity-50"
           >
             <Archive className="h-4 w-4" />
             Gỡ marketplace
@@ -605,7 +605,7 @@ function CourseDetailModal({
               type="button"
               disabled={busy}
               onClick={onApprove}
-              className="rounded-lg bg-emerald-600 px-5 py-2.5 text-xs font-bold uppercase text-white disabled:opacity-50"
+              className="rounded-lg bg-[#93f72b] px-5 py-2.5 text-xs font-bold uppercase text-[#131f00] hover:bg-[#a8ff4e] disabled:opacity-50"
             >
               Duyệt & xuất bản
             </button>
@@ -622,7 +622,7 @@ function VideoCountCell({ review }) {
   const complete = lessons > 0 && videos >= lessons;
   return (
     <span
-      className={`inline-flex items-center justify-center gap-1 font-black ${complete ? "text-emerald-700" : "text-amber-700"}`}
+      className={`inline-flex items-center justify-center gap-1 font-black ${complete ? "text-lime-700" : "text-violet-700"}`}
     >
       <Film className="h-3.5 w-3.5" />
       {videos}/{lessons}
@@ -694,7 +694,7 @@ function PublishedCoursesTable({ courses, loading, busyId, onPreview, onArchive,
                     </td>
                     <td className={`${adminTdCell} text-center text-slate-700`}>
                       <span className="inline-flex items-center justify-center gap-0.5">
-                        <Star className="h-3 w-3 text-amber-500" />
+                        <Star className="h-3 w-3 text-violet-500" />
                         {formatRatingStats(course.stats)}
                       </span>
                     </td>
@@ -730,7 +730,7 @@ function PublishedCoursesTable({ courses, loading, busyId, onPreview, onArchive,
                             type="button"
                             disabled={busyId === course._id}
                             onClick={() => onArchive(course)}
-                            className="flex size-9 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 disabled:opacity-50"
+                            className="flex size-9 items-center justify-center rounded-lg border border-violet-200 bg-violet-50 text-violet-800 hover:bg-violet-100 disabled:opacity-50"
                             aria-label="Gỡ khỏi marketplace"
                             title="Gỡ khỏi marketplace"
                           >
@@ -780,7 +780,7 @@ function PendingCoursesSection({
   return (
     <div className="space-y-4">
       {showHeading ? (
-        <p className="text-[10px] font-black uppercase tracking-widest text-amber-800">Chờ duyệt</p>
+        <p className="text-[10px] font-black uppercase tracking-widest text-violet-800">Chờ duyệt</p>
       ) : null}
       {courses.map((course) => (
         <CourseReviewCard
@@ -983,13 +983,13 @@ export function AdminContentCourses() {
             <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Chờ duyệt</p>
             <h3 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">{counts.total}</h3>
             {counts.total > 0 ? (
-              <p className="mt-2 text-xs font-semibold text-amber-400">
+              <p className="mt-2 text-xs font-semibold text-violet-400">
                 {counts.pendingReview} khóa mới
                 {counts.pendingUpdate > 0 ? ` · ${counts.pendingUpdate} cập nhật` : ""}
               </p>
             ) : null}
           </div>
-          <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-amber-400">
+          <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-violet-400">
             <Clock size={24} strokeWidth={2.2} />
           </div>
         </div>
@@ -998,7 +998,7 @@ export function AdminContentCourses() {
             <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Đã xuất bản</p>
             <h3 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">{publishedCount}</h3>
           </div>
-          <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-emerald-400">
+          <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-lime-400">
             <CheckCircle size={24} strokeWidth={2.2} />
           </div>
         </div>
@@ -1007,7 +1007,7 @@ export function AdminContentCourses() {
             <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Thiếu video (đã public)</p>
             <h3 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">{publishedIncompleteCount}</h3>
           </div>
-          <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-orange-400">
+          <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-violet-400">
             <AlertCircle size={24} strokeWidth={2.2} />
           </div>
         </div>
@@ -1052,7 +1052,7 @@ export function AdminContentCourses() {
             {filteredPublished.length > 0 ? (
               <div className="space-y-3">
                 {filteredPending.length > 0 ? (
-                  <p className="text-[10px] font-black uppercase tracking-widest text-emerald-800">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-lime-800">
                     Đã xuất bản
                   </p>
                 ) : null}
@@ -1082,7 +1082,7 @@ export function AdminContentCourses() {
           <p className="text-[10px] font-black uppercase italic tracking-widest text-slate-500">Đang tải…</p>
         ) : activeShown === 0 ? (
           <div className="glass-card border-slate-200/90 px-6 py-16 text-center [&:hover]:transform-none">
-            <Film className="mx-auto h-10 w-10 text-emerald-400" />
+            <Film className="mx-auto h-10 w-10 text-lime-400" />
             <p className="mt-3 font-semibold text-slate-800">Tất cả khóa đã có đủ link video bài học.</p>
           </div>
         ) : (
@@ -1100,7 +1100,7 @@ export function AdminContentCourses() {
             ) : null}
             {filteredPublishedIncomplete.length > 0 ? (
               <div className="space-y-3">
-                <p className="text-[10px] font-black uppercase tracking-widest text-orange-800">
+                <p className="text-[10px] font-black uppercase tracking-widest text-violet-800">
                   {filteredPendingIncomplete.length > 0 ? "Đã xuất bản, thiếu video" : "Khóa đã public, thiếu video"}
                 </p>
                 <PublishedCoursesTable

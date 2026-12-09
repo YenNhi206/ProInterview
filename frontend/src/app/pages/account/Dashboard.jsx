@@ -622,7 +622,7 @@ export function Dashboard() {
   };
 
   return (
-    <MentorPageShell bottomPad="pb-20">
+    <MentorPageShell className="pi-dark-remap" bottomPad="pb-20">
       <style>{`
         .material-symbols-outlined {
           font-family: "Material Symbols Outlined";

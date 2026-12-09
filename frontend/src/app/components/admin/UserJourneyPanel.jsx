@@ -61,8 +61,8 @@ export function UserJourneyPanel({ userId }) {
             <p className="mt-2 text-sm text-slate-600">Chưa ghi nhận</p>
           )}
         </div>
-        <div className="rounded-xl border border-sky-100 bg-sky-50/60 p-4">
-          <p className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-sky-700">
+        <div className="rounded-xl border border-violet-100 bg-violet-50/60 p-4">
+          <p className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-violet-700">
             <MousePointerClick className="size-3.5" />
             Hành động gần nhất
           </p>
