@@ -547,12 +547,6 @@ export function Courses() {
                 <BookOpen className="h-3.5 w-3.5" />
                 {courses.length} khóa học
               </span>
-              {filterCategories.length > 0 && (
-                <span className="flex items-center gap-1.5">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  {filterCategories.length} danh mục
-                </span>
-              )}
             </motion.div>
           )}
         </div>

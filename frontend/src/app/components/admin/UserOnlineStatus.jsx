@@ -38,10 +38,10 @@ export function UserOnlineStatus({ isOnline, lastSeenAt, isActive = true, compac
   if (isOnline) {
     return (
       <span className="flex flex-col items-center gap-0.5">
-        <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-400">
+        <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-lime-400">
           <span className="relative flex size-2">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
-            <span className="relative inline-flex size-2 rounded-full bg-emerald-400" />
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-lime-400 opacity-60" />
+            <span className="relative inline-flex size-2 rounded-full bg-lime-400" />
           </span>
           Đang online
         </span>

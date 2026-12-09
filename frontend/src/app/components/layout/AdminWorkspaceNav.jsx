@@ -66,20 +66,24 @@ export const ADMIN_SECONDARY_NAV = [
   { title: "Cài đặt", url: "/settings", icon: Settings },
 ];
 
+/** Mục menu có số việc chờ admin (chỉ việc không tự xong; đối soát chuyển khoản do SePay tự khớp nên không đếm): url → [khóa trong useAdminNavCounts, chữ đọc cho trình đọc màn hình]. */
+const NAV_COUNT_KEYS = {
+  "/admin/support": ["support", "báo cáo chưa xử lý"],
+  "/admin/mentors/pending": ["pendingMentors", "hồ sơ chờ duyệt"],
+  "/admin/payouts": ["pendingPayouts", "yêu cầu rút tiền cần xử lý"],
+};
+
 export function AdminWorkspaceNav() {
-  const { pendingMentors, pendingPayouts } = useAdminNavCounts();
+  const counts = useAdminNavCounts();
   const mainNav = useMemo(
     () =>
       ADMIN_MAIN_NAV.map((item) => {
-        if (item.url === "/admin/mentors/pending") {
-          return { ...item, count: pendingMentors, countLabel: `${pendingMentors} hồ sơ chờ duyệt` };
-        }
-        if (item.url === "/admin/payouts") {
-          return { ...item, count: pendingPayouts, countLabel: `${pendingPayouts} yêu cầu rút tiền cần xử lý` };
-        }
-        return item;
+        const entry = NAV_COUNT_KEYS[item.url];
+        if (!entry) return item;
+        const count = counts[entry[0]] || 0;
+        return { ...item, count, countLabel: `${count} ${entry[1]}` };
       }),
-    [pendingMentors, pendingPayouts],
+    [counts],
   );
   return (
     <WorkspaceNav

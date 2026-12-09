@@ -196,7 +196,7 @@ export function CompanyRubrics() {
                 </div>
 
                 <div className="mt-6 flex items-center justify-between gap-2 border-t border-slate-800/80 pt-3.5">
-                  <button onClick={() => setViewRubric(r)} className="inline-flex items-center gap-1 text-xs font-semibold text-violet-400 hover:text-violet-300">
+                  <button type="button" data-button-surface="none" onClick={() => setViewRubric(r)} className="inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-xs font-semibold text-violet-400 shadow-none hover:bg-transparent hover:text-[#c4b5fd] hover:underline hover:shadow-none [html[data-workspace-theme=light]_&]:text-[#6d28d9]">
                     <Eye className="size-3.5" /> Xem chi tiết
                   </button>
                   {editable && (
@@ -322,9 +322,10 @@ function RubricEditorModal({ rubric, framework, onClose, onSaved }) {
               </div>
               <button
                 type="button"
+                data-button-surface="none"
                 disabled={form.criteria.length >= RUBRIC_MAX_CRITERIA}
                 onClick={() => { setForm((f) => ({ ...f, criteria: [...f.criteria, emptyCriterion()] })); setOpenLevels((s) => new Set(s).add(form.criteria.length)); }}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-violet-400 hover:text-violet-300 disabled:opacity-40"
+                className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-violet-400 hover:text-violet-300 disabled:opacity-40"
               >
                 <Plus className="size-3.5" /> Thêm tiêu chí
               </button>
@@ -348,7 +349,7 @@ function RubricEditorModal({ rubric, framework, onClose, onSaved }) {
                       />
                       <span className="text-xs text-slate-400">%</span>
                       {form.criteria.length > 1 && (
-                        <button type="button" aria-label={`Xóa tiêu chí ${idx + 1}`} onClick={() => setForm((f) => ({ ...f, criteria: f.criteria.filter((_, i) => i !== idx) }))} className="p-1 text-slate-500 transition hover:text-rose-400">
+                        <button type="button" data-button-surface="none" aria-label={`Xóa tiêu chí ${idx + 1}`} onClick={() => setForm((f) => ({ ...f, criteria: f.criteria.filter((_, i) => i !== idx) }))} className="cursor-pointer p-1 text-slate-500 transition hover:text-rose-400">
                           <Trash2 className="size-4" />
                         </button>
                       )}
@@ -370,7 +371,7 @@ function RubricEditorModal({ rubric, framework, onClose, onSaved }) {
                     </div>
 
                     <div className="rounded-lg border border-slate-800">
-                      <button type="button" onClick={() => toggleLevels(idx)} aria-expanded={open} className="flex w-full items-center justify-between px-3 py-2 text-left text-[11px] font-semibold text-slate-300">
+                      <button type="button" data-button-surface="none" onClick={() => toggleLevels(idx)} aria-expanded={open} className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-[11px] font-semibold text-slate-300">
                         <span>
                           Mô tả thang 0–5{" "}
                           <span className={missing.length ? "text-amber-400" : "text-emerald-400"}>
@@ -383,9 +384,10 @@ function RubricEditorModal({ rubric, framework, onClose, onSaved }) {
                         <div className="space-y-2 border-t border-slate-800 p-3">
                           <button
                             type="button"
+                            data-button-surface="none"
                             disabled={!c.shrmKey || !framework}
                             onClick={() => setCriterion(idx, { levels: suggestLevels(framework, c.shrmKey, c.levels) })}
-                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-violet-400 hover:text-violet-300 disabled:opacity-40"
+                            className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-violet-400 hover:text-violet-300 disabled:opacity-40"
                           >
                             <Sparkles className="size-3" /> Điền gợi ý từ khung SHRM/DDI vào các mức còn trống
                           </button>

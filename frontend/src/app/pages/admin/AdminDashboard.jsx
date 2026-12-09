@@ -132,19 +132,19 @@ export function AdminDashboard() {
           label="Tổng người dùng"
           value={loading ? "..." : stats?.users || 0}
           icon={Users}
-          color="#8037f4"
+          tone="purple"
         />
         <StatCard
           label="Tổng cố vấn"
           value={loading ? "..." : stats?.mentors || 0}
           icon={GraduationCap}
-          color="#84cc16"
+          tone="lime"
         />
         <StatCard
           label="Lượt lịch hẹn"
           value={loading ? "..." : stats?.bookings || 0}
           icon={Activity}
-          color="#f59e0b"
+          tone="purple"
         />
       </div>
 
@@ -204,25 +204,25 @@ export function AdminDashboard() {
             label={`Tổng thu - ${monthLabel}`}
             value={loading ? "..." : formatVnd(platformFinance?.totals?.grossCollected || 0)}
             icon={Banknote}
-            color="#4f46e5"
+            tone="purple"
           />
           <StatCard
             label={`Khách hàng đã trả phí - ${monthLabel}`}
             value={loading ? "..." : (platformFinance?.totals?.paidCustomerCount ?? 0)}
             icon={UserCheck}
-            color="#7c3aed"
+            tone="lime"
           />
           <StatCard
             label={`Chia mentor - ${monthLabel}`}
             value={loading ? "..." : formatVnd(platformFinance?.totals?.mentorNet || 0)}
             icon={Users}
-            color="#0f766e"
+            tone="purple"
           />
           <StatCard
             label={`Lợi nhuận nền tảng - ${monthLabel}`}
             value={loading ? "..." : formatVnd(platformFinance?.totals?.platformRevenue || 0)}
             icon={Activity}
-            color="#b45309"
+            tone="lime"
           />
         </div>
       </div>
@@ -233,10 +233,12 @@ export function AdminDashboard() {
             key={to}
             to={to}
             className={`admin-glow-card group glass-card rounded-2xl border border-white/10 bg-white/[0.03] p-6 transition-all hover:border-violet-500/40 hover:bg-white/[0.06] ${
-              highlight ? "ring-2 ring-amber-400/50 border-amber-300/60 bg-amber-500/10" : ""
+              highlight
+                ? "ring-2 ring-[#93f72b]/45 border-[#93f72b]/50 bg-[#93f72b]/10 [html[data-workspace-theme=light]_&]:ring-[#7fd925] [html[data-workspace-theme=light]_&]:border-[#7fd925] [html[data-workspace-theme=light]_&]:bg-[#93f72b]/15"
+                : ""
             }`}
           >
-            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-violet-400 transition-all group-hover:border-[#93f72b]/60 group-hover:bg-[#93f72b]/20 group-hover:text-[#93f72b]">
+            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-violet-400 transition-all group-hover:border-[#93f72b]/60 group-hover:bg-[#93f72b]/20 group-hover:text-[#93f72b] [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-[#efe9fc] [html[data-workspace-theme=light]_&]:text-[#6d28d9] [html[data-workspace-theme=light]_&]:group-hover:border-[#7fd925] [html[data-workspace-theme=light]_&]:group-hover:bg-[#93f72b] [html[data-workspace-theme=light]_&]:group-hover:text-[#131f00]">
               <Icon size={24} strokeWidth={2} />
             </div>
             <h2 className="flex items-center gap-2 text-base font-bold text-white group-hover:text-violet-300">
@@ -251,7 +253,12 @@ export function AdminDashboard() {
   );
 }
 
-function StatCard({ label, value, icon: Icon, color }) {
+function StatCard({ label, value, icon: Icon, tone = "purple" }) {
+  const iconBoxClass =
+    tone === "lime"
+      ? "border-[#93f72b]/35 bg-[#93f72b]/12 text-[#93f72b] [html[data-workspace-theme=light]_&]:border-[#7fd925] [html[data-workspace-theme=light]_&]:bg-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#131f00]"
+      : "border-violet-400/30 bg-violet-500/12 text-[#8037f4] [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-[#efe9fc] [html[data-workspace-theme=light]_&]:text-[#6d28d9]";
+
   return (
     <div className="admin-glow-card glass-card flex items-center justify-between p-6 sm:p-8 rounded-2xl border border-white/10 bg-white/[0.03] shadow-xl backdrop-blur-md group transition-all hover:border-violet-500/30">
       <div>
@@ -260,10 +267,7 @@ function StatCard({ label, value, icon: Icon, color }) {
           {value}
         </h3>
       </div>
-      <div
-        className="flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05]"
-        style={{ color }}
-      >
+      <div className={`flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl border ${iconBoxClass}`}>
         <Icon size={28} strokeWidth={2.2} />
       </div>
     </div>

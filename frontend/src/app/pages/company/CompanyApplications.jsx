@@ -172,7 +172,12 @@ export function CompanyApplications() {
                         {withdrawn ? (
                           <span className="text-sm font-semibold text-slate-400">{name || "Ứng viên"}</span>
                         ) : (
-                          <button onClick={() => open(app)} className="text-left text-sm font-semibold text-white hover:text-violet-300">
+                          <button
+                            type="button"
+                            data-button-surface="none"
+                            onClick={() => open(app)}
+                            className="cursor-pointer border-0 bg-transparent p-0 text-left text-sm font-semibold text-white shadow-none hover:bg-transparent hover:text-[#c4b5fd] hover:underline hover:shadow-none [html[data-workspace-theme=light]_&]:text-[#1a1b23] [html[data-workspace-theme=light]_&]:hover:text-[#6d28d9]"
+                          >
                             {name || "Ứng viên"}
                           </button>
                         )}
@@ -450,7 +455,7 @@ function RejectDialog({ name, busy, onCancel, onConfirm }) {
       <div className="max-h-[90vh] overflow-y-auto w-full max-w-md rounded-2xl border border-slate-800 bg-[#120c22] p-5">
         <div className="flex items-start justify-between gap-3">
           <h2 id="reject-title" className="text-base font-bold text-white">Từ chối đơn của {name || "ứng viên"}?</h2>
-          <button onClick={onCancel} aria-label="Đóng" className="text-slate-400 hover:text-white"><X className="size-4" /></button>
+          <button type="button" data-button-surface="none" onClick={onCancel} aria-label="Đóng" className="cursor-pointer text-slate-400 hover:text-white"><X className="size-4" /></button>
         </div>
         <p className="mt-1 text-xs text-slate-400">Ứng viên nhận thông báo "chưa phù hợp". Ghi chú (không bắt buộc) được gửi kèm thông báo.</p>
         <textarea

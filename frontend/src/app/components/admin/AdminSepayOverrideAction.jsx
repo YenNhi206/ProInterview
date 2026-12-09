@@ -58,7 +58,7 @@ export function AdminSepayOverrideAction({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start gap-3">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-700">
                 <AlertTriangle className="h-5 w-5" />
               </div>
               <div>
@@ -71,7 +71,7 @@ export function AdminSepayOverrideAction({
                   báo admin.
                 </p>
                 {groupCount > 1 && (
-                  <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-relaxed text-amber-800">
+                  <div className="mt-3 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2.5 text-xs leading-relaxed text-violet-800">
                     <strong>Lưu ý:</strong> Đơn này gồm{" "}
                     <strong>{groupCount} {groupUnit}</strong> — tổng cộng{" "}
                     <strong>{groupTotalVnd.toLocaleString("vi-VN")}₫</strong>.{" "}

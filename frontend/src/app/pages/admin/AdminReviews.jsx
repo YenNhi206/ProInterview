@@ -48,7 +48,7 @@ function formatDate(iso) {
 function Stars({ rating }) {
   const n = Math.min(5, Math.max(0, Number(rating) || 0));
   return (
-    <span className="inline-flex items-center gap-0.5 text-amber-500" aria-label={`${n} sao`}>
+    <span className="inline-flex items-center gap-0.5 text-violet-500" aria-label={`${n} sao`}>
       {Array.from({ length: 5 }, (_, i) => (
         <Star key={i} className={`h-3.5 w-3.5 ${i < n ? "fill-current" : "opacity-25"}`} />
       ))}
@@ -179,7 +179,7 @@ export function AdminReviews() {
             <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Cố vấn</p>
             <h3 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">{counts.mentor ?? 0}</h3>
           </div>
-          <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-emerald-400">
+          <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-lime-400">
             <User size={24} strokeWidth={2.2} />
           </div>
         </div>
@@ -188,7 +188,7 @@ export function AdminReviews() {
             <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Khóa học</p>
             <h3 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">{counts.course ?? 0}</h3>
           </div>
-          <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-sky-400">
+          <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-violet-400">
             <BookOpen size={24} strokeWidth={2.2} />
           </div>
         </div>
@@ -286,7 +286,7 @@ export function AdminReviews() {
                         <p className="mt-1 text-[10px] font-bold uppercase text-violet-400">Đã phản hồi</p>
                       ) : null}
                       {r.isVerified ? (
-                        <p className="mt-1 text-[10px] font-bold uppercase text-emerald-400">Đã xác minh</p>
+                        <p className="mt-1 text-[10px] font-bold uppercase text-lime-400">Đã xác minh</p>
                       ) : null}
                     </td>
                     <td className={`${adminTdCell} text-slate-400`}>{formatDate(r.createdAt)}</td>
@@ -297,8 +297,8 @@ export function AdminReviews() {
                         disabled={busyId === r._id}
                         onClick={() => void toggleVisibility(r)}
                         className={`inline-flex items-center justify-center rounded-xl border px-3.5 py-1.5 text-[11px] font-extrabold uppercase tracking-wider transition-all disabled:opacity-50 ${r.isVisible
-                          ? "border-amber-400/50 bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 hover:border-amber-400"
-                          : "border-emerald-400/50 bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 hover:border-emerald-400"
+                          ? "border-violet-400/50 bg-violet-500/20 text-violet-300 hover:bg-violet-500/30 hover:border-violet-400"
+                          : "border-lime-400/50 bg-lime-500/20 text-lime-300 hover:bg-lime-500/30 hover:border-lime-400"
                           }`}
                       >
                         {busyId === r._id ? "…" : r.isVisible ? "Ẩn" : "Hiện"}

@@ -184,7 +184,7 @@ export function CoursePurchaseCard({
         <div className="w-full">
           {price === 0 ? (
             <div className="flex items-center gap-2.5">
-              <span className="rounded-full bg-lime-100 border border-lime-300 text-lime-800 [html[data-workspace-theme=dark]_&]:bg-[#93f72b]/20 [html[data-workspace-theme=dark]_&]:border-[#93f72b]/40 [html[data-workspace-theme=dark]_&]:text-[#93f72b] px-3.5 py-1 text-xs font-black uppercase tracking-wider shadow-sm">
+              <span className="rounded-full bg-lime-100 border border-lime-300 text-lime-800 [html:not([data-workspace-theme=light])_&]:bg-[#93f72b]/20 [html:not([data-workspace-theme=light])_&]:border-[#93f72b]/40 [html:not([data-workspace-theme=light])_&]:text-[#93f72b] px-3.5 py-1 text-xs font-black uppercase tracking-wider shadow-sm">
                 Miễn phí
               </span>
               <span className="text-xs text-slate-400 [html[data-workspace-theme=light]_&]:text-[#6b6785]">Trọn đời khóa học</span>
@@ -195,7 +195,7 @@ export function CoursePurchaseCard({
                 {formatCoursePrice(displayPrice)}
               </span>
               {perkDiscountAmount > 0 && (
-                <span className="text-xs font-bold text-lime-800 bg-lime-100 border border-lime-300 [html[data-workspace-theme=dark]_&]:text-[#93f72b] [html[data-workspace-theme=dark]_&]:bg-[#93f72b]/15 [html[data-workspace-theme=dark]_&]:border-[#93f72b]/30 px-2.5 py-1 rounded-full">
+                <span className="text-xs font-bold text-lime-800 bg-lime-100 border border-lime-300 [html:not([data-workspace-theme=light])_&]:text-[#93f72b] [html:not([data-workspace-theme=light])_&]:bg-[#93f72b]/15 [html:not([data-workspace-theme=light])_&]:border-[#93f72b]/30 px-2.5 py-1 rounded-full">
                   Ưu đãi hội viên: {formatCoursePrice(perkFinalPrice)}
                 </span>
               )}
@@ -292,11 +292,11 @@ export function CoursePurchaseCard({
                 const el = document.getElementById("course-curriculum");
                 if (el) el.scrollIntoView({ behavior: "smooth" });
               }}
-              className="flex h-12 w-full items-center justify-center rounded-2xl border border-violet-200 bg-violet-50 hover:bg-violet-100 [html[data-workspace-theme=dark]_&]:border-white/10 [html[data-workspace-theme=dark]_&]:bg-white/[0.04] [html[data-workspace-theme=dark]_&]:hover:bg-white/[0.08] [html[data-workspace-theme=dark]_&]:hover:border-white/20 text-sm font-bold text-[#8037f4] [html[data-workspace-theme=dark]_&]:text-slate-300 transition-all cursor-pointer active:scale-[0.98]"
+              className="flex h-12 w-full items-center justify-center rounded-2xl border border-violet-200 bg-violet-50 hover:bg-violet-100 [html:not([data-workspace-theme=light])_&]:border-white/10 [html:not([data-workspace-theme=light])_&]:bg-white/[0.04] [html:not([data-workspace-theme=light])_&]:hover:bg-white/[0.08] [html:not([data-workspace-theme=light])_&]:hover:border-white/20 text-sm font-bold text-[#8037f4] [html:not([data-workspace-theme=light])_&]:text-slate-300 transition-all cursor-pointer active:scale-[0.98]"
             >
               <span className="inline-flex w-[185px] items-center justify-start gap-2.5">
                 <span className="flex size-5 shrink-0 items-center justify-center">
-                  <PlayCircle className="size-4.5 text-[#8037f4] [html[data-workspace-theme=dark]_&]:text-violet-400" />
+                  <PlayCircle className="size-4.5 text-[#8037f4] [html:not([data-workspace-theme=light])_&]:text-violet-400" />
                 </span>
                 <span className="truncate">Học thử miễn phí</span>
               </span>
@@ -308,7 +308,7 @@ export function CoursePurchaseCard({
         <div className="rounded-2xl bg-white/[0.03] border border-white/10 [html[data-workspace-theme=light]_&]:bg-[#fcfbfe] [html[data-workspace-theme=light]_&]:border-[#ddd3f5] p-4.5 backdrop-blur-md">
           <p className="mb-3.5 text-xs font-extrabold uppercase tracking-wider text-slate-300 [html[data-workspace-theme=light]_&]:text-[#5b5772] flex items-center justify-between">
             <span>Khóa học này bao gồm</span>
-            <span className="size-1.5 rounded-full bg-[#8037f4] [html[data-workspace-theme=dark]_&]:bg-violet-400 animate-pulse" />
+            <span className="size-1.5 rounded-full bg-[#8037f4] [html:not([data-workspace-theme=light])_&]:bg-violet-400 animate-pulse" />
           </p>
           <ul className="space-y-2.5">
             {includes.map((item) => {
@@ -320,7 +320,7 @@ export function CoursePurchaseCard({
                   transition={{ duration: 0.15 }}
                   className="flex items-center gap-3 text-sm text-slate-200 group/item cursor-default"
                 >
-                  <span className="flex size-7 shrink-0 items-center justify-center rounded-xl bg-violet-100 border border-violet-200 text-[#8037f4] [html[data-workspace-theme=dark]_&]:bg-gradient-to-br [html[data-workspace-theme=dark]_&]:from-violet-500/25 [html[data-workspace-theme=dark]_&]:to-purple-500/30 [html[data-workspace-theme=dark]_&]:text-violet-300 [html[data-workspace-theme=dark]_&]:border-violet-400/30 shadow-sm transition-colors">
+                  <span className="flex size-7 shrink-0 items-center justify-center rounded-xl border border-violet-400/30 bg-violet-500/20 text-violet-200 [html[data-workspace-theme=light]_&]:border-violet-200 [html[data-workspace-theme=light]_&]:bg-violet-100 [html[data-workspace-theme=light]_&]:text-[#8037f4] shadow-sm transition-colors">
                     <Icon className="size-3.5 shrink-0" />
                   </span>
                   <span className="min-w-0 leading-snug font-medium text-[13px] text-slate-300 [html[data-workspace-theme=light]_&]:text-[#4b4763] group-hover/item:text-white [html[data-workspace-theme=light]_&]:group-hover/item:text-[#1a1b23] transition-colors">
@@ -335,10 +335,10 @@ export function CoursePurchaseCard({
         {/* Micro Trust Guarantee footer */}
         <div className="pt-2 border-t border-white/10 [html[data-workspace-theme=light]_&]:border-slate-100 flex items-center justify-around text-[11px] text-slate-400 [html[data-workspace-theme=light]_&]:text-[#6b6785]">
           <span className="flex items-center gap-1">
-            <Check className="size-3 text-lime-600 [html[data-workspace-theme=dark]_&]:text-emerald-400" /> Truy cập trọn đời
+            <Check className="size-3 text-lime-600 [html:not([data-workspace-theme=light])_&]:text-emerald-400" /> Truy cập trọn đời
           </span>
           <span className="flex items-center gap-1">
-            <Check className="size-3 text-lime-600 [html[data-workspace-theme=dark]_&]:text-emerald-400" /> Cấp chứng chỉ
+            <Check className="size-3 text-lime-600 [html:not([data-workspace-theme=light])_&]:text-emerald-400" /> Cấp chứng chỉ
           </span>
         </div>
       </div>
@@ -349,7 +349,7 @@ export function CoursePurchaseCard({
 function LessonIcon({ type }) {
   if (type === "quiz") return <HelpCircle className="size-4 shrink-0 text-violet-400" />;
   if (type === "document") return <FileText className="size-4 shrink-0 text-violet-400" />;
-  return <PlayCircle className="size-4 shrink-0 text-violet-400" />;
+  return <PlayCircle className="size-4 shrink-0 text-violet-300" />;
 }
 
 export function CourseCurriculumAccordion({ modules, certificateEnabled, enrolled }) {
@@ -416,7 +416,7 @@ export function CourseCurriculumAccordion({ modules, certificateEnabled, enrolle
                     <span
                       className={`min-w-0 flex-1 truncate text-sm ${
                         lesson.isPreview || enrolled
-                          ? "font-medium text-violet-300 [html[data-workspace-theme=light]_&]:text-[#8037f4] hover:text-violet-200 [html[data-workspace-theme=light]_&]:hover:text-[#6d28d9] hover:underline cursor-pointer"
+                          ? "font-medium text-violet-200 [html[data-workspace-theme=light]_&]:text-[#8037f4] hover:text-white [html[data-workspace-theme=light]_&]:hover:text-[#6d28d9] hover:underline cursor-pointer"
                           : "text-slate-300 [html[data-workspace-theme=light]_&]:text-[#4b4763]"
                       }`}
                     >
@@ -438,7 +438,7 @@ export function CourseCurriculumAccordion({ modules, certificateEnabled, enrolle
         </div>
       ))}
       {certificateEnabled ? (
-        <div className="flex items-center gap-3 rounded-2xl border border-white/5 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] bg-white/[0.01] [html[data-workspace-theme=light]_&]:bg-white px-5 sm:px-6 py-3.5 text-sm text-slate-400 [html[data-workspace-theme=light]_&]:text-[#5b5772]">
+        <div className="flex items-center gap-3 rounded-2xl border border-white/10 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] bg-white/[0.03] [html[data-workspace-theme=light]_&]:bg-white px-5 sm:px-6 py-3.5 text-sm text-slate-200 [html[data-workspace-theme=light]_&]:text-[#5b5772]">
           <Award className="size-4 shrink-0 text-amber-400" />
           <span>Chứng chỉ hoàn thành khóa học</span>
         </div>
