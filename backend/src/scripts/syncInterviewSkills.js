@@ -1,6 +1,7 @@
 /**
- * IV-01: đồng bộ Skill và RoleSkillProfile của phỏng vấn AI fresher từ `data/interview/fresher/`.
- * Chạy lại nhiều lần không tạo bản trùng; file dữ liệu là nguồn đúng.
+ * IV-01, IV-02: đồng bộ Skill, RoleSkillProfile và 78 câu seed (`QuestionBank`) của phỏng vấn AI fresher
+ * từ `data/interview/fresher/`. Chạy lại nhiều lần không tạo bản trùng. Skill và hồ sơ vai trò theo file;
+ * câu seed chỉ thêm câu chưa có, không ghi đè câu Platform Moderator đã sửa.
  *
  * Tên không bắt đầu bằng `seed` vì script seed bị `_devOnlyGuard` chặn ở production (dữ liệu này cần trên
  * staging và production).
@@ -12,6 +13,7 @@ import { pathToFileURL } from "node:url";
 import mongoose from "mongoose";
 import { connectDatabase } from "../db/connect.js";
 import { syncFresherSkills } from "../services/interviewSkillCatalogService.js";
+import { syncFresherQuestions } from "../services/interviewQuestionSeedService.js";
 
 async function main() {
   // Nạp .env chỉ khi chạy từ dòng lệnh (bẫy loadEnv trong CLAUDE.md).
@@ -27,6 +29,7 @@ async function main() {
     process.argv.includes("--dry-run") || process.env.DRY_RUN === "1" || process.env.npm_config_dry_run === "true";
   await connectDatabase(uri);
   await syncFresherSkills({ dryRun });
+  await syncFresherQuestions({ dryRun });
   console.log(dryRun ? "DRY RUN (không ghi DB)." : "Đã đồng bộ.");
   await mongoose.disconnect();
 }

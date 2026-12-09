@@ -15,7 +15,7 @@ const interviewSessionSchema = new Schema(
       {
         id: { type: String },
         layer: { type: String, enum: ["theory", "project", "behavior"] },
-        seniority: { type: String, enum: ["intern", "junior", "middle", "senior"] },
+        seniority: { type: String, enum: ["fresher", "intern", "junior", "middle", "senior"] },
         // SHRM/DDI competency metadata
         competencyId:           { type: String, default: "" },
         competencyName:         { type: String, default: "" },

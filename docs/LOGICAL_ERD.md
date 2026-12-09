@@ -729,10 +729,19 @@ erDiagram
         string textHash "UK cùng orgId"
         enum language "vi|en"
         enum layer
-        enum seniority
+        enum seniority "fresher|intern|junior|middle|senior"
         string competencyId
-        string roleCategory
-        enum source "baseline|llm_followup|moderator|org_template|ai_generated|moderator_authored|enterprise_template"
+        string roleCategory "rỗng = câu dùng chung (IV-02)"
+        enum stage "opening|cv_experience|technical|behavioral|company|closing|null (IV-02)"
+        enum questionType "IV-02"
+        enum difficulty "basic|standard|advanced|null (IV-02)"
+        array skillKeys "→ SKILL.key (IV-02)"
+        object answerGuide "keyPoints, redFlags (IV-02)"
+        int answerTimeSec
+        bool scored
+        number scoreWeight
+        string seedId "UK khi có (IV-02)"
+        enum source "baseline|llm_followup|moderator|org_template|platform_seed|ai_generated|moderator_authored|enterprise_template"
         ObjectId orgId FK "→ COMPANY"
         ObjectId jobPostId FK "→ JOB_POST, câu doanh nghiệp (CO-05)"
         enum status "draft|pending_review|pending_platform_review|approved|rejected|deprecated"
@@ -925,6 +934,7 @@ erDiagram
 | COMPANY_PRACTICE_ROUND link khách | — | Partial unique `guestLink.tokenHash` khi khác rỗng; chỉ lưu hash (Q19, CP-02) |
 | ROLE_SKILL_PROFILE – SKILL | 1 – 6..n kỹ năng kỹ thuật | Unique `{roleCategory, level}`; `skillKey` không trùng trong một hồ sơ; khớp alias CV/JD chỉ trong kỹ năng của hồ sơ (IV-01) |
 | SKILL `key` | — | Unique; `type: competency` thì `key` phải có trong bộ tiêu chí LP-01 (IV-01) |
+| QUESTION_BANK `seedId` – SKILL | — | Partial unique `seedId` (chỉ câu seed); `skillKeys` là key chuỗi của SKILL loại technical, kiểm khi moderator sửa (IV-02) |
 
 ## Thay đổi so với Conceptual ERD cũ
 

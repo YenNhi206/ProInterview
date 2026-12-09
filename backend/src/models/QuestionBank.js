@@ -119,9 +119,37 @@ const DeprecationSchema = new Schema(
   { _id: false },
 );
 
-/** Nguồn spec S1. Giá trị cũ (ai_generated, …) vẫn được nhận để không vỡ dữ liệu/ code cũ. */
-export const QUESTION_SOURCES = ["baseline", "llm_followup", "moderator", "org_template"];
+/**
+ * Nguồn spec S1. Giá trị cũ (ai_generated, …) vẫn được nhận để không vỡ dữ liệu/ code cũ.
+ * `platform_seed` (IV-02): câu nền fresher đồng bộ từ `data/interview/fresher/questions.json`.
+ */
+export const QUESTION_SOURCES = ["baseline", "llm_followup", "moderator", "org_template", "platform_seed"];
 const LEGACY_QUESTION_SOURCES = ["ai_generated", "moderator_authored", "enterprise_template"];
+
+/** Phần của kịch bản phỏng vấn có cấu trúc (IV-02, `INTERVIEW_SCRIPTS_FRESHER.md` mục 2.1). */
+export const QUESTION_STAGES = ["opening", "cv_experience", "technical", "behavioral", "company", "closing"];
+export const QUESTION_TYPES = [
+  "technical_concept",
+  "technical_scenario",
+  "behavioral",
+  "situational",
+  "opening",
+  "cv",
+  "closing",
+];
+export const QUESTION_DIFFICULTIES = ["basic", "standard", "advanced"];
+export const QUESTION_SENIORITIES = ["fresher", "intern", "junior", "middle", "senior"];
+/** Mã câu seed: `FE-JS-02`, `OP-01`, `CV-GEN-01`. */
+export const SEED_ID_PATTERN = /^[A-Z]{2,3}(-[A-Z]{2,3})?-\d{2}$/;
+
+/** Gợi ý chấm cho moderator (IV-02): ý chính mong đợi và dấu hiệu yếu. */
+const AnswerGuideSchema = new Schema(
+  {
+    keyPoints: [{ type: String, trim: true }],
+    redFlags: [{ type: String, trim: true }],
+  },
+  { _id: false },
+);
 
 export const QUESTION_STATUSES = [
   "draft",
@@ -143,7 +171,7 @@ const questionBankSchema = new Schema(
     originalText: { type: String, default: "" },
     language: { type: String, enum: ["vi", "en"], default: "vi" },
     layer: { type: String, enum: ["theory", "project", "behavior"] },
-    seniority: { type: String, enum: ["intern", "junior", "middle", "senior"] },
+    seniority: { type: String, enum: QUESTION_SENIORITIES },
 
     // ----- SHRM/DDI metadata -----
     competencyId: { type: String, default: "", index: true },
@@ -155,8 +183,28 @@ const questionBankSchema = new Schema(
     expectedKeywords: [{ type: String }],
     deepDive: [{ type: String }],
 
-    /** Nhóm vai trò (frontend, backend, product, …) — xem detectRoleCategory(). */
+    /**
+     * Nhóm vai trò (key `config/roleCategories.json`). `""` = câu dùng chung nhiều vai trò; câu kỹ thuật
+     * dùng chung (ví dụ Git) được lọc theo `skillKeys` của `RoleSkillProfile` (quyết định IV-00).
+     */
     roleCategory: { type: String, default: "", index: true },
+
+    // ----- Phỏng vấn có cấu trúc (IV-02). Câu cũ không có các field này (`stage: null`). -----
+    stage: { type: String, enum: [...QUESTION_STAGES, null], default: null },
+    questionType: { type: String, enum: [...QUESTION_TYPES, null], default: null },
+    /** Chỉ câu kỹ thuật và hành vi có độ khó; mở đầu, CV, kết thúc để null. */
+    difficulty: { type: String, enum: [...QUESTION_DIFFICULTIES, null], default: null },
+    /** Key `Skill` loại technical mà câu kiểm tra. */
+    skillKeys: { type: [{ type: String, trim: true }], default: [] },
+    answerGuide: { type: AnswerGuideSchema, default: () => ({}) },
+    /** Thời gian trả lời (giây); null = theo kịch bản. */
+    answerTimeSec: { type: Number, min: 30, max: 600, default: null },
+    /** false: câu không chấm điểm (phần `closing`), moderator chỉ nhận xét. */
+    scored: { type: Boolean, default: true },
+    /** Trọng số khi gộp điểm buổi; `opening` 0,5. */
+    scoreWeight: { type: Number, min: 0, max: 1, default: 1 },
+    /** Mã câu trong file seed (ví dụ `FE-JS-02`); unique khi có. Câu không đến từ seed thì không có field này. */
+    seedId: { type: String, trim: true, match: SEED_ID_PATTERN },
 
     // ----- Phân loại & phạm vi -----
     source: {
@@ -226,6 +274,11 @@ questionBankSchema.index({ status: 1, orgId: 1, roleCategory: 1, competencyId: 1
 questionBankSchema.index({ textHash: 1, orgId: 1 }, { unique: true });
 // Trang /company/questions lọc theo job (CO-05, CO-13).
 questionBankSchema.index({ orgId: 1, jobPostId: 1, status: 1 });
+// IV-02: seed chạy lại không trùng theo `seedId` (chỉ câu có seedId).
+questionBankSchema.index({ seedId: 1 }, { unique: true, partialFilterExpression: { seedId: { $type: "string" } } });
+// IV-02 / IV-07: chọn câu đã duyệt theo phần, độ khó, skill.
+questionBankSchema.index({ status: 1, orgId: 1, stage: 1, difficulty: 1 });
+questionBankSchema.index({ skillKeys: 1, status: 1 });
 // Quality dashboard: câu bị gắn cờ nhiều nhất.
 questionBankSchema.index({ flagCount: -1 });
 

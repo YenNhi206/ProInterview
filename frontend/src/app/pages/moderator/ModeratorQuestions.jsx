@@ -1,10 +1,11 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Flag, Pencil, Plus, Search, XCircle } from "lucide-react";
 import { moderatorApi } from "../../api/moderatorApi.js";
 import { tryApi } from "../../utils/shared/apiToast.js";
 import { ModeratorPageHeader } from "./ModeratorPageHeader.jsx";
 import { AdminFilterSelect, AdminListFilterBar } from "../../components/admin/AdminListFilters.jsx";
 import { AppSelect } from "../../components/ui/AppSelect";
+import { useRoleCategories } from "../../hooks/useRoleCategories.js";
 import {
   COMPETENCIES,
   QUESTION_SOURCE,
@@ -13,6 +14,20 @@ import {
   competencyLabel,
   formatDateTime,
 } from "../../utils/moderator/moderationLabels.js";
+import {
+  LEGACY_STAGE_FILTER,
+  QUESTION_DIFFICULTY,
+  QUESTION_STAGE,
+  QUESTION_TYPE,
+  QUESTION_TYPES_BY_STAGE,
+  SHARED_ROLE_FILTER,
+  STAGES_WITH_DIFFICULTY,
+  buildQuestionEditPatch,
+  changeDraftStage,
+  difficultyLabel,
+  stageLabel,
+  toEditDraft,
+} from "../../utils/moderator/questionStructure.js";
 
 const STATUS_OPTIONS = [
   { id: "all", label: "Tất cả" },
@@ -20,12 +35,28 @@ const STATUS_OPTIONS = [
 ];
 const SOURCE_OPTIONS = [{ id: "all", label: "Tất cả" }, ...Object.entries(QUESTION_SOURCE).map(([id, label]) => ({ id, label }))];
 const COMPETENCY_OPTIONS = [{ id: "all", label: "Tất cả" }, ...COMPETENCIES];
+const STAGE_OPTIONS = [
+  { id: "all", label: "Tất cả" },
+  ...Object.entries(QUESTION_STAGE).map(([id, label]) => ({ id, label })),
+  { id: LEGACY_STAGE_FILTER, label: "Kiểu cũ (không có phần)" },
+];
+const DIFFICULTY_OPTIONS = [{ id: "all", label: "Tất cả" }, ...Object.entries(QUESTION_DIFFICULTY).map(([id, label]) => ({ id, label }))];
 const SORT_OPTIONS = [
   { id: "flagCount", label: "Bị báo nhiều nhất" },
   { id: "usageCount", label: "Dùng nhiều nhất" },
   { id: "updatedAt", label: "Mới cập nhật" },
 ];
-const DEFAULT_FILTERS = { status: "pending_review", competencyId: "all", source: "all", q: "", sort: "flagCount" };
+const DEFAULT_FILTERS = {
+  status: "pending_review",
+  competencyId: "all",
+  source: "all",
+  stage: "all",
+  roleCategory: "all",
+  skillKey: "all",
+  difficulty: "all",
+  q: "",
+  sort: "flagCount",
+};
 const PAGE_SIZE = 20;
 
 const card = "rounded-2xl border border-slate-200 bg-white shadow-sm";
@@ -59,17 +90,159 @@ function ReasonForm({ label, confirmLabel, danger, busy, onConfirm, onCancel }) 
   );
 }
 
-function QuestionDetail({ id, onChanged }) {
+const labelClass = "block text-xs font-bold text-slate-600";
+const COMPETENCY_EDIT_OPTIONS = [{ value: "", label: "Không gắn năng lực" }, ...COMPETENCIES.map((c) => ({ value: c.id, label: c.label }))];
+
+/** IV-02: phần, độ khó, kỹ năng, thời gian, gợi ý chấm của câu có cấu trúc. */
+function QuestionStructureView({ q, skillName, roleLabel }) {
+  if (!q.stage) {
+    return <p className="text-xs text-slate-500">Câu kiểu cũ: chưa gắn phần phỏng vấn, độ khó, kỹ năng.</p>;
+  }
+  const rows = [
+    ["Phần", `${stageLabel(q.stage)}${q.questionType ? ` · ${QUESTION_TYPE[q.questionType] ?? q.questionType}` : ""}`],
+    ["Vai trò", q.roleCategory ? roleLabel(q.roleCategory) : "Dùng chung"],
+    ["Độ khó", difficultyLabel(q.difficulty) || "—"],
+    ["Kỹ năng", q.skillKeys?.length ? q.skillKeys.map(skillName).join(", ") : "—"],
+    ["Thời gian trả lời", q.answerTimeSec ? `${q.answerTimeSec} giây` : "Theo kịch bản"],
+    ["Chấm điểm", q.scored === false ? "Không chấm (moderator nhận xét)" : `Có · trọng số ${q.scoreWeight ?? 1}`],
+  ];
+  const guide = q.answerGuide ?? {};
+  return (
+    <section className="space-y-3">
+      <dl className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
+        {q.seedId ? (
+          <>
+            <dt className="text-slate-500">Mã seed</dt>
+            <dd className="font-mono font-semibold text-slate-800">{q.seedId}</dd>
+          </>
+        ) : null}
+        {rows.map(([k, v]) => (
+          <React.Fragment key={k}>
+            <dt className="text-slate-500">{k}</dt>
+            <dd className="font-medium text-slate-800">{v}</dd>
+          </React.Fragment>
+        ))}
+      </dl>
+      {guide.keyPoints?.length || guide.redFlags?.length ? (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-xl bg-emerald-50 p-3">
+            <h4 className="mb-1 text-[11px] font-black uppercase tracking-widest text-emerald-700">Ý chính mong đợi</h4>
+            <ul className="list-disc space-y-0.5 pl-4 text-xs text-emerald-900">
+              {(guide.keyPoints ?? []).map((p, i) => <li key={i}>{p}</li>)}
+            </ul>
+          </div>
+          <div className="rounded-xl bg-red-50 p-3">
+            <h4 className="mb-1 text-[11px] font-black uppercase tracking-widest text-red-700">Dấu hiệu yếu</h4>
+            <ul className="list-disc space-y-0.5 pl-4 text-xs text-red-900">
+              {(guide.redFlags ?? []).map((p, i) => <li key={i}>{p}</li>)}
+            </ul>
+          </div>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+/** IV-02: form sửa field cấu trúc. Kỹ năng chỉ hiện kỹ năng kỹ thuật của vai trò (câu dùng chung: mọi kỹ năng). */
+function StructureEditor({ draft, setDraft, skills, roleCategory }) {
+  const set = (key) => (value) => setDraft((d) => ({ ...d, [key]: value }));
+  const typeOptions = (QUESTION_TYPES_BY_STAGE[draft.stage] ?? []).map((t) => ({ value: t, label: QUESTION_TYPE[t] ?? t }));
+  const technical = skills.filter((s) => s.type === "technical" && (!roleCategory || s.roleCategories?.includes(roleCategory)));
+  const toggleSkill = (key) =>
+    setDraft((d) => ({ ...d, skillKeys: d.skillKeys.includes(key) ? d.skillKeys.filter((k) => k !== key) : [...d.skillKeys, key] }));
+
+  return (
+    <div className="space-y-3 rounded-xl border border-slate-200 p-3">
+      <div className="grid gap-2 sm:grid-cols-3">
+        <label className={labelClass}>
+          Phần
+          <AppSelect
+            value={draft.stage}
+            onValueChange={(v) => setDraft((d) => changeDraftStage(d, v))}
+            options={[{ value: "", label: "Kiểu cũ (không có phần)" }, ...Object.entries(QUESTION_STAGE).map(([value, label]) => ({ value, label }))]}
+            aria-label="Phần"
+          />
+        </label>
+        <label className={labelClass}>
+          Loại câu
+          <AppSelect value={draft.questionType} onValueChange={set("questionType")} options={typeOptions} disabled={!draft.stage} aria-label="Loại câu" />
+        </label>
+        <label className={labelClass}>
+          Độ khó
+          <AppSelect
+            value={draft.difficulty}
+            onValueChange={set("difficulty")}
+            options={Object.entries(QUESTION_DIFFICULTY).map(([value, label]) => ({ value, label }))}
+            disabled={!STAGES_WITH_DIFFICULTY.includes(draft.stage)}
+            aria-label="Độ khó"
+          />
+        </label>
+      </div>
+
+      {draft.stage ? (
+        <fieldset>
+          <legend className={labelClass}>Kỹ năng</legend>
+          <div className="mt-1 flex flex-wrap gap-1.5">
+            {technical.map((s) => {
+              const on = draft.skillKeys.includes(s.key);
+              return (
+                <button
+                  key={s.key}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => toggleSkill(s.key)}
+                  className={`rounded-lg border px-2 py-1 text-[11px] font-semibold ${on ? "border-[#6E35E8] bg-violet-50 text-[#6E35E8]" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}
+                >
+                  {s.name}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+      ) : null}
+
+      <div className="grid gap-2 sm:grid-cols-2">
+        <label className={labelClass}>
+          Ý chính mong đợi (mỗi dòng một ý)
+          <textarea className={`${inputClass} mt-1`} rows={4} value={draft.keyPoints} onChange={(e) => set("keyPoints")(e.target.value)} />
+        </label>
+        <label className={labelClass}>
+          Dấu hiệu yếu (mỗi dòng một ý)
+          <textarea className={`${inputClass} mt-1`} rows={4} value={draft.redFlags} onChange={(e) => set("redFlags")(e.target.value)} />
+        </label>
+      </div>
+
+      <div className="grid gap-2 sm:grid-cols-3">
+        <label className={labelClass}>
+          Thời gian trả lời (giây)
+          <input type="number" min={30} max={600} className={`${inputClass} mt-1`} value={draft.answerTimeSec} placeholder="Theo kịch bản" onChange={(e) => set("answerTimeSec")(e.target.value)} />
+        </label>
+        <label className={labelClass}>
+          Trọng số điểm (0 đến 1)
+          <input type="number" min={0} max={1} step={0.1} className={`${inputClass} mt-1`} value={draft.scoreWeight} onChange={(e) => set("scoreWeight")(e.target.value)} />
+        </label>
+        <label className="flex items-center gap-2 self-end pb-2 text-xs font-bold text-slate-600">
+          <input type="checkbox" checked={draft.scored} onChange={(e) => set("scored")(e.target.checked)} />
+          Câu có chấm điểm
+        </label>
+      </div>
+    </div>
+  );
+}
+
+function QuestionDetail({ id, onChanged, skills }) {
   const [data, setData] = useState(null);
   const [mode, setMode] = useState(null); // null | "edit" | "deprecate"
   const [busy, setBusy] = useState(false);
-  const [draft, setDraft] = useState({ text: "", competencyId: "" });
+  const [draft, setDraft] = useState(() => toEditDraft({}));
+  const { labelOf: roleLabel } = useRoleCategories();
+  const skillName = useCallback((key) => skills.find((s) => s.key === key)?.name ?? key, [skills]);
 
   const load = useCallback(async () => {
     const res = await tryApi(() => moderatorApi.getQuestion(id), { fallback: "Không tải được chi tiết câu hỏi." });
     if (res.success) {
       setData(res);
-      setDraft({ text: res.question.text, competencyId: res.question.competencyId || "" });
+      setDraft(toEditDraft(res.question));
     }
   }, [id]);
 
@@ -92,6 +265,7 @@ function QuestionDetail({ id, onChanged }) {
 
   if (!data) return <div className={`${card} p-6 text-sm text-slate-500`}>Đang tải…</div>;
   const q = data.question;
+  const patch = buildQuestionEditPatch(q, draft);
 
   return (
     <div className={`${card} space-y-4 p-5`}>
@@ -108,33 +282,32 @@ function QuestionDetail({ id, onChanged }) {
           <AppSelect
             value={draft.competencyId}
             onValueChange={(v) => setDraft((d) => ({ ...d, competencyId: v }))}
-            options={COMPETENCIES.map((c) => ({ value: c.id, label: c.label }))}
+            options={COMPETENCY_EDIT_OPTIONS}
             aria-label="Năng lực"
           />
+          <StructureEditor draft={draft} setDraft={setDraft} skills={skills} roleCategory={q.roleCategory} />
+          {Object.keys(patch).length === 0 ? <p className="text-xs text-slate-500">Chưa có thay đổi nào.</p> : null}
           <ReasonForm
             label="Lý do sửa (bắt buộc)"
             confirmLabel="Lưu thay đổi"
-            busy={busy}
-            onCancel={() => setMode(null)}
-            onConfirm={(reason) =>
-              act(
-                () => moderatorApi.editQuestion(id, {
-                  ...(draft.text.trim() !== q.text && { text: draft.text.trim() }),
-                  ...(draft.competencyId !== q.competencyId && { competencyId: draft.competencyId }),
-                  reason,
-                }),
-                "Đã sửa câu hỏi.",
-              )
-            }
+            busy={busy || Object.keys(patch).length === 0}
+            onCancel={() => {
+              setDraft(toEditDraft(q));
+              setMode(null);
+            }}
+            onConfirm={(reason) => act(() => moderatorApi.editQuestion(id, { ...patch, reason }), "Đã sửa câu hỏi.")}
           />
         </div>
       ) : (
-        <div>
-          <p className="text-[15px] font-semibold leading-relaxed text-slate-900">{q.text}</p>
-          <p className="mt-1 text-xs text-slate-500">{competencyLabel(q.competencyId)}</p>
-          {q.originalText && q.originalText !== q.text ? (
-            <p className="mt-2 text-xs text-slate-500">Bản gốc: <span className="italic">{q.originalText}</span></p>
-          ) : null}
+        <div className="space-y-3">
+          <div>
+            <p className="text-[15px] font-semibold leading-relaxed text-slate-900">{q.text}</p>
+            <p className="mt-1 text-xs text-slate-500">{q.competencyId ? competencyLabel(q.competencyId) : "Không gắn năng lực"}</p>
+            {q.originalText && q.originalText !== q.text ? (
+              <p className="mt-2 text-xs text-slate-500">Bản gốc: <span className="italic">{q.originalText}</span></p>
+            ) : null}
+          </div>
+          <QuestionStructureView q={q} skillName={skillName} roleLabel={roleLabel} />
         </div>
       )}
 
@@ -234,6 +407,33 @@ export function ModeratorQuestions() {
   const [bulkDeprecate, setBulkDeprecate] = useState(false);
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [skills, setSkills] = useState([]);
+  const { labelOf: roleLabel } = useRoleCategories();
+
+  useEffect(() => {
+    let alive = true;
+    tryApi(() => moderatorApi.listInterviewSkills(), { fallback: "Không tải được danh mục kỹ năng." }).then((res) => {
+      if (alive && res.success) setSkills(res.skills ?? []);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // Vai trò lấy từ danh mục kỹ năng (vai trò đã có hồ sơ kỹ năng), cộng lựa chọn câu dùng chung.
+  const roleOptions = useMemo(() => {
+    const roles = [...new Set(skills.flatMap((s) => s.roleCategories ?? []))].sort();
+    return [
+      { id: "all", label: "Tất cả" },
+      { id: SHARED_ROLE_FILTER, label: "Dùng chung" },
+      ...roles.map((r) => ({ id: r, label: roleLabel(r) })),
+    ];
+  }, [skills, roleLabel]);
+  const skillOptions = useMemo(
+    () => [{ id: "all", label: "Tất cả" }, ...skills.filter((s) => s.type === "technical").map((s) => ({ id: s.key, label: s.name }))],
+    [skills],
+  );
+  const skillName = useCallback((key) => skills.find((s) => s.key === key)?.name ?? key, [skills]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -295,7 +495,7 @@ export function ModeratorQuestions() {
     <div className="space-y-4">
       <ModeratorPageHeader
         title="Ngân hàng câu hỏi"
-        subtitle="Câu follow-up do AI sinh được thu vào đây để kiểm định sau buổi phỏng vấn."
+        subtitle="Câu nền fresher theo phần, vai trò, kỹ năng, độ khó; câu follow-up do AI sinh được thu vào đây để kiểm định."
         actions={<button type="button" className={btnPrimary} onClick={() => setCreating((v) => !v)}><Plus className="size-4" /> Thêm câu hỏi</button>}
       />
 
@@ -309,6 +509,10 @@ export function ModeratorQuestions() {
         <AdminFilterSelect id="mq-status" label="Trạng thái" value={filters.status} options={STATUS_OPTIONS} onChange={setFilter("status")} />
         <AdminFilterSelect id="mq-competency" label="Năng lực" value={filters.competencyId} options={COMPETENCY_OPTIONS} onChange={setFilter("competencyId")} />
         <AdminFilterSelect id="mq-source" label="Nguồn" value={filters.source} options={SOURCE_OPTIONS} onChange={setFilter("source")} />
+        <AdminFilterSelect id="mq-stage" label="Phần" value={filters.stage} options={STAGE_OPTIONS} onChange={setFilter("stage")} />
+        <AdminFilterSelect id="mq-role" label="Vai trò" value={filters.roleCategory} options={roleOptions} onChange={setFilter("roleCategory")} />
+        <AdminFilterSelect id="mq-skill" label="Kỹ năng" value={filters.skillKey} options={skillOptions} onChange={setFilter("skillKey")} />
+        <AdminFilterSelect id="mq-difficulty" label="Độ khó" value={filters.difficulty} options={DIFFICULTY_OPTIONS} onChange={setFilter("difficulty")} />
         <AdminFilterSelect id="mq-sort" label="Sắp xếp" value={filters.sort} options={SORT_OPTIONS} onChange={setFilter("sort")} />
         <div className="flex min-w-[14rem] flex-col gap-1">
           <label htmlFor="mq-search" className="text-[10px] font-black uppercase tracking-widest text-slate-500">Tìm nội dung</label>
@@ -364,7 +568,18 @@ export function ModeratorQuestions() {
                     </td>
                     <td className="px-3 py-3">
                       <p className="line-clamp-2 font-medium text-slate-900">{r.text}</p>
-                      <p className="mt-0.5 text-xs text-slate-500">{competencyLabel(r.competencyId)} · {QUESTION_SOURCE[r.source] ?? r.source}</p>
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        {[
+                          r.seedId,
+                          r.stage ? stageLabel(r.stage) : null,
+                          difficultyLabel(r.difficulty) || null,
+                          r.skillKeys?.length ? r.skillKeys.map(skillName).join(", ") : null,
+                          r.competencyId ? competencyLabel(r.competencyId) : null,
+                          QUESTION_SOURCE[r.source] ?? r.source,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
                     </td>
                     <td className="px-3 py-3"><StatusBadge status={r.status} /></td>
                     <td className="px-3 py-3 text-right font-semibold tabular-nums text-red-600">{r.flagCount ?? 0}</td>
@@ -387,7 +602,7 @@ export function ModeratorQuestions() {
 
         <div>
           {selectedId ? (
-            <QuestionDetail id={selectedId} onChanged={load} />
+            <QuestionDetail id={selectedId} onChanged={load} skills={skills} />
           ) : (
             <div className={`${card} p-6 text-sm text-slate-500`}>Chọn một câu hỏi để xem chi tiết, sửa, duyệt hoặc khai tử.</div>
           )}

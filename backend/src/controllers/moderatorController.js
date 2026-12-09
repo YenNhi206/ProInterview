@@ -64,6 +64,7 @@ export const ModeratorController = {
   // ── Questions ──
   listQuestions: handle(listQuestionsQuery, "query", (q) => questionBankService.listQuestions(q)),
   getQuestion: handle(null, null, (_v, req) => questionBankService.getQuestionDetail(req.params.id), { needsId: true }),
+  listInterviewSkills: handle(null, null, () => questionBankService.listInterviewSkills()),
   createQuestion: handle(createQuestionBody, "body", (b, req) => questionBankService.createQuestion(b, req.userId), { okStatus: 201 }),
   editQuestion: handle(editQuestionBody, "body", (b, req) => questionBankService.editQuestion(req.params.id, b, req.userId), { needsId: true }),
   approveQuestion: handle(approveQuestionBody, "body", (b, req) => questionBankService.approveQuestion(req.params.id, b, req.userId), { needsId: true }),
