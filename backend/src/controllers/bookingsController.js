@@ -217,6 +217,8 @@ export class BookingsController {
         success: true,
         booking: result.booking,
         refundAmountVnd: result.refundAmountVnd,
+        // A-04: mentor đã check-in → không tự hoàn, mở báo cáo cho Admin xem xét.
+        ...(result.disputed ? { disputed: true, reportId: result.reportId, message: result.message } : {}),
       });
     } catch (err) {
       next(err);

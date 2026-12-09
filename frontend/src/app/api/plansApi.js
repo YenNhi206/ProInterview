@@ -19,6 +19,7 @@ export async function fetchCurrentPlan() {
         success: true,
         plan: body.plan,
         planExpiresAt: body.planExpiresAt,
+        planQueue: Array.isArray(body.planQueue) ? body.planQueue : [],
         quota: body.quota,
       };
     }

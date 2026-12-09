@@ -886,7 +886,7 @@ export const AdminController = {
       // LP-16: lộ trình thu trọn gói qua Payment `learning_path`; booking lộ trình đã bị loại ở trên nên không cộng trùng.
       // Cùng công thức với analytics doanh thu theo nguồn (N-08): gross = tiền giữ lại, phí = phí các buổi gốc.
       const lpPaymentRows = await Payment.find(LEARNING_PATH_PAID_FILTER)
-        .select("userId amount refundAmount referenceId paidAt createdAt")
+        .select("userId amount refundAmount referenceId referenceModel paidAt createdAt")
         .lean();
       const lpPaymentRowsFiltered = monthRange
         ? lpPaymentRows.filter((row) => {
@@ -908,7 +908,7 @@ export const AdminController = {
 
       // CP-06: gói luyện công ty thu trọn gói qua Payment `company_practice`; phần `mentorNet` ở đây là phần của công ty.
       const practicePaymentRows = await Payment.find(COMPANY_PRACTICE_PAID_FILTER)
-        .select("userId amount refundAmount referenceId paidAt createdAt")
+        .select("userId amount refundAmount referenceId referenceModel paidAt createdAt")
         .lean();
       const practicePaymentRowsFiltered = monthRange
         ? practicePaymentRows.filter((row) => {

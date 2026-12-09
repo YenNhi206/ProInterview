@@ -72,7 +72,7 @@ function ScheduleForm({ practiceId, round, onSaved, onCancel }) {
       <label className="block text-xs text-slate-400">Ghi chú cho ứng viên (không bắt buộc)
         <textarea rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ví dụ: người phỏng vấn, nội dung cần chuẩn bị" className={`${inputCls} mt-1`} />
       </label>
-      <p className="text-xs text-slate-500">Ứng viên phải xác nhận trước giờ hẹn; không trả lời thì vòng bị huỷ, không hoàn tiền.</p>
+      <p className="text-xs text-slate-500">Ứng viên phải xác nhận trước giờ hẹn. Lịch gửi trước ít nhất 24 giờ: không trả lời thì vòng bị huỷ, không hoàn tiền. Lịch gửi sát hơn: không trả lời thì vòng quay về chờ bạn xếp lại.</p>
       {error && <p className="text-xs text-rose-300" role="alert">{error}</p>}
       <div className="flex flex-wrap justify-end gap-2">
         {onCancel && <button type="button" className={btn} onClick={onCancel} disabled={busy}>Huỷ</button>}

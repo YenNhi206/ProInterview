@@ -710,6 +710,11 @@ export function SessionDetail() {
         toastApiError(res.error, "Không gửi được báo no-show.");
         return;
       }
+      if (res.disputed) {
+        // Mentor đã check-in: backend không tự hoàn, chuyển Admin xem xét (A-04).
+        toastApiSuccess(res.message || "Báo cáo của bạn đã chuyển Admin xem xét.");
+        return;
+      }
       toastApiSuccess("Đã ghi nhận no-show. Hoàn 100%, vui lòng điền STK nếu được yêu cầu.");
       if (res.booking) setApiBooking(res.booking);
     } catch {

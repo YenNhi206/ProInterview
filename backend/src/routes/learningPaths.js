@@ -6,7 +6,8 @@
  * LP-12: ứng viên đặt lịch từng buổi (`POST /:id/sessions/:sid/schedule`), buổi sau chỉ mở khi buổi trước đạt.
  * LP-23: `GET /:id/competency-hints` năng lực gợi ý cho trình soạn (mentor).
  * LP-13: mentor ghi kết quả buổi (`PATCH /:id/sessions/:sid/outcome`) và đề xuất buổi bổ sung có phí
- * (`POST /:id/sessions/:sid/supplementary`).
+ * (`POST /:id/sessions/:sid/supplementary`). A-04: ứng viên thanh toán buổi bổ sung (`POST /:id/sessions/:sid/checkout`,
+ * `PATCH /:id/sessions/:sid/submit-transfer`) hoặc khiếu nại (`POST /:id/sessions/:sid/supplementary/dispute`).
  * Quyền: mentee (customer) hoặc Mentor đã duyệt — dùng chung `requestActor` với /api/mentorship-requests.
  */
 import { Router } from "express";
@@ -18,6 +19,7 @@ import { requestActor } from "../services/mentorshipRequestsService.js";
 import * as service from "../services/learningPathsService.js";
 import * as paymentService from "../services/learningPathPaymentService.js";
 import * as sessionsService from "../services/learningPathSessionsService.js";
+import * as supplementaryService from "../services/learningPathSupplementaryService.js";
 import { getPathCompetencyHints } from "../services/learningPathCompetencyHintsService.js";
 
 export const learningPathsRouter = Router();
@@ -100,4 +102,20 @@ learningPathsRouter.patch("/:id/sessions/:sid/outcome", mutationLimit, asyncHand
 learningPathsRouter.post("/:id/sessions/:sid/supplementary", mutationLimit, asyncHandler(async (req, res) => {
   const { learningPath } = await sessionsService.proposeSupplementarySession(req.pathActor, req.params.id, req.params.sid, req.body);
   res.status(201).json({ success: true, learningPath });
+}));
+
+// A-04: ứng viên thanh toán buổi bổ sung có phí (CK + SePay như lộ trình), hoặc khiếu nại đề xuất lên Admin.
+learningPathsRouter.post("/:id/sessions/:sid/checkout", mutationLimit, requireVerifiedEmail(), asyncHandler(async (req, res) => {
+  const { learningPath, payment } = await supplementaryService.checkoutSupplementarySession(req.pathActor, req.params.id, req.params.sid);
+  res.json({ success: true, learningPath, payment });
+}));
+
+learningPathsRouter.patch("/:id/sessions/:sid/submit-transfer", mutationLimit, asyncHandler(async (req, res) => {
+  const { learningPath, payment } = await supplementaryService.submitSupplementarySessionTransfer(req.pathActor, req.params.id, req.params.sid);
+  res.json({ success: true, learningPath, payment });
+}));
+
+learningPathsRouter.post("/:id/sessions/:sid/supplementary/dispute", mutationLimit, asyncHandler(async (req, res) => {
+  const { learningPath, reportId } = await supplementaryService.disputeSupplementarySession(req.pathActor, req.params.id, req.params.sid, req.body);
+  res.status(201).json({ success: true, learningPath, reportId });
 }));

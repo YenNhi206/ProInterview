@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { CalendarPlus, CheckCircle2, CreditCard, ExternalLink, Layers, MessageSquareWarning, PartyPopper, RefreshCw, Send, Wallet } from "lucide-react";
-import { acceptLearningPath, getLearningPath, requestLearningPathRevision } from "../../api/learningPathsApi.js";
+import { acceptLearningPath, disputeSupplementarySession, getLearningPath, requestLearningPathRevision } from "../../api/learningPathsApi.js";
 import { competenciesApi } from "../../api/competenciesApi.js";
 import { closeMentorshipRequest } from "../../api/mentorshipRequestsApi.js";
 import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
@@ -31,6 +31,9 @@ export function LearningPathDetail() {
   const [revisionOpen, setRevisionOpen] = useState(false);
   const [revisionNote, setRevisionNote] = useState("");
   const [picking, setPicking] = useState(null);
+  /** A-04 (mục 8): buổi bổ sung đang mở form khiếu nại + lý do. */
+  const [disputing, setDisputing] = useState(null);
+  const [disputeReason, setDisputeReason] = useState("");
 
   const load = useCallback(async (quiet = false) => {
     if (!quiet) setLoading(true);
@@ -140,7 +143,38 @@ export function LearningPathDetail() {
       return <Link className="mr-text-button lp-attempt-action" to={`/session/${s.bookingId}`}>Xem buổi hẹn, vào phòng học <ExternalLink size={13} /></Link>;
     }
     if (s.status === "pending_payment") {
-      return <p className="lp-field-hint lp-attempt-action">Thanh toán buổi bổ sung trên web đang được phát triển. Liên hệ hỗ trợ để thanh toán buổi này.</p>;
+      const goPaySession = () => navigate(`/checkout?type=learning_path&pathId=${encodeURIComponent(path.id)}&sessionId=${encodeURIComponent(s.id)}`);
+      if (disputing === s.id) {
+        return (
+          <div className="lp-revision-form lp-attempt-action">
+            <label>Vì sao bạn thấy buổi bổ sung này chưa hợp lý? <span className="lp-field-hint">10–2000 ký tự, gửi tới đội hỗ trợ</span>
+              <textarea rows={3} maxLength={2000} value={disputeReason} onChange={(e) => setDisputeReason(e.target.value)} placeholder="Ví dụ: Buổi học lại chưa đạt vì mentor vào trễ 20 phút, em không đồng ý trả thêm phí." />
+            </label>
+            <div className="lp-picker-actions">
+              <button type="button" data-button-surface="none" className="mr-secondary" onClick={() => setDisputing(null)}>Hủy</button>
+              <button type="button" data-button-surface="none" className="mr-primary" disabled={busy || disputeReason.trim().length < 10}
+                onClick={() => run(() => disputeSupplementarySession(path.id, s.id, disputeReason.trim()), "Đã gửi khiếu nại. Đội hỗ trợ sẽ xem và phản hồi qua thông báo.")
+                  .then((ok) => { if (ok) { setDisputing(null); setDisputeReason(""); } })}>
+                <Send size={15} />Gửi khiếu nại
+              </button>
+            </div>
+          </div>
+        );
+      }
+      return (
+        <div className="lp-picker-actions lp-attempt-action">
+          <button type="button" data-button-surface="none" className="mr-primary" disabled={busy} onClick={goPaySession}>
+            <CreditCard size={15} />Thanh toán {formatVnd(s.shareAmount)}
+          </button>
+          {s.disputed ? (
+            <span className="lp-field-hint">Đã gửi khiếu nại, đang chờ đội hỗ trợ xử lý.</span>
+          ) : (
+            <button type="button" data-button-surface="none" className="mr-secondary" disabled={busy} onClick={() => { setDisputing(s.id); setDisputeReason(""); }}>
+              <MessageSquareWarning size={15} />Khiếu nại
+            </button>
+          )}
+        </div>
+      );
     }
     return null;
   };
