@@ -223,13 +223,14 @@ stateDiagram-v2
     [*] --> open : Ứng viên "Báo sai" câu hỏi/đánh giá<br/>(question_report / evaluation_report)
     [*] --> open : Chấm điểm vẫn thiếu trường sau retry<br/>(evaluation_incomplete, upsert)
     [*] --> open : Người dùng báo cáo tin tuyển dụng<br/>(job_post_report, JB-04)
+    [*] --> open : AI chấm nháp xong buổi theo kịch bản<br/>(session_review, upsert 1 item / buổi, IV-11)
 
     open --> in_review : Moderator nhận (claim)<br/>[chưa ai nhận hoặc chính mình]
     in_review --> in_review : Claim lại bởi chính người đó
     open --> resolved : Resolve trực tiếp
     open --> dismissed : Bỏ qua
 
-    in_review --> resolved : override_score · edit_question<br/>· deprecate_question · hide_job (JB-04)
+    in_review --> resolved : override_score · edit_question<br/>· deprecate_question · hide_job (JB-04)<br/>· finalize_session (IV-12)
     in_review --> dismissed : dismiss
 
     resolved --> [*]
@@ -243,6 +244,8 @@ stateDiagram-v2
 | Nhận | `claimItem` — người khác đang giữ → 409 | `PATCH /api/moderator/queue/:id/claim` |
 | Xử lý | `resolveItem` — mục đã đóng → 409 | `PATCH /api/moderator/queue/:id/resolve` |
 | Tạo từ báo cáo tin tuyển dụng (JB-04) | `createJobPostReport` (`services/jobPostModerationService.js`) | `POST /api/reports` (targetType `job_post`) |
+| Tạo item duyệt buổi (IV-11) | `upsertSessionReviewItem` (`services/interviewEvaluationService.js`, unique `session_review_per_session`) | trong `runDraftEvaluation` sau `POST /complete` / `/evaluate` |
+| Chốt buổi (IV-12) | `finalizeSessionReview` (`services/sessionReviewService.js`): chỉ người đang giữ item; `resolveItem` chặn `session_review` (400) | `POST /api/moderator/session-reviews/:id/finalize` |
 | Xử lý báo cáo tin (JB-04) | `resolveJobItem`: `dismiss` hoặc `hide_job` (ẩn tin qua `setJobVisibility`, đóng mọi item mở của tin qua `resolveOpenJobReports`) | `PATCH /api/moderator/queue/:id/resolve` |
 
 Khi resolve: `Report` liên kết → `resolved`/`dismissed` + `resolvedBy`; `override_score` ghi `InterviewSession.answers[i].moderatorOverride`; người báo cáo nhận `Notification` (link `/interview/feedback?sessionId=`).

@@ -153,4 +153,19 @@ describe("QA-05: Seed dữ liệu demo kịch bản 7 bước cho staging", () =
     assert.equal(fpt.finance.clearingBalance, rounds[0].shareAmount - rounds[0].platformFee);
     assert.ok(await mongoose.model("Payment").exists({ type: "company_practice", referenceId: practice._id, status: "success" }));
   });
+  it("IV-16: 1 buổi phỏng vấn AI chờ duyệt (có item session_review mở) và 1 buổi đã chốt", async () => {
+    const pending = await InterviewSession.find({ evaluationStatus: "pending_review" }).lean();
+    const finalized = await InterviewSession.find({ evaluationStatus: "finalized" }).lean();
+    assert.equal(pending.length, 1);
+    assert.equal(finalized.length, 1);
+    assert.ok(pending[0].aiDraftEvaluation?.perQuestion?.length);
+    assert.ok(pending[0].answers.some((a) => a.responseStatus === "no_response"));
+    assert.ok(pending[0].answers.some((a) => a.probe?.transcript));
+    assert.equal(finalized[0].finalEvaluation.perQuestion.length, 5);
+    const openItem = await ModerationItem.findOne({ type: "session_review", "refs.sessionId": pending[0]._id }).lean();
+    assert.equal(openItem.status, "open");
+    const doneItem = await ModerationItem.findOne({ type: "session_review", "refs.sessionId": finalized[0]._id }).lean();
+    assert.equal(doneItem.status, "resolved");
+    assert.equal(doneItem.resolution.action, "finalize_session");
+  });
 });
