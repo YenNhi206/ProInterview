@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { CheckCircle2, Flag, Pencil, Plus, Search, XCircle } from "lucide-react";
+import { CheckCircle2, Flag, Pencil, Plus, Search, Sparkles, XCircle } from "lucide-react";
 import { moderatorApi } from "../../api/moderatorApi.js";
-import { tryApi } from "../../utils/shared/apiToast.js";
+import { toastApiSuccess, tryApi } from "../../utils/shared/apiToast.js";
 import { ModeratorPageHeader } from "./ModeratorPageHeader.jsx";
 import { AdminFilterSelect, AdminListFilterBar } from "../../components/admin/AdminListFilters.jsx";
 import { AppSelect } from "../../components/ui/AppSelect";
@@ -395,6 +395,79 @@ function CreateQuestionForm({ onCreated, onCancel }) {
   );
 }
 
+/**
+ * IV-03: AI sinh câu nháp mở rộng cho một kỹ năng của vị trí (câu `pending_review`, chưa vào buổi tới khi duyệt).
+ * Kỹ năng lấy theo danh mục (`skills[].roleCategories`); server kiểm lại theo hồ sơ kỹ năng của vị trí.
+ */
+function GenerateDraftsForm({ skills, roleLabel, onGenerated, onCancel }) {
+  const roles = useMemo(() => [...new Set(skills.flatMap((s) => s.roleCategories ?? []))].sort(), [skills]);
+  const [roleCategory, setRoleCategory] = useState("");
+  const [skillKey, setSkillKey] = useState("");
+  const [difficulty, setDifficulty] = useState("mixed");
+  const [count, setCount] = useState("5");
+  const [busy, setBusy] = useState(false);
+  const roleSkills = useMemo(
+    () => skills.filter((s) => s.type === "technical" && (s.roleCategories ?? []).includes(roleCategory)),
+    [skills, roleCategory],
+  );
+  const submit = async () => {
+    setBusy(true);
+    const res = await tryApi(
+      () => moderatorApi.generateBankQuestions({
+        roleCategory,
+        skillKey,
+        difficulty: difficulty === "mixed" ? null : difficulty,
+        count: Number(count),
+      }),
+      { fallback: "AI chưa sinh được câu hỏi." },
+    );
+    setBusy(false);
+    if (res.success) onGenerated({ roleCategory, skillKey, created: res.questions?.length ?? 0, skipped: res.skippedDuplicates ?? 0 });
+  };
+  return (
+    <div className={`${card} space-y-3 p-4`}>
+      <p className="text-sm text-slate-600">
+        AI soạn câu kỹ thuật nháp cho một kỹ năng. Câu nháp nằm ở trạng thái chờ duyệt và chỉ vào buổi phỏng vấn sau khi bạn duyệt.
+      </p>
+      <div className="grid gap-2 sm:grid-cols-4">
+        <AppSelect
+          value={roleCategory}
+          onValueChange={(v) => { setRoleCategory(v); setSkillKey(""); }}
+          options={roles.map((r) => ({ value: r, label: roleLabel(r) }))}
+          placeholder="Vị trí"
+          aria-label="Vị trí"
+        />
+        <AppSelect
+          value={skillKey}
+          onValueChange={setSkillKey}
+          options={roleSkills.map((s) => ({ value: s.key, label: s.name }))}
+          placeholder="Kỹ năng"
+          aria-label="Kỹ năng"
+          disabled={!roleCategory}
+        />
+        <AppSelect
+          value={difficulty}
+          onValueChange={setDifficulty}
+          options={[{ value: "mixed", label: "Trộn các mức" }, ...Object.entries(QUESTION_DIFFICULTY).map(([value, label]) => ({ value, label }))]}
+          aria-label="Độ khó"
+        />
+        <AppSelect
+          value={count}
+          onValueChange={setCount}
+          options={[3, 4, 5, 6, 7, 8].map((n) => ({ value: String(n), label: `${n} câu` }))}
+          aria-label="Số câu"
+        />
+      </div>
+      <div className="flex gap-2">
+        <button type="button" className={btnPrimary} disabled={busy || !roleCategory || !skillKey} onClick={submit}>
+          <Sparkles className="size-4" /> {busy ? "Đang sinh…" : "Sinh câu nháp"}
+        </button>
+        <button type="button" className={btnGhost} onClick={onCancel}>Huỷ</button>
+      </div>
+    </div>
+  );
+}
+
 export function ModeratorQuestions() {
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [search, setSearch] = useState("");
@@ -406,6 +479,7 @@ export function ModeratorQuestions() {
   const [checked, setChecked] = useState(() => new Set());
   const [bulkDeprecate, setBulkDeprecate] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [generating, setGenerating] = useState(false);
   const [busy, setBusy] = useState(false);
   const [skills, setSkills] = useState([]);
   const { labelOf: roleLabel } = useRoleCategories();
@@ -496,8 +570,28 @@ export function ModeratorQuestions() {
       <ModeratorPageHeader
         title="Ngân hàng câu hỏi"
         subtitle="Câu nền fresher theo phần, vai trò, kỹ năng, độ khó; câu follow-up AI cũ (trước khi gỡ ở IV-09) giữ lại để tra cứu."
-        actions={<button type="button" className={btnPrimary} onClick={() => setCreating((v) => !v)}><Plus className="size-4" /> Thêm câu hỏi</button>}
+        actions={(
+          <div className="flex gap-2">
+            <button type="button" className={btnGhost} onClick={() => setGenerating((v) => !v)}><Sparkles className="size-4" /> Sinh câu nháp bằng AI</button>
+            <button type="button" className={btnPrimary} onClick={() => setCreating((v) => !v)}><Plus className="size-4" /> Thêm câu hỏi</button>
+          </div>
+        )}
       />
+
+      {generating ? (
+        <GenerateDraftsForm
+          skills={skills}
+          roleLabel={roleLabel}
+          onCancel={() => setGenerating(false)}
+          onGenerated={({ roleCategory, skillKey, created, skipped }) => {
+            setGenerating(false);
+            toastApiSuccess(created ? `Đã sinh ${created} câu nháp chờ duyệt${skipped ? `, bỏ ${skipped} câu trùng` : ""}.` : "Các câu AI sinh đều trùng câu đã có.");
+            setSearch("");
+            setPage(1);
+            setFilters({ ...DEFAULT_FILTERS, status: "pending_review", roleCategory, skillKey, sort: "updatedAt" });
+          }}
+        />
+      ) : null}
 
       {creating ? <CreateQuestionForm onCancel={() => setCreating(false)} onCreated={(q) => { setCreating(false); setSelectedId(q._id); load(); }} /> : null}
 

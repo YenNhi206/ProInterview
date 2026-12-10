@@ -50,7 +50,7 @@ npm run db:migrate-enterprise-role      # N-03: đổi `enterprise` → `company
 npm run db:mark-google-verified:dry     # N-01 (BR-01): đếm tài khoản Google chưa đánh dấu `isEmailVerified` (không ghi DB)
 npm run db:mark-google-verified         # ghi `isEmailVerified: true` cho tài khoản có `googleId`; chạy 1 lần trên production sau khi merge
 npm run db:sync-prompt-versions:dry  # xem trước đồng bộ bảng PromptVersion (AI-02, không ghi DB)
-npm run db:sync-prompt-versions      # tạo eval-v1/followup-v1/companyq-v1/prescreen-v1/rubric-v1/rubricreview-v1/anchor-v1 + chuỗi cũ legacy; chạy lại được (chạy lại sau khi merge CO-04, AI-08, JB-07, CO-09, AI-18, IV-15 `probe-v1`)
+npm run db:sync-prompt-versions      # tạo eval-v1/followup-v1/companyq-v1/prescreen-v1/rubric-v1/rubricreview-v1/anchor-v1 + chuỗi cũ legacy; chạy lại được (chạy lại sau khi merge CO-04, AI-08, JB-07, CO-09, AI-18, IV-15 `probe-v1`, IV-03 `bankq-v1`)
 npm run db:sync-interview-skills:dry  # IV-01, IV-02, IV-04: kiểm và xem trước đồng bộ Skill/RoleSkillProfile + 78 câu seed QuestionBank + 3 InterviewScript từ data/interview/fresher/ (không ghi DB)
 npm run db:sync-interview-skills      # skill/hồ sơ: upsert theo file; câu seed: chỉ thêm câu chưa có theo seedId, không ghi đè câu moderator đã sửa; kịch bản: chỉ tạo bản 1 approved cho vai trò chưa có; chạy lại được; staging/production: đặt TARGET_MONGO_URI
 npm run interview:skill-coverage      # IV-01: đo recall/precision của bộ khớp alias trên 10 CV mẫu (không cần DB)

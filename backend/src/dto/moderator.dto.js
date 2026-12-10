@@ -245,6 +245,14 @@ export const createInterviewScriptBody = Joi.object({
   fromScriptId: objectId,
 }).or("roleCategory", "fromScriptId");
 /** IV-05: gom `plan.questionGaps` theo N ngày gần nhất. */
+/** IV-03: sinh câu nháp mở rộng cho ngân hàng fresher theo một kỹ năng (3–8 câu). */
+export const generateBankQuestionsBody = Joi.object({
+  roleCategory: roleCategoryKey.required(),
+  skillKey: skillKey.required(),
+  difficulty: Joi.string().valid(...QUESTION_DIFFICULTIES).allow(null).default(null),
+  count: Joi.number().integer().min(3).max(8).default(5),
+});
+
 export const questionGapsQuery = Joi.object({
   days: Joi.number().integer().min(1).max(365).default(30),
   roleCategory: roleCategoryKey,

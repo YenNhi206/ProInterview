@@ -3,6 +3,7 @@ import { authJwt } from "../middleware/authJwt.js";
 import { requireModerator } from "../middleware/requireRole.js";
 import { moderatorAuditLog } from "../middleware/adminAuditLog.js";
 import { asyncHandler } from "../middleware/asyncHandler.js";
+import { companyQuestionGenLimiter } from "../middleware/rateLimiters.js";
 import { AdminController } from "../controllers/adminController.js";
 import { ModeratorController } from "../controllers/moderatorController.js";
 import { ModeratorRubricController } from "../controllers/moderatorRubricController.js";
@@ -50,6 +51,8 @@ moderatorRouter.post("/interview-scripts/:id/return", asyncHandler(ModeratorCont
 moderatorRouter.post("/interview-scripts/:id/archive", asyncHandler(ModeratorController.archiveInterviewScript));
 moderatorRouter.get("/questions", asyncHandler(ModeratorController.listQuestions));
 moderatorRouter.post("/questions/bulk", asyncHandler(ModeratorController.bulkQuestions));
+// IV-03: AI sinh câu nháp mở rộng theo kỹ năng (dùng chung giới hạn tần suất với CO-04).
+moderatorRouter.post("/questions/generate", companyQuestionGenLimiter, asyncHandler(ModeratorController.generateBankQuestions));
 moderatorRouter.post("/questions", asyncHandler(ModeratorController.createQuestion));
 moderatorRouter.get("/questions/:id", asyncHandler(ModeratorController.getQuestion));
 moderatorRouter.patch("/questions/:id", asyncHandler(ModeratorController.editQuestion));
