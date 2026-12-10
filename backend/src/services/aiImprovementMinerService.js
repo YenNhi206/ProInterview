@@ -14,6 +14,10 @@
  * Mỗi item chỉ làm bằng chứng một lần (unique index trên `evidence.moderationItemIds`).
  *
  * Nguồn thứ hai (AI-18): ví dụ neo từ rubric công ty đã duyệt, xem `rubricAnchorMinerService.js`.
+ *
+ * IV-14: buổi phỏng vấn đã chốt (`session_review`, `finalize_session`) cũng là bằng chứng cho target `evaluation`:
+ * tách theo câu, chỉ tính câu có điểm chốt khác điểm AI nháp (làm tròn), bỏ câu không trả lời; đánh dấu đã dùng
+ * theo cặp (item, câu) ở `evidence.sessionReviewKeys`.
  */
 import { AIImprovementProposal } from "../models/AIImprovementProposal.js";
 import { ModerationItem } from "../models/ModerationItem.js";
@@ -49,6 +53,19 @@ const clip = (s) => {
 const round2 = (n) => Math.round(n * 100) / 100;
 
 const consumedItemIds = () => AIImprovementProposal.distinct("evidence.moderationItemIds");
+const consumedSessionReviewKeys = () => AIImprovementProposal.distinct("evidence.sessionReviewKeys");
+
+/** Khóa bằng chứng của một câu trong buổi đã chốt. */
+export const sessionReviewKey = (itemId, questionIndex) => `${itemId}:${questionIndex}`;
+
+/**
+ * Câu có điểm chốt khác điểm AI không: so điểm chốt (số nguyên 0–5) với điểm AI làm tròn. AI 3.6 → chốt 4
+ * là moderator giữ nguyên, không phải sửa.
+ */
+export function finalDiffersFromAi(aiOverall, finalOverall) {
+  if (!Number.isFinite(aiOverall) || !Number.isFinite(finalOverall)) return false;
+  return Math.round(aiOverall) !== Math.round(finalOverall);
+}
 
 // ── Gom bằng chứng ────────────────────────────────────────────────────────────────────────────
 
@@ -96,6 +113,57 @@ async function collectEvaluationEvidence(consumed) {
         note: clip(override.note || item.resolution?.note || ""),
       },
     });
+  }
+  return rows;
+}
+
+/** IV-14: buổi đã chốt → [{ itemId, reviewKey, groupKey, example, delta }], mỗi câu bị sửa điểm một dòng. */
+async function collectSessionReviewEvidence(consumedKeys) {
+  const items = await ModerationItem.find({
+    type: "session_review",
+    status: "resolved",
+    "resolution.action": "finalize_session",
+    "refs.sessionId": { $ne: null },
+  })
+    .sort({ "resolution.at": 1, _id: 1 })
+    .lean();
+  if (!items.length) return [];
+  const consumed = new Set(consumedKeys);
+
+  const sessions = await InterviewSession.find({ _id: { $in: [...new Set(items.map((i) => String(i.refs.sessionId)))] } })
+    .select("questions.competencyId questions.question answers.questionIndex answers.transcript answers.responseStatus aiDraftEvaluation.perQuestion finalEvaluation.perQuestion")
+    .lean();
+  const byId = new Map(sessions.map((s) => [String(s._id), s]));
+
+  const rows = [];
+  for (const item of items) {
+    const session = byId.get(String(item.refs.sessionId));
+    if (!session) continue;
+    const draftByIndex = new Map((session.aiDraftEvaluation?.perQuestion ?? []).map((q) => [q.questionIndex, q]));
+    for (const final of session.finalEvaluation?.perQuestion ?? []) {
+      const qi = final.questionIndex;
+      const reviewKey = sessionReviewKey(item._id, qi);
+      if (consumed.has(reviewKey)) continue;
+      const answer = (session.answers ?? []).find((a) => a.questionIndex === qi);
+      const transcript = String(answer?.transcript ?? "").trim();
+      // Câu không trả lời không dạy được gì cho prompt chấm.
+      if (!transcript || answer?.responseStatus === "no_response") continue;
+      const aiOverall = Number(draftByIndex.get(qi)?.overall5);
+      const finalOverall = Number(final.overall5);
+      if (!finalDiffersFromAi(aiOverall, finalOverall)) continue;
+      const question = session.questions?.[qi];
+      rows.push({
+        itemId: item._id,
+        reviewKey,
+        groupKey: question?.competencyId || GENERAL_GROUP,
+        delta: finalOverall - aiOverall,
+        example: {
+          input: `Câu hỏi: ${clip(question?.question)}\nCâu trả lời: "${clip(transcript)}"`,
+          output: JSON.stringify({ overall: finalOverall, shrm_level: final.shrmLevel ?? "" }),
+          note: clip(`Điểm chốt của chuyên gia (thang 0–5, mức 3 = đạt yêu cầu fresher).${final.comment ? ` ${final.comment}` : ""}`),
+        },
+      });
+    }
   }
   return rows;
 }
@@ -186,7 +254,13 @@ async function createProposal({ target, promptKey, groupKey, rows }) {
       kind: "few_shot",
       groupKey,
       summary,
-      evidence: { moderationItemIds: rows.map((r) => r.itemId), overrideCount: rows.length, avgScoreDelta },
+      evidence: {
+        // IV-14: dòng từ buổi đã chốt đánh dấu theo (item, câu); dòng khác theo item.
+        moderationItemIds: rows.filter((r) => !r.reviewKey).map((r) => r.itemId),
+        ...(rows.some((r) => r.reviewKey) && { sessionReviewKeys: rows.filter((r) => r.reviewKey).map((r) => r.reviewKey) }),
+        overrideCount: rows.length,
+        avgScoreDelta,
+      },
       before: { promptKey, version: base.version, fewShotExamples: base.fewShotExamples ?? [] },
       after: { promptKey, version: version.version, fewShotExamples: merged },
     });
@@ -224,9 +298,13 @@ async function notifyModerators(proposals) {
 export async function mineImprovementProposals({
   threshold = minEvidenceThreshold(), notify = true, rubricAnchors = true, rubricAnchorOptions = {},
 } = {}) {
-  const consumed = await consumedItemIds();
+  const [consumed, consumedKeys] = await Promise.all([consumedItemIds(), consumedSessionReviewKeys()]);
   const sources = [
-    { target: "evaluation", promptKey: EVALUATION_KEY, rows: await collectEvaluationEvidence(consumed) },
+    {
+      target: "evaluation",
+      promptKey: EVALUATION_KEY,
+      rows: [...(await collectEvaluationEvidence(consumed)), ...(await collectSessionReviewEvidence(consumedKeys))],
+    },
     { target: "question_gen", promptKey: QUESTION_GEN_KEY, rows: await collectQuestionEvidence(consumed) },
   ];
 
