@@ -20,6 +20,8 @@ import {
   bulkQuestionsBody,
   listQueueQuery,
   resolveQueueBody,
+  listSessionReviewsQuery,
+  finalizeSessionReviewBody,
   qualityStatsQuery,
   listModeratorJobsQuery,
   jobVisibilityBody,
@@ -27,6 +29,7 @@ import {
   reviewAiImprovementBody,
 } from "../dto/moderator.dto.js";
 import { listQuestionGaps } from "../services/interviewQuestionGapService.js";
+import * as sessionReviewService from "../services/sessionReviewService.js";
 import * as aiImprovementReviewService from "../services/aiImprovementReviewService.js";
 import { listJobsForModerator, setJobVisibility } from "../services/jobPostModerationService.js";
 
@@ -96,6 +99,11 @@ export const ModeratorController = {
   getQueueItem: handle(null, null, (_v, req) => moderationQueueService.getQueueItem(req.params.id), { needsId: true }),
   claimQueueItem: handle(null, null, (_v, req) => moderationQueueService.claimItem(req.params.id, req.userId), { needsId: true }),
   resolveQueueItem: handle(resolveQueueBody, "body", (b, req) => moderationQueueService.resolveItem(req.params.id, b, req.userId), { needsId: true }),
+
+  // ── IV-12: duyệt và chốt kết quả buổi phỏng vấn AI (nhận buổi: PATCH /queue/:id/claim) ──
+  listSessionReviews: handle(listSessionReviewsQuery, "query", (q, req) => sessionReviewService.listSessionReviews(q, req.userId)),
+  getSessionReview: handle(null, null, (_v, req) => sessionReviewService.getSessionReview(req.params.id), { needsId: true }),
+  finalizeSessionReview: handle(finalizeSessionReviewBody, "body", (b, req) => sessionReviewService.finalizeSessionReview(req.params.id, b, req.userId), { needsId: true }),
 
   // ── JB-04: tin tuyển dụng (Platform Moderator) ──
   listJobs: handle(listModeratorJobsQuery, "query", (q) => toResult(listJobsForModerator(q))),

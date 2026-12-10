@@ -46,6 +46,8 @@ const NEW_TYPES = [
   "company_practice_round_flagged",
   "company_practice_cancelled",
   "company_practice_payout",
+  // IV-12: kết quả phỏng vấn AI đã được chuyên gia chốt
+  "interview_feedback_ready",
 ];
 
 const LEGACY_TYPES = [

@@ -45,6 +45,7 @@ const CUSTOMER = {
       icon: Star,
       items: [
         { id: "streak_reminder", label: "Nhắc luyện tập AI", description: "Nhắc luyện phỏng vấn cùng Pio AI để duy trì mục tiêu tuần.", icon: Star },
+        { id: "interview_feedback_ready", label: "Kết quả phỏng vấn AI", description: "Khi chuyên gia đã duyệt và chốt kết quả buổi phỏng vấn AI của bạn.", icon: Star },
         { id: "plan_expiring", label: "Gói sắp hết hạn", description: "Nhắc trước 7 ngày khi gói Pro hoặc Elite của bạn sắp hết hạn.", icon: CreditCard },
       ],
     },

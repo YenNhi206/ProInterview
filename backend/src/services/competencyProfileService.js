@@ -66,8 +66,11 @@ async function interviewEvidence(userId) {
       const key = questionCompetencyKey(q);
       if (!key) return;
       const item = (visibleEvaluation(s)?.perQuestion ?? []).find((p) => p.questionIndex === i);
-      // Buổi mới: điểm chốt đã nằm trong `finalEvaluation`, không đọc `moderatorOverride` trên câu trả lời.
-      const answer = isReviewedSession(s) ? null : (s.answers ?? []).find((a) => a.questionIndex === i) ?? null;
+      // Buổi mới: điểm chốt `finalEvaluation` (IV-12) coi như điểm moderator, kể cả 0; không đọc `moderatorOverride` trên câu trả lời.
+      const reviewed = isReviewedSession(s);
+      const answer = reviewed
+        ? (item ? { moderatorOverride: { overall: item.overall5 } } : null)
+        : (s.answers ?? []).find((a) => a.questionIndex === i) ?? null;
       if (!item && !answer?.moderatorOverride) return;
       const level = aiAnswerToLevel(item ?? {}, { answer });
       if (level === null) return;
@@ -75,7 +78,7 @@ async function interviewEvidence(userId) {
         key,
         type: "ai_interview",
         refId: s._id,
-        title: `Phỏng vấn AI${role ? ` (${role})` : ""}, câu ${i + 1}${answer?.moderatorOverride ? " · moderator đã chấm lại" : ""}`,
+        title: `Phỏng vấn AI${role ? ` (${role})` : ""}, câu ${i + 1}${reviewed ? " · chuyên gia đã duyệt" : answer?.moderatorOverride ? " · moderator đã chấm lại" : ""}`,
         level,
         at,
       });

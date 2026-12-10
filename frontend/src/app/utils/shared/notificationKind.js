@@ -24,6 +24,7 @@ export function notificationKind(type = "") {
   if (type.includes("booking")) return { icon: CalendarDays, label: "Lịch hẹn", tone: "violet" };
   if (type.startsWith("payment")) return { icon: CreditCard, label: "Thanh toán", tone: type === "payment_failed" ? "coral" : "green" };
   if (type.startsWith("course") || type === "certificate_ready") return { icon: BookOpen, label: "Khóa học", tone: "blue" };
+  if (type === "interview_feedback_ready") return { icon: ShieldCheck, label: "Phỏng vấn AI", tone: "green" };
   if (type === "feedback" || type === "new_review") return { icon: MessageSquare, label: "Nhận xét", tone: "teal" };
   return { icon: Bell, label: "Cập nhật", tone: "amber" };
 }

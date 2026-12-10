@@ -65,6 +65,13 @@ export const moderatorApi = {
   listQueue: (params = {}) => authedFetch(`/api/moderator/queue${toQuery(params)}`),
   getQueueItem: (id) => authedFetch(`/api/moderator/queue/${id}`),
   claimQueueItem: (id) => authedFetch(`/api/moderator/queue/${id}/claim`, { method: "PATCH" }),
+  // ── IV-12: duyệt và chốt buổi phỏng vấn AI (nhận buổi: claimQueueItem) ──
+  /** @param {{ status?, assignee?, page?, limit? }} params */
+  listSessionReviews: (params = {}) => authedFetch(`/api/moderator/session-reviews${toQuery(params)}`),
+  getSessionReview: (id) => authedFetch(`/api/moderator/session-reviews/${id}`),
+  /** Body: `{ mode, generalComment, strengths[], improvements[], perQuestion[{ questionIndex, overall, comment, rubricScores[] }] }`. */
+  finalizeSessionReview: (id, body) =>
+    authedFetch(`/api/moderator/session-reviews/${id}/finalize`, { method: "POST", body: JSON.stringify(body) }),
   /** action: dismiss | deprecate_question | edit_question | override_score */
   resolveQueueItem: (id, { action, note = "", payload }) =>
     authedFetch(`/api/moderator/queue/${id}/resolve`, {

@@ -32,7 +32,8 @@ export const SESSION_REVIEW_ITEM_TYPE = "session_review";
 export const QUEUE_ITEM_TYPES = [...HITL_QUEUE_TYPES, JOB_POST_REPORT_ITEM_TYPE, SESSION_REVIEW_ITEM_TYPE];
 export const MODERATION_ITEM_TYPES = [...HITL_QUEUE_TYPES, "course_prescreen", JOB_POST_REPORT_ITEM_TYPE, SESSION_REVIEW_ITEM_TYPE];
 export const MODERATION_ITEM_STATUSES = ["open", "in_review", "resolved", "dismissed"];
-export const MODERATION_RESOLUTION_ACTIONS = ["dismiss", "deprecate_question", "edit_question", "override_score", "hide_job"];
+/** `finalize_session` (IV-12): chốt kết quả cả buổi, chỉ qua POST /api/moderator/session-reviews/:id/finalize. */
+export const MODERATION_RESOLUTION_ACTIONS = ["dismiss", "deprecate_question", "edit_question", "override_score", "hide_job", "finalize_session"];
 /** Sort theo chuỗi "priority" ra normal > low > high (alphabet) — sắp xếp hàng đợi bằng rank số. */
 export const PRIORITY_RANK = { low: 1, normal: 2, high: 3 };
 

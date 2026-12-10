@@ -132,7 +132,7 @@ Mỗi domain một file trong **`src/models/`**. Import chung: **`src/models/ind
 | `Course.js` | `courses` | Khóa học. `aiPrescreen` (AI-08): kết quả AI sàng lọc lần gửi duyệt gần nhất `{status pending \| done \| failed, score 0–100, summary, flags[] {code, severity info \| warning \| critical, message, evidence, source rule \| ai}, target course \| pending_update, model, promptVersion, contentHash, error, at}`; chỉ là gợi ý cho Platform Moderator |
 | `Enrollment.js` | `enrollments` | Ghi danh; tiến độ; CK; `lessonNotes[]` ghi chú học viên theo `lessonId` |
 | `Review.js` | `reviews` | Đánh giá mentor/course |
-| `Notification.js` | `notifications` | Thông báo |
+| `Notification.js` | `notifications` | Thông báo. IV-12: `type` thêm `interview_feedback_ready` (nhóm `interview`, khóa tắt được `customer.interview_feedback_ready`) |
 | `Payment.js` | `payments` | Sổ cái thanh toán. `type`: `booking`, `subscription`, `course`, `learning_path` (LP-10: trọn gói lộ trình, `referenceModel: LearningPath`, `referenceId` = id lộ trình, `providerRef` = mã `PI…` trùng `LearningPath.paymentRef`), `company_practice` (CP-06: trọn gói luyện công ty, `referenceModel: CompanyPractice`, `providerRef` trùng `CompanyPractice.paymentRef`). Mỗi đối tượng tối đa 1 bản ghi CK (unique `{provider, type, referenceId}`) |
 | `SepayWebhookEvent.js` | `sepaywebhookevents` | Log webhook SePay, idempotent theo `sepayId`; `entityType` ∈ `cart`, `booking`, `booking_group`, `course`, `subscription`, `learning_path`, `company_practice` (rỗng khi chưa khớp); `receivedAt`, `processedAt`, `processingMs` ghi khi `processed` để đo đối soát NFR-03 (QA-04, `npm run qa:sepay-reconcile`) |
 | `Subscription.js` | `subscriptions` | Gói đăng ký |

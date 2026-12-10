@@ -100,6 +100,41 @@ export const listQueueQuery = Joi.object({
   limit,
 });
 
+/** IV-12: danh sách buổi phỏng vấn AI cần duyệt. */
+export const listSessionReviewsQuery = Joi.object({
+  status: Joi.string().valid("open", "in_review", "resolved"),
+  assignee: Joi.string().valid("me", "unassigned"),
+  page,
+  limit,
+});
+const reviewComments = Joi.array().items(Joi.string().trim().min(1).max(500)).max(10).default([]);
+/** IV-12: chốt kết quả buổi; `overall` 0–5 số nguyên theo thang `INTERVIEW_SCRIPTS_FRESHER.md` mục 4. */
+export const finalizeSessionReviewBody = Joi.object({
+  mode: Joi.string().valid("ai_assisted", "manual").default("ai_assisted"),
+  generalComment: Joi.string().trim().min(1).max(3000).required(),
+  strengths: reviewComments,
+  improvements: reviewComments,
+  note: Joi.string().trim().max(1000).allow("").default(""),
+  perQuestion: Joi.array()
+    .items(
+      Joi.object({
+        questionIndex: Joi.number().integer().min(0).max(50).required(),
+        overall: Joi.number().integer().min(0).max(5).required(),
+        comment: Joi.string().trim().max(2000).allow("").default(""),
+        strengths: reviewComments,
+        improvements: reviewComments,
+        rubricScores: Joi.array()
+          .items(Joi.object({ criterionKey: objectId.required(), score: Joi.number().integer().min(0).max(5).required() }))
+          .max(20)
+          .default([]),
+      }),
+    )
+    .min(1)
+    .max(20)
+    .unique("questionIndex")
+    .required(),
+});
+
 export const resolveQueueBody = Joi.object({
   action: Joi.string().valid("dismiss", "deprecate_question", "edit_question", "override_score", "hide_job").required(),
   note: Joi.string().trim().max(1000).allow("").default(""),

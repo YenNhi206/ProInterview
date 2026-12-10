@@ -62,6 +62,12 @@ moderatorRouter.get("/queue/:id", asyncHandler(ModeratorController.getQueueItem)
 moderatorRouter.patch("/queue/:id/claim", asyncHandler(ModeratorController.claimQueueItem));
 moderatorRouter.patch("/queue/:id/resolve", asyncHandler(ModeratorController.resolveQueueItem));
 
+// ── IV-12: duyệt và chốt kết quả buổi phỏng vấn AI ───────────────────────────
+// `:id` là id ModerationItem `session_review`; nhận buổi bằng PATCH /queue/:id/claim (một buổi một người giữ).
+moderatorRouter.get("/session-reviews", asyncHandler(ModeratorController.listSessionReviews));
+moderatorRouter.get("/session-reviews/:id", asyncHandler(ModeratorController.getSessionReview));
+moderatorRouter.post("/session-reviews/:id/finalize", asyncHandler(ModeratorController.finalizeSessionReview));
+
 // ── JB-04: tin tuyển dụng bị báo cáo, ẩn / bỏ ẩn ────────────────────────────
 // Báo cáo tin nằm trong hàng đợi với `type=job_post_report` (GET /queue?type=job_post_report), xử lý bằng
 // PATCH /queue/:id/resolve { action: "hide_job" | "dismiss", note }.

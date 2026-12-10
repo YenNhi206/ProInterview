@@ -1,9 +1,11 @@
-import { Inbox, Library, ListOrdered, Building2, Sliders, BarChart3, GraduationCap, User, Settings, Flag, Sparkles } from "lucide-react";
+import { Inbox, Library, ListOrdered, Building2, Sliders, BarChart3, GraduationCap, User, Settings, Flag, Sparkles, ClipboardCheck } from "lucide-react";
 import { WorkspaceNav } from "./WorkspaceNav.jsx";
 
 const MODERATOR_MAIN_NAV = [
   // end: false — `/moderator/queue/:id` vẫn tô sáng mục hàng đợi.
   { title: "Hàng đợi kiểm định", url: "/moderator/queue", icon: Inbox, end: false },
+  // IV-12: end: false — `/moderator/session-reviews/:id` vẫn tô sáng mục này.
+  { title: "Duyệt buổi phỏng vấn", url: "/moderator/session-reviews", icon: ClipboardCheck, end: false },
   { title: "Ngân hàng câu hỏi", url: "/moderator/questions", icon: Library },
   { title: "Kịch bản phỏng vấn", url: "/moderator/interview-scripts", icon: ListOrdered },
   { title: "Câu hỏi doanh nghiệp", url: "/moderator/company-questions", icon: Building2 },
@@ -28,7 +30,7 @@ export function ModeratorWorkspaceNav() {
       label="Kiểm duyệt"
       mainNav={MODERATOR_MAIN_NAV}
       secondaryNav={MODERATOR_SECONDARY_NAV}
-      separatorIndex={6}
+      separatorIndex={7}
     />
   );
 }
