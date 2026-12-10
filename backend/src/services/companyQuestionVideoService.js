@@ -62,7 +62,7 @@ function uniqueTexts(texts) {
  * Render (hoặc xác nhận đã cache) video cho danh sách câu, cả 2 giới tính. Chạy tuần tự theo lô.
  * @returns {Promise<{questions: number, renders: number, cacheHits: number, errors: number}>}
  */
-export async function warmCompanyQuestionTexts(texts, { log = null } = {}) {
+export async function warmCompanyQuestionTexts(texts, { log = null, videoScope = "company_question" } = {}) {
   const list = uniqueTexts(texts);
   const summary = { questions: list.length, renders: 0, cacheHits: 0, errors: 0 };
   if (list.length === 0 || !isCompanyVideoWarmEnabled()) return summary;
@@ -72,7 +72,7 @@ export async function warmCompanyQuestionTexts(texts, { log = null } = {}) {
     for (let i = 0; i < list.length; i += WARM_CHUNK_SIZE) {
       const chunk = list.slice(i, i + WARM_CHUNK_SIZE);
       try {
-        const result = await pregen(chunk, { gender, persistVideo: true });
+        const result = await pregen(chunk, { gender, persistVideo: true, videoScope });
         const errors = result?.errors?.length ?? 0;
         const hits = result?.cacheHits ?? 0;
         summary.errors += errors;

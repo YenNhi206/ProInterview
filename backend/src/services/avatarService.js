@@ -204,9 +204,40 @@ function isMockMode() {
  * @param {string} [opts.avatarImageUrl]  - Override ảnh avatar
  * @param {string} [opts.traceId]         - Langfuse trace ID (chi phí, cache hit/miss)
  * @param {boolean} [opts.persistVideo=false] - Mirror sang Cloudinary + cache không TTL
+ * @param {string}  [opts.videoScope="session"] - IV-19: nguồn render ghi vào CostEvent (`VIDEO_SCOPES`)
  * @param {AbortSignal} [signal]          - Dừng poll khi client ngắt kết nối
  * @returns {Promise<{videoUrl: string, fromCache: boolean, talkId?: string, provider: string}>}
  */
+/** Cache key video của một câu với provider đang chạy (cùng cách `generateVideoForQuestion` dùng). */
+function videoCacheKeyFor(questionText, { gender = "female", voiceId, avatarImageUrl } = {}, provider = getActiveAvatarProvider()) {
+  const { avatarUrl, maleUrl } = cfg();
+  const resolvedAvatarUrl = avatarImageUrl ?? (gender === "male" ? maleUrl : avatarUrl);
+  const resolvedVoiceId = voiceId ?? AZURE_VOICES[gender] ?? AZURE_VOICES.female;
+  // Voice ElevenLabs nằm trong cache key: đổi giọng clone phải render lại.
+  const elevenLabsVoiceId = isElevenLabsEnabled() ? getElevenLabsVoiceId(gender) : null;
+  const cacheKey = buildCacheKey({
+    provider: provider.name, model: provider.model(), questionText,
+    avatarImageUrl: resolvedAvatarUrl, azureVoiceId: resolvedVoiceId, elevenLabsVoiceId,
+  });
+  return { cacheKey, resolvedAvatarUrl, resolvedVoiceId };
+}
+
+/** IV-19: câu này (giới tính này) đã có video trong cache chưa — chỉ đọc cache, không render, không ghi CostEvent. */
+export async function hasCachedVideo(questionText, { gender = "female" } = {}) {
+  return Boolean(await cacheGet(videoCacheKeyFor(questionText, { gender }).cacheKey));
+}
+
+/** Tên provider video đang chạy (`did` | `elevenlabs`), dùng ước tính chi phí. */
+export function activeAvatarProviderName() {
+  return getActiveAvatarProvider().name;
+}
+
+/**
+ * IV-19: nguồn render video, ghi `CostEvent.metadata.videoScope`. `baseline` = 3 câu trial; `company_question` = câu
+ * doanh nghiệp đã duyệt (CO-06); `interview_bank` = câu ngân hàng fresher và lời dẫn (warmup); `session` = render theo buổi.
+ */
+export const VIDEO_SCOPES = ["baseline", "company_question", "interview_bank", "session"];
+
 export async function generateVideoForQuestion(questionText, opts = {}, signal) {
   const provider = getActiveAvatarProvider();
 
@@ -229,21 +260,15 @@ export async function generateVideoForQuestion(questionText, opts = {}, signal) 
 
   const model = provider.model();
   const { gender = "female", voiceId, avatarImageUrl, traceId } = opts;
-  const { avatarUrl, maleUrl } = cfg();
-  const resolvedAvatarUrl = avatarImageUrl ?? (gender === "male" ? maleUrl : avatarUrl);
-  const resolvedVoiceId = voiceId ?? AZURE_VOICES[gender] ?? AZURE_VOICES.female;
-  // Voice ElevenLabs nằm trong cache key: đổi giọng clone phải render lại.
-  const elevenLabsVoiceId = isElevenLabsEnabled() ? getElevenLabsVoiceId(gender) : null;
+  const { cacheKey, resolvedAvatarUrl, resolvedVoiceId } = videoCacheKeyFor(questionText, { gender, voiceId, avatarImageUrl }, provider);
   const persistVideo = Boolean(opts.persistVideo);
-  const logBase = { provider: provider.name, model, textLen: questionText.length, persistVideo };
+  // IV-19: cảnh báo render baseline chỉ đếm scope `baseline`; câu công ty / ngân hàng / buổi cũng persist video.
+  const videoScope = VIDEO_SCOPES.includes(opts.videoScope) ? opts.videoScope : "session";
+  const logBase = { provider: provider.name, model, textLen: questionText.length, persistVideo, videoScope };
 
   // N-11: 1 dòng `avatar_video_timing` mỗi video (cả khi lỗi) để đo NFR-02.
   const timing = createStepTimer();
 
-  const cacheKey = buildCacheKey({
-    provider: provider.name, model, questionText,
-    avatarImageUrl: resolvedAvatarUrl, azureVoiceId: resolvedVoiceId, elevenLabsVoiceId,
-  });
   const cached = await timing.step("cacheLookupMs", () => cacheGet(cacheKey));
   if (cached) {
     logger.info("avatar_video_timing", timing.summary({ ...logBase, fromCache: true, ok: true }));
@@ -253,7 +278,7 @@ export async function generateVideoForQuestion(questionText, opts = {}, signal) 
       name: provider.costKind,
       input: { questionText: questionText.slice(0, 200) },
       output: { videoUrl: cached },
-      metadata: { fromCache: true, costUsd: cacheCost.usd, costVnd: Math.round(cacheCost.vnd), persistVideo, provider: provider.name, model },
+      metadata: { fromCache: true, costUsd: cacheCost.usd, costVnd: Math.round(cacheCost.vnd), persistVideo, videoScope, provider: provider.name, model },
     });
     return { videoUrl: cached, fromCache: true, provider: provider.name };
   }
@@ -319,6 +344,7 @@ export async function generateVideoForQuestion(questionText, opts = {}, signal) 
       costUsd: genCost.usd,
       costVnd: Math.round(genCost.vnd),
       persistVideo,
+      videoScope,
       provider: provider.name,
       model,
       ...(genCost.seconds != null ? { videoSeconds: genCost.seconds } : {}),

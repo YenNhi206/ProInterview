@@ -118,14 +118,20 @@ describe("costLedgerService — recordCostEvent + aggregation", () => {
     }
     for (let i = 0; i < 7; i++) {
       await insertCostEventAt(0, {
-        kind: "avatar_video_did", fromCache: false, metadata: { persistVideo: true },
+        kind: "avatar_video_did", fromCache: false, metadata: { persistVideo: true, videoScope: "baseline" },
+      });
+    }
+    // IV-19: câu công ty / ngân hàng fresher / video buổi cũng persist nhưng không tính là render baseline.
+    for (const videoScope of ["company_question", "interview_bank", "session"]) {
+      await insertCostEventAt(0, {
+        kind: "avatar_video_did", fromCache: false, metadata: { persistVideo: true, videoScope },
       });
     }
 
     const result = await getCacheMetrics({ days: 30 });
     assert.equal(result.ok, true);
     assert.equal(result.cacheHits, 5);
-    assert.equal(result.cacheMisses, 9);
+    assert.equal(result.cacheMisses, 12);
     assert.equal(result.baselineRendersThisMonth, 7);
     assert.equal(result.baselineRenderAlert, true);
   });

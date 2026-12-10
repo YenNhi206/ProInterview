@@ -63,6 +63,8 @@
     "trial:elevenlabs-video": "node src/scripts/trialElevenLabsVideo.js",
     "warmup:company-videos": "node src/scripts/warmupCompanyQuestionVideos.js",
     "warmup:company-videos:dry": "node src/scripts/warmupCompanyQuestionVideos.js --dry-run",
+    "warmup:interview-videos": "node src/scripts/warmupInterviewBankVideos.js",
+    "warmup:interview-videos:dry": "node src/scripts/warmupInterviewBankVideos.js --dry-run",
     "test": "npm run test:node && npm run test:dto && npm run test:python-cv",
     "test:node": "node --test src/utils/vnMoneyWords.test.js --test-concurrency=1 \"src/**/*.test.js\"",
     "test:cart": "node --test src/integration/cart-booking-sweep.integration.test.js",
