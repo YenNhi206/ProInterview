@@ -242,7 +242,8 @@ async function evaluationResponseOf(session, evaluation) {
         return {
           questionIndex: q.questionIndex,
           overall: q.overall5 ?? (q.score / 20),
-          scores: q.scores ?? { clarity: 0, structure: 0, relevance: 0, credibility: 0 },
+          // IV-13: bản chốt chế độ manual không có điểm 4 tiêu chí → null (FE ẩn phần STAR), không giả 0.
+          scores: q.scores ?? (finalized ? null : { clarity: 0, structure: 0, relevance: 0, credibility: 0 }),
           shrmLevel: SHRM_LEVELS.includes(q.shrmLevel) ? q.shrmLevel : "", // AI-13: không gán "proficient"
           strengths: q.strengths ?? [],
           improvements: q.improvements ?? [],
@@ -258,6 +259,15 @@ async function evaluationResponseOf(session, evaluation) {
     },
     overallScore: evaluation.overallScore,
     generalComment: evaluation.generalComment,
+    // IV-13: thông tin duyệt cho nhãn "Đã được chuyên gia duyệt"; buổi cũ null.
+    review: finalized
+      ? {
+          reviewedAt: evaluation.reviewedAt ?? null,
+          mode: evaluation.mode ?? "ai_assisted",
+          strengths: evaluation.strengths ?? [],
+          improvements: evaluation.improvements ?? [],
+        }
+      : null,
     ...evaluationEnvelope(session),
   };
 }

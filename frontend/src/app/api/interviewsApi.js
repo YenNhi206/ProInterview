@@ -141,6 +141,8 @@ export async function evaluateInterviewSession(sessionId, answers = [], question
       success:               true,
       // IV-11: `pending_review` = moderator chưa chốt, `evaluation` null; null = buổi cũ (chấm tự động).
       evaluationStatus:      body.evaluationStatus ?? null,
+      // IV-13: buổi đã chốt — { reviewedAt, mode, strengths[], improvements[] }; buổi cũ null.
+      review:                body.review ?? null,
       evaluation:            body.evaluation,
       overallScore:          body.overallScore,
       generalComment:        body.generalComment,

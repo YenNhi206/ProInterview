@@ -31,7 +31,15 @@ import {
 import { ReportAiResultDialog } from "../../components/interview/ReportAiResultDialog";
 import { CompanyQuestionBadge, CompanyRubricPanel } from "../../components/interview/CompanyRubricPanel";
 import { companyRubricView } from "../../utils/interview/companyRubricFeedback.js";
-import { SHRM_NO_DATA_LABEL, effectiveEvaluation, reportableTargets, shrmLevelCounts } from "../../utils/interview/feedbackModeration.js";
+import {
+  SHRM_NO_DATA_LABEL,
+  averageStarScores,
+  effectiveEvaluation,
+  evaluationSourceBadge,
+  hasStarScores,
+  reportableTargets,
+  shrmLevelCounts,
+} from "../../utils/interview/feedbackModeration.js";
 import { CourseRecommendations } from "../../components/courses/CourseRecommendations";
 import { BehavioralRadarChart, behaviorScoreColor, emotionLabel } from "../../components/interview/BehavioralRadarChart";
 import { getPlans } from "../../utils/auth/auth.js";
@@ -154,7 +162,7 @@ function computeTranscriptMetrics(transcript = "", durationSeconds = 0) {
    3 insight cards (điểm mạnh / ưu tiên cải thiện / chiều yếu).
    Chỉ render khi có real feedback từ LLM.
 ──────────────────────────────────────────────────────────────── */
-function CoachingVoicePanel({ overallComment, allQuestions, avgScores }) {
+function CoachingVoicePanel({ overallComment, allQuestions, avgScores, review }) {
   if (!allQuestions?.length) return null;
   const sorted  = [...allQuestions].sort((a, b) => a.overall - b.overall);
   const worstQ  = sorted[0];
@@ -169,8 +177,10 @@ function CoachingVoicePanel({ overallComment, allQuestions, avgScores }) {
           <GraduationCap className="h-4 w-4 text-white" />
         </div>
         <div>
-          <p className="text-sm font-bold text-violet-950">Nhận xét từ HR AI Coach</p>
-          <p className="text-xs text-violet-500">Phân tích theo chuẩn SHRM/DDI Targeted Selection®</p>
+          <p className="text-sm font-bold text-violet-950">{review ? "Nhận xét của chuyên gia" : "Nhận xét từ HR AI Coach"}</p>
+          <p className="text-xs text-violet-500">
+            {review ? "Chuyên gia đã xem lại từng câu trả lời và chốt kết quả" : "Phân tích theo chuẩn SHRM/DDI Targeted Selection®"}
+          </p>
         </div>
       </div>
 
@@ -181,6 +191,28 @@ function CoachingVoicePanel({ overallComment, allQuestions, avgScores }) {
             <Quotes className="absolute left-0 top-0.5 h-5 w-5 text-violet-300" />
             <p className="text-sm leading-relaxed text-violet-900 italic">{overallComment}</p>
           </div>
+        </div>
+      )}
+
+      {/* IV-13: điểm mạnh / cần cải thiện chuyên gia ghi cho cả buổi */}
+      {(review?.strengths?.length > 0 || review?.improvements?.length > 0) && (
+        <div className="grid gap-4 border-b border-violet-100 px-5 py-4 sm:grid-cols-2">
+          {review.strengths?.length > 0 && (
+            <div>
+              <p className="mb-1.5 text-xs font-bold text-green-700">Điểm mạnh</p>
+              <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-violet-900">
+                {review.strengths.map((s) => <li key={s}>{s}</li>)}
+              </ul>
+            </div>
+          )}
+          {review.improvements?.length > 0 && (
+            <div>
+              <p className="mb-1.5 text-xs font-bold text-orange-700">Cần cải thiện</p>
+              <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-violet-900">
+                {review.improvements.map((s) => <li key={s}>{s}</li>)}
+              </ul>
+            </div>
+          )}
         </div>
       )}
 
@@ -361,6 +393,8 @@ export function InterviewFeedback() {
   const [reportingIdx,         setReportingIdx]         = useState(null);
   /** IV-11: buổi theo kịch bản chưa được moderator chốt kết quả. */
   const [pendingReview,        setPendingReview]        = useState(false);
+  /** IV-13: nguồn kết quả — `finalized` (chuyên gia đã chốt) hoặc null (buổi cũ, chấm tự động). */
+  const [evaluationSource,     setEvaluationSource]     = useState({ status: null, review: null });
 
   /** Gửi báo sai xong → câu đó hiện "Đang chờ kiểm định" ngay, không cần tải lại. */
   const markReported = (idx, targetType) => {
@@ -452,6 +486,7 @@ export function InterviewFeedback() {
           responseStatus: evalQ.responseStatus ?? null, // IV-10
         }));
         setRealFeedback(mapped);
+        setEvaluationSource({ status: res.evaluationStatus ?? null, review: res.review ?? null });
         if (res.freeQuestionCount) setFreeLimit(res.freeQuestionCount);
         setEvalError(null);
         setSessionMeta({
@@ -514,31 +549,31 @@ export function InterviewFeedback() {
   // Câu thiếu mức SHRM (LLM trả lạ/thiếu) đếm vào `unknown`, hiện "Chưa đủ dữ liệu" (AI-13).
   const shrmDistribution = realFeedback ? shrmLevelCounts(allQuestions) : null;
 
-  const avgScores = STAR_LABELS.reduce((acc, key) => {
-    acc[key] = visibleQuestions.length
-      ? visibleQuestions.reduce((sum, q) => sum + (q.scores?.[key] ?? 0), 0) / visibleQuestions.length
-      : 0;
-    return acc;
-  }, {});
+  // IV-13: bản chốt chế độ manual không có điểm 4 tiêu chí → ẩn phần STAR (không giả 0).
+  const starAverages = averageStarScores(visibleQuestions);
+  const avgScores = starAverages ?? {};
+  const sourceBadge = realFeedback ? evaluationSourceBadge(evaluationSource.status, evaluationSource.review) : null;
+  const expertReviewed = evaluationSource.status === "finalized";
 
   const overallAvg = visibleQuestions.length
     ? visibleQuestions.reduce((sum, q) => sum + q.overall, 0) / visibleQuestions.length
     : 0;
 
-  const weakAreas = realFeedback?.length
+  const starQuestions = allQuestions.filter(hasStarScores);
+  const weakAreas = starQuestions.length
     ? STAR_LABELS
-        .map(key => ({ label: STAR_NAMES[key], avg: allQuestions.reduce((s, q) => s + (q.scores?.[key] || 0), 0) / allQuestions.length }))
+        .map(key => ({ label: STAR_NAMES[key], avg: starQuestions.reduce((s, q) => s + q.scores[key], 0) / starQuestions.length }))
         .sort((a, b) => a.avg - b.avg)
         .slice(0, 3)
         .map(a => `${a.label}, ${a.avg.toFixed(1)}/5`)
     : [];
 
-  const weakScores = realFeedback?.length
+  const weakScores = starQuestions.length
     ? STAR_LABELS
         .map(key => ({
           key,
           label: STAR_NAMES[key],
-          avg: allQuestions.reduce((s, q) => s + (q.scores?.[key] || 0), 0) / allQuestions.length,
+          avg: starQuestions.reduce((s, q) => s + q.scores[key], 0) / starQuestions.length,
         }))
         .sort((a, b) => a.avg - b.avg)
         .slice(0, 3)
@@ -686,6 +721,19 @@ export function InterviewFeedback() {
                 </span>
               )}
             </p>
+            {sourceBadge && (
+              <p className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold ${
+                    sourceBadge.tone === "success" ? "bg-lime-100 text-lime-900 ring-1 ring-lime-300" : "bg-violet-100 text-violet-800"
+                  }`}
+                >
+                  {sourceBadge.tone === "success" ? <ShieldCheck className="h-3.5 w-3.5" /> : null}
+                  {sourceBadge.label}
+                </span>
+                {sourceBadge.detail ? <span className="text-violet-600">{sourceBadge.detail}</span> : null}
+              </p>
+            )}
           </header>
 
       {/* ── Overall Score Banner ─────────────────────────── */}
@@ -708,8 +756,8 @@ export function InterviewFeedback() {
                 ))}
               </div>
             </div>
-            <div className="hidden sm:block w-px h-24 bg-white/20 flex-shrink-0" />
-            <div className="flex-1 grid grid-cols-2 gap-3 w-full">
+            {starAverages && <div className="hidden sm:block w-px h-24 bg-white/20 flex-shrink-0" />}
+            {starAverages && <div className="flex-1 grid grid-cols-2 gap-3 w-full">
               {STAR_LABELS.map((key) => (
                 <div key={key} className="rounded-xl bg-white/10 px-4 py-3 backdrop-blur-sm">
                   <p className="mb-1 text-xs text-white/80">{STAR_NAMES[key]}</p>
@@ -721,7 +769,7 @@ export function InterviewFeedback() {
                   </div>
                 </div>
               ))}
-            </div>
+            </div>}
           </div>
         </div>
 
@@ -823,6 +871,7 @@ export function InterviewFeedback() {
           overallComment={sessionMeta.overallComment}
           allQuestions={allQuestions}
           avgScores={avgScores}
+          review={expertReviewed ? evaluationSource.review ?? {} : null}
         />
       )}
 
@@ -1195,8 +1244,8 @@ export function InterviewFeedback() {
                     </div>
                   </div>
 
-                  {/* ── Điểm số 4 chiều STAR ── */}
-                  <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {/* ── Điểm số 4 chiều STAR (bản chốt manual không có → ẩn) ── */}
+                  {hasStarScores(item) && <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {STAR_LABELS.map((key) => {
                       const sc = item.scores[key];
                       const barPct = `${(sc / 5) * 100}%`;
@@ -1211,7 +1260,7 @@ export function InterviewFeedback() {
                         </div>
                       );
                     })}
-                  </div>
+                  </div>}
 
                   {/* ── Câu trả lời mẫu, Hero element ── */}
                   {item.suggestion && (
@@ -1221,8 +1270,10 @@ export function InterviewFeedback() {
                           <Lightbulb className="h-3.5 w-3.5 text-white" />
                         </div>
                         <div>
-                          <p className="text-xs font-bold text-violet-950">Câu trả lời mẫu từ HR AI</p>
-                          <p className="text-[10px] text-violet-500">Học theo cấu trúc này, thay placeholder bằng kinh nghiệm thực của bạn</p>
+                          <p className="text-xs font-bold text-violet-950">{expertReviewed ? "Nhận xét của chuyên gia" : "Câu trả lời mẫu từ HR AI"}</p>
+                          <p className="text-[10px] text-violet-500">
+                            {expertReviewed ? "Góp ý riêng cho câu trả lời này" : "Học theo cấu trúc này, thay placeholder bằng kinh nghiệm thực của bạn"}
+                          </p>
                         </div>
                       </div>
                       <div className="relative p-4">
