@@ -100,6 +100,17 @@ function QuestionReview({ q, row, setRow, mode, editable }) {
         {q.redFlags?.length ? <p className="mt-1 text-xs text-amber-700">Dấu hiệu hành vi: {q.redFlags.join(", ")}</p> : null}
       </div>
 
+      {q.probe ? (
+        <div className="mt-3">
+          <p className={label}>Câu đào sâu ({q.probe.durationSeconds || 0} giây)</p>
+          <p className="mt-1 text-sm font-medium text-slate-800">{q.probe.text}</p>
+          {q.probe.reason ? <p className="mt-0.5 text-xs text-slate-500">Lý do AI chọn: {q.probe.reason}</p> : null}
+          <p className="mt-1 whitespace-pre-wrap rounded-xl border border-slate-100 p-3 text-sm text-slate-800">
+            {q.probe.transcript || <span className="italic text-slate-400">Không có câu trả lời.</span>}
+          </p>
+        </div>
+      ) : null}
+
       {showAi ? (
         <div className="mt-3 rounded-xl border border-violet-100 bg-violet-50/50 p-3 text-xs text-slate-700">
           <p className={label}>Bản nháp AI</p>

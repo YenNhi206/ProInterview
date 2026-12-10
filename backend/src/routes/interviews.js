@@ -22,6 +22,9 @@ interviewsRouter.patch("/sessions/:id", authJwt, asyncHandler(InterviewsControll
 interviewsRouter.post("/sessions/:id/complete", authJwt, asyncHandler(InterviewsController.completeSession));
 interviewsRouter.post("/sessions/:id/evaluate", authJwt, asyncHandler(InterviewsController.evaluateSession));
 interviewsRouter.get("/sessions", authJwt, asyncHandler(InterviewsController.list));
+// IV-15: câu đào sâu đã duyệt (gói Pro)
+interviewsRouter.post("/sessions/:id/probe", authJwt, asyncHandler(InterviewsController.selectProbe));
+interviewsRouter.patch("/sessions/:id/probe", authJwt, asyncHandler(InterviewsController.saveProbeAnswer));
 interviewsRouter.get("/sessions/:id/room-config", authJwt, asyncHandler(InterviewsController.getRoomConfig));
 interviewsRouter.get("/sessions/:id", authJwt, asyncHandler(InterviewsController.getById));
 // Middleware: validate image size trước khi gọi Vision API (tránh lạm dụng credits)

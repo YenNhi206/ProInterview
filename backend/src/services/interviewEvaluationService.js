@@ -13,6 +13,7 @@ import { ModerationItem, PRIORITY_RANK, SESSION_REVIEW_ITEM_TYPE } from "../mode
 import { evaluateTranscripts } from "./interviewQuestionService.js";
 import { scoreCompanyRubrics } from "./rubricScoringService.js";
 import { mergeInterviewAnswersForEval } from "../utils/mergeInterviewAnswers.js";
+import { withProbeAnswers } from "./interviewProbeService.js";
 import { isReviewedSession } from "../utils/sessionEvaluation.js";
 import { logger } from "../config/logger.js";
 import { Sentry, isSentryEnabled } from "../config/sentry.js";
@@ -152,7 +153,8 @@ export async function runDraftEvaluation(sessionId, { answers = [] } = {}) {
   try {
     const session = await InterviewSession.findById(sessionId);
     if (!session || !isReviewedSession(session)) return { ok: false, skipped: "not_reviewed" };
-    const answersToEval = mergeInterviewAnswersForEval(session.answers, answers);
+    // IV-15: câu trả lời cho câu đào sâu gộp vào câu chính (câu đào sâu không có điểm riêng).
+    const answersToEval = withProbeAnswers(session, mergeInterviewAnswersForEval(session.answers, answers));
     const questions = questionsForEvaluation(session, answersToEval);
     if (!questions) throw new Error("Phiên không có câu hỏi");
 

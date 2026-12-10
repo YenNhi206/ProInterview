@@ -101,6 +101,8 @@ const interviewSessionSchema = new Schema(
             default: [],
           },
           // IV-18: ngưỡng xử lý im lặng (spec mục 6.3) chụp lúc tạo buổi; Admin đổi thì chỉ buổi tạo sau áp dụng.
+          // IV-15: buổi được hỏi câu đào sâu (Pro + cờ INTERVIEW_PROBES_ENABLED lúc tạo buổi).
+          probesEnabled: { type: Boolean, default: false },
           silence: {
             type: new Schema(
               {
@@ -160,6 +162,22 @@ const interviewSessionSchema = new Schema(
         questionBankId: { type: Schema.Types.ObjectId, ref: "QuestionBank", default: null },
         // IV-10: kết quả xử lý im lặng (spec mục 6.2). null ở buổi trước IV-10.
         responseStatus: { type: String, enum: [...RESPONSE_STATUSES, null], default: null },
+        // IV-15: câu đào sâu đã duyệt (tối đa 1 / câu chính); AI chỉ chọn key. Trả lời gộp vào câu chính khi chấm.
+        probe: {
+          type: new Schema(
+            {
+              key: { type: String, required: true },
+              text: { type: String, required: true },
+              reason: { type: String, default: "" },
+              promptVersion: { type: String, default: "" },
+              selectedAt: { type: Date, required: true },
+              transcript: { type: String, default: "" },
+              durationSeconds: { type: Number, default: 0 },
+            },
+            { _id: false },
+          ),
+          default: undefined,
+        },
         interactionEvents: {
           type: [
             new Schema(

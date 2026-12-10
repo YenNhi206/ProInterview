@@ -415,6 +415,7 @@ Admin list user/mentor trả thêm `isOnline`, `lastSeenAt` (cửa sổ 3 phút 
 | ✅ | GET/POST | `/api/moderator/session-reviews`, `/session-reviews/:id`, `/session-reviews/:id/finalize` — IV-12: Platform Moderator duyệt, chốt kết quả buổi; thông báo `interview_feedback_ready` | `[MODERATOR]` |
 | ✅ | POST | `/api/interviews/sessions/:id/evaluate` — IV-11: buổi theo kịch bản chỉ trả kết quả moderator đã chốt; chưa chốt trả `evaluationStatus: pending_review`, AI chấm nháp nền khi `/complete` (item `session_review`) | `[AUTH]` |
 | ✅ | GET | `/api/interviews/sessions/:id/room-config` — ngưỡng im lặng của buổi + câu nhắc đã duyệt; `PATCH /sessions/:id` nhận `responseStatus`, `interactionEvents` (IV-10) | `[AUTH]` |
+| ✅ | POST/PATCH | `/api/interviews/sessions/:id/probe` — chọn câu đào sâu đã duyệt cho câu vừa trả lời (gói Pro) / lưu câu trả lời đào sâu (IV-15) | `[AUTH]` |
 | ✅ | POST | `/api/interviews/sessions/:id/analyze-face` | `[AUTH]` |
 | ⛔ | POST | `/api/interviews/generate-questions`, `/api/interviews/sessions/:id/generate-followup-questions` — trả 410 từ IV-09 | `[AUTH]` |
 | ✅ | POST | `/api/interviews/extract-cv-text` | `[AUTH]` |

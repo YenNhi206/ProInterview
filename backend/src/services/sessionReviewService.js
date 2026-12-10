@@ -155,6 +155,16 @@ export async function getSessionReview(itemId) {
       interactionEvents: answer?.interactionEvents ?? [],
       behavioralData: answer?.behavioralData ?? null,
       redFlags: answer?.redFlags ?? [],
+      // IV-15: câu đào sâu đã hỏi (nếu có) và lý do AI chọn, để moderator xem lại.
+      probe: answer?.probe
+        ? {
+            key: answer.probe.key,
+            text: answer.probe.text,
+            reason: answer.probe.reason ?? "",
+            transcript: answer.probe.transcript ?? "",
+            durationSeconds: answer.probe.durationSeconds ?? 0,
+          }
+        : null,
       aiDraft: draftByIndex.get(i) ?? null,
       final: finalByIndex.get(i) ?? null,
       company: cq ? { id: String(cq.companyId), name: rubric.companyNameById.get(String(cq.companyId)) ?? "" } : null,

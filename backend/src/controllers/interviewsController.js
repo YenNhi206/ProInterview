@@ -96,7 +96,12 @@ async function createPlannedSession(req, res) {
     quotaCharge: { resetAt: user.quota?.resetAt ?? null },
     questions,
     // IV-18: ngưỡng im lặng lấy lúc tạo buổi, buổi đang chạy không đổi theo cấu hình mới.
-    plan: { ...plan, silence: await getInterviewSilenceSettings() },
+    // IV-15: câu đào sâu đã duyệt chỉ cho gói Pro, tắt được bằng `INTERVIEW_PROBES_ENABLED=false`.
+    plan: {
+      ...plan,
+      silence: await getInterviewSilenceSettings(),
+      probesEnabled: plan.tier === "pro" && probesEnabledByFlag(),
+    },
     companyQuestions,
     // Phân tích cũ (few-shot, admin analytics) nhóm theo key phỏng vấn (`interviewRole`), không theo key vị trí.
     competencyProfile: {
@@ -189,6 +194,8 @@ import { RESPONSE_STATUSES, sanitizeInteractionEvents } from "../constants/inter
 import { ROOM_PROMPT_LINE_KEYS, promptLineText } from "../config/interviewPromptLines.js";
 import { defaultSettings } from "../config/systemSettings.js";
 import { isValidObjectId } from "mongoose";
+import { PROBE_STAGES, probesEnabledByFlag } from "../config/interviewProbes.js";
+import { saveProbeAnswer, selectProbeForAnswer } from "../services/interviewProbeService.js";
 import {
   applyIncompleteFlags,
   feedbackFromEvalResult,
@@ -293,6 +300,8 @@ function applySessionCompletion(session, { answers, totalDurationSeconds, behavi
           recordedAt:      new Date(),
           ...(backupAnswer.behavioralData && { behavioralData: backupAnswer.behavioralData }),
           ...(Array.isArray(backupAnswer.redFlags) && backupAnswer.redFlags.length > 0 && { redFlags: backupAnswer.redFlags }),
+          // IV-15: câu đào sâu ghi qua route riêng, không mất khi bù câu trả lời từ body.
+          ...(existing?.probe && { probe: existing.probe }),
         });
       } else if (existing) {
         // Patch behavioral data / red flags nếu PATCH fire-and-forget không mang theo
@@ -550,13 +559,51 @@ export const InterviewsController = {
    */
   getRoomConfig: async (req, res) => {
     if (!isValidObjectId(req.params.id)) return res.status(400).json({ success: false, error: "id không hợp lệ." });
-    const session = await InterviewSession.findOne({ _id: req.params.id, userId: req.userId }).select("plan.silence").lean();
+    const session = await InterviewSession.findOne({ _id: req.params.id, userId: req.userId })
+      .select("plan.silence plan.probesEnabled")
+      .lean();
     if (!session) return res.status(404).json({ success: false, error: "Không tìm thấy" });
     res.json({
       success: true,
       silence: session.plan?.silence ?? defaultSettings("interview"),
       promptLines: Object.fromEntries(ROOM_PROMPT_LINE_KEYS.map((k) => [k, promptLineText(k)])),
+      // IV-15: phòng chỉ hỏi chọn câu đào sâu sau câu thuộc các giai đoạn này.
+      probes: { enabled: Boolean(session.plan?.probesEnabled), stages: PROBE_STAGES },
     });
+  },
+
+  /**
+   * IV-15: `POST /api/interviews/sessions/:id/probe` { questionIndex, transcript } — chọn câu đào sâu đã duyệt
+   * cho câu vừa trả lời (tối đa 1 câu đào sâu / câu chính). `probe: null` khi không hỏi.
+   */
+  selectProbe: async (req, res) => {
+    if (!isValidObjectId(req.params.id)) return res.status(400).json({ success: false, error: "id không hợp lệ." });
+    const questionIndex = Number(req.body?.questionIndex);
+    if (!Number.isInteger(questionIndex) || questionIndex < 0) {
+      return res.status(400).json({ success: false, error: "questionIndex không hợp lệ." });
+    }
+    const transcript = typeof req.body?.transcript === "string" ? req.body.transcript : "";
+    const r = await selectProbeForAnswer({ sessionId: req.params.id, userId: req.userId, questionIndex, transcript });
+    if (!r.ok) return res.status(r.status).json({ success: false, error: r.error });
+    res.json({ success: true, probe: r.probe });
+  },
+
+  /** IV-15: `PATCH /api/interviews/sessions/:id/probe` { questionIndex, transcript, durationSeconds } — lưu câu trả lời đào sâu. */
+  saveProbeAnswer: async (req, res) => {
+    if (!isValidObjectId(req.params.id)) return res.status(400).json({ success: false, error: "id không hợp lệ." });
+    const questionIndex = Number(req.body?.questionIndex);
+    if (!Number.isInteger(questionIndex) || questionIndex < 0) {
+      return res.status(400).json({ success: false, error: "questionIndex không hợp lệ." });
+    }
+    const r = await saveProbeAnswer({
+      sessionId: req.params.id,
+      userId: req.userId,
+      questionIndex,
+      transcript: typeof req.body?.transcript === "string" ? req.body.transcript : "",
+      durationSeconds: req.body?.durationSeconds,
+    });
+    if (!r.ok) return res.status(r.status).json({ success: false, error: r.error });
+    res.json({ success: true });
   },
 
   getById: async (req, res) => {
