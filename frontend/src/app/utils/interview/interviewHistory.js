@@ -39,11 +39,16 @@ export function scoreScopeNoteOf(session) {
 
 /**
  * Trạng thái hiện cho ứng viên.
+ * - IV-11: buổi theo kịch bản chưa được chuyên gia chốt (`evaluationStatus` `awaiting_ai` / `pending_review`)
+ *   → "Chờ chuyên gia đánh giá"; trang kết quả hiện thông báo chờ.
  * - `completed` có điểm → "Đã chấm"; chưa có điểm → "Chờ chấm" (mở trang kết quả sẽ chấm).
  * - `in_progress` → "Chưa hoàn thành": không mở trang kết quả, vì trang đó gọi chấm điểm cho cả buổi chưa xong.
  */
 export function historyStatusOf(session) {
   if (session?.status === "completed") {
+    if (["awaiting_ai", "pending_review"].includes(session?.evaluationStatus)) {
+      return { label: "Chờ chuyên gia đánh giá", tone: "info", canOpen: true };
+    }
     return historyScoreOf(session) === null
       ? { label: "Chờ chấm", tone: "info", canOpen: true }
       : { label: "Đã chấm", tone: "success", canOpen: true };

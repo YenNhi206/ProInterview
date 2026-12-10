@@ -30,6 +30,7 @@ import {
   aiAnswerToLevel, getCompetency, isValidCompetencyKey, matchCompetencyKeysInText,
 } from "./competencyFramework.js";
 import { logger } from "../config/logger.js";
+import { VISIBLE_EVALUATION_FILTER, isReviewedSession, visibleEvaluation } from "../utils/sessionEvaluation.js";
 
 export const COMPETENCY_PROFILE_VERSION = "pr06-v1";
 export const LEVEL_WEIGHTS = Object.freeze({
@@ -53,8 +54,9 @@ export function questionCompetencyKey(question) {
 // ── Gom bằng chứng ───────────────────────────────────────────────────────────────────────────
 
 async function interviewEvidence(userId) {
-  const sessions = await InterviewSession.find({ userId, status: "completed", "feedback.perQuestion.0": { $exists: true } })
-    .select("questions.question questions.competencyId answers feedback.perQuestion inferredRole competencyProfile.roleCategory completedAt createdAt")
+  // IV-11: chỉ kết quả hiện được — buổi cũ đã chấm, buổi mới đã được moderator chốt (`finalEvaluation`).
+  const sessions = await InterviewSession.find({ userId, status: "completed", ...VISIBLE_EVALUATION_FILTER })
+    .select("questions.question questions.competencyId answers evaluationStatus feedback.perQuestion finalEvaluation.perQuestion inferredRole competencyProfile.roleCategory completedAt createdAt")
     .lean();
   const out = [];
   for (const s of sessions) {
@@ -63,8 +65,9 @@ async function interviewEvidence(userId) {
     (s.questions ?? []).forEach((q, i) => {
       const key = questionCompetencyKey(q);
       if (!key) return;
-      const item = (s.feedback?.perQuestion ?? []).find((p) => p.questionIndex === i);
-      const answer = (s.answers ?? []).find((a) => a.questionIndex === i) ?? null;
+      const item = (visibleEvaluation(s)?.perQuestion ?? []).find((p) => p.questionIndex === i);
+      // Buổi mới: điểm chốt đã nằm trong `finalEvaluation`, không đọc `moderatorOverride` trên câu trả lời.
+      const answer = isReviewedSession(s) ? null : (s.answers ?? []).find((a) => a.questionIndex === i) ?? null;
       if (!item && !answer?.moderatorOverride) return;
       const level = aiAnswerToLevel(item ?? {}, { answer });
       if (level === null) return;

@@ -90,6 +90,8 @@ async function createPlannedSession(req, res) {
     hrGender,
     questionsAllowed: questions.length,
     status: "in_progress",
+    // IV-11: kết quả do moderator chốt; AI chấm nháp khi buổi hoàn thành.
+    evaluationStatus: "awaiting_ai",
     planAtTime: user.plan,
     quotaCharge: { resetAt: user.quota?.resetAt ?? null },
     questions,
@@ -122,10 +124,12 @@ async function createPlannedSession(req, res) {
 
 /** Trường trả về ở danh sách lịch sử phỏng vấn (C-09); không kèm câu trả lời, transcript, hành vi. */
 const SESSION_LIST_FIELDS =
-  "status inferredRole hrGender createdAt completedAt totalDurationSeconds feedbackGeneratedAt feedback.overallScore feedback.generalComment";
+  "status evaluationStatus inferredRole hrGender createdAt completedAt totalDurationSeconds feedbackGeneratedAt feedback.overallScore feedback.generalComment";
 /** Trường chỉ đọc để tính `historyScoreOf`, bỏ khỏi response. */
 const SESSION_LIST_SCORE_FIELDS =
-  "questions.source feedback.perQuestion.questionIndex feedback.perQuestion.overall5 feedback.perQuestion.score answers.questionIndex answers.moderatorOverride.overall";
+  "questions.source feedback.perQuestion.questionIndex feedback.perQuestion.overall5 feedback.perQuestion.score answers.questionIndex answers.moderatorOverride.overall " +
+  // IV-11: buổi đã chốt lấy điểm từ bản chốt.
+  "finalEvaluation.overallScore finalEvaluation.generalComment finalEvaluation.perQuestion.questionIndex finalEvaluation.perQuestion.overall5 finalEvaluation.perQuestion.score";
 
 /** Gói Pro còn hạn (cùng điều kiện chặn sinh câu follow-up). */
 function isProUser(user) {
@@ -185,6 +189,78 @@ import { RESPONSE_STATUSES, sanitizeInteractionEvents } from "../constants/inter
 import { ROOM_PROMPT_LINE_KEYS, promptLineText } from "../config/interviewPromptLines.js";
 import { defaultSettings } from "../config/systemSettings.js";
 import { isValidObjectId } from "mongoose";
+import {
+  applyIncompleteFlags,
+  feedbackFromEvalResult,
+  questionsForEvaluation,
+  startDraftEvaluation,
+} from "../services/interviewEvaluationService.js";
+import { candidateSessionView, isFinalized, isReviewedSession, visibleEvaluation } from "../utils/sessionEvaluation.js";
+
+/** Trường hành vi theo câu trả kèm kết quả (mọi trạng thái chấm). */
+function behavioralPerQuestionOf(session) {
+  return (session.answers ?? []).map((a) => ({
+    questionIndex: a.questionIndex,
+    behavioralData: a.behavioralData ?? null,
+    redFlags: a.redFlags ?? [],
+  }));
+}
+
+/** Phần chung của response `/evaluate` (không chứa điểm). */
+function evaluationEnvelope(session) {
+  return {
+    inferredRole: session.inferredRole,
+    totalDurationSeconds: session.totalDurationSeconds,
+    behavioralSummary: session.behavioralSummary ?? null,
+    behavioralPerQuestion: behavioralPerQuestionOf(session),
+    freeQuestionCount: freeQuestionCountOf(session),
+  };
+}
+
+/**
+ * Response `/evaluate` từ kết quả hiện được (`feedback` buổi cũ, `finalEvaluation` buổi đã chốt — cùng shape).
+ * Buổi đã chốt: điểm rubric lấy từ bản chốt (moderator có thể sửa), không lấy bản nháp trên `answers`.
+ */
+async function evaluationResponseOf(session, evaluation) {
+  const finalized = isFinalized(session);
+  if (!finalized) {
+    // JB-07: chấm bù rubric cho câu doanh nghiệp chưa chấm (session cũ / lần trước LLM lỗi).
+    await scoreMissingRubricsWithClaim(session, { userId: session.userId }).catch((err) =>
+      logger.error("rubric_scoring_backfill_failed", { sessionId: String(session._id), error: err?.message }),
+    );
+  }
+  const rubricByQ = await rubricFeedbackByQuestion(session);
+  const openReports = await openReportTypesBySession(session);
+  return {
+    success: true,
+    evaluationStatus: session.evaluationStatus ?? null,
+    evaluation: {
+      overallComment: evaluation.generalComment ?? "",
+      perQuestion: (evaluation.perQuestion ?? []).map((q) => {
+        const rubric = rubricByQ.get(q.questionIndex);
+        const moderation = moderationFieldsFor(session, q.questionIndex, openReports);
+        return {
+          questionIndex: q.questionIndex,
+          overall: q.overall5 ?? (q.score / 20),
+          scores: q.scores ?? { clarity: 0, structure: 0, relevance: 0, credibility: 0 },
+          shrmLevel: SHRM_LEVELS.includes(q.shrmLevel) ? q.shrmLevel : "", // AI-13: không gán "proficient"
+          strengths: q.strengths ?? [],
+          improvements: q.improvements ?? [],
+          suggestion: q.suggestion ?? "",
+          ...(finalized
+            ? { ...moderation, evaluationIncomplete: false, incompleteFields: [], moderatorOverride: null, responseStatus: q.responseStatus ?? moderation.responseStatus }
+            : moderation),
+          ...(rubric && finalized
+            ? { ...rubric, rubricStatus: q.rubricScores?.length ? "scored" : rubric.rubricStatus, rubricScores: q.rubricScores ?? [] }
+            : rubric),
+        };
+      }),
+    },
+    overallScore: evaluation.overallScore,
+    generalComment: evaluation.generalComment,
+    ...evaluationEnvelope(session),
+  };
+}
 
 /**
  * Đánh `completed` cho buổi `in_progress` (chưa lưu): bù câu trả lời dự phòng từ client cho câu chưa có transcript
@@ -374,10 +450,13 @@ export const InterviewsController = {
 
       // Idempotent: nếu đã completed thì trả về ngay, không ghi đè
       if (session.status === "completed") {
+        // IV-11: lần chấm nháp trước lỗi → thử lại (hàm tự bỏ qua khi đã chấm hoặc đang chấm).
+        if (session.evaluationStatus === "awaiting_ai") startDraftEvaluation(session._id);
         return res.json({
           success: true,
           sessionId: session._id,
           status: "completed",
+          evaluationStatus: session.evaluationStatus ?? null,
           message: "already_completed",
         });
       }
@@ -391,9 +470,10 @@ export const InterviewsController = {
       }
 
       applySessionCompletion(session, { answers, totalDurationSeconds, behavioralSummary });
-      // Feedback sẽ được tạo bởi /evaluate — không gán gì ở đây
+      // Buổi cũ: feedback tạo bởi /evaluate. IV-11: buổi theo kịch bản chấm nháp nền ngay sau khi lưu.
 
       await session.save();
+      if (isReviewedSession(session)) startDraftEvaluation(session._id);
 
       logger.info("interview_session_completed", {
         userId,
@@ -406,6 +486,7 @@ export const InterviewsController = {
         success:   true,
         sessionId: session._id,
         status:    "completed",
+        evaluationStatus: session.evaluationStatus ?? null,
         message:   "session_completed_pending_evaluation",
       });
     } catch (error) {
@@ -433,9 +514,18 @@ export const InterviewsController = {
       ]);
       const isPro = isProUser(user);
       const list = sessions.map((s) => {
-        const { questions, answers, feedback, ...rest } = s;
-        const { perQuestion, ...feedbackSummary } = feedback ?? {};
-        return { ...rest, feedback: feedbackSummary, ...historyScoreOf(s, isPro) };
+        const { questions, answers, feedback, finalEvaluation, ...rest } = s;
+        // IV-11: buổi mới chỉ hiện điểm sau khi moderator chốt; chưa chốt → không điểm, `evaluationStatus` cho nhãn.
+        const reviewed = isReviewedSession(s);
+        const shown = (reviewed ? visibleEvaluation(s) : feedback) ?? {};
+        const { perQuestion, ...feedbackSummary } = shown;
+        return {
+          ...rest,
+          evaluationStatus: s.evaluationStatus ?? null,
+          ...(reviewed && !isFinalized(s) ? { feedbackGeneratedAt: null } : {}),
+          feedback: reviewed ? { overallScore: shown.overallScore, generalComment: shown.generalComment } : feedbackSummary,
+          ...historyScoreOf({ ...s, feedback: shown, answers: reviewed ? [] : answers }, isPro),
+        };
       });
       res.json({ success: true, list });
     } catch (error) {
@@ -463,7 +553,8 @@ export const InterviewsController = {
     try {
       const session = await InterviewSession.findOne({ _id: req.params.id, userId: req.userId });
       if (!session) return res.status(404).json({ success: false, error: "Không tìm thấy" });
-      res.json({ success: true, session });
+      // IV-11: không bao giờ trả bản nháp AI; buổi chưa chốt không có điểm.
+      res.json({ success: true, session: candidateSessionView(session) });
     } catch (error) {
       res.status(500).json({ success: false, error: error.message });
     }
@@ -514,43 +605,32 @@ export const InterviewsController = {
       const session = await InterviewSession.findOne({ _id: id, userId: req.userId });
       if (!session) return res.status(404).json({ success: false, error: "Không tìm thấy phiên" });
 
+      // IV-11: buổi theo kịch bản — ứng viên chỉ thấy kết quả moderator đã chốt.
+      if (isReviewedSession(session)) {
+        if (isFinalized(session) && session.finalEvaluation?.perQuestion?.length) {
+          return res.json(await evaluationResponseOf(session, session.finalEvaluation));
+        }
+        if (session.status === "abandoned") {
+          return res.status(409).json({
+            success: false,
+            error: "Phiên phỏng vấn đã quá 24 giờ và bị đánh dấu bỏ dở. Vui lòng bắt đầu buổi mới.",
+          });
+        }
+        if (session.status === "in_progress") {
+          applySessionCompletion(session, {
+            answers: Array.isArray(answers) ? answers.filter((a) => String(a?.transcript ?? "").trim()) : [],
+          });
+          await session.save();
+          logger.info("interview_session_completed_on_evaluate", { userId: req.userId, sessionId: id });
+        }
+        // Chưa chấm nháp (hoặc lần trước lỗi) → chấm nền; idempotent.
+        if (session.evaluationStatus === "awaiting_ai") startDraftEvaluation(session._id, { answers });
+        return res.json({ success: true, evaluationStatus: "pending_review", evaluation: null, ...evaluationEnvelope(session) });
+      }
+
       // Idempotent: return cached feedback if already evaluated (skip LLM call)
       if (session.feedbackGeneratedAt && session.feedback?.perQuestion?.length > 0) {
-        // JB-07: chấm bù rubric cho câu doanh nghiệp chưa chấm (session cũ / lần trước LLM lỗi).
-        await scoreMissingRubricsWithClaim(session, { userId: req.userId }).catch((err) =>
-          logger.error("rubric_scoring_backfill_failed", { sessionId: id, error: err?.message }),
-        );
-        const rubricByQ = await rubricFeedbackByQuestion(session);
-        const openReports = await openReportTypesBySession(session);
-        const cachedBehavioralPerQuestion = session.answers.map((a) => ({
-          questionIndex: a.questionIndex,
-          behavioralData: a.behavioralData ?? null,
-          redFlags: a.redFlags ?? [],
-        }));
-        return res.json({
-          success:        true,
-          evaluation: {
-            overallComment: session.feedback.generalComment ?? "",
-            perQuestion: session.feedback.perQuestion.map(q => ({
-              questionIndex: q.questionIndex,
-              overall:       q.overall5 ?? (q.score / 20),
-              scores:        q.scores ?? { clarity: 0, structure: 0, relevance: 0, credibility: 0 },
-              shrmLevel:     SHRM_LEVELS.includes(q.shrmLevel) ? q.shrmLevel : "", // AI-13: không gán "proficient"
-              strengths:     q.strengths ?? [],
-              improvements:  q.improvements ?? [],
-              suggestion:    q.suggestion ?? "",
-              ...moderationFieldsFor(session, q.questionIndex, openReports),
-              ...rubricByQ.get(q.questionIndex),
-            })),
-          },
-          overallScore:   session.feedback.overallScore,
-          generalComment: session.feedback.generalComment,
-          inferredRole:   session.inferredRole,
-          totalDurationSeconds: session.totalDurationSeconds,
-          behavioralSummary:      session.behavioralSummary ?? null,
-          behavioralPerQuestion:  cachedBehavioralPerQuestion,
-          freeQuestionCount:      freeQuestionCountOf(session),
-        });
+        return res.json(await evaluationResponseOf(session, session.feedback));
       }
 
       // Đề xuất ay: buổi bỏ dở (N-07) không chấm — không vào lịch sử hay hồ sơ năng lực, chấm chỉ tốn lượt gọi LLM.
@@ -577,18 +657,8 @@ export const InterviewsController = {
       const answersToEval = mergeInterviewAnswersForEval(session.answers, answers);
 
       // Resolve questions: session > build từ questionText trong answers (phiên cũ)
-      let questionsToUse = session.questions;
-      if (!questionsToUse?.length) {
-        if (answersToEval.some(a => a.questionText)) {
-          questionsToUse = answersToEval.map((a, i) => ({
-            question:        a.questionText || `Câu hỏi ${i + 1}`,
-            layer:           "behavior",
-            competencyName:  "Năng lực tổng quát",
-          }));
-        } else {
-          return res.status(400).json({ success: false, error: "Phiên không có câu hỏi" });
-        }
-      }
+      const questionsToUse = questionsForEvaluation(session, answersToEval);
+      if (!questionsToUse) return res.status(400).json({ success: false, error: "Phiên không có câu hỏi" });
 
       // Atomic claim: prevents duplicate LLM calls when two requests arrive concurrently
       // before either has written feedbackGeneratedAt. The claim is released (unset) in the
@@ -624,42 +694,12 @@ export const InterviewsController = {
       ]);
 
       // Persist to MongoDB
-      const BADGE_MAP = { excellent: "Xuất sắc", proficient: "Tốt", developing: "Cần cải thiện" };
-      session.feedback = {
-        overallScore:   Math.round(
-          evalResult.perQuestion.reduce((s, q) => s + q.overall, 0)
-          / (evalResult.perQuestion.length || 1) * 20
-        ),
-        generalComment: evalResult.overallComment,
-        perQuestion: evalResult.perQuestion.map(q => ({
-          questionIndex: q.questionIndex,
-          score:         Math.round(q.overall * 20),
-          badge:         BADGE_MAP[q.shrmLevel], // AI-13: thiếu mức SHRM thì không gắn nhãn "Tốt"
-          strengths:     q.strengths,
-          improvements:  q.improvements,
-          scores:        q.scores,
-          shrmLevel:     q.shrmLevel,
-          suggestion:    q.suggestion,
-          overall5:      q.overall,
-        })),
-        isLockedForFree: false,
-        promptVersion:   evalResult.promptVersion ?? "",
-      };
+      session.feedback = feedbackFromEvalResult(evalResult);
       session.feedbackGeneratedAt = new Date();
       if (!session.questions?.length && questionsToUse?.length) {
         session.questions = questionsToUse;
       }
-      // Cờ "chấm thiếu tiêu chí" lưu trên answers[i] (spec S1 §1.4); câu không có answer thì thêm entry.
-      for (const q of evalResult.perQuestion) {
-        let answer = session.answers.find((a) => a.questionIndex === q.questionIndex);
-        if (!answer && q.evaluationIncomplete) {
-          session.answers.push({ questionIndex: q.questionIndex, transcript: "" });
-          answer = session.answers[session.answers.length - 1];
-        }
-        if (!answer) continue;
-        answer.evaluationIncomplete = Boolean(q.evaluationIncomplete);
-        answer.incompleteFields = q.incompleteFields ?? [];
-      }
+      applyIncompleteFlags(session, evalResult);
       await session.save();
       scheduleCompetencyRecompute(session.userId); // PR-06: cập nhật hồ sơ năng lực
 
@@ -675,13 +715,6 @@ export const InterviewsController = {
       logger.info("evaluate_session_ok", { userId: req.userId, sessionId: id, overallScore: session.feedback.overallScore });
       const rubricByQ = await rubricFeedbackByQuestion(session);
 
-      // Build per-question behavioral lookup
-      const behavioralPerQuestion = session.answers.map((a) => ({
-        questionIndex: a.questionIndex,
-        behavioralData: a.behavioralData ?? null,
-        redFlags: a.redFlags ?? [],
-      }));
-
       res.json({
         success:        true,
         evaluation:     {
@@ -695,11 +728,8 @@ export const InterviewsController = {
         },
         overallScore:   session.feedback.overallScore,
         generalComment: evalResult.overallComment,
-        inferredRole:   session.inferredRole,
-        totalDurationSeconds: session.totalDurationSeconds,
-        behavioralSummary:      session.behavioralSummary ?? null,
-        behavioralPerQuestion,
-        freeQuestionCount:      freeQuestionCountOf(session),
+        evaluationStatus: null,
+        ...evaluationEnvelope(session),
       });
     } catch (error) {
       // Release the evaluation claim so the user can retry after a transient LLM/network failure.

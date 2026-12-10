@@ -10,6 +10,7 @@ const { Schema } = mongoose;
  *     → item `question_report` / `evaluation_report`.
  *   - LLM chấm thiếu tiêu chí sau khi retry → item `evaluation_incomplete` (tự động, priority high).
  *   - AI sàng lọc khóa học khi mentor gửi duyệt → item `course_prescreen` (AI-08, không vào hàng đợi HITL).
+ *   - AI chấm nháp xong một buổi phỏng vấn theo kịch bản → item `session_review` (IV-11, 1 item mỗi buổi).
  *
  * `snapshot` chụp câu hỏi / transcript / điểm AI tại thời điểm tạo để moderator review đúng
  * thứ người dùng đã thấy, kể cả khi câu hỏi trong bank bị sửa sau đó.
@@ -22,9 +23,14 @@ const { Schema } = mongoose;
 export const HITL_QUEUE_TYPES = ["question_report", "evaluation_report", "evaluation_incomplete"];
 /** JB-04: báo cáo tin tuyển dụng — màn riêng (JB-17, `?type=job_post_report`), không lẫn vào hàng đợi phỏng vấn. */
 export const JOB_POST_REPORT_ITEM_TYPE = "job_post_report";
+/**
+ * IV-11: duyệt và chốt kết quả cả buổi phỏng vấn AI (spec mục 7). Loại riêng, không lẫn 3 loại HITL theo câu:
+ * không có trong hàng đợi mặc định và KPI hàng đợi; lọc `?type=session_review`, màn duyệt ở IV-12.
+ */
+export const SESSION_REVIEW_ITEM_TYPE = "session_review";
 /** Loại xem / nhận / xử lý được qua /api/moderator/queue/* (lọc `type` rõ ràng). Không gồm `course_prescreen`. */
-export const QUEUE_ITEM_TYPES = [...HITL_QUEUE_TYPES, JOB_POST_REPORT_ITEM_TYPE];
-export const MODERATION_ITEM_TYPES = [...HITL_QUEUE_TYPES, "course_prescreen", JOB_POST_REPORT_ITEM_TYPE];
+export const QUEUE_ITEM_TYPES = [...HITL_QUEUE_TYPES, JOB_POST_REPORT_ITEM_TYPE, SESSION_REVIEW_ITEM_TYPE];
+export const MODERATION_ITEM_TYPES = [...HITL_QUEUE_TYPES, "course_prescreen", JOB_POST_REPORT_ITEM_TYPE, SESSION_REVIEW_ITEM_TYPE];
 export const MODERATION_ITEM_STATUSES = ["open", "in_review", "resolved", "dismissed"];
 export const MODERATION_RESOLUTION_ACTIONS = ["dismiss", "deprecate_question", "edit_question", "override_score", "hide_job"];
 /** Sort theo chuỗi "priority" ra normal > low > high (alphabet) — sắp xếp hàng đợi bằng rank số. */
@@ -101,6 +107,12 @@ moderationItemSchema.index(
 moderationItemSchema.index(
   { type: 1, "refs.sessionId": 1, "refs.questionIndex": 1 },
   { unique: true, partialFilterExpression: { type: "evaluation_incomplete" } },
+);
+
+// IV-11: session_review — đúng 1 item mỗi buổi.
+moderationItemSchema.index(
+  { type: 1, "refs.sessionId": 1 },
+  { unique: true, partialFilterExpression: { type: "session_review" }, name: "session_review_per_session" },
 );
 
 // course_prescreen: 1 item / khóa, mỗi lần gửi duyệt cập nhật lại (upsert).

@@ -719,6 +719,9 @@ erDiagram
         int totalDurationSeconds
         string shareToken
         date feedbackGeneratedAt
+        enum evaluationStatus "awaiting_ai|pending_review|finalized|null (IV-11)"
+        object aiDraftEvaluation "AI chấm nháp, chỉ moderator xem"
+        object finalEvaluation "moderator chốt"
     }
     INTERVIEW_QUESTION {
         string id
@@ -803,7 +806,7 @@ erDiagram
     }
     MODERATION_ITEM {
         ObjectId _id PK
-        enum type "question_report|evaluation_report|evaluation_incomplete|course_prescreen|job_post_report"
+        enum type "question_report|evaluation_report|evaluation_incomplete|course_prescreen|job_post_report|session_review"
         enum status "open|in_review|resolved|dismissed"
         enum priority "low|normal|high"
         int priorityRank "tự tính"
