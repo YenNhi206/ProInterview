@@ -14,6 +14,7 @@ import {
   returnInterviewScriptBody,
   archiveInterviewScriptBody,
   createQuestionBody,
+  generateBankQuestionsBody,
   editQuestionBody,
   approveQuestionBody,
   deprecateQuestionBody,
@@ -29,6 +30,7 @@ import {
   reviewAiImprovementBody,
 } from "../dto/moderator.dto.js";
 import { listQuestionGaps } from "../services/interviewQuestionGapService.js";
+import { generateBankQuestionDrafts } from "../services/bankQuestionGenService.js";
 import * as sessionReviewService from "../services/sessionReviewService.js";
 import * as aiImprovementReviewService from "../services/aiImprovementReviewService.js";
 import { listJobsForModerator, setJobVisibility } from "../services/jobPostModerationService.js";
@@ -89,6 +91,8 @@ export const ModeratorController = {
   returnInterviewScript: handle(returnInterviewScriptBody, "body", (b, req) => interviewScriptService.returnScript(req.params.id, b, req.userId), { needsId: true }),
   archiveInterviewScript: handle(archiveInterviewScriptBody, "body", (b, req) => interviewScriptService.archiveScript(req.params.id, b, req.userId), { needsId: true }),
   createQuestion: handle(createQuestionBody, "body", (b, req) => questionBankService.createQuestion(b, req.userId), { okStatus: 201 }),
+  // IV-03: câu nháp `pending_review`, duyệt ở cùng trang trước khi vào kế hoạch buổi.
+  generateBankQuestions: handle(generateBankQuestionsBody, "body", (b, req) => generateBankQuestionDrafts({ ...b, userId: req.userId }), { okStatus: 201 }),
   editQuestion: handle(editQuestionBody, "body", (b, req) => questionBankService.editQuestion(req.params.id, b, req.userId), { needsId: true }),
   approveQuestion: handle(approveQuestionBody, "body", (b, req) => questionBankService.approveQuestion(req.params.id, b, req.userId), { needsId: true }),
   deprecateQuestion: handle(deprecateQuestionBody, "body", (b, req) => questionBankService.deprecateQuestion(req.params.id, b, req.userId), { needsId: true }),
