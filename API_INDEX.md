@@ -364,6 +364,8 @@ Routers mount: `/api/auth`, `/api/mentors`, `/api/bookings`, `/api/plans`, `/api
 | PATCH | `/api/admin/reviews/:id/visibility` | Ẩn/hiện — body `{ isVisible: boolean }`, cập nhật lại stats mentor/khóa |
 | GET | `/api/reviews/mine` | `[AUTH]` Đánh giá của user cho `targetType` + `targetId` → `{ hasReview, review? }` |
 | GET | `/api/admin/system/overview` | Auth, gói, dịch vụ, Mongo topology |
+| GET | `/api/admin/settings` | **IV-18.** Cấu hình Admin chỉnh được → `settings { interview: { silenceCheckAfterSec, repromptWaitSec, maxReprompts } }` (chưa lưu thì mặc định 10 / 8 / 2) và `schema { interview: [{ name, label, min, max, default }] }` |
+| PATCH | `/api/admin/settings` | **IV-18.** Body `{ interview: { silenceCheckAfterSec?, repromptWaitSec?, maxReprompts? } }`; khóa không gửi giữ nguyên. Số nguyên trong khoảng (`silenceCheckAfterSec`, `repromptWaitSec` 5–60, `maxReprompts` 0–3); sai, khóa lạ hoặc body rỗng → **400**, không ghi khóa nào. Ghi `updatedBy`, nhật ký `adminAuditLog`. Trả như GET. Ngưỡng chụp vào `InterviewSession.plan.silence` lúc tạo buổi: buổi đang chạy giữ ngưỡng cũ. FE: khối "Phỏng vấn AI" ở `/admin/settings` |
 | GET | `/api/admin/system/transaction-support` | Kiểm tra MongoDB transactions |
 | GET | `/api/admin/content/stats` | Thống kê phiên AI, CV, khóa + `interviewOps` (7 ngày, few-shot) |
 | GET | `/api/admin/content/interview-sessions` | Phiên phỏng vấn AI gần đây + câu hỏi đã lưu (`?limit=30`) |
