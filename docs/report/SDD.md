@@ -449,6 +449,8 @@ Table 4.2 : Table Descriptions
 
 ##### 3.4.7 Generate Follow-up Questions
 
+> Retired in December 2026 (IV-09): both question-generation endpoints return 410 and no LLM call generates a question during a session. Kept for sessions created before the change. The scripted flow is in 3.4.10 to 3.4.14.
+
 3.4.7.1 Generate Follow-up Questions - Class
 
 *(Editable diagram: `docs/detailed-design/3.4_AI_Mock_Interview.drawio`, page "3.4.7 Generate Follow-up Questions - Class".)*
@@ -488,6 +490,170 @@ Table 4.2 : Table Descriptions
 *(Editable diagram: `docs/detailed-design/3.4_AI_Mock_Interview.drawio`, page "3.4.9 Pre-generate Avatar Video - Sequence".)*
 
 *Figure 3.4.9.2 Sequence Diagram*
+
+##### 3.4.10 Plan and Start a Scripted Interview (IV-07, IV-08)
+
+The interview follows an approved script for the role. The plan is built from approved questions only; no LLM call is made.
+
+```mermaid
+sequenceDiagram
+    actor C as Candidate
+    participant FE as Interview page
+    participant IC as InterviewsController
+    participant PS as interviewPlanService
+    participant MS as interviewSkillMatchingService
+    participant DB as MongoDB
+    C->>FE: choose role, expected salary, CV / JD
+    FE->>IC: POST /api/interviews/sessions/plan-preview
+    IC->>PS: prepareInterviewSession(tier, roleCategory, …)
+    PS->>MS: matchSkillsForInterview(CV, JD, job post)
+    MS-->>PS: matched skills with priority A/B/C and evidence
+    PS->>DB: approved InterviewScript, RoleSkillProfile, approved QuestionBank
+    PS-->>IC: plan (skills to ask, question gaps) + questions
+    IC-->>FE: preview (no quota used)
+    C->>FE: start
+    FE->>IC: POST /api/interviews/sessions {roleCategory, …}
+    IC->>PS: prepareInterviewSession(...)
+    IC->>DB: User quota.interviewUsed + 1 (atomic, 403 when used up)
+    IC->>DB: InterviewSession.create(status in_progress, evaluationStatus awaiting_ai,<br/>plan + silence settings + probesEnabled (Pro), questions)
+    IC-->>FE: 201 session
+    FE->>IC: POST /api/ai/interview/pregenerate {sessionId, questionIndexes}
+    Note over IC: videos come from the Redis cache after warmup (3.4.14)
+    FE->>IC: GET /sessions/:id/room-config
+    IC-->>FE: silence thresholds, approved prompt lines, probes {enabled, stages}
+```
+
+*Figure 3.4.10 Sequence Diagram*
+
+##### 3.4.11 Answer, Silence Handling and Probe Question (IV-10, IV-15)
+
+```mermaid
+sequenceDiagram
+    actor C as Candidate
+    participant R as InterviewRoom (browser)
+    participant IC as InterviewsController
+    participant PR as interviewProbeService
+    participant LLM as LLM provider
+    participant DB as MongoDB
+    R->>C: avatar video of question i (transition line read first)
+    alt candidate silent past the threshold
+        R->>C: approved prompt "Bạn có nghe rõ…", repeat question (≤ maxReprompts)
+        R->>R: still silent → responseStatus no_response, move on
+    else candidate answers
+        R->>R: browser speech-to-text, face metrics
+    end
+    R->>IC: PATCH /sessions/:id {transcript, responseStatus, interactionEvents}
+    IC->>DB: $set answers[i] fields
+    opt Pro, stage cv_experience / technical / behavioral, answered ≥ 8 words
+        R->>IC: POST /sessions/:id/probe {questionIndex, transcript}
+        IC->>PR: selectProbeForAnswer
+        PR->>LLM: probe_select prompt (choose one approved key or none)
+        LLM-->>PR: {key, reason}
+        PR->>PR: key outside the approved set → none; log interview_probe_selected
+        PR->>DB: answers[i].probe {key, text, reason, promptVersion}
+        IC-->>R: probe {key, text} or null
+        R->>C: read the approved probe question, listen ≤ 120 s
+        R->>IC: PATCH /sessions/:id/probe {transcript, durationSeconds}
+    end
+```
+
+*Figure 3.4.11 Sequence Diagram*
+
+##### 3.4.12 Complete Interview and AI Draft Evaluation (IV-11)
+
+```mermaid
+sequenceDiagram
+    participant R as InterviewRoom
+    participant IC as InterviewsController
+    participant ES as interviewEvaluationService
+    participant LLM as LLM provider
+    participant RS as rubricScoringService
+    participant DB as MongoDB
+    R->>IC: POST /sessions/:id/complete
+    IC->>DB: status completed
+    IC-->>R: 200 (evaluationStatus awaiting_ai)
+    IC-)ES: startDraftEvaluation (background)
+    ES->>DB: claim feedbackGeneratedAt (only completed + awaiting_ai)
+    ES->>ES: merge probe answers into the main answer
+    par
+        ES->>LLM: evaluation prompt per question
+    and
+        ES->>RS: scoreCompanyRubrics (company questions, JB-07)
+    end
+    alt LLM failed
+        ES->>DB: release the claim, stay awaiting_ai (retried by /complete or /evaluate)
+    else
+        ES->>DB: aiDraftEvaluation, evaluationStatus pending_review
+        ES->>DB: upsert ModerationItem type session_review (one per session)
+    end
+    R->>IC: POST /sessions/:id/evaluate
+    IC-->>R: {evaluationStatus: pending_review, evaluation: null}
+```
+
+*Figure 3.4.12 Sequence Diagram*
+
+##### 3.4.13 Review and Finalize Interview Result (IV-12, IV-13)
+
+```mermaid
+sequenceDiagram
+    actor M as Platform Moderator
+    participant MP as /moderator/session-reviews
+    participant MC as ModeratorController
+    participant SR as sessionReviewService
+    participant DB as MongoDB
+    participant N as notificationDeliveryService
+    actor C as Candidate
+    M->>MP: open the review list
+    MP->>MC: GET /api/moderator/session-reviews
+    M->>MP: open one session
+    MP->>MC: PATCH /api/moderator/queue/:id/claim
+    MP->>MC: GET /api/moderator/session-reviews/:id
+    MC->>SR: getSessionReview
+    SR-->>MP: questions, answer guide, transcripts, probe + AI reason,<br/>silence events, AI draft scores, rubric criteria (no candidate name)
+    M->>MP: score 0–5 per scored question, comments (ai_assisted or manual)
+    MP->>MC: POST /api/moderator/session-reviews/:id/finalize
+    MC->>SR: finalizeSessionReview (holder of the claim only)
+    SR->>DB: finalEvaluation, evaluationStatus finalized (only from pending_review)
+    SR->>DB: ModerationItem resolved, action finalize_session
+    SR->>N: interview_feedback_ready
+    SR->>DB: scheduleCompetencyRecompute (PR-06)
+    N-->>C: notification
+    C->>MC: POST /api/interviews/sessions/:id/evaluate
+    Note over C: result page shows the finalized evaluation and "Đã được chuyên gia duyệt"
+```
+
+*Figure 3.4.13 Sequence Diagram*
+
+##### 3.4.14 Question Bank Drafts and Video Warmup (IV-03, IV-19)
+
+```mermaid
+sequenceDiagram
+    actor M as Platform Moderator
+    participant MC as ModeratorController
+    participant BQ as bankQuestionGenService
+    participant LLM as LLM provider
+    participant DB as MongoDB
+    actor O as Operator
+    participant W as warmupInterviewBankVideos
+    participant AV as avatarService
+    participant V as Video provider (D-ID / ElevenLabs)
+    M->>MC: POST /api/moderator/questions/generate {roleCategory, skillKey}
+    MC->>BQ: generateBankQuestionDrafts
+    BQ->>DB: check skill belongs to the role's skill profile
+    BQ->>LLM: bank_question_gen prompt
+    LLM-->>BQ: questions with type, difficulty, key points, red flags
+    BQ->>DB: QuestionBank status pending_review (duplicates skipped)
+    M->>MC: PATCH /api/moderator/questions/:id/approve
+    Note over DB: only approved questions enter a session plan
+    O->>W: npm run warmup:interview-videos:dry
+    W->>AV: hasCachedVideo(text, gender) for approved bank questions + prompt lines
+    W-->>O: videos to render, estimated cost
+    O->>W: npm run warmup:interview-videos
+    W->>AV: generateVideoForQuestion(persistVideo, videoScope interview_bank)
+    AV->>V: render (TTS + lip-sync), mirror to Cloudinary, cache in Redis
+```
+
+*Figure 3.4.14 Sequence Diagram*
 
 #### 3.5 Mentor Discovery
 
