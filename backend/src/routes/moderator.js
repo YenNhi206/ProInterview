@@ -35,6 +35,8 @@ moderatorRouter.patch("/courses/:id/archive", asyncHandler(AdminController.archi
 
 // ── Ngân hàng câu hỏi (HITL — spec S1 §3) ────────────────────────────────────
 // "/questions/bulk" phải đứng trước "/questions/:id" để không bị bắt nhầm làm :id.
+// IV-02: danh mục kỹ năng (IV-01) cho bộ lọc / form sửa câu.
+moderatorRouter.get("/skills", asyncHandler(ModeratorController.listInterviewSkills));
 moderatorRouter.get("/questions", asyncHandler(ModeratorController.listQuestions));
 moderatorRouter.post("/questions/bulk", asyncHandler(ModeratorController.bulkQuestions));
 moderatorRouter.post("/questions", asyncHandler(ModeratorController.createQuestion));

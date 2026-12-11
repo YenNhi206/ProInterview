@@ -1,0 +1,13 @@
+HOÀNG BẢO NGỌC - THỰC TẬP SINH BACKEND .NET
+
+KỸ NĂNG
+- C#, ASP.NET Core Web API, Entity Framework
+- SQL Server: thiết kế bảng, viết stored procedure
+- Lập trình hướng đối tượng, áp dụng Repository pattern
+- Làm việc nhóm với Azure DevOps
+
+KINH NGHIỆM
+Thực tập sinh tại Công ty XYZ (3 tháng)
+- Viết các endpoint cho module quản lý đơn hàng.
+- Tối ưu truy vấn bị chậm bằng cách thêm chỉ mục.
+- Sửa lỗi theo yêu cầu của trưởng nhóm.

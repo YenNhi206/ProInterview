@@ -1,6 +1,14 @@
 import Joi from "joi";
 import { QUEUE_ITEM_TYPES, MODERATION_ITEM_STATUSES } from "../models/ModerationItem.js";
-import { QUESTION_SOURCES } from "../models/QuestionBank.js";
+import {
+  QUESTION_SOURCES,
+  QUESTION_STAGES,
+  QUESTION_TYPES,
+  QUESTION_DIFFICULTIES,
+} from "../models/QuestionBank.js";
+import { SKILL_KEY_PATTERN } from "../models/Skill.js";
+import { isValidRoleCategory } from "../services/roleCategories.js";
+import { SHARED_ROLE_FILTER } from "../services/questionBankService.js";
 import { AI_IMPROVEMENT_STATUSES, AI_IMPROVEMENT_TARGETS } from "../models/AIImprovementProposal.js";
 import { COMPETENCY_LIBRARY } from "../services/competencyFramework.js";
 
@@ -12,11 +20,21 @@ const reason = Joi.string().trim().min(3).max(500);
 const page = Joi.number().integer().min(1).default(1);
 const limit = Joi.number().integer().min(1).max(100).default(20);
 const score = Joi.number().min(0).max(5);
+const skillKey = Joi.string().trim().max(64).pattern(SKILL_KEY_PATTERN);
+const guideItems = Joi.array().items(Joi.string().trim().min(1).max(300)).max(15);
 
 export const listQuestionsQuery = Joi.object({
   status: Joi.string().valid("pending_review", "approved", "deprecated"),
   competencyId: Joi.string().trim().max(64),
   source: Joi.string().valid(...QUESTION_SOURCES),
+  // IV-02. `stage=legacy`: câu kiểu cũ (không có phần); `roleCategory=shared`: câu dùng chung nhiều vai trò.
+  stage: Joi.string().valid(...QUESTION_STAGES, "legacy"),
+  questionType: Joi.string().valid(...QUESTION_TYPES),
+  difficulty: Joi.string().valid(...QUESTION_DIFFICULTIES),
+  skillKey: skillKey,
+  roleCategory: Joi.string()
+    .trim()
+    .custom((v, h) => (v === SHARED_ROLE_FILTER || isValidRoleCategory(v) ? v : h.error("any.invalid"))),
   q: Joi.string().trim().max(200).allow(""),
   sort: Joi.string().valid("flagCount", "usageCount", "updatedAt").default("updatedAt"),
   page,
@@ -30,11 +48,31 @@ export const createQuestionBody = Joi.object({
   language: Joi.string().valid("vi", "en").default("vi"),
 });
 
+/** IV-02: sửa thêm được field cấu trúc; gửi ít nhất một field cần sửa. `seedId`, `source` không sửa. */
 export const editQuestionBody = Joi.object({
   text: questionText,
-  competencyId,
+  competencyId: competencyId.allow(""),
+  stage: Joi.string().valid(...QUESTION_STAGES).allow(null),
+  questionType: Joi.string().valid(...QUESTION_TYPES).allow(null),
+  difficulty: Joi.string().valid(...QUESTION_DIFFICULTIES).allow(null),
+  skillKeys: Joi.array().items(skillKey).max(5).unique(),
+  answerGuide: Joi.object({ keyPoints: guideItems, redFlags: guideItems }).or("keyPoints", "redFlags"),
+  answerTimeSec: Joi.number().integer().min(30).max(600).allow(null),
+  scored: Joi.boolean(),
+  scoreWeight: Joi.number().min(0).max(1),
   reason: reason.required(),
-}).or("text", "competencyId");
+}).or(
+  "text",
+  "competencyId",
+  "stage",
+  "questionType",
+  "difficulty",
+  "skillKeys",
+  "answerGuide",
+  "answerTimeSec",
+  "scored",
+  "scoreWeight",
+);
 
 export const approveQuestionBody = Joi.object({ note: Joi.string().trim().max(500).allow("").default("") });
 export const deprecateQuestionBody = Joi.object({ reason: reason.required() });

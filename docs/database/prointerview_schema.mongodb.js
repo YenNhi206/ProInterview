@@ -309,6 +309,36 @@ ensureCollection("company_practice_rounds", {
   [{ "guestLink.tokenHash": 1 }, { unique: true, partialFilterExpression: { "guestLink.tokenHash": { $gt: "" } } }],
 ]);
 
+// IV-01: danh mục kỹ năng và hồ sơ kỹ năng theo vai trò (phỏng vấn AI có cấu trúc, GĐ 8)
+ensureCollection("skills", {
+  required: ["key", "name", "type"],
+  properties: {
+    key: { bsonType: "string", pattern: "^[a-z][a-z0-9_]*$" },
+    name: str,
+    type: en("technical", "competency"),
+    aliases: { bsonType: "array" },
+    roleCategories: { bsonType: "array" },
+    status: en("active", "archived"),
+  },
+}, [
+  [{ key: 1 }, { unique: true }],
+  [{ roleCategories: 1, status: 1 }],
+]);
+
+ensureCollection("role_skill_profiles", {
+  required: ["roleCategory", "level", "salaryBands"],
+  properties: {
+    roleCategory: str,
+    level: en("fresher"),
+    skills: { bsonType: "array" },
+    priorityCompetencies: { bsonType: "array" },
+    salaryBands: { bsonType: "object", required: ["basicMax", "standardMax", "advancedMax"] },
+    status: en("active", "archived"),
+  },
+}, [
+  [{ roleCategory: 1, level: 1 }, { unique: true }],
+]);
+
 // PR-01 / PR-06: hồ sơ ứng viên, năng lực gộp bằng competencyProfileService.
 ensureCollection("candidateprofiles", {
   required: ["userId"],
@@ -521,8 +551,12 @@ ensureCollection("question_bank", {
     textHash: str,
     language: en("vi", "en"),
     layer: en("theory", "project", "behavior"),
-    seniority: en("intern", "junior", "middle", "senior"),
-    source: en("baseline", "llm_followup", "moderator", "org_template", "ai_generated", "moderator_authored", "enterprise_template"),
+    seniority: en("fresher", "intern", "junior", "middle", "senior"),
+    source: en("baseline", "llm_followup", "moderator", "org_template", "platform_seed", "ai_generated", "moderator_authored", "enterprise_template"),
+    // IV-02: câu có cấu trúc; null = câu kiểu cũ
+    stage: { enum: ["opening", "cv_experience", "technical", "behavioral", "company", "closing", null] },
+    difficulty: { enum: ["basic", "standard", "advanced", null] },
+    skillKeys: { bsonType: "array" },
     status: en("draft", "pending_review", "approved", "rejected", "deprecated"),
     orgId: oidOrNull,
   },
@@ -537,6 +571,9 @@ ensureCollection("question_bank", {
   [{ status: 1, competencyId: 1, updatedAt: -1 }],
   [{ status: 1, orgId: 1, roleCategory: 1, competencyId: 1 }],
   [{ textHash: 1, orgId: 1 }, { unique: true }],
+  [{ seedId: 1 }, { unique: true, partialFilterExpression: { seedId: { $type: "string" } } }],
+  [{ status: 1, orgId: 1, stage: 1, difficulty: 1 }],
+  [{ skillKeys: 1, status: 1 }],
   [{ flagCount: -1 }],
 ]);
 

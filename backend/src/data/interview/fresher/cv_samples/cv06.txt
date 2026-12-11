@@ -1,0 +1,15 @@
+VO THANH TAM
+Fresher Java Backend Developer
+
+SKILLS
+- Java (OOP, Collections), Spring Boot, Spring Data JPA, Hibernate
+- MySQL, writing SQL queries with JOIN and indexes
+- Spring Security with JWT
+- Git, Maven, IntelliJ
+
+PROJECTS
+Library Management System (team of 3)
+- Designed REST API endpoints for books, members and borrowing records.
+- Applied layered architecture (controller - service - repository) and dependency injection.
+- Implemented authentication and role-based authorization.
+- Wrote unit tests with JUnit for service classes.

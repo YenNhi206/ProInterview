@@ -42,6 +42,7 @@ export const QUESTION_SOURCE = {
   llm_followup: "LLM follow-up",
   moderator: "Platform Moderator",
   org_template: "Câu doanh nghiệp",
+  platform_seed: "Câu nền fresher",
 };
 
 export const QUEUE_TYPE = {

@@ -25,12 +25,15 @@ export const moderatorApi = {
     }),
 
   // ── Ngân hàng câu hỏi (HITL) ──
-  /** @param {{ status?, competencyId?, source?, q?, sort?, page?, limit? }} params */
+  /** @param {{ status?, competencyId?, source?, stage?, questionType?, difficulty?, skillKey?, roleCategory?, q?, sort?, page?, limit? }} params */
   listQuestions: (params = {}) => authedFetch(`/api/moderator/questions${toQuery(params)}`),
   getQuestion: (id) => authedFetch(`/api/moderator/questions/${id}`),
   createQuestion: (body) => authedFetch("/api/moderator/questions", { method: "POST", body: JSON.stringify(body) }),
-  editQuestion: (id, { text, competencyId, reason }) =>
-    authedFetch(`/api/moderator/questions/${id}`, { method: "PATCH", body: JSON.stringify({ text, competencyId, reason }) }),
+  /** Body: field đã đổi (text, competencyId, stage, questionType, difficulty, skillKeys, answerGuide, …) + reason. */
+  editQuestion: (id, patch) =>
+    authedFetch(`/api/moderator/questions/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
+  /** Danh mục kỹ năng (IV-01) cho bộ lọc / form sửa câu. */
+  listInterviewSkills: () => authedFetch("/api/moderator/skills"),
   approveQuestion: (id, note = "") =>
     authedFetch(`/api/moderator/questions/${id}/approve`, { method: "PATCH", body: JSON.stringify({ note }) }),
   deprecateQuestion: (id, reason) =>

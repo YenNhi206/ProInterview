@@ -1,0 +1,16 @@
+LÊ THU HÀ
+Vị trí ứng tuyển: Thực tập sinh / Fresher Front-end
+
+HỌC VẤN
+Đại học FPT - Kỹ thuật phần mềm (2022 - 2026), GPA 3.2/4
+
+KỸ NĂNG CHUYÊN MÔN
+- Cắt giao diện từ file thiết kế Figma bằng HTML và CSS, dùng Flexbox và Grid để chia bố cục.
+- Lập trình JavaScript cơ bản: xử lý sự kiện, thao tác DOM, gọi dữ liệu bằng fetch.
+- Đã làm quen với Vue.js qua một môn học.
+- Sử dụng hệ thống quản lý mã nguồn khi làm việc nhóm.
+
+DỰ ÁN
+Landing page cho câu lạc bộ sinh viên
+- Dựng trang giới thiệu hiển thị tốt trên điện thoại và máy tính bằng media query.
+- Tối ưu ảnh để trang tải nhanh hơn.

@@ -1,0 +1,15 @@
+LY MINH DUC
+QA Automation Engineer - Fresher
+
+SKILLS
+- Manual testing: test case design, exploratory testing, regression testing
+- Automation: Selenium WebDriver with Java, TestNG, basic Playwright
+- API testing with Postman
+- Bug tracking: Jira
+- Agile/Scrum
+
+PROJECTS
+E-commerce website testing (capstone project)
+- Wrote test scenarios and test cases for checkout and payment.
+- Automated 40 regression test cases using Selenium and TestNG with Page Object Model.
+- Reported bugs with clear reproduction steps and screenshots.

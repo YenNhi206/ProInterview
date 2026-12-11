@@ -1,0 +1,13 @@
+{
+  "source": "DECISIONS.md, dòng IV-00 ngày 09/12/2026: ánh xạ key năng lực của INTERVIEW_SCRIPTS_FRESHER.md mục 6.4 sang bộ tiêu chí LP-01 (config/competencies.json)",
+  "pendingConfirmation": ["quality_orientation"],
+  "map": {
+    "communication": "communication",
+    "problem_solving": "problem_solving",
+    "collaboration": "teamwork",
+    "learning_agility": "technical_learning",
+    "ownership": "accountability",
+    "planning_organizing": "planning_execution",
+    "quality_orientation": "results_orientation"
+  }
+}

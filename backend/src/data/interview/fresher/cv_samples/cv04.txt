@@ -1,0 +1,13 @@
+PHẠM GIA HUY - FRONTEND DEVELOPER (FRESHER)
+
+KỸ NĂNG
+JavaScript, TypeScript, React.js, Next.js, HTML/CSS, Ant Design, Git
+
+DỰ ÁN CÁ NHÂN
+Trang quản lý công việc (Next.js)
+- Tự xây dựng toàn bộ giao diện bằng React.js và Ant Design.
+- Kết nối API của Firebase để lưu công việc, dữ liệu dạng JSON.
+- Cấu hình SEO cơ bản cho các trang (thẻ meta, sitemap).
+
+Clone giao diện Shopee
+- Dựng lại trang chủ và trang chi tiết sản phẩm, responsive trên nhiều kích thước màn hình.
