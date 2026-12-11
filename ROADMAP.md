@@ -412,6 +412,7 @@ Admin list user/mentor trả thêm `isOnline`, `lastSeenAt` (cửa sổ 3 phút 
 
 | BE | Method | Endpoint | Auth |
 |:---|:-------|:---------|:-----|
+| ✅ | GET/POST | `/api/moderator/session-reviews`, `/session-reviews/:id`, `/session-reviews/:id/finalize` — IV-12: Platform Moderator duyệt, chốt kết quả buổi; thông báo `interview_feedback_ready` | `[MODERATOR]` |
 | ✅ | POST | `/api/interviews/sessions/:id/evaluate` — IV-11: buổi theo kịch bản chỉ trả kết quả moderator đã chốt; chưa chốt trả `evaluationStatus: pending_review`, AI chấm nháp nền khi `/complete` (item `session_review`) | `[AUTH]` |
 | ✅ | GET | `/api/interviews/sessions/:id/room-config` — ngưỡng im lặng của buổi + câu nhắc đã duyệt; `PATCH /sessions/:id` nhận `responseStatus`, `interactionEvents` (IV-10) | `[AUTH]` |
 | ✅ | POST | `/api/interviews/sessions/:id/analyze-face` | `[AUTH]` |

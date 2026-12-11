@@ -818,7 +818,7 @@ erDiagram
         ObjectId refs_userId FK "→ USER"
         object snapshot "questionText, transcript, aiEvaluation"
         ObjectId assignee FK "→ USER (moderator)"
-        object resolution "action dismiss|deprecate_question|edit_question|override_score"
+        object resolution "action dismiss|deprecate_question|edit_question|override_score|hide_job|finalize_session"
     }
     PROMPT_VERSION {
         ObjectId _id PK
@@ -865,7 +865,7 @@ erDiagram
     NOTIFICATION {
         ObjectId _id PK
         ObjectId userId FK "→ USER"
-        enum type "booking_* | payment_* | plan_* | course_* | feedback | system | learning_path_* | application_* | company_invite | rubric_* | job_post_hidden | ai_improvement_proposed | mentor_application_submitted | payout_requested | company_practice_* | new_booking_request | new_review | certificate_ready"
+        enum type "booking_* | payment_* | plan_* | course_* | feedback | system | learning_path_* | application_* | company_invite | rubric_* | job_post_hidden | ai_improvement_proposed | interview_feedback_ready | mentor_application_submitted | payout_requested | company_practice_* | new_booking_request | new_review | certificate_ready"
         string title
         string body
         bool isRead

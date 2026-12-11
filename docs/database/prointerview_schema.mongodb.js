@@ -727,6 +727,8 @@ ensureCollection("notifications", {
       "application_submitted", "application_status_changed", "company_invite",
       "rubric_approved", "rubric_rejected", "job_post_hidden", "ai_improvement_proposed",
       "mentor_application_submitted", "payout_requested",
+      // IV-12: kết quả phỏng vấn AI đã được chuyên gia chốt
+      "interview_feedback_ready",
     ),
     isRead: bool,
   },
