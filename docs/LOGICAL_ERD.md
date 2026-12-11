@@ -710,7 +710,7 @@ erDiagram
         string planAtTime
         int questionsAllowed "3 free / 5 Pro; có câu doanh nghiệp: 5 free / 7 Pro (JB-06); buổi theo kịch bản = số câu kế hoạch (IV-08)"
         array companyQuestions "questionId, companyId, jobPostId, rubricId (JB-06)"
-        object plan "scriptId FK → INTERVIEW_SCRIPT, scriptVersion, seed, tier, salaryBand, matchedSkills, skillsToAsk, questionGaps (IV-08), silence {silenceCheckAfterSec, repromptWaitSec, maxReprompts} (IV-18); null ở buổi cũ"
+        object plan "scriptId FK → INTERVIEW_SCRIPT, scriptVersion, seed, tier, salaryBand, matchedSkills, skillsToAsk, questionGaps (IV-08), silence {silenceCheckAfterSec, repromptWaitSec, maxReprompts} (IV-18), probesEnabled (IV-15); null ở buổi cũ"
         string inferredRole
         string inferredSeniority
         object competencyProfile
@@ -746,6 +746,9 @@ erDiagram
         object rubricScoring "status scored|no_answer|failed, rubricId, companyId, promptVersion, model, scoredAt (JB-07)"
         array redFlags
         object behavioralData
+        enum responseStatus "answered|no_response|skipped|null (IV-10)"
+        array interactionEvents "type, at (IV-10)"
+        object probe "key, text, reason, promptVersion, selectedAt, transcript, durationSeconds (IV-15, tối đa 1 / câu)"
     }
     FEEDBACK {
         int overallScore "0-100"

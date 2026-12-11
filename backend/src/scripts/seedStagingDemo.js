@@ -26,6 +26,8 @@ import { Payment } from "../models/Payment.js";
 import { planLearningPathMoney } from "../utils/learningPathMoney.js";
 import { generatePiOrderRef } from "../utils/orderRef.js";
 import { tryCreditCompanyForRound } from "../services/companyPracticeEarningsService.js";
+import { upsertSessionReviewItem } from "../services/interviewEvaluationService.js";
+import { buildFinalEvaluation } from "../services/sessionReviewService.js";
 
 const SALT_ROUNDS = 10;
 const DEMO_PASSWORD = "Password123!";
@@ -290,6 +292,112 @@ async function ensureOverrideEvidence({ candidate, platformMod }) {
     });
   }
   return ModerationItem.countDocuments({ "refs.sessionId": session._id, "resolution.action": "override_score" });
+}
+
+/**
+ * IV-16: 2 buổi phỏng vấn AI theo luồng mới (vị trí Frontend): một buổi AI đã chấm nháp đang chờ moderator duyệt
+ * (`/moderator/session-reviews`), một buổi đã chốt (trang kết quả hiện "Đã được chuyên gia duyệt").
+ * Câu và câu trả lời viết sẵn; chạy lại không tạo thêm (khóa theo `questions.id`).
+ */
+const REVIEW_DEMO_QUESTIONS = [
+  { stage: "opening", competencyId: "communication", question: "Bạn hãy giới thiệu ngắn về bản thân và lý do ứng tuyển vị trí Frontend.",
+    answer: "Em là sinh viên năm cuối ngành Kỹ thuật phần mềm, đã làm hai dự án web bằng React. Em thích phần giao diện vì thấy được ngay giá trị cho người dùng." },
+  { stage: "cv_experience", competencyId: "problem_solving", question: "Trong dự án web bán sách, phần khó nhất bạn tự làm là gì?",
+    answer: "Phần giỏ hàng: em lưu giỏ vào localStorage và đồng bộ lại khi đăng nhập. Lỗi trùng sản phẩm em xử lý bằng cách gộp theo mã sách.",
+    probe: { key: "probe_result", reason: "Ứng viên chưa nêu kết quả đo được.", transcript: "Sau khi sửa, số đơn lỗi do trùng sản phẩm về 0 trong tuần demo." } },
+  { stage: "technical", competencyId: "technical_learning", question: "Khi nào một component React render lại? Bạn tránh render thừa bằng cách nào?",
+    answer: "Component render lại khi state hoặc props đổi, hoặc component cha render. Em dùng React.memo và useMemo cho danh sách dài." },
+  { stage: "technical", competencyId: "technical_learning", question: "Bạn gọi API và xử lý trạng thái đang tải, lỗi như thế nào?",
+    answer: "", responseStatus: "no_response" },
+  { stage: "behavioral", competencyId: "teamwork", question: "Kể về một lần bạn bất đồng ý kiến với thành viên trong nhóm.",
+    answer: "Bạn em muốn dùng Redux, em thấy Context là đủ. Tụi em thử cả hai trên một trang nhỏ rồi chọn Context vì ít code hơn." },
+  { stage: "closing", scored: false, question: "Bạn có câu hỏi nào cho chúng tôi không?", answer: "Dạ em muốn hỏi nhóm đang dùng công cụ test nào ạ." },
+];
+
+const reviewDemoDraft = (questions) => ({
+  overallScore: 56,
+  generalComment: "Câu trả lời có ví dụ từ dự án, thiếu số liệu kết quả; một câu kỹ thuật chưa trả lời.",
+  promptVersion: "eval-v1",
+  evaluatedAt: daysAgo(2),
+  perQuestion: questions
+    .map((q, i) => ({ q, i }))
+    .filter(({ q }) => q.scored !== false)
+    .map(({ q, i }) => {
+      const silent = q.responseStatus === "no_response";
+      const overall5 = silent ? 0 : 3;
+      return {
+        questionIndex: i, score: overall5 * 20, overall5, shrmLevel: silent ? "" : "developing",
+        scores: silent ? { clarity: 0, structure: 0, relevance: 0, credibility: 0 } : { clarity: 3, structure: 3, relevance: 3.5, credibility: 3 },
+        strengths: silent ? [] : ["Có ví dụ cụ thể"], improvements: silent ? ["Chưa trả lời"] : ["Nêu kết quả đo được"],
+        suggestion: "", evaluationIncomplete: false, incompleteFields: [], responseStatus: silent ? "no_response" : "answered",
+        rubricStatus: null, rubricScores: [],
+      };
+    }),
+});
+
+async function ensureReviewedInterviewSession({ candidate, platformMod, key, finalized }) {
+  const questions = REVIEW_DEMO_QUESTIONS.map((q, i) => ({
+    id: `${key}-${i}`, source: "plan", stage: q.stage, competencyId: q.competencyId ?? "", question: q.question, scored: q.scored !== false,
+  }));
+  let session = await InterviewSession.findOne({ userId: candidate._id, "questions.id": questions[0].id });
+  if (!session) {
+    session = await InterviewSession.create({
+      userId: candidate._id,
+      hrGender: "female",
+      status: "completed",
+      evaluationStatus: "pending_review",
+      planAtTime: "elite_pro",
+      questionsAllowed: questions.length,
+      completedAt: daysAgo(finalized ? 3 : 1),
+      inferredRole: "Frontend Developer",
+      inferredSeniority: "fresher",
+      questions,
+      answers: REVIEW_DEMO_QUESTIONS.map((q, i) => ({
+        questionIndex: i,
+        questionText: q.question,
+        transcript: q.answer,
+        durationSeconds: q.answer ? 75 : 30,
+        responseStatus: q.responseStatus ?? "answered",
+        interactionEvents: q.responseStatus === "no_response"
+          ? [{ type: "silence_check_played", at: daysAgo(1) }, { type: "repeat_intro_played", at: daysAgo(1) }, { type: "moved_next_no_response", at: daysAgo(1) }]
+          : [],
+        ...(q.probe && {
+          probe: { key: q.probe.key, text: "Kết quả cụ thể sau khi bạn làm là gì? Có con số nào không?", reason: q.probe.reason,
+            promptVersion: "probe-v1", selectedAt: daysAgo(1), transcript: q.probe.transcript, durationSeconds: 25 },
+        }),
+      })),
+      aiDraftEvaluation: reviewDemoDraft(REVIEW_DEMO_QUESTIONS),
+    });
+  }
+  const item = await upsertSessionReviewItem(session);
+  if (finalized && session.evaluationStatus === "pending_review") {
+    const built = buildFinalEvaluation({
+      session,
+      criteriaByIndex: new Map(),
+      moderatorId: platformMod._id,
+      now: daysAgo(2),
+      body: {
+        mode: "ai_assisted",
+        generalComment: "Bạn kể dự án rõ ràng, có số liệu khi được hỏi thêm. Cần chuẩn bị câu về gọi API và xử lý lỗi.",
+        strengths: ["Ví dụ dự án cụ thể", "Biết cách tránh render thừa"],
+        improvements: ["Ôn lại xử lý trạng thái tải và lỗi khi gọi API", "Chủ động nêu kết quả đo được"],
+        perQuestion: session.questions
+          .map((q, i) => ({ q, i }))
+          .filter(({ q }) => q.scored !== false)
+          .map(({ q, i }) => ({
+            questionIndex: i,
+            overall: REVIEW_DEMO_QUESTIONS[i].responseStatus === "no_response" ? 0 : q.stage === "cv_experience" ? 4 : 3,
+            comment: REVIEW_DEMO_QUESTIONS[i].responseStatus === "no_response" ? "Chưa trả lời câu này." : "Trả lời đúng ý, nên thêm kết quả cụ thể.",
+          })),
+      },
+    });
+    await InterviewSession.updateOne({ _id: session._id }, { $set: { evaluationStatus: "finalized", finalEvaluation: built.finalEvaluation } });
+    await ModerationItem.updateOne(
+      { _id: item._id },
+      { $set: { status: "resolved", assignee: platformMod._id, resolution: { action: "finalize_session", note: "", by: platformMod._id, at: daysAgo(2) } } },
+    );
+  }
+  return session._id;
 }
 
 /** Quy trình luyện 3 vòng mẫu (CP-16), lịch Thứ Hai–Thứ Sáu 19:00, 20:00 (dayOfWeek 0 = Thứ Hai). */
@@ -944,6 +1052,11 @@ export async function seedStagingDemo({ shouldDisconnect = false } = {}) {
   // ── 8. 5 lượt chấm lại CÓ điểm moderator trên câu trả lời → miner AI-03 đủ ngưỡng tạo đề xuất ──
   const overrides = await ensureOverrideEvidence({ candidate, platformMod });
   console.log(`  ✓ ${overrides} lượt chấm lại (override_score) có điểm moderator cho aiImprovementMinerJob`);
+
+  // ── 8b. IV-16: buổi phỏng vấn AI chờ moderator duyệt + buổi đã chốt ──
+  await ensureReviewedInterviewSession({ candidate, platformMod, key: "iv16-pending", finalized: false });
+  await ensureReviewedInterviewSession({ candidate, platformMod, key: "iv16-final", finalized: true });
+  console.log("  ✓ 1 buổi phỏng vấn AI chờ duyệt + 1 buổi đã chốt (IV-16)");
 
   // ── 9. CP-16 (B8): gói luyện quy trình phỏng vấn công ty ──
   await ensurePracticeProgram(jobFe, rubricFpt?._id);

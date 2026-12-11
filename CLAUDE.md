@@ -32,7 +32,7 @@ npm run dev                    # nodemon → src/server.js (port 5000)
 npm start                      # node src/server.js (production)
 npm run seed:all               # users dev (chỉ khi collection rỗng) + hồ sơ mentor
 npm run seed:samples           # mentor + khóa học mẫu
-npm run seed:demo-staging      # QA-05: dữ liệu kịch bản demo 8 bước (3 công ty, rubric, câu doanh nghiệp, ứng viên, 5 lượt chấm lại; CP-16: gói luyện công ty FPT/VNG); chạy lại được; staging: đặt TARGET_MONGO_URI
+npm run seed:demo-staging      # QA-05: dữ liệu kịch bản demo 8 bước (3 công ty, rubric, câu doanh nghiệp, ứng viên, 5 lượt chấm lại; CP-16: gói luyện công ty FPT/VNG; IV-16: 1 buổi phỏng vấn AI chờ duyệt + 1 buổi đã chốt); chạy lại được; staging: đặt TARGET_MONGO_URI
 npm run seed:meeting-test      # buổi mentor + vòng doanh nghiệp FPT cùng 08:00–09:00 để test phòng họp (gọi seed:demo-staging trước; MEETING_DATE=DD/MM/YYYY, MEETING_TIME=HH:mm; mặc định hôm nay nếu chưa tới 08:00, ngược lại ngày mai); chạy lại được
 npm run sync:mentor-profiles   # đồng bộ Mentor với User role mentor
 npm run db:prune-fake-mentors  # xóa Mentor không có User tương ứng

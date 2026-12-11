@@ -562,8 +562,9 @@ ensureCollection("interview_sessions", {
     questionsAllowed: num,
     status: en("in_progress", "completed", "abandoned"),
     questions: { bsonType: "array" },
+    // IV-10: answers[].responseStatus, answers[].interactionEvents; IV-15: answers[].probe (tối đa 1 / câu).
     answers: { bsonType: "array" },
-    // IV-08: kế hoạch buổi theo kịch bản; null ở buổi cũ.
+    // IV-08: kế hoạch buổi theo kịch bản; null ở buổi cũ. IV-15: `plan.probesEnabled`.
     plan: { bsonType: ["object", "null"] },
     // IV-11: kết quả do moderator chốt; null ở buổi cũ.
     evaluationStatus: { enum: ["awaiting_ai", "pending_review", "finalized", null] },
