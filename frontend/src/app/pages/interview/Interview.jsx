@@ -32,7 +32,15 @@ import { hasCameraConsent } from "../../utils/interview/cameraConsent.js";
 import { CameraConsentDialog } from "../../components/interview/CameraConsentDialog";
 import { buildLoginPath } from "../../utils/auth/authGate.js";
 import { trackAction } from "../../utils/analytics/analyticsApi.js";
-import { getBaselineQuestions, extractCvTextFromFile, createInterviewSession, pregenerateBaselineVideos, pregenerateInterviewVideos, saveCameraConsent } from "../../api/interviewsApi.js";
+import {
+  extractCvTextFromFile,
+  createInterviewSession,
+  pregenerateInterviewVideos,
+  saveCameraConsent,
+  getInterviewRoles,
+  previewInterviewPlan,
+} from "../../api/interviewsApi.js";
+import { parseSalaryInput, salaryBandOf, SALARY_BAND_LABELS, skillReasonLabel } from "../../utils/interview/plannedSession.js";
 import { fetchCvAnalysisById } from "../../api/cvApi.js";
 import { CV_JD_CARD_CLASS } from "../../components/cv/CvJdAnalysisFrame";
 import { CUSTOMER_SHELL_GUTTER, CUSTOMER_SHELL_MAX } from "../../components/layout/customerShellLayout";
@@ -310,6 +318,104 @@ function RecentJobsCard({ jobs, selectedJobId, onSelect, optBase, optOn, optIdle
   );
 }
 
+/** IV-08: bước 1, chọn vị trí có kịch bản đã duyệt và mức lương mong muốn (quyết định độ khó câu kỹ thuật). */
+function RoleSalaryPanel({ roles, roleCategory, onRoleChange, salaryInput, onSalaryChange }) {
+  const role = roles.find((r) => r.key === roleCategory);
+  const salary = parseSalaryInput(salaryInput);
+  const band = role ? salaryBandOf(role.salaryBands, salary) : null;
+  const fieldClass =
+    "w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2.5 text-sm text-white focus:border-[#93f72b] focus:outline-none focus:ring-1 focus:ring-[#93f72b] [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:text-[#1a1b23] [html[data-workspace-theme=light]_&]:focus:border-[#8037f4] [html[data-workspace-theme=light]_&]:focus:ring-[#8037f4]";
+  return (
+    <div className="space-y-3 rounded-xl border border-white/15 bg-[#1a0f38]/60 p-4 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:shadow-sm">
+      <div>
+        <h3 className="flex items-center gap-2 text-sm font-bold text-white [html[data-workspace-theme=light]_&]:text-[#1a1b23]">
+          <Briefcase className="h-4 w-4 text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#8037f4]" {...IS} />
+          Vị trí và mức lương mong muốn
+        </h3>
+        <p className="mt-0.5 text-xs text-slate-300 [html[data-workspace-theme=light]_&]:text-[#5b5772]">
+          Câu hỏi lấy từ bộ câu đã được chuyên gia duyệt cho vị trí fresher. Mức lương quyết định độ khó câu chuyên môn.
+        </p>
+      </div>
+      {roles.length === 0 ? (
+        <p className="text-xs text-amber-300 [html[data-workspace-theme=light]_&]:text-amber-700">Chưa có vị trí nào sẵn sàng cho phỏng vấn AI. Vui lòng quay lại sau.</p>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block space-y-1">
+            <span className="text-xs font-semibold text-slate-300 [html[data-workspace-theme=light]_&]:text-[#5b5772]">Vị trí</span>
+            <select value={roleCategory} onChange={(e) => onRoleChange(e.target.value)} className={fieldClass}>
+              <option value="">Chọn vị trí</option>
+              {roles.map((r) => (
+                <option key={r.key} value={r.key}>
+                  {r.name} (fresher)
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block space-y-1">
+            <span className="text-xs font-semibold text-slate-300 [html[data-workspace-theme=light]_&]:text-[#5b5772]">Mức lương mong muốn (triệu đồng/tháng)</span>
+            <input
+              type="text"
+              inputMode="decimal"
+              value={salaryInput}
+              onChange={(e) => onSalaryChange(e.target.value)}
+              placeholder="Ví dụ: 12"
+              className={fieldClass}
+            />
+          </label>
+        </div>
+      )}
+      {salaryInput.trim() && salary == null && (
+        <p className="text-xs text-rose-300 [html[data-workspace-theme=light]_&]:text-rose-600">Nhập mức lương là một số, ví dụ 12 hoặc 12,5.</p>
+      )}
+      {band && (
+        <p className="text-xs text-slate-300 [html[data-workspace-theme=light]_&]:text-[#5b5772]">
+          Mức câu hỏi chuyên môn: <span className="font-semibold text-white [html[data-workspace-theme=light]_&]:text-[#1a1b23]">{SALARY_BAND_LABELS[band.salaryBand]}</span>
+        </p>
+      )}
+      {band?.outOfRange && (
+        <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+          <p className="text-xs leading-relaxed text-amber-200 [html[data-workspace-theme=light]_&]:text-amber-800">
+            Mức lương này cao hơn khoảng thường gặp của vị trí fresher (tới {role.salaryBands.advancedMax} triệu). Buổi phỏng vấn vẫn dùng bộ câu fresher ở mức nâng cao.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** IV-08: bước 2, "Kỹ năng sẽ được hỏi" kèm lý do (khớp CV/JD ở server). */
+function SkillsToAskPanel({ preview, loading }) {
+  if (!preview && !loading) return null;
+  return (
+    <div className="space-y-3 rounded-xl border border-white/15 bg-[#1a0f38]/60 p-4 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:shadow-sm">
+      <div className="flex items-baseline justify-between gap-2">
+        <h3 className="text-sm font-bold text-white [html[data-workspace-theme=light]_&]:text-[#1a1b23]">Kỹ năng sẽ được hỏi</h3>
+        {preview && (
+          <span className="text-xs text-slate-400 [html[data-workspace-theme=light]_&]:text-[#5b5772]">
+            {preview.scoredQuestionCount} câu chấm điểm
+            {preview.companyQuestionCount ? `, gồm ${preview.companyQuestionCount} câu của doanh nghiệp` : ""}
+          </span>
+        )}
+      </div>
+      {loading ? (
+        <p className="text-xs text-slate-400">Đang cập nhật...</p>
+      ) : preview.skillsToAsk.length === 0 ? (
+        <p className="text-xs text-slate-400 [html[data-workspace-theme=light]_&]:text-[#5b5772]">Buổi phỏng vấn hỏi các kỹ năng chính của vị trí.</p>
+      ) : (
+        <ul className="space-y-2">
+          {preview.skillsToAsk.map((s) => (
+            <li key={s.skillKey} className="flex items-start justify-between gap-3 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-slate-50">
+              <span className="text-sm font-semibold text-white [html[data-workspace-theme=light]_&]:text-[#1a1b23]">{s.name}</span>
+              <span className="shrink-0 text-xs text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#8037f4]">{skillReasonLabel(s)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export function Interview() {
   const navigate = useNavigate();
   // JB-06: `/interview?jobPostId=…` (trang job JB-12, thẻ "job quan tâm gần đây" JB-21) → buổi có câu của job đó;
@@ -341,6 +447,15 @@ export function Interview() {
 
   const [latestCV, setLatestCV] = useState(null);
 
+  // IV-08: vị trí + mức lương; chữ CV/JD đọc một lần ở bước 1, dùng cho xem trước và tạo buổi.
+  const [roles, setRoles] = useState([]);
+  const [roleCategory, setRoleCategory] = useState("");
+  const [salaryInput, setSalaryInput] = useState("");
+  const [setupTexts, setSetupTexts] = useState(null);
+  const [preview, setPreview] = useState(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const salary = parseSalaryInput(salaryInput);
+
   // JD optional input
   const [jdExpanded, setJdExpanded]   = useState(false);
   const [jdInputText, setJdInputText] = useState("");
@@ -357,6 +472,17 @@ export function Interview() {
     let cancelled = false;
     getRecentJobs().then((res) => {
       if (!cancelled && res.success) setRecentJobs(recentJobsForCard(res.jobs));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!hasAuthCredentials()) return undefined;
+    let cancelled = false;
+    getInterviewRoles().then((res) => {
+      if (!cancelled && res.success) setRoles(res.roles);
     });
     return () => {
       cancelled = true;
@@ -447,13 +573,115 @@ export function Interview() {
   };
 
   const canProceedSetup =
-    (option === "A" && Boolean(latestCV)) || (option === "B" && cvUploaded);
-  const canStart = canProceedSetup && Boolean(hrGender);
+    ((option === "A" && Boolean(latestCV)) || (option === "B" && cvUploaded)) && Boolean(roleCategory) && salary != null;
+  const canStart = canProceedSetup && Boolean(hrGender) && Boolean(preview) && !previewLoading;
 
-  const handleContinueToHr = () => {
-    if (!canProceedSetup) return;
-    setFlowStep(2);
+  const changeRole = (key) => {
+    setRoleCategory(key);
+    setPreview(null);
   };
+  const changeSalary = (value) => {
+    setSalaryInput(value);
+    setPreview(null);
+  };
+
+  /** Đọc chữ CV và JD (ưu tiên JD người dùng dán / tải lên, rồi JD lưu kèm phân tích CV). */
+  const readCvJdTexts = async () => {
+    let cvText = "";
+    let jdText = jdInputText.trim();
+    if (option === "A" && latestCV) {
+      // API danh sách bỏ cvText cho nhẹ, cần gọi chi tiết để có chữ CV đầy đủ.
+      const analysisId = latestCV.id || latestCV.analysisId;
+      if (analysisId) {
+        setLoadingStep("extracting_cv");
+        try {
+          const full = await fetchCvAnalysisById(analysisId);
+          if (full.success && full.analysis?.cvText?.trim()) {
+            cvText = full.analysis.cvText;
+            if (!jdText && !jdFile && full.analysis?.jdText?.trim()) jdText = full.analysis.jdText;
+          }
+        } catch {
+          // dùng tóm tắt từ khóa bên dưới
+        }
+      }
+      if (!cvText) {
+        cvText = [
+          latestCV.position && `Vị trí ứng tuyển: ${latestCV.position}`,
+          latestCV.matchedKeywords?.length && `Kỹ năng: ${latestCV.matchedKeywords.join(", ")}`,
+        ]
+          .filter(Boolean)
+          .join("\n\n");
+      }
+    } else if (option === "B" && uploadedFile) {
+      setLoadingStep("extracting_cv");
+      const extracted = await extractCvTextFromFile(uploadedFile);
+      if (extracted.success && extracted.text) {
+        cvText = extracted.text;
+      } else {
+        setExtractWarning(
+          extracted.error || "Không đọc được CV. Buổi phỏng vấn sẽ hỏi các kỹ năng chính của vị trí.",
+        );
+      }
+    }
+    if (jdFile && !jdInputText.trim()) {
+      setLoadingStep("extracting_jd");
+      const jdExtracted = await extractCvTextFromFile(jdFile);
+      if (jdExtracted.success && jdExtracted.text) jdText = jdExtracted.text;
+    }
+    return { cvText, jdText };
+  };
+
+  const runPreview = async (texts, jobId) => {
+    const res = await previewInterviewPlan({
+      roleCategory,
+      salary,
+      cvText: texts.cvText,
+      jdText: texts.jdText,
+      ...(jobId && { jobPostId: jobId }),
+    });
+    if (res.success) {
+      setPreview(res.preview);
+      return true;
+    }
+    setPreview(null);
+    setExtractWarning(res.error || "Không chuẩn bị được buổi phỏng vấn. Vui lòng thử lại.");
+    return false;
+  };
+
+  const handleContinueToHr = async () => {
+    if (!canProceedSetup || loadingStep) return;
+    if (!isLoggedIn()) {
+      navigate(buildLoginPath("/interview"));
+      return;
+    }
+    setExtractWarning("");
+    try {
+      const texts = await readCvJdTexts();
+      setSetupTexts(texts);
+      setLoadingStep("generating_questions");
+      const ok = await runPreview(texts, jobPostId);
+      if (ok) setFlowStep(2);
+    } catch {
+      setExtractWarning("Không thể kết nối tới máy chủ. Vui lòng thử lại.");
+    } finally {
+      setLoadingStep(null);
+    }
+  };
+
+  // Đổi job ở bước 2 thì kỹ năng nhóm "JD yêu cầu" và câu doanh nghiệp đổi theo: xem trước lại.
+  const previewedJobRef = useRef(jobPostId);
+  useEffect(() => {
+    if (flowStep !== 2 || !setupTexts || previewedJobRef.current === jobPostId) return undefined;
+    previewedJobRef.current = jobPostId;
+    let cancelled = false;
+    setPreviewLoading(true);
+    runPreview(setupTexts, jobPostId).finally(() => {
+      if (!cancelled) setPreviewLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [jobPostId, flowStep, setupTexts]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* Bước xác nhận camera trước khi vào room — đã đồng ý (đúng version) thì bỏ qua. */
   const [showCameraConsent, setShowCameraConsent] = useState(false);
@@ -499,113 +727,26 @@ export function Interview() {
     sessionStorage.removeItem("prointerview_question_objects");
 
     let questions = null;
-    // Khai báo ngoài try để dùng lại sau (createInterviewSession + forward sang InterviewRoom)
-    let cvText = "";
-    // JD text: ưu tiên file PDF > textarea paste
-    let jdText = jdInputText.trim();
-    try {
-      if (option === "A" && latestCV) {
-        // Fetch raw CV text from stored analysis, the list API strips cvText to save bandwidth,
-        // so we need a separate call to get the full document for genuine personalization.
-        const analysisId = latestCV.id || latestCV.analysisId;
-        if (analysisId) {
-          setLoadingStep("extracting_cv");
-          try {
-            const full = await fetchCvAnalysisById(analysisId);
-            if (full.success && full.analysis?.cvText?.trim()) {
-              cvText = full.analysis.cvText;
-              // Use the JD stored alongside this CV analysis as a fallback when user hasn't provided one
-              if (!jdText && full.analysis?.jdText?.trim()) {
-                jdText = full.analysis.jdText;
-              }
-            }
-          } catch {
-            // ignore, fall back to structured summary below
-          }
-        }
-
-        // Fallback: build a keyword-based summary if raw text is unavailable
-        if (!cvText) {
-          const parts = [
-            latestCV.position && `Vị trí ứng tuyển: ${latestCV.position}`,
-            latestCV.company  && `Công ty: ${latestCV.company}`,
-            latestCV.matchedKeywords?.length
-              && `Kỹ năng phù hợp với JD: ${latestCV.matchedKeywords.join(", ")}`,
-            latestCV.missingKeywords?.length
-              && `Kỹ năng còn thiếu: ${latestCV.missingKeywords.join(", ")}`,
-          ];
-          cvText = parts.filter(Boolean).join("\n\n");
-        }
-
-        // JD from a freshly uploaded file takes priority over the stored jdText
-        if (jdFile && !jdText) {
-          setLoadingStep("extracting_jd");
-          const jdExtracted = await extractCvTextFromFile(jdFile);
-          if (jdExtracted.success && jdExtracted.text) {
-            jdText = jdExtracted.text;
-          }
-        }
-      } else if (option === "B" && uploadedFile) {
-        setLoadingStep("extracting_cv");
-        const extracted = await extractCvTextFromFile(uploadedFile);
-        if (extracted.success && extracted.text) {
-          cvText = extracted.text;
-        } else {
-          setExtractWarning(
-            extracted.error ||
-              "Không thể đọc CV. AI sẽ tạo câu hỏi dựa trên tên file, chất lượng cá nhân hóa thấp hơn.",
-          );
-          cvText = `Tên file CV: ${uploadedFile.name}`;
-        }
-
-        // Extract JD từ file nếu user upload
-        if (jdFile && !jdText) {
-          const jdExtracted = await extractCvTextFromFile(jdFile);
-          if (jdExtracted.success && jdExtracted.text) {
-            jdText = jdExtracted.text;
-          }
-        }
-      }
-
-      // 3 câu hỏi đầu = baseline cố định (text không đổi → video D-ID cache dùng chung toàn hệ
-      // thống, không tốn LLM/D-ID nào). 2 câu cá nhân hóa tiếp theo sẽ được sinh GIỮA buổi phỏng
-      // vấn (sau khi trả lời xong 3 câu này) dựa trên CV/JD + câu trả lời thật — xem InterviewRoom.
-      setLoadingStep("generating_questions");
-      const qRes = await getBaselineQuestions();
-      if (qRes.success && qRes.questions?.length) {
-        questions = qRes.questions;
-      } else {
-        setExtractWarning(`Không thể tải câu hỏi (${qRes.error || "lỗi không xác định"}). Vui lòng thử lại.`);
-        setLoadingStep(null);
-        return;
-      }
-    } catch (err) {
-      setExtractWarning(`Không thể kết nối tới máy chủ để tạo câu hỏi. Vui lòng thử lại.`);
-      setLoadingStep(null);
-      return;
-    }
-
+    const { cvText = "", jdText = "" } = setupTexts ?? {};
     const position = option === "A" ? (latestCV?.position || "") : "";
-    const field = "";
-    const level = "";
 
-    // Tạo session ngay sau khi có questions, trước khi vào phòng
-    // sessionId được truyền vào InterviewRoom để lưu từng câu trả lời  
+    // Tạo session trước khi vào phòng; sessionId được truyền vào InterviewRoom để lưu từng câu trả lời.
     setLoadingStep("creating_session");
     let sessionId = null;
     if (hasAuthCredentials()) {
       try {
+        // IV-08: server chọn câu theo kịch bản đã duyệt; `seed` của bản xem trước giữ đúng bộ kỹ năng đã hiện.
+        // cvText/jdText chỉ dùng để khớp kỹ năng, không lưu vào buổi.
         const created = await createInterviewSession(hrGender, {
-          ...(questions && { questions }),
+          roleCategory,
+          salary,
+          seed: preview?.seed,
           ...(jobPostId && { jobPostId }),
-          // cvText/jdText không lưu vào session (giống generateQuestions cũ) — chỉ dùng để BE
-          // tính competencyProfile rẻ (zero LLM cost) cho few-shot accumulation/analytics.
-          cvText, jdText, position, field,
+          cvText, jdText, position,
         });
         if (created.success) {
           sessionId = created.sessionId;
-          // JB-06: server có thể chèn tối đa 2 câu doanh nghiệp sau 3 câu baseline.
-          if (created.questions?.length > (questions?.length ?? 0)) questions = created.questions;
+          questions = created.questions;
         } else {
           // InterviewRoom luôn yêu cầu sessionId hợp lệ (bounce về /interview nếu thiếu) — báo lỗi
           // ngay tại đây (vd hết quota free) thay vì âm thầm điều hướng vào room rồi bị đẩy ngược lại.
@@ -620,11 +761,8 @@ export function Interview() {
       }
     }
 
-    // Bước cuối: pre-generate video HR lipsync cho 3 câu baseline (D-ID Express API, cache dùng
-    // chung toàn hệ thống — nhanh ngay từ lần render đầu tiên/gender, gần như instant sau đó).
-    // sessionId luôn có giá trị ở đây (đã return sớm phía trên nếu tạo session thất bại) —
-    // guard if (sessionId) chỉ còn để an toàn khi !hasAuthCredentials().
-    // Timeout — nếu D-ID render chậm (cold-cache), graceful fallback sang TTS thay vì chặn user.
+    // Bước cuối: pre-generate video HR cho các câu của buổi (cache theo chữ, dùng chung toàn hệ thống).
+    // Timeout: render chậm (chưa có cache) thì câu thiếu video dùng giọng trình duyệt thay vì chặn ứng viên.
     let videoUrls = null;
     if (sessionId) {
       try {
@@ -635,30 +773,18 @@ export function Interview() {
         const didEnabled = (avatarCfg.videoEnabled ?? avatarCfg.did) === true;
 
         if (didEnabled) {
+          // IV-08: video theo ID câu của buổi (lời dẫn + câu). Câu đã warmup (IV-19) trúng cache, gần như tức thì;
+          // quá giờ thì câu thiếu video dùng giọng trình duyệt.
           setLoadingStep("pregenerating_videos");
           const pregenTimeout = new Promise((resolve) =>
             setTimeout(() => resolve({ success: false, timedOut: true }), 150_000)
           );
           const pregenResult = await Promise.race([
-            pregenerateBaselineVideos(hrGender),
+            pregenerateInterviewVideos(sessionId, { gender: hrGender }),
             pregenTimeout,
           ]);
           if (pregenResult.success && pregenResult.videoUrls?.some(Boolean)) {
-            videoUrls = pregenResult.videoUrls;
-          }
-          // JB-06: video câu doanh nghiệp đã render sẵn lúc Platform Mod duyệt (CO-06, CO-16) nên thường
-          // trúng cache; lỗi / quá giờ thì câu đó dùng giọng trình duyệt như follow-up.
-          const companyTexts = (questions ?? []).filter((q) => q?.source === "company").map((q) => q.question);
-          if (companyTexts.length) {
-            const base = Array.from({ length: (questions?.length ?? 0) - companyTexts.length }, (_, i) => videoUrls?.[i] ?? null);
-            const companyTimeout = new Promise((resolve) => setTimeout(() => resolve({ success: false }), 60_000));
-            const companyRes = await Promise.race([
-              pregenerateInterviewVideos(companyTexts, { gender: hrGender }),
-              companyTimeout,
-            ]);
-            const companyUrls = companyRes.success ? companyRes.videoUrls ?? [] : [];
-            const merged = [...base, ...companyTexts.map((_, i) => companyUrls[i] ?? null)];
-            videoUrls = merged.some(Boolean) ? merged : null;
+            videoUrls = (questions ?? []).map((_, i) => pregenResult.videoUrls[i] ?? null);
           }
         }
       } catch {
@@ -674,9 +800,9 @@ export function Interview() {
       questions,
       sessionId,
       videoUrls,
-      // Cần thiết để InterviewRoom sinh 2 câu cá nhân hóa giữa buổi phỏng vấn (sau câu baseline thứ 3)
-      cvText, jdText, position, field, level,
-      personalizedPending: Boolean(sessionId),
+      // IV-08: buổi theo kịch bản đủ câu từ đầu, không sinh câu giữa buổi.
+      cvText, jdText, position,
+      personalizedPending: false,
       ...(option === "A" && { useLatestAnalysis: true, latestCV }),
       ...(option === "B" && { storedCV }),
     };
@@ -767,7 +893,7 @@ export function Interview() {
                     <div>
                       <h2 className="text-sm sm:text-base font-bold text-white [html[data-workspace-theme=light]_&]:text-[#1a1b23]">Bước 1: Chọn nguồn CV</h2>
                       <p className="mt-0.5 text-xs sm:text-sm text-slate-300 [html[data-workspace-theme=light]_&]:text-[#5b5772]">
-                        AI đọc CV của bạn để tạo bộ câu hỏi phỏng vấn phù hợp.
+                        Hệ thống đọc CV của bạn để chọn kỹ năng cần hỏi trong bộ câu đã được duyệt.
                       </p>
                     </div>
 
@@ -834,6 +960,14 @@ export function Interview() {
                       onPickFile={openCvFilePicker}
                     />
 
+                    <RoleSalaryPanel
+                      roles={roles}
+                      roleCategory={roleCategory}
+                      onRoleChange={changeRole}
+                      salaryInput={salaryInput}
+                      onSalaryChange={changeSalary}
+                    />
+
                     {/* JD optional, giúp câu hỏi sát yêu cầu công ty hơn */}
                     <div className="overflow-hidden rounded-xl border border-white/15 bg-[#1a0f38]/60 transition-all [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:shadow-sm">
                       <button
@@ -863,7 +997,7 @@ export function Interview() {
                       {jdExpanded && (
                         <div className="space-y-2.5 border-t border-white/10 bg-black/20 px-4 pb-4 pt-3 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-slate-50/70">
                           <p className="text-xs text-slate-300 [html[data-workspace-theme=light]_&]:text-[#5b5772]">
-                            Dán nội dung JD hoặc upload file, AI sẽ bám sát yêu cầu tuyển dụng thực tế khi tạo câu hỏi.
+                            Dán nội dung JD hoặc upload file: kỹ năng JD yêu cầu được ưu tiên hỏi trước.
                           </p>
                           <textarea
                             value={jdInputText}
@@ -896,6 +1030,13 @@ export function Interview() {
                       )}
                     </div>
 
+                    {extractWarning && (
+                      <div className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3">
+                        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+                        <p className="text-xs leading-relaxed text-amber-200 [html[data-workspace-theme=light]_&]:text-amber-800">{extractWarning}</p>
+                      </div>
+                    )}
+
                     <button
                       type="button"
                       onClick={handleContinueToHr}
@@ -918,6 +1059,8 @@ export function Interview() {
                       <h2 className="text-sm sm:text-base font-bold text-white [html[data-workspace-theme=light]_&]:text-[#1a1b23]">Bước 2: Chọn HR AI</h2>
                       <p className="mt-0.5 text-xs sm:text-sm text-slate-400 [html[data-workspace-theme=light]_&]:text-[#5b5772]">Chọn một HR, có thể xem video ngắn bên dưới trước khi bắt đầu.</p>
                     </div>
+
+                    <SkillsToAskPanel preview={preview} loading={previewLoading} />
 
                     <div className="grid items-stretch gap-3 sm:grid-cols-2">
                       {(["male", "female"]).map((g) => {
@@ -995,7 +1138,7 @@ export function Interview() {
                           <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
                           {loadingStep === "extracting_cv" && "Đang đọc CV..."}
                           {loadingStep === "extracting_jd" && "Đang đọc JD..."}
-                          {loadingStep === "generating_questions" && "AI đang tạo câu hỏi..."}
+                          {loadingStep === "generating_questions" && "Đang chọn câu hỏi..."}
                           {loadingStep === "creating_session" && "Đang chuẩn bị..."}
                           {loadingStep === "pregenerating_videos" && "Đang tạo video HR..."}
                         </>

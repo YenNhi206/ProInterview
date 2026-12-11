@@ -38,6 +38,7 @@ import {
   getPregenerationStatus,
 } from "../services/videoPregenService.js";
 import { getBaselineQuestionTexts } from "../config/baselineQuestions.js";
+import { sessionPregenTexts } from "../services/interviewPregenService.js";
 
 export const AIProvidersController = {
 
@@ -227,7 +228,9 @@ export const AIProvidersController = {
 
   /**
    * POST /api/ai/interview/pregenerate
-   * Body JSON: { questions: string[], gender?: "female"|"male", voiceId? }
+   * Body JSON: { sessionId, questionIndexes?: number[], gender?: "female"|"male", voiceId? }
+   * IV-08: chỉ render câu của buổi (chữ câu hỏi, lời dẫn phát riêng); không nhận chữ tự do.
+   * `videoUrls[i]` ứng với `questionIndexes[i]` (bỏ trống = mọi câu của buổi).
    *
    * Render TẤT CẢ video song song rồi trả về — đợi 30-90s.
    * Frontend hiện progress bar trong lúc chờ.
@@ -242,13 +245,10 @@ export const AIProvidersController = {
       return res.status(503).json({ success: false, error: avatarVideoMissingConfigMessage() });
     }
 
-    const { questions, gender = "male", voiceId } = req.body ?? {};
-    if (!Array.isArray(questions) || questions.length === 0) {
-      return res.status(400).json({ success: false, error: "Field 'questions' (string[]) là bắt buộc." });
-    }
-    if (questions.length > 15) {
-      return res.status(400).json({ success: false, error: "Tối đa 15 câu hỏi mỗi request." });
-    }
+    const { sessionId, questionIndexes, gender = "male", voiceId } = req.body ?? {};
+    const picked = await sessionPregenTexts({ userId: req.userId, sessionId, questionIndexes });
+    if (!picked.ok) return res.status(picked.status).json({ success: false, error: picked.error });
+    const questions = picked.texts;
 
     logger.info("pregen_sync_start", { userId: req.userId, count: questions.length, gender });
 
@@ -274,6 +274,7 @@ export const AIProvidersController = {
       res.json({
         success:    true,
         videoUrls:  result.videoUrls,
+        questionIndexes: picked.questionIndexes,
         errors:     result.errors,
         durationMs: result.durationMs,
         cacheHits:  result.cacheHits,
@@ -333,7 +334,7 @@ export const AIProvidersController = {
 
   /**
    * POST /api/ai/interview/pregen/start
-   * Body JSON: { questions: string[], gender?, voiceId? }
+   * Body JSON: { sessionId, questionIndexes?: number[], gender?, voiceId? } (IV-08: như /pregenerate)
    *
    * Bắt đầu pre-gen async (fire and forget). Trả jobId ngay lập tức.
    * Frontend poll GET /pregen/:jobId để theo dõi tiến độ.
@@ -343,13 +344,10 @@ export const AIProvidersController = {
       return res.status(503).json({ success: false, error: avatarVideoMissingConfigMessage() });
     }
 
-    const { questions, gender = "male", voiceId } = req.body ?? {};
-    if (!Array.isArray(questions) || questions.length === 0) {
-      return res.status(400).json({ success: false, error: "Field 'questions' (string[]) là bắt buộc." });
-    }
-    if (questions.length > 15) {
-      return res.status(400).json({ success: false, error: "Tối đa 15 câu hỏi mỗi request." });
-    }
+    const { sessionId, questionIndexes, gender = "male", voiceId } = req.body ?? {};
+    const picked = await sessionPregenTexts({ userId: req.userId, sessionId, questionIndexes });
+    if (!picked.ok) return res.status(picked.status).json({ success: false, error: picked.error });
+    const questions = picked.texts;
 
     const jobId = startPregenerationJob(questions, { gender, voiceId, userId: req.userId });
     logger.info("pregen_job_started", { userId: req.userId, jobId, count: questions.length });

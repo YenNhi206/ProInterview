@@ -484,6 +484,7 @@ erDiagram
     ROLE_SKILL_PROFILE ||..o{ INTERVIEW_SCRIPT : "cùng roleCategory + level (IV-04)"
     INTERVIEW_SCRIPT ||--|{ SCRIPT_STAGE : "«embedded» stages"
     USER |o--o{ INTERVIEW_SCRIPT : "createdBy, approvedBy"
+    INTERVIEW_SCRIPT ||..o{ INTERVIEW_SESSION : "plan.scriptId (IV-08)"
     SKILL ||--o{ PROFILE_SKILL : "skillKey (chuỗi)"
     SKILL {
         ObjectId _id PK
@@ -700,8 +701,9 @@ erDiagram
         ObjectId userId FK "→ USER"
         enum hrGender "male|female"
         string planAtTime
-        int questionsAllowed "3 free / 5 Pro; có câu doanh nghiệp: 5 free / 7 Pro (JB-06)"
+        int questionsAllowed "3 free / 5 Pro; có câu doanh nghiệp: 5 free / 7 Pro (JB-06); buổi theo kịch bản = số câu kế hoạch (IV-08)"
         array companyQuestions "questionId, companyId, jobPostId, rubricId (JB-06)"
+        object plan "scriptId FK → INTERVIEW_SCRIPT, scriptVersion, seed, tier, salaryBand, matchedSkills, skillsToAsk, questionGaps (IV-08); null ở buổi cũ"
         string inferredRole
         string inferredSeniority
         object competencyProfile

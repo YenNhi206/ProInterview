@@ -552,6 +552,8 @@ ensureCollection("interview_sessions", {
     status: en("in_progress", "completed", "abandoned"),
     questions: { bsonType: "array" },
     answers: { bsonType: "array" },
+    // IV-08: kế hoạch buổi theo kịch bản; null ở buổi cũ.
+    plan: { bsonType: ["object", "null"] },
   },
 }, [
   [{ userId: 1, createdAt: -1 }],

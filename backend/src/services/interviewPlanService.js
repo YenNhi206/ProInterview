@@ -15,6 +15,13 @@ import { getApprovedScript } from "./interviewScriptService.js";
 import { selectCompanyQuestionsForSession } from "./companyInterviewQuestionService.js";
 import { SALARY_BANDS } from "../models/InterviewScript.js";
 import { createSeededRng, newSeed, shuffleWith } from "../utils/seededRng.js";
+import mongoose from "mongoose";
+import { JobPost } from "../models/JobPost.js";
+import { Skill } from "../models/Skill.js";
+import { COMPETENCY_LIBRARY } from "./competencyFramework.js";
+import { isValidRoleCategory } from "./roleCategories.js";
+import { matchSkillsForInterview } from "./interviewSkillMatchingService.js";
+import { transitionLineFor } from "../config/interviewPromptLines.js";
 
 export const PLAN_TIERS = ["free", "pro"];
 export const DIFFICULTY_ORDER = ["basic", "standard", "advanced"];
@@ -393,4 +400,108 @@ export async function planInterviewSession({
     },
     questions: built.questions,
   };
+}
+
+const LAYER_BY_STAGE = { technical: "theory", cv_experience: "project" };
+
+/**
+ * IV-08: câu của kế hoạch → `InterviewSession.questions[]`. Chụp lại chữ và cấu trúc câu lúc tạo buổi,
+ * gắn lời dẫn chuyển phần (`config/interviewPromptLines.js`).
+ */
+export function toSessionQuestions(planQuestions) {
+  return planQuestions.map((q, i) => {
+    const base = {
+      id: `q${i + 1}`,
+      question: q.text,
+      questionBankId: q.questionBankId,
+      layer: LAYER_BY_STAGE[q.stage] ?? "behavior",
+      seniority: "fresher",
+      competencyId: q.competencyId ?? "",
+      competencyName: q.competencyId ? (COMPETENCY_LIBRARY[q.competencyId]?.nameVi ?? "") : "",
+      source: q.source === "company" ? "company" : "plan",
+      stage: q.stage,
+      questionType: q.questionType ?? null,
+      difficulty: q.difficulty ?? null,
+      skillKeys: q.skillKeys ?? [],
+      skillKey: q.skillKey ?? null,
+      skillReason: q.reason ?? "",
+      scored: q.scored !== false,
+      scoreWeight: q.scoreWeight ?? 1,
+      answerTimeSec: q.answerTimeSec,
+      transitionLineKey: q.transitionLineKey ?? "",
+    };
+    return { ...base, transitionLine: transitionLineFor(base, i) };
+  });
+}
+
+/**
+ * IV-08: từ dữ liệu ứng viên nhập ở màn cài đặt → kế hoạch buổi. Dùng chung cho xem trước (`/sessions/plan-preview`)
+ * và tạo buổi; cùng `seed` thì xem trước và tạo buổi ra cùng bộ câu.
+ * Job không còn mở thì bỏ qua job (như JB-06), không chặn buổi.
+ */
+export async function prepareInterviewSession({
+  userId,
+  tier,
+  roleCategory,
+  salary,
+  salaryBand,
+  cvId,
+  cvText = "",
+  jdText = "",
+  jobPostId = null,
+  seed,
+  now = new Date(),
+}) {
+  if (!roleCategory || !isValidRoleCategory(roleCategory)) {
+    return { ok: false, status: 400, error: "Vị trí phỏng vấn không hợp lệ." };
+  }
+  if (jobPostId && !mongoose.isValidObjectId(jobPostId)) {
+    return { ok: false, status: 400, error: "Mã tin tuyển dụng không hợp lệ." };
+  }
+  if (seed !== undefined && seed !== null && !(Number.isInteger(seed) && seed >= 0 && seed < 2 ** 32)) {
+    return { ok: false, status: 400, error: "Seed không hợp lệ." };
+  }
+  if (salary === null || salary === "") salary = undefined;
+  if (salary !== undefined) salary = Number(salary);
+  if (salary === undefined && !salaryBand) {
+    return { ok: false, status: 400, error: "Vui lòng nhập mức lương mong muốn." };
+  }
+  const openJobId = jobPostId && (await JobPost.exists({ _id: jobPostId, status: "published" })) ? jobPostId : null;
+
+  const match = await matchSkillsForInterview({ userId, roleCategory, cvId, cvText, jdText, jobPostId: openJobId });
+  if (!match.ok) return match;
+  const matchedSkills = match.matchedSkills.map(({ skillKey, name, priority, reason, sources, evidence }) => ({
+    skillKey,
+    name,
+    priority,
+    reason,
+    sources,
+    evidence,
+  }));
+
+  const planned = await planInterviewSession({
+    userId,
+    roleCategory,
+    tier,
+    salary,
+    salaryBand,
+    matchedSkills,
+    jobPostId: openJobId,
+    ...(seed !== undefined && seed !== null && { seed }),
+    now,
+  });
+  if (!planned.ok) return planned;
+
+  const keys = planned.plan.skillsToAsk.map((s) => s.skillKey);
+  const names = new Map((await Skill.find({ key: { $in: keys } }).select("key name").lean()).map((s) => [s.key, s.name]));
+  const plan = {
+    ...planned.plan,
+    hasJd: match.hasJd,
+    jobPostId: openJobId,
+    skillsToAsk: planned.plan.skillsToAsk.map((s) => ({ ...s, name: names.get(s.skillKey) ?? s.skillKey })),
+  };
+  const companyQuestions = planned.questions
+    .filter((q) => q.source === "company")
+    .map((q) => ({ questionId: q.questionBankId, companyId: q.companyId, jobPostId: q.jobPostId ?? null, rubricId: q.rubricId ?? null }));
+  return { ok: true, plan, questions: toSessionQuestions(planned.questions), companyQuestions };
 }

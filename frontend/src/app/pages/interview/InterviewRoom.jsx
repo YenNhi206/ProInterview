@@ -33,6 +33,7 @@ import {
 } from "../../api/interviewsApi.js";
 import { trackAction } from "../../utils/analytics/analyticsApi.js";
 import { detectRedFlags, redFlagKey } from "../../utils/interview/redFlagDetector.js";
+import { transitionLineOf, isPlannedSession, answerTimeLimitOf } from "../../utils/interview/plannedSession.js";
 import { useDIDStream } from "../../hooks/useDIDStream";
 import { useFaceAnalysis } from "../../hooks/useFaceAnalysis";
 // AILipSyncAvatar removed — portrait now renders as full-panel img in Nhánh 1/2
@@ -550,6 +551,9 @@ export default function InterviewRoom() {
     catch { return null; }
   })();
 
+  // IV-08: buổi theo kịch bản có đủ câu từ đầu (Free 5 + 1, Pro 7 + 1): không khóa câu, không sinh follow-up.
+  const plannedSession = isPlannedSession(apiQuestions);
+
   const resolvedSessionId = location.state?.sessionId
     ?? sessionStorage.getItem("prointerview_sessionId")
     ?? null;
@@ -597,7 +601,7 @@ export default function InterviewRoom() {
   // Pro user, session mới chưa có câu follow-up lúc mount → còn 2 câu cá nhân hóa cần sinh giữa
   // buổi (sau câu baseline / câu doanh nghiệp cuối). Free user/trial/session cũ đã có follow-up đều bỏ qua.
   const [personalizedPending, setPersonalizedPending] = useState(
-    () => isPro && !trialMode && Boolean(resolvedSessionId)
+    () => isPro && !trialMode && !plannedSession && Boolean(resolvedSessionId)
       && !(apiQuestions ?? []).some((q) => q?.source === "llm_followup")
       && (apiQuestions?.length ?? 0) <= 3 + companyQuestionCount,
   );
@@ -628,13 +632,16 @@ export default function InterviewRoom() {
 
   // Lobby/ready screen: trial luôn hiện đúng số câu thật (3, cố định). Flow chính hiện câu đầu buổi + 2 follow-up
   // ngay cả khi 2 câu follow-up chưa sinh xong — tránh hiểu nhầm "chỉ có 3 câu" cho Pro user.
-  const displayQuestionCount = trialMode ? QUESTIONS.length : freeLimit + 2;
+  const displayQuestionCount = trialMode || plannedSession ? QUESTIONS.length : freeLimit + 2;
 
   /* ── UI state ─────────────────────────────────────────── */
   const [phase,             setPhase]             = useState("ready");
   const [currentQ,          setCurrentQ]          = useState(0);
   // URL video D-ID pre-generated của câu hỏi hiện tại, null khi không có
   const currentVideoUrl = hasPregenVideos ? (videoUrls[currentQ] ?? null) : null;
+  // IV-08: lời dẫn chuyển phần (câu đầu buổi, câu đầu mỗi phần) đọc bằng giọng trình duyệt trước câu hỏi; video câu
+  // hỏi chỉ chứa câu (cache dùng chung). Video lời dẫn đã duyệt sẽ thay giọng trình duyệt ở IV-10/IV-19.
+  const [transitionDoneQ, setTransitionDoneQ] = useState(-1);
   const [isListening,       setIsListening]       = useState(false);
   const [transcript,        setTranscript]        = useState("");
   const [interimTranscript, setInterimTranscript] = useState("");
@@ -643,6 +650,11 @@ export default function InterviewRoom() {
   const [sttError,          setSttError]          = useState("");
   const [allTranscripts,    setAllTranscripts]    = useState(Array(QUESTIONS.length).fill(""));
   const [hrPhase,           setHrPhase]           = useState("asking");
+  const transitionText    = transitionLineOf(QUESTION_OBJECTS?.[currentQ]);
+  const transitionPending = phase === "question" && hrPhase === "asking" && Boolean(transitionText)
+    && transitionDoneQ !== currentQ && ttsAvailable;
+  // Đang đọc lời dẫn thì chưa phát video câu hỏi (khung avatar giọng trình duyệt hiện trong lúc đọc).
+  const shownVideoUrl = transitionPending ? null : currentVideoUrl;
   const [showUpgradeModal,  setShowUpgradeModal]  = useState(false);
   const [showStarHints,     setShowStarHints]     = useState(false);
   // Time-pressure clock (soft limit, xem PRESSURE_LIMITS) — 1 mốc duy nhất, chạy ngay khi
@@ -969,17 +981,28 @@ export default function InterviewRoom() {
   useEffect(() => {
     // HRVideoPanel tự phát audio từ pre-generated video, không cần D-ID TTS
     if (hasPregenVideos) return;
+    if (transitionPending) return;
     if (phase !== "question" || didStatus !== "connected") return;
     if (lastSpokenQRef.current === currentQ) return;
     if (hrPhase !== "asking") return;
     lastSpokenQRef.current = currentQ;
     speakWithText(QUESTIONS[currentQ], startListening, DID_VOICES[hrGender]);
-  }, [phase, didStatus, currentQ, hrPhase]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [phase, didStatus, currentQ, hrPhase, transitionPending]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /* ── IV-08: đọc lời dẫn chuyển phần trước câu hỏi ── */
+  const lastTransitionQRef = useRef(-1);
+  useEffect(() => {
+    if (!transitionPending || lastTransitionQRef.current === currentQ) return;
+    lastTransitionQRef.current = currentQ;
+    const q = currentQ;
+    speakQuestionTTS(transitionText, () => setTransitionDoneQ(q));
+  }, [transitionPending, currentQ, transitionText, speakQuestionTTS]);
 
   /* ── TTS fallback: khi không có pregen video VÀ D-ID không khả dụng ── */
   useEffect(() => {
     // Có video pre-gen cho câu này → HRVideoPanel tự xử lý
     if (currentVideoUrl) return;
+    if (transitionPending) return;
     if (isDIDActive || !ttsAvailable) return;
     if (phase !== "question" || hrPhase !== "asking") return;
     if (lastTTSSpokenQRef.current === currentQ) return;
@@ -990,7 +1013,7 @@ export default function InterviewRoom() {
       window.speechSynthesis?.cancel();
       setTtsSpeaking(false);
     };
-  }, [phase, currentQ, hrPhase, isDIDActive, currentVideoUrl, speakQuestionTTS, startListening]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [phase, currentQ, hrPhase, isDIDActive, currentVideoUrl, transitionPending, speakQuestionTTS, startListening]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ── STT setup ────────────────────────────────────────── */
   useEffect(() => {
@@ -1244,7 +1267,11 @@ export default function InterviewRoom() {
       // (quá ngắn, hay timeout sớm khiến follow-up rơi về no-video trước khi mirror xong).
       const pregenTimeout = new Promise((resolve) => setTimeout(() => resolve({ success: false }), 150_000));
       const pregenResult = await Promise.race([
-        pregenerateInterviewVideos(qRes.questions.map((q) => q.question), { gender: hrGender }),
+        pregenerateInterviewVideos(resolvedSessionId, {
+          // IV-08: server render theo chỉ số câu của buổi; câu follow-up vừa được nối vào sau các câu đang có.
+          questionIndexes: qRes.questions.map((_, i) => QUESTIONS.length + i),
+          gender: hrGender,
+        }),
         pregenTimeout,
       ]);
       if (pregenResult.success && pregenResult.videoUrls?.some(Boolean)) {
@@ -1284,7 +1311,7 @@ export default function InterviewRoom() {
     captureAndAnalyzeFace(currentQ);
 
     // Free user vừa xong câu baseline cuối — chặn ở đây, KHÔNG bao giờ tốn LLM/D-ID cho 2 câu sau
-    if (!isPro && currentQ >= freeLimit - 1) {
+    if (!isPro && !plannedSession && currentQ >= freeLimit - 1) {
       setShowUpgradeModal(true);
       return;
     }
@@ -1315,7 +1342,8 @@ export default function InterviewRoom() {
   // Pressure clock (soft limit, xem PRESSURE_LIMITS ở đầu file) — 1 mốc duy nhất, không tách
   // "thời gian suy nghĩ"/"thời gian nói" nữa.
   const isStarTierQ        = currentQ >= baseQuestionObjects.length || QUESTION_OBJECTS?.[currentQ]?.layer === "behavior";
-  const pressureLimit      = isStarTierQ ? PRESSURE_LIMITS.star : PRESSURE_LIMITS.quick;
+  // IV-08: câu theo kịch bản có thời gian trả lời riêng (`answerTimeSec`).
+  const pressureLimit      = answerTimeLimitOf(QUESTION_OBJECTS?.[currentQ], isStarTierQ ? PRESSURE_LIMITS.star : PRESSURE_LIMITS.quick);
   const pressureRemaining  = pressureLimit - answerElapsed;
   const isPressureOvertime = pressureRemaining < 0;
   const pressureUrgent     = !isPressureOvertime && pressureRemaining <= pressureLimit * 0.3;
@@ -1376,7 +1404,7 @@ export default function InterviewRoom() {
                     <p className="mt-1.5 text-sm leading-relaxed text-violet-600">
                       Buổi phỏng vấn gồm{" "}
                       <span className="font-semibold text-violet-900">{displayQuestionCount} câu hỏi</span>
-                      {!isPro && !trialMode && <span className="text-violet-700"> · {freeLimit} câu miễn phí, 2 câu sau cần Pro</span>}.
+                      {!isPro && !trialMode && !plannedSession && <span className="text-violet-700"> · {freeLimit} câu miễn phí, 2 câu sau cần Pro</span>}.
                       AI sẽ phân tích giọng nói, ánh mắt và ngôn ngữ cơ thể.
                     </p>
                   </div>
@@ -1593,6 +1621,9 @@ export default function InterviewRoom() {
               {currentQ + 1}
             </span>
             <div className="min-w-0 flex-1">
+              {transitionPending && (
+                <p className="mb-1 line-clamp-2 text-xs italic leading-snug text-white/70">{transitionText}</p>
+              )}
               <p className="line-clamp-2 text-sm leading-snug text-white">{QUESTIONS[currentQ]}</p>
               {QUESTION_OBJECTS && (() => {
                 const layer = QUESTION_OBJECTS[currentQ]?.layer;
@@ -1666,9 +1697,9 @@ export default function InterviewRoom() {
           }`}>
 
             {/* ── Nhánh 0: D-ID Express pre-generated video (ưu tiên cao nhất) ── */}
-            {currentVideoUrl && (
+            {shownVideoUrl && (
               <HRVideoPanel
-                questionVideoUrl={currentVideoUrl}
+                questionVideoUrl={shownVideoUrl}
                 hrPhase={hrPhase}
                 onAskingDone={startListening}
                 muted={false}
@@ -1676,7 +1707,7 @@ export default function InterviewRoom() {
               />
             )}
             {/* ── Nhánh 1: D-ID WebRTC — portrait full panel + video overlay khi stream sẵn sàng ── */}
-            {!currentVideoUrl && isDIDActive && (
+            {!shownVideoUrl && isDIDActive && (
               <>
                 {/* Portrait fills the entire panel — visible while D-ID connects or when idle */}
                 <img
@@ -1744,7 +1775,7 @@ export default function InterviewRoom() {
 
             {/* ── Nhánh 2: TTS fallback — portrait full panel, subtle glow khi nói ── */}
 
-            {!currentVideoUrl && !isDIDActive && ttsAvailable && (
+            {!shownVideoUrl && !isDIDActive && ttsAvailable && (
               <>
                 {/* Portrait fills the entire panel */}
                 <img
@@ -1785,7 +1816,7 @@ export default function InterviewRoom() {
             )}
 
             {/* ── Nhánh 3: Thuần video fallback (browser không hỗ trợ TTS) ── */}
-            {!currentVideoUrl && !isDIDActive && !ttsAvailable && (
+            {!shownVideoUrl && !isDIDActive && !ttsAvailable && (
               <HRVideoPanel
                 questionVideoUrl={HR_QUESTION_URLS[hrGender][Math.min(currentQ, HR_QUESTION_URLS[hrGender].length - 1)]}
                 hrPhase={hrPhase}
@@ -1975,7 +2006,7 @@ export default function InterviewRoom() {
           {currentQ < QUESTIONS.length - 1 || personalizedPending ? (
             <button type="button" onClick={handleNextQuestion}
               className="liquid-glass-strong flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold text-white transition-all hover:scale-[1.02]">
-              {!isPro && currentQ === freeLimit - 1 ? <><Lock className="h-4 w-4 text-[#93f72b]" /> Câu tiếp theo</> : <>Câu tiếp theo <CaretRight className="h-4 w-4 text-[#93f72b]" /></>}
+              {!isPro && !plannedSession && currentQ === freeLimit - 1 ? <><Lock className="h-4 w-4 text-[#93f72b]" /> Câu tiếp theo</> : <>Câu tiếp theo <CaretRight className="h-4 w-4 text-[#93f72b]" /></>}
             </button>
           ) : (
             <button type="button" onClick={handleNextQuestion}

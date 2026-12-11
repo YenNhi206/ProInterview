@@ -10,15 +10,18 @@ import {
   evaluateTranscripts,
 } from "../services/interviewQuestionService.js";
 import { resolveTopCompetencies } from "../services/competencyFramework.js";
-import { BASELINE_QUESTIONS, baselineQuestionByText } from "../config/baselineQuestions.js";
+import { BASELINE_QUESTIONS } from "../config/baselineQuestions.js";
 import { scheduleCompetencyRecompute } from "../services/competencyProfileService.js";
 import { logger } from "../config/logger.js";
 import { syncPlanExpiry } from "../services/plansService.js";
 import { harvest as harvestQuestions, applyDeprecationPolicy, toSessionQuestion } from "../services/questionBankService.js";
 import { selectCompanyQuestionsForSession } from "../services/companyInterviewQuestionService.js";
-import { roleCategoryKeysForInterviewRole } from "../services/roleCategories.js";
+import { roleCategoryKeysForInterviewRole, getRoleCategory, roleCategoryName } from "../services/roleCategories.js";
+import { InterviewScript } from "../models/InterviewScript.js";
+import { RoleSkillProfile } from "../models/RoleSkillProfile.js";
 import { upsertIncompleteEvaluationItem } from "../services/moderationQueueService.js";
 import { Sentry, isSentryEnabled } from "../config/sentry.js";
+import { prepareInterviewSession } from "../services/interviewPlanService.js";
 
 /**
  * Báo cáo AI còn mở (chưa xử lý) của chủ phiên, theo câu: Map<questionIndex, targetType[]>.
@@ -51,7 +54,78 @@ function moderationFieldsFor(session, questionIndex, openReports = new Map()) {
   };
 }
 
-const BASELINE_TEXTS = new Set(BASELINE_QUESTIONS.map((q) => q.question));
+/** IV-08: field ứng viên nhập ở màn cài đặt, dùng cho xem trước và tạo buổi theo kịch bản. */
+function planInputOf(body = {}) {
+  const { roleCategory, salary, salaryBand, cvId, cvText = "", jdText = "", jobPostId = null, seed } = body;
+  const str = (v, max) => (typeof v === "string" ? v.slice(0, max) : "");
+  return {
+    roleCategory: typeof roleCategory === "string" ? roleCategory : "",
+    salary,
+    salaryBand: typeof salaryBand === "string" ? salaryBand : undefined,
+    cvId: cvId || undefined,
+    cvText: str(cvText, 50_000),
+    jdText: str(jdText, 20_000),
+    jobPostId: jobPostId || null,
+    seed: seed === undefined || seed === null ? undefined : Number(seed),
+  };
+}
+
+/**
+ * IV-08: tạo buổi theo kịch bản. Dựng kế hoạch trước, chỉ trừ lượt khi kế hoạch hợp lệ.
+ * `questionsAllowed` = số câu của kế hoạch (gói đã quyết định số câu, không theo quota `interviewQuestionsAllowed`).
+ */
+async function createPlannedSession(req, res) {
+  const userId = req.userId;
+  const hrGender = req.body?.hrGender === "male" ? "male" : "female";
+  await syncPlanExpiry(userId);
+  const userForTier = await User.findById(userId).select("plan planExpiresAt").lean();
+  if (!userForTier) return res.status(404).json({ success: false, error: "Không tìm thấy người dùng." });
+
+  const input = planInputOf(req.body);
+  const prepared = await prepareInterviewSession({ userId, tier: isProUser(userForTier) ? "pro" : "free", ...input });
+  if (!prepared.ok) return res.status(prepared.status).json({ success: false, error: prepared.error });
+  const { plan, questions, companyQuestions } = prepared;
+
+  const user = await User.findOneAndUpdate(
+    { _id: userId, $expr: { $lt: ["$quota.interviewUsed", "$quota.interviewLimit"] } },
+    { $inc: { "quota.interviewUsed": 1 } },
+    { new: false },
+  );
+  if (!user) return res.status(403).json({ success: false, error: "Bạn đã hết lượt phỏng vấn thử miễn phí." });
+
+  const session = await InterviewSession.create({
+    userId,
+    hrGender,
+    questionsAllowed: questions.length,
+    status: "in_progress",
+    planAtTime: user.plan,
+    quotaCharge: { resetAt: user.quota?.resetAt ?? null },
+    questions,
+    plan,
+    companyQuestions,
+    // Phân tích cũ (few-shot, admin analytics) nhóm theo key phỏng vấn (`interviewRole`), không theo key vị trí.
+    competencyProfile: {
+      roleCategory: getRoleCategory(plan.roleCategory)?.interviewRole ?? plan.roleCategory,
+      competencyIds: [...new Set(questions.map((q) => q.competencyId).filter(Boolean))],
+      competencyCoverage: [],
+      detectedFromText: [],
+      generatedAt: new Date().toISOString(),
+    },
+    inferredRole: sessionRoleLabel(req.body?.inferredRole, req.body?.position) || roleCategoryName(plan.roleCategory),
+    inferredSeniority: "fresher",
+  });
+  logger.info("interview_session_planned", {
+    sessionId: String(session._id),
+    roleCategory: plan.roleCategory,
+    tier: plan.tier,
+    salaryBand: plan.salaryBand,
+    scriptVersion: plan.scriptVersion,
+    questionCount: questions.length,
+    companyQuestionCount: companyQuestions.length,
+    gapCount: plan.questionGaps.length,
+  });
+  res.status(201).json({ success: true, session });
+}
 
 /** Trường trả về ở danh sách lịch sử phỏng vấn (C-09); không kèm câu trả lời, transcript, hành vi. */
 const SESSION_LIST_FIELDS =
@@ -265,8 +339,57 @@ export const InterviewsController = {
     res.json({ success: true, questions: BASELINE_QUESTIONS });
   },
 
-  /** POST /api/interviews/sessions — Tạo buổi phỏng vấn mới */
+  /**
+   * GET /api/interviews/roles — IV-08: vị trí có kịch bản phỏng vấn đã duyệt (màn cài đặt chỉ cho chọn các vị trí này),
+   * kèm mốc lương để FE báo trước khi mức lương ngoài phạm vi fresher.
+   */
+  listInterviewRoles: async (_req, res) => {
+    const scripts = await InterviewScript.find({ status: "approved", level: "fresher" }).select("roleCategory version").lean();
+    const profiles = await RoleSkillProfile.find({ roleCategory: { $in: scripts.map((s) => s.roleCategory) }, level: "fresher", status: "active" })
+      .select("roleCategory salaryBands")
+      .lean();
+    const bandsOf = new Map(profiles.map((p) => [p.roleCategory, p.salaryBands]));
+    const roles = scripts
+      .filter((s) => bandsOf.has(s.roleCategory))
+      .map((s) => ({ key: s.roleCategory, name: roleCategoryName(s.roleCategory), level: "fresher", salaryBands: bandsOf.get(s.roleCategory) }))
+      .sort((a, b) => a.name.localeCompare(b.name, "vi"));
+    res.json({ success: true, roles });
+  },
+
+  /**
+   * POST /api/interviews/sessions/plan-preview — IV-08: xem trước kế hoạch buổi ở màn cài đặt (không trừ lượt).
+   * Trả khoảng lương, "Kỹ năng sẽ được hỏi" kèm lý do và `seed`; gửi lại `seed` khi tạo buổi để ra đúng bộ câu đã xem.
+   * Không trả chữ câu hỏi.
+   */
+  previewPlan: async (req, res) => {
+    const user = await User.findById(req.userId).select("plan planExpiresAt").lean();
+    if (!user) return res.status(404).json({ success: false, error: "Không tìm thấy người dùng." });
+    const r = await prepareInterviewSession({ userId: req.userId, tier: isProUser(user) ? "pro" : "free", ...planInputOf(req.body) });
+    if (!r.ok) return res.status(r.status).json({ success: false, error: r.error });
+    res.json({
+      success: true,
+      preview: {
+        seed: r.plan.seed,
+        tier: r.plan.tier,
+        salaryBand: r.plan.salaryBand,
+        outOfRange: r.plan.outOfRange,
+        hasJd: r.plan.hasJd,
+        skillsToAsk: r.plan.skillsToAsk,
+        matchedSkills: r.plan.matchedSkills,
+        questionCount: r.questions.length,
+        scoredQuestionCount: r.questions.filter((q) => q.scored).length,
+        companyQuestionCount: r.questions.filter((q) => q.source === "company").length,
+      },
+    });
+  },
+
+  /**
+   * POST /api/interviews/sessions — Tạo buổi phỏng vấn mới.
+   * IV-08: có `roleCategory` → buổi theo kịch bản (plan builder, chỉ câu đã duyệt). Không có → buổi cũ 3 câu
+   * baseline (gỡ ở IV-09). Cả hai luồng **không nhận câu hỏi từ body**: câu do server chọn.
+   */
   createSession: async (req, res) => {
+    if (req.body?.roleCategory !== undefined) return createPlannedSession(req, res);
     try {
       const {
         hrGender = "female", competencyProfile, questions, inferredRole, inferredSeniority, coverageScore,
@@ -314,12 +437,11 @@ export const InterviewsController = {
 
       // JB-06: câu doanh nghiệp đi sau 3 câu baseline (chỉ buổi tạo kèm câu baseline từ FE).
       // Lỗi chọn câu không được chặn buổi phỏng vấn: log rồi chạy như cũ.
-      const baseQuestions = (Array.isArray(questions) ? questions : []).map((q) =>
-        // PR-06: key năng lực của câu baseline lấy từ config, không tin giá trị FE gửi.
-        BASELINE_TEXTS.has(q?.question)
-          ? { ...q, source: "baseline", competencyId: baselineQuestionByText(q.question)?.competencyId ?? "" }
-          : q,
-      );
+      // IV-08: body `questions` chỉ còn là cờ "buổi có câu baseline"; chữ và metadata câu lấy từ config, không
+      // từ body (trước đây câu lạ do client gửi được lưu nguyên vào buổi).
+      const baseQuestions = Array.isArray(questions) && questions.length
+        ? BASELINE_QUESTIONS.map((q) => ({ ...q, source: "baseline", competencyId: q.competencyId ?? "" }))
+        : [];
       let companyItems = [];
       if (baseQuestions.length) {
         try {
@@ -648,6 +770,10 @@ export const InterviewsController = {
       if (!session) {
         return res.status(404).json({ success: false, error: "Phiên phỏng vấn không tồn tại hoặc đã kết thúc" });
       }
+      // IV-08: buổi theo kịch bản đã đủ câu từ lúc tạo, không sinh thêm câu bằng LLM (IV-09 gỡ hẳn endpoint).
+      if (session.plan) {
+        return res.status(409).json({ success: false, error: "Buổi phỏng vấn theo kịch bản không sinh thêm câu hỏi." });
+      }
 
       // Idempotency: double-click / retry / back-forward-cache replay → trả lại kết quả đã có,
       // không gọi LLM lại lần thứ 2. JB-06 sửa (1): xét câu follow-up thực tế, không đếm "đủ 5 câu"
@@ -770,7 +896,8 @@ export const InterviewsController = {
   evaluateSession: async (req, res) => {
     try {
       const { id } = req.params;
-      const { answers = [], questions: bodyQuestions = [] } = req.body;
+      // IV-08: không nhận `questions` từ body; câu lấy từ phiên, phiên cũ thiếu câu thì dựng từ `answers[].questionText`.
+      const { answers = [] } = req.body;
 
       const session = await InterviewSession.findOne({ _id: id, userId: req.userId });
       if (!session) return res.status(404).json({ success: false, error: "Không tìm thấy phiên" });
@@ -837,12 +964,10 @@ export const InterviewsController = {
 
       const answersToEval = mergeInterviewAnswersForEval(session.answers, answers);
 
-      // Resolve questions: session > body > build từ questionText trong answers
+      // Resolve questions: session > build từ questionText trong answers (phiên cũ)
       let questionsToUse = session.questions;
       if (!questionsToUse?.length) {
-        if (bodyQuestions.length) {
-          questionsToUse = bodyQuestions;
-        } else if (answersToEval.some(a => a.questionText)) {
+        if (answersToEval.some(a => a.questionText)) {
           questionsToUse = answersToEval.map((a, i) => ({
             question:        a.questionText || `Câu hỏi ${i + 1}`,
             layer:           "behavior",
