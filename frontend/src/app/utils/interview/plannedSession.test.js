@@ -2,7 +2,6 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   transitionLineOf,
-  isPlannedSession,
   answerTimeLimitOf,
   parseSalaryInput,
   salaryBandOf,
@@ -14,12 +13,6 @@ describe("plannedSession (IV-08)", () => {
     assert.equal(transitionLineOf({ transitionLine: " Phần kỹ thuật. ", question: "PUT khác PATCH?" }), "Phần kỹ thuật.");
     assert.equal(transitionLineOf({ question: "Câu 2?" }), "");
     assert.equal(transitionLineOf("Câu chuỗi?"), "");
-  });
-
-  it("isPlannedSession", () => {
-    assert.equal(isPlannedSession([{ source: "plan" }, { source: "company" }]), true);
-    assert.equal(isPlannedSession([{ source: "baseline" }]), false);
-    assert.equal(isPlannedSession(null), false);
   });
 
   it("answerTimeLimitOf", () => {

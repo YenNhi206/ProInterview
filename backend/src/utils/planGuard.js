@@ -5,7 +5,6 @@ const FREE_QUOTA = {
   planExpiresAt: null,
   "quota.cvAnalysisLimit": 3,
   "quota.interviewLimit": 1,
-  "quota.interviewQuestionsAllowed": 3,
   "quota.resetAt": null,
 };
 
@@ -54,12 +53,10 @@ export async function enforceExpiry(user) {
   const isElite = user.plan === "elite_pro";
   const expectedCvLimit = isElite ? 30 : 10;
   const expectedInterviewLimit = isElite ? 8 : 3;
-  const expectedQuestions = 5;
   const limitMismatch =
     !user.quota ||
     user.quota.cvAnalysisLimit !== expectedCvLimit ||
-    user.quota.interviewLimit !== expectedInterviewLimit ||
-    user.quota.interviewQuestionsAllowed !== expectedQuestions;
+    user.quota.interviewLimit !== expectedInterviewLimit;
 
   const resetAt = user.quota?.resetAt;
   const resetDue = Boolean(resetAt) && new Date(resetAt) < new Date();
@@ -70,7 +67,6 @@ export async function enforceExpiry(user) {
   if (limitMismatch) {
     setFields["quota.cvAnalysisLimit"] = expectedCvLimit;
     setFields["quota.interviewLimit"] = expectedInterviewLimit;
-    setFields["quota.interviewQuestionsAllowed"] = expectedQuestions;
   }
   if (resetDue) {
     // Roll forward tới mốc kế tiếp còn ở tương lai — phòng user không hoạt động nhiều tháng liền.

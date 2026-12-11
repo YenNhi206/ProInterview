@@ -2,8 +2,8 @@
  * Integration IV-08: tạo buổi phỏng vấn theo kịch bản.
  * - `GET /api/interviews/roles`, `POST /api/interviews/sessions/plan-preview` (không trừ lượt).
  * - `POST /api/interviews/sessions` có `roleCategory`: câu do plan builder chọn; Free 5 + 1, Pro 7 + 1, cộng tối đa 2 câu
- *   doanh nghiệp; `questions` trong body không đổi được câu của buổi (cả luồng cũ).
- * - `/evaluate` không nhận `questions` từ body; follow-up LLM bị chặn ở buổi theo kịch bản; pregen video theo ID câu.
+ *   doanh nghiệp; `questions` trong body không đổi được câu của buổi; thiếu `roleCategory` → 400 (IV-09).
+ * - `/evaluate` không nhận `questions` từ body; 2 endpoint sinh câu bằng LLM trả 410 (IV-09); pregen video theo ID câu.
  */
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -232,19 +232,28 @@ describe("IV-08 — tạo buổi theo kịch bản", () => {
     assert.equal(r.body.session.plan.seed, preview.body.preview.seed);
   });
 
-  it("gửi `questions` trong body không đổi được câu của buổi (luồng kịch bản và luồng cũ)", async () => {
+  it("gửi `questions` trong body không đổi được câu của buổi", async () => {
     const user = await makeUser();
     const injected = [{ id: "x", question: "Câu lạ do client gửi?", competencyId: "teamwork" }];
     const planned = await create(user, { roleCategory: "frontend", salary: 12, questions: injected });
     assert.equal(planned.status, 201);
     assert.ok(!planned.body.session.questions.some((q) => q.question === injected[0].question));
+  });
 
-    const legacy = await create(user, { questions: injected });
-    assert.equal(legacy.status, 201);
-    assert.deepEqual(
-      legacy.body.session.questions.map((q) => q.question),
-      BASELINE_QUESTIONS.map((q) => q.question),
-    );
+  it("IV-09: không có `roleCategory` (luồng cũ 3 câu baseline) → 400, không trừ lượt", async () => {
+    const user = await makeUser();
+    const r = await create(user, { questions: BASELINE_QUESTIONS });
+    assert.equal(r.status, 400);
+    assert.equal(r.body.error, "Vui lòng chọn vị trí phỏng vấn.");
+    assert.equal((await User.findById(user._id).lean()).quota.interviewUsed ?? 0, 0);
+  });
+
+  it("tên buổi: vị trí ứng viên nhập, không có thì tên vị trí", async () => {
+    const user = await makeUser();
+    const withPosition = await create(user, { roleCategory: "frontend", salary: 12, position: "  Frontend Intern  " });
+    assert.equal(withPosition.body.session.inferredRole, "Frontend Intern");
+    const none = await create(user, { roleCategory: "frontend", salary: 12 });
+    assert.equal(none.body.session.inferredRole, "Lập trình viên Frontend");
   });
 
   it("đầu vào sai → 400, không trừ lượt", async () => {
@@ -260,19 +269,23 @@ describe("IV-08 — tạo buổi theo kịch bản", () => {
 });
 
 describe("IV-08 — sau khi tạo buổi", () => {
-  it("buổi theo kịch bản không sinh câu follow-up LLM (409)", async () => {
+  it("IV-09: 2 endpoint sinh câu bằng LLM trả 410, buổi giữ nguyên câu", async () => {
     const user = await makeUser({ pro: true });
     const created = await create(user, { roleCategory: "frontend", salary: 12 });
     const r = await call(user, "POST", `/api/interviews/sessions/${created.body.session._id}/generate-followup-questions`, {});
-    assert.equal(r.status, 409);
+    assert.equal(r.status, 410);
+    assert.equal(r.body.error, "Chức năng này đã ngừng sử dụng.");
     const s = await InterviewSession.findById(created.body.session._id).lean();
     assert.equal(s.questions.length, created.body.session.questions.length);
+    const g = await call(user, "POST", "/api/interviews/generate-questions", { cvText: "React" });
+    assert.equal(g.status, 410);
   });
 
   it("/evaluate không dùng `questions` trong body", async () => {
     const user = await makeUser();
-    const legacy = await create(user, {});
-    const r = await call(user, "POST", `/api/interviews/sessions/${legacy.body.session._id}/evaluate`, {
+    // Phiên cũ không lưu câu (trước JB-06): body `questions` không được dùng để chấm.
+    const legacy = await InterviewSession.create({ userId: user._id, hrGender: "female", status: "completed" });
+    const r = await call(user, "POST", `/api/interviews/sessions/${legacy._id}/evaluate`, {
       questions: [{ question: "Câu lạ?" }],
       answers: [],
     });

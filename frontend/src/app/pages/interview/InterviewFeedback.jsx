@@ -632,9 +632,9 @@ export function InterviewFeedback() {
               {sessionMeta.position || "Phỏng vấn AI"}
               {sessionMeta.duration > 0 ? ` · ${sessionMeta.duration} phút` : ""} ·{" "}
               {isPro ? allQuestions.length : Math.min(freeLimit, allQuestions.length)}/{allQuestions.length} câu hỏi
-              {!isPro && (
+              {!isPro && allQuestions.length > freeLimit && (
                 <span className="ml-2 inline-flex items-center gap-1 rounded-full border border-violet-200 bg-white px-2 py-0.5 text-xs font-semibold text-[#6d28d9]">
-                  <Lock className="h-3 w-3" /> 2 câu bị khóa
+                  <Lock className="h-3 w-3" /> {allQuestions.length - freeLimit} câu bị khóa
                 </span>
               )}
             </p>
@@ -647,7 +647,7 @@ export function InterviewFeedback() {
           <div className="flex flex-col sm:flex-row items-center gap-6">
             <div className="flex-shrink-0 text-center">
               <div className="mb-1 text-sm text-white/80">
-                Tổng điểm{!isPro && <span className="ml-1 text-xs text-white/55">({freeLimit} câu)</span>}
+                Tổng điểm{!isPro && allQuestions.length > freeLimit && <span className="ml-1 text-xs text-white/55">({freeLimit} câu)</span>}
               </div>
               <div style={{ fontSize: "4rem", fontWeight: 800, lineHeight: 1 }}>{overallAvg.toFixed(1)}</div>
               <div className="text-sm text-white/80">/5 sao</div>

@@ -44,6 +44,8 @@ const userSchema = new Schema(
       cvAnalysisLimit: { type: Number, default: 3 },
       interviewUsed: { type: Number, default: 0 },
       interviewLimit: { type: Number, default: 1 },
+      // Di sản: số câu mỗi buổi theo quota (3 free / 5 Pro). IV-09: số câu lấy theo kịch bản phỏng vấn
+      // (`InterviewScript`), không đọc hay ghi field này nữa; giữ trong schema để dữ liệu cũ không lỗi.
       interviewQuestionsAllowed: { type: Number, default: 3 },
       resetAt: { type: Date, default: Date.now },
     },

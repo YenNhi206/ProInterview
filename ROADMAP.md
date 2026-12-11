@@ -414,7 +414,7 @@ Admin list user/mentor trả thêm `isOnline`, `lastSeenAt` (cửa sổ 3 phút 
 |:---|:-------|:---------|:-----|
 | ✅ | POST | `/api/interviews/sessions/:id/evaluate` | `[AUTH]` |
 | ✅ | POST | `/api/interviews/sessions/:id/analyze-face` | `[AUTH]` |
-| ✅ | POST | `/api/interviews/generate-questions` | `[AUTH]` |
+| ⛔ | POST | `/api/interviews/generate-questions`, `/api/interviews/sessions/:id/generate-followup-questions` — trả 410 từ IV-09 | `[AUTH]` |
 | ✅ | POST | `/api/interviews/extract-cv-text` | `[AUTH]` |
 | ✅ | GET | `/api/ai/config` | — |
 | ✅ | POST | `/api/ai/transcribe`, `/api/ai/tts`, `/api/ai/emotion` | `[AUTH]` |

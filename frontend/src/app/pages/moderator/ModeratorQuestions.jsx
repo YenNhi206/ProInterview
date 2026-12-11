@@ -495,7 +495,7 @@ export function ModeratorQuestions() {
     <div className="space-y-4">
       <ModeratorPageHeader
         title="Ngân hàng câu hỏi"
-        subtitle="Câu nền fresher theo phần, vai trò, kỹ năng, độ khó; câu follow-up do AI sinh được thu vào đây để kiểm định."
+        subtitle="Câu nền fresher theo phần, vai trò, kỹ năng, độ khó; câu follow-up AI cũ (trước khi gỡ ở IV-09) giữ lại để tra cứu."
         actions={<button type="button" className={btnPrimary} onClick={() => setCreating((v) => !v)}><Plus className="size-4" /> Thêm câu hỏi</button>}
       />
 

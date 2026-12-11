@@ -14,7 +14,6 @@ import {
   Clock,
   ChevronRight as CaretRight,
   ChevronDown,
-  Lock,
   Zap as Lightning,
   CheckCircle,
   AlertCircle as WarningCircle,
@@ -22,24 +21,21 @@ import {
   MessageCircle as ChatCircle,
   Star,
 } from "lucide-react";
-import { getPlans, getUser, hasAuthCredentials } from "../../utils/auth/auth.js";
+import { getUser, hasAuthCredentials } from "../../utils/auth/auth.js";
 import { hasCameraConsent } from "../../utils/interview/cameraConsent.js";
 import {
   saveAnswer,
   completeInterviewSession,
   analyzeFaceSnapshot,
-  generateFollowUpQuestions,
-  pregenerateInterviewVideos,
 } from "../../api/interviewsApi.js";
 import { trackAction } from "../../utils/analytics/analyticsApi.js";
 import { detectRedFlags, redFlagKey } from "../../utils/interview/redFlagDetector.js";
-import { transitionLineOf, isPlannedSession, answerTimeLimitOf } from "../../utils/interview/plannedSession.js";
+import { transitionLineOf, answerTimeLimitOf } from "../../utils/interview/plannedSession.js";
 import { useDIDStream } from "../../hooks/useDIDStream";
 import { useFaceAnalysis } from "../../hooks/useFaceAnalysis";
 // AILipSyncAvatar removed — portrait now renders as full-panel img in Nhánh 1/2
 import { MentorPageShell } from "../../components/mentor/MentorPageShell";
 import { InterviewStepBar } from "../../components/interview/InterviewStepBar";
-import { MascotVideo, TIPS } from "../../components/shared/AiLoadingState";
 import { CUSTOMER_SHELL_GUTTER, CUSTOMER_SHELL_MAX } from "../../components/layout/customerShellLayout";
 import {
   CustomerPageHeader,
@@ -49,9 +45,6 @@ import {
 
 /* ── Session storage keys ────────────────────────────────── */
 const TRANSCRIPT_KEY = "prointerview_transcripts";
-
-/* ── Free limit ──────────────────────────────────────────── */
-const FREE_LIMIT = 3;
 
 /* ── Time pressure (soft limit, chỉ cảnh báo UI, không ép buộc) ──────────
    Đồng hồ chạy NGAY khi tới lượt trả lời — không tách riêng "thời gian suy nghĩ" như
@@ -452,72 +445,12 @@ const UserCameraTile = forwardRef(function UserCameraTile({ isRecording, onAudio
   );
 });
 
-/* ── Upgrade Modal ───────────────────────────────────────── */
-function UpgradeModal({ completedCount, totalCount, onUpgrade, onFinish }) {
-  return (
-    <div className="absolute inset-0 z-50 flex items-center justify-center p-6"
-      style={{ background: "rgba(8,6,20,0.93)", backdropFilter: "blur(16px)" }}>
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 rounded-full pointer-events-none"
-        style={{ background: "radial-gradient(ellipse, rgba(110,53,232,0.25) 0%, transparent 70%)" }} />
-      <div className="relative z-10 w-full max-w-md rounded-3xl p-8 text-center"
-        style={{ background: "linear-gradient(160deg,#120d2b 0%,#1a1040 100%)", border: "1.5px solid rgba(139,77,255,0.3)", boxShadow: "0 32px 80px rgba(0,0,0,0.6)" }}>
-        <div className="flex justify-center mb-5">
-          <div className="w-20 h-20 rounded-full flex items-center justify-center"
-            style={{ background: "linear-gradient(135deg,rgba(110,53,232,0.2),rgba(139,77,255,0.1))", border: "2px solid rgba(139,77,255,0.4)" }}>
-            <Lock className="w-9 h-9 text-[#8B4DFF]" />
-          </div>
-        </div>
-        <div className="flex justify-center gap-1 mb-5">
-          {[...Array(completedCount)].map((_, i) => <Star key={i} className="w-5 h-5 text-[#8B4DFF]" />)}
-          {[...Array(totalCount - completedCount)].map((_, i) => <Star key={i} className="w-5 h-5 text-white/15" />)}
-        </div>
-        <h2 className="text-white text-xl font-bold mb-2">Bạn đã hoàn thành {completedCount} câu hỏi miễn phí!</h2>
-        <p className="text-white/50 text-sm leading-relaxed mb-6">
-          Còn <span className="text-[#8B4DFF] font-semibold">{totalCount - completedCount} câu hỏi</span> nữa.
-          Nâng cấp <span className="text-[#8B4DFF] font-semibold">Pro</span> để trả lời đầy đủ và nhận phân tích hành vi toàn diện.
-        </p>
-        <div className="rounded-2xl p-4 mb-6 text-left"
-          style={{ background: "rgba(110,53,232,0.1)", border: "1px solid rgba(139,77,255,0.2)" }}>
-          <p className="text-white/40 text-xs font-semibold uppercase tracking-wide mb-3">Gói Pro bao gồm</p>
-          {[
-            "Phỏng vấn đầy đủ 5 câu hỏi mỗi buổi",
-            "Phân tích eye contact & cảm xúc qua AI",
-            "Phản hồi chi tiết từng câu với điểm số SHRM/DDI",
-            "Không giới hạn số buổi phỏng vấn AI",
-          ].map((item, i) => (
-            <div key={i} className="flex items-center gap-2 mb-2">
-              <div className="w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0"
-                style={{ background: "rgba(110,53,232,0.2)" }}>
-                <div className="w-1.5 h-1.5 rounded-full bg-[#b5e636]" />
-              </div>
-              <p className="text-white/70 text-xs">{item}</p>
-            </div>
-          ))}
-        </div>
-        <button onClick={onUpgrade}
-          className="w-full py-3.5 rounded-2xl font-bold text-sm mb-3 transition-all hover:scale-[1.02]"
-          style={{ background: "linear-gradient(135deg,#6E35E8,#8B4DFF)", color: "#fff", boxShadow: "0 8px 32px rgba(110,53,232,0.45)" }}>
-          <Lightning className="inline w-4 h-4 mr-2 mb-0.5" />
-          Nâng cấp Pro, tiếp tục phỏng vấn
-        </button>
-        <button onClick={onFinish}
-          className="w-full py-3 rounded-2xl text-sm transition-all hover:bg-white/8"
-          style={{ color: "rgba(255,255,255,0.4)", border: "1px solid rgba(255,255,255,0.1)" }}>
-          Kết thúc và xem kết quả {completedCount} câu
-        </button>
-      </div>
-    </div>
-  );
-}
-
 /* ══════════════════════════════════════════════════════════
    MAIN COMPONENT
 ══════════════════════════════════════════════════════════ */
 export default function InterviewRoom() {
   const navigate = useNavigate();
   const location = useLocation();
-  const plans = getPlans();
-  const isPro = plans.starterPro || plans.elitePro;
   // Chỉ bật camera + phân tích khuôn mặt khi user đã đồng ý ở trang /interview (đúng version).
   const [cameraEnabled] = useState(() => hasCameraConsent(getUser()));
 
@@ -551,9 +484,6 @@ export default function InterviewRoom() {
     catch { return null; }
   })();
 
-  // IV-08: buổi theo kịch bản có đủ câu từ đầu (Free 5 + 1, Pro 7 + 1): không khóa câu, không sinh follow-up.
-  const plannedSession = isPlannedSession(apiQuestions);
-
   const resolvedSessionId = location.state?.sessionId
     ?? sessionStorage.getItem("prointerview_sessionId")
     ?? null;
@@ -569,70 +499,16 @@ export default function InterviewRoom() {
   const trialMode = location.state?.trialMode === true
     || sessionStorage.getItem("prointerview_trial_mode") === "true";
 
-  /* ── Câu hỏi/video "lớn lên" giữa buổi: baseline (biết trước, ≤3 câu) + follow-up cá nhân hóa
-     (sinh sau khi trả lời xong baseline, dựa trên CV/JD + câu trả lời thật — xem
-     triggerFollowUpGeneration). trialMode và free user không bao giờ append gì. ── */
-  const [baseQuestionObjects]              = useState(apiQuestions?.length ? apiQuestions : []);
-  const [followUpQuestionObjects, setFollowUpQuestionObjects] = useState([]);
-  const [followUpVideoUrls,       setFollowUpVideoUrls]       = useState([]);
-
-  const QUESTION_OBJECTS = useMemo(
-    () => (baseQuestionObjects.length ? [...baseQuestionObjects, ...followUpQuestionObjects] : null),
-    [baseQuestionObjects, followUpQuestionObjects],
-  );
+  /* ── Câu của buổi cố định từ lúc tạo (IV-09): buổi theo kịch bản đã duyệt, hoặc 3 câu baseline của trial.
+     Không sinh thêm câu giữa buổi, không khóa câu theo gói. ── */
+  const [QUESTION_OBJECTS] = useState(() => (apiQuestions?.length ? apiQuestions : null));
   const QUESTIONS = useMemo(
     () => (QUESTION_OBJECTS ?? []).map((q) => (typeof q === "string" ? q : q.question)),
     [QUESTION_OBJECTS],
   );
-  const videoUrls = useMemo(
-    () => [...(baseVideoUrls ?? []), ...followUpVideoUrls],
-    [followUpVideoUrls], // eslint-disable-line react-hooks/exhaustive-deps -- baseVideoUrls cố định sau mount
-  );
+  const videoUrls = baseVideoUrls ?? [];
   const hasPregenVideos = Array.isArray(videoUrls) && videoUrls.some(Boolean);
-
-  // JB-06: câu đầu buổi = 3 baseline + tối đa 2 câu doanh nghiệp (server đánh `source`), mọi gói đều trả lời
-  // được. Session cũ không có `source` thì giữ mốc 3 câu như trước.
-  const companyQuestionCount = (apiQuestions ?? []).filter((q) => q?.source === "company").length;
-  const hasSourceTags = (apiQuestions ?? []).some((q) => q?.source);
-  const freeLimit = hasSourceTags
-    ? (apiQuestions ?? []).filter((q) => q?.source !== "llm_followup").length
-    : FREE_LIMIT;
-
-  // Pro user, session mới chưa có câu follow-up lúc mount → còn 2 câu cá nhân hóa cần sinh giữa
-  // buổi (sau câu baseline / câu doanh nghiệp cuối). Free user/trial/session cũ đã có follow-up đều bỏ qua.
-  const [personalizedPending, setPersonalizedPending] = useState(
-    () => isPro && !trialMode && !plannedSession && Boolean(resolvedSessionId)
-      && !(apiQuestions ?? []).some((q) => q?.source === "llm_followup")
-      && (apiQuestions?.length ?? 0) <= 3 + companyQuestionCount,
-  );
-  const followUpInFlightRef = useRef(false);
-  const [generatingFollowUp, setGeneratingFollowUp] = useState(false);
-  // Lỗi sinh câu hỏi follow-up (thường là LLM rate-limit, tự hết sau ~30s). Giữ transcripts tại
-  // thời điểm trigger để nút "Thử lại"/"Xem kết quả" dùng lại đúng dữ liệu.
-  const [followUpError, setFollowUpError] = useState("");
-  const followUpTranscriptsRef = useRef(null);
-  // Progress "creep" + tip xoay vòng — cùng pattern với InterviewLoadingState (setup flow),
-  // vì bước này cũng có thể chờ tới ~150s (sinh câu hỏi LLM + pregen video D-ID/Cloudinary).
-  const [followUpProgress, setFollowUpProgress] = useState(0);
-  const [followUpTipIdx, setFollowUpTipIdx] = useState(0);
-  useEffect(() => {
-    if (!generatingFollowUp) { setFollowUpProgress(0); return; }
-    const interval = setInterval(() => {
-      setFollowUpProgress((prev) => Math.min(prev + 1, 92));
-    }, 1200);
-    return () => clearInterval(interval);
-  }, [generatingFollowUp]);
-  useEffect(() => {
-    if (!generatingFollowUp) return;
-    const interval = setInterval(() => {
-      setFollowUpTipIdx((i) => (i + 1) % TIPS.length);
-    }, 6000);
-    return () => clearInterval(interval);
-  }, [generatingFollowUp]);
-
-  // Lobby/ready screen: trial luôn hiện đúng số câu thật (3, cố định). Flow chính hiện câu đầu buổi + 2 follow-up
-  // ngay cả khi 2 câu follow-up chưa sinh xong — tránh hiểu nhầm "chỉ có 3 câu" cho Pro user.
-  const displayQuestionCount = trialMode || plannedSession ? QUESTIONS.length : freeLimit + 2;
+  const displayQuestionCount = QUESTIONS.length;
 
   /* ── UI state ─────────────────────────────────────────── */
   const [phase,             setPhase]             = useState("ready");
@@ -655,7 +531,6 @@ export default function InterviewRoom() {
     && transitionDoneQ !== currentQ && ttsAvailable;
   // Đang đọc lời dẫn thì chưa phát video câu hỏi (khung avatar giọng trình duyệt hiện trong lúc đọc).
   const shownVideoUrl = transitionPending ? null : currentVideoUrl;
-  const [showUpgradeModal,  setShowUpgradeModal]  = useState(false);
   const [showStarHints,     setShowStarHints]     = useState(false);
   // Time-pressure clock (soft limit, xem PRESSURE_LIMITS) — 1 mốc duy nhất, chạy ngay khi
   // hrPhase chuyển sang "listening" (tới lượt trả lời), không có giai đoạn suy nghĩ riêng.
@@ -735,12 +610,6 @@ export default function InterviewRoom() {
     if (location.state?.trialMode) {
       sessionStorage.setItem("prointerview_trial_mode", "true");
     }
-    // Cần cho triggerFollowUpGeneration giữa buổi — sống sót qua refresh trang trong phòng.
-    if (location.state?.cvText)   sessionStorage.setItem("prointerview_cv_text", location.state.cvText);
-    if (location.state?.jdText)   sessionStorage.setItem("prointerview_jd_text", location.state.jdText);
-    if (location.state?.position) sessionStorage.setItem("prointerview_position", location.state.position);
-    if (location.state?.field)    sessionStorage.setItem("prointerview_field", location.state.field);
-    if (location.state?.level)    sessionStorage.setItem("prointerview_level", location.state.level);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ── startListening, dùng chung cho TTS callback và HRVideoPanel fallback ── */
@@ -1232,74 +1101,6 @@ export default function InterviewRoom() {
     navigate("/interview/feedback", { state: { sessionId } });
   };
 
-  /* ── Sinh 2 câu hỏi cá nhân hóa giữa buổi (Pro user, sau khi trả lời xong baseline) ──
-     Dùng CV/JD + câu trả lời thật của ứng viên cho 3 câu baseline làm context. Thất bại →
-     hiện lỗi + cho chọn thử lại hoặc kết thúc sớm (KHÔNG tự nhảy sang trang kết quả). ── */
-  const triggerFollowUpGeneration = async (latestTranscripts) => {
-    if (followUpInFlightRef.current) return;
-    followUpInFlightRef.current = true;
-    followUpTranscriptsRef.current = latestTranscripts;
-    setFollowUpError("");
-    setGeneratingFollowUp(true);
-
-    try {
-      const cvText   = location.state?.cvText   ?? sessionStorage.getItem("prointerview_cv_text")   ?? "";
-      const jdText   = location.state?.jdText   ?? sessionStorage.getItem("prointerview_jd_text")   ?? "";
-      const position = location.state?.position ?? sessionStorage.getItem("prointerview_position") ?? "";
-      const field    = location.state?.field    ?? sessionStorage.getItem("prointerview_field")    ?? "";
-      const level    = location.state?.level    ?? sessionStorage.getItem("prointerview_level")    ?? "";
-
-      const baselineAnswers = latestTranscripts.slice(0, baseQuestionObjects.length).map((t, i) => ({
-        questionIndex: i,
-        transcript:    t ?? "",
-      }));
-
-      const qRes = await generateFollowUpQuestions(resolvedSessionId, {
-        cvText, jdText, position, field, level, baselineAnswers,
-      });
-      if (!qRes.success || !qRes.questions?.length) {
-        throw new Error(qRes.error || "Không tạo được câu hỏi cá nhân hóa.");
-      }
-
-      let newVideoUrls = qRes.questions.map(() => null);
-      // 150s (giống Interview.jsx baseline pregen) — D-ID render (≤120s) + mirror Cloudinary (≤30s)
-      // nay đã bật persistVideo cho follow-up, cần budget tương đương baseline thay vì 60s cũ
-      // (quá ngắn, hay timeout sớm khiến follow-up rơi về no-video trước khi mirror xong).
-      const pregenTimeout = new Promise((resolve) => setTimeout(() => resolve({ success: false }), 150_000));
-      const pregenResult = await Promise.race([
-        pregenerateInterviewVideos(resolvedSessionId, {
-          // IV-08: server render theo chỉ số câu của buổi; câu follow-up vừa được nối vào sau các câu đang có.
-          questionIndexes: qRes.questions.map((_, i) => QUESTIONS.length + i),
-          gender: hrGender,
-        }),
-        pregenTimeout,
-      ]);
-      if (pregenResult.success && pregenResult.videoUrls?.some(Boolean)) {
-        newVideoUrls = pregenResult.videoUrls;
-      }
-
-      const addCount = qRes.questions.length;
-      setFollowUpQuestionObjects(qRes.questions);
-      setFollowUpVideoUrls(newVideoUrls);
-      setAllTranscripts((prev) => [...prev, ...Array(addCount).fill("")]);
-      setRetryCounts((prev) => [...prev, ...Array(addCount).fill(0)]);
-      behavioralPerQRef.current.push(...Array(addCount).fill(null));
-      durationPerQRef.current.push(...Array(addCount).fill(0));
-      emotionsRef.current.push(...Array(addCount).fill(null));
-      redFlagsPerQRef.current.push(...Array(addCount).fill(null).map(() => []));
-      setPersonalizedPending(false);
-      setCurrentQ((prev) => prev + 1);
-    } catch (err) {
-      // Trước đây chỗ này gọi thẳng goToFeedback() → user đang chờ thì màn hình tự nhảy ra trang
-      // kết quả, không hiểu chuyện gì xảy ra. Nguyên nhân phổ biến nhất (LLM rate-limit) tự hết
-      // sau vài chục giây, nên để họ tự quyết định thử lại hay kết thúc sớm.
-      setFollowUpError(err?.message || "Không tạo được câu hỏi cá nhân hóa. Vui lòng thử lại.");
-    } finally {
-      setGeneratingFollowUp(false);
-      followUpInFlightRef.current = false;
-    }
-  };
-
   /* ── Next / end handlers ──────────────────────────────── */
   const handleNextQuestion = () => {
     isListeningRef.current = false;
@@ -1309,18 +1110,6 @@ export default function InterviewRoom() {
     persistAnswer(currentQ, updated);
     // Fire-and-forget Vision snapshot BEFORE moving question
     captureAndAnalyzeFace(currentQ);
-
-    // Free user vừa xong câu baseline cuối — chặn ở đây, KHÔNG bao giờ tốn LLM/D-ID cho 2 câu sau
-    if (!isPro && !plannedSession && currentQ >= freeLimit - 1) {
-      setShowUpgradeModal(true);
-      return;
-    }
-
-    // Pro user vừa xong câu cuối đang biết (baseline) — sinh 2 câu cá nhân hóa từ câu trả lời thật
-    if (personalizedPending && currentQ === QUESTIONS.length - 1) {
-      triggerFollowUpGeneration(updated);
-      return;
-    }
 
     if (currentQ >= QUESTIONS.length - 1) {
       goToFeedback(updated);
@@ -1341,7 +1130,7 @@ export default function InterviewRoom() {
 
   // Pressure clock (soft limit, xem PRESSURE_LIMITS ở đầu file) — 1 mốc duy nhất, không tách
   // "thời gian suy nghĩ"/"thời gian nói" nữa.
-  const isStarTierQ        = currentQ >= baseQuestionObjects.length || QUESTION_OBJECTS?.[currentQ]?.layer === "behavior";
+  const isStarTierQ        = QUESTION_OBJECTS?.[currentQ]?.layer === "behavior";
   // IV-08: câu theo kịch bản có thời gian trả lời riêng (`answerTimeSec`).
   const pressureLimit      = answerTimeLimitOf(QUESTION_OBJECTS?.[currentQ], isStarTierQ ? PRESSURE_LIMITS.star : PRESSURE_LIMITS.quick);
   const pressureRemaining  = pressureLimit - answerElapsed;
@@ -1404,7 +1193,7 @@ export default function InterviewRoom() {
                     <p className="mt-1.5 text-sm leading-relaxed text-violet-600">
                       Buổi phỏng vấn gồm{" "}
                       <span className="font-semibold text-violet-900">{displayQuestionCount} câu hỏi</span>
-                      {!isPro && !trialMode && !plannedSession && <span className="text-violet-700"> · {freeLimit} câu miễn phí, 2 câu sau cần Pro</span>}.
+.
                       AI sẽ phân tích giọng nói, ánh mắt và ngôn ngữ cơ thể.
                     </p>
                   </div>
@@ -1412,9 +1201,7 @@ export default function InterviewRoom() {
                   <ul className="flex flex-col gap-2">
                     {Array.from({ length: displayQuestionCount }).map((_, i) => {
                       const q = QUESTIONS[i];
-                      const isLocked  = !isPro && i >= freeLimit;
-                      const isPending = isPro && i >= freeLimit && !q;
-                      const dimmed = isLocked || isPending;
+                      const dimmed = false;
                       return (
                         <li key={i}
                           className={`flex min-h-[2.5rem] items-center gap-3 rounded-[12px] border px-3 py-2 ${
@@ -1423,14 +1210,11 @@ export default function InterviewRoom() {
                           <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
                             dimmed ? "bg-violet-100 text-violet-300" : "bg-violet-200/80 text-[#6d28d9]"
                           }`}>
-                            {isLocked ? <Lock className="h-3 w-3" /> : i + 1}
+                            {i + 1}
                           </span>
                           <p className={`min-w-0 flex-1 text-xs leading-snug ${dimmed ? "text-violet-400" : "text-violet-800"}`}>
-                            {isLocked ? "Yêu cầu gói Pro" : isPending ? "Sẽ được tạo từ câu trả lời của bạn" : q}
+                            {q}
                           </p>
-                          {isLocked && (
-                            <span className="shrink-0 rounded-full border border-violet-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-[#6d28d9]">Pro</span>
-                          )}
                         </li>
                       );
                     })}
@@ -1507,69 +1291,6 @@ export default function InterviewRoom() {
           </div>
         )}
 
-        {showUpgradeModal && (
-          <UpgradeModal
-            completedCount={freeLimit}
-            totalCount={QUESTIONS.length}
-            onUpgrade={() => navigate("/pricing")}
-            onFinish={() => { setShowUpgradeModal(false); goToFeedback(allTranscripts); }}
-          />
-        )}
-
-        {(generatingFollowUp || followUpError) && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-violet-950/40 backdrop-blur-sm">
-            <div className="mx-4 w-full max-w-sm rounded-md bg-white p-6 shadow-2xl sm:p-8">
-              <MascotVideo className="mb-4 mx-auto h-28 aspect-[766/720] overflow-hidden rounded-md sm:h-36" />
-              {followUpError ? (
-                <>
-                  <p className="text-center text-sm font-semibold text-violet-800">
-                    Chưa tạo được câu hỏi nâng cao
-                  </p>
-                  <p className="mt-2 text-center text-xs text-violet-700">{followUpError}</p>
-                  <p className="mt-3 text-center text-xs text-violet-500">
-                    3 câu bạn đã trả lời vẫn được lưu đầy đủ.
-                  </p>
-                  <div className="mt-5 flex flex-col gap-2">
-                    <button
-                      type="button"
-                      onClick={() => triggerFollowUpGeneration(followUpTranscriptsRef.current ?? allTranscripts)}
-                      className="w-full rounded-full bg-[#8037f4] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#6d28d9]"
-                    >
-                      Thử lại
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setFollowUpError("");
-                        setPersonalizedPending(false);
-                        goToFeedback(followUpTranscriptsRef.current ?? allTranscripts);
-                      }}
-                      className="w-full rounded-full border border-violet-200 px-4 py-2.5 text-sm font-medium text-violet-700 transition hover:bg-violet-50"
-                    >
-                      Kết thúc &amp; xem kết quả
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <p className="text-center text-sm font-semibold text-violet-800">
-                    AI đang phân tích câu trả lời của bạn để tạo câu hỏi nâng cao...
-                  </p>
-                  <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-violet-100">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-[#8037f4] to-[#93f72b] transition-all duration-700 ease-out"
-                      style={{ width: `${followUpProgress}%` }}
-                    />
-                  </div>
-                  <div className="mt-4 w-full rounded-md bg-violet-50 px-3 py-2.5 text-center text-xs text-violet-700">
-                    {TIPS[followUpTipIdx]}
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-        )}
-
         {/* Top bar */}
         <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-2">
           <div className="flex items-center gap-2">
@@ -1599,11 +1320,9 @@ export default function InterviewRoom() {
           <div className="flex items-center gap-3">
             <div className="flex gap-1.5">
               {QUESTIONS.map((_, i) => {
-                const locked = !isPro && i >= freeLimit;
                 return (
                   <div key={i} className={`h-1.5 w-7 rounded-full transition-all duration-500 ${
-                    locked ? "bg-white/10"
-                    : i < currentQ ? "bg-[#93f72b]/55"
+                    i < currentQ ? "bg-[#93f72b]/55"
                     : i === currentQ ? "bg-[#93f72b]"
                     : "bg-white/20"
                   }`} />
@@ -2003,10 +1722,10 @@ export default function InterviewRoom() {
             </button>
           </div>
 
-          {currentQ < QUESTIONS.length - 1 || personalizedPending ? (
+          {currentQ < QUESTIONS.length - 1 ? (
             <button type="button" onClick={handleNextQuestion}
               className="liquid-glass-strong flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold text-white transition-all hover:scale-[1.02]">
-              {!isPro && !plannedSession && currentQ === freeLimit - 1 ? <><Lock className="h-4 w-4 text-[#93f72b]" /> Câu tiếp theo</> : <>Câu tiếp theo <CaretRight className="h-4 w-4 text-[#93f72b]" /></>}
+              Câu tiếp theo <CaretRight className="h-4 w-4 text-[#93f72b]" />
             </button>
           ) : (
             <button type="button" onClick={handleNextQuestion}
