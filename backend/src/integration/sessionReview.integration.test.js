@@ -238,6 +238,11 @@ describe("IV-12 duyệt và chốt buổi phỏng vấn AI", () => {
     assert.equal(fe.perQuestion[0].scores, null);
     assert.ok(fe.perQuestion[2].rubricScores.every((s) => s.evidenceQuote === ""));
     assert.equal(await Notification.countDocuments({ userId: user._id }), 0);
+    // IV-13: ứng viên nhận `scores: null` (FE ẩn phần STAR) và thông tin duyệt.
+    const ev = await call(user, "POST", `/interviews/sessions/${session._id}/evaluate`, {});
+    assert.equal(ev.body.evaluation.perQuestion[0].scores, null);
+    assert.equal(ev.body.review.mode, "manual");
+    assert.deepEqual(ev.body.review.strengths, ["Mạch lạc"]);
   });
 
   it("buildFinalEvaluation: buổi AI chấm lỗi (không có bản nháp) vẫn chốt được bằng tay", () => {

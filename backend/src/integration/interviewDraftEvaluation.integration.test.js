@@ -247,6 +247,8 @@ describe("IV-11 AI chấm nháp, moderator chốt", () => {
     assert.equal(ev.status, 200);
     assert.equal(ev.body.evaluationStatus, "finalized");
     assert.equal(ev.body.generalComment, "Nhận xét chốt của moderator");
+    assert.equal(ev.body.review.mode, "ai_assisted");
+    assert.ok(ev.body.review.reviewedAt === null || typeof ev.body.review.reviewedAt === "string");
     assert.equal(ev.body.evaluation.perQuestion[0].overall, 3);
     assert.deepEqual(ev.body.evaluation.perQuestion[0].strengths, ["Chốt"]);
     const companyQ = ev.body.evaluation.perQuestion.find((q) => q.questionIndex === 2);
