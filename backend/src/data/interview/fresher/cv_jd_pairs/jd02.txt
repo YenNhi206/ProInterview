@@ -1,0 +1,8 @@
+Backend Developer (Fresher) - Node.js
+
+Yêu cầu:
+- Có kinh nghiệm với Node.js và Express.
+- Thiết kế RESTful API rõ ràng, có tài liệu.
+- Viết được câu lệnh SQL, ưu tiên PostgreSQL.
+- Hiểu lập trình hướng đối tượng.
+- Sử dụng Git khi làm việc nhóm.

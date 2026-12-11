@@ -8,7 +8,8 @@
  *
  * Ranh giới từ: alias chỉ khớp khi ký tự liền trước và liền sau không phải chữ hoặc số (Unicode), nên `sql` không
  * khớp trong `mysql`, `java` không khớp trong `javascript`, `git` không khớp trong `github`. Alias có ký tự đặc biệt
- * (`c#`, `.net`, `node.js`) vẫn theo luật này.
+ * (`c#`, `.net`, `node.js`) vẫn theo luật này. Ký tự liền trước cũng không được là dấu chấm (IV-06): `js` không
+ * khớp trong `Node.js`, `Next.js`, vì đó là tên công cụ, không phải bằng chứng JavaScript cốt lõi.
  */
 
 /** Chữ thường, NFC, gom khoảng trắng. Giữ dấu tiếng Việt (alias tiếng Việt viết có dấu). */
@@ -44,7 +45,12 @@ export function buildRoleAliasIndex(profile, skills) {
     .map(([alias, keys]) => ({
       alias,
       skillKeys: [...keys].sort(),
-      re: new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(alias)}(?![\\p{L}\\p{N}])`, "gu"),
+      re: new RegExp(`(?<![\\p{L}\\p{N}.])${escapeRegExp(alias)}(?![\\p{L}\\p{N}])`, "gu"),
+      // IV-06: chạy trên văn bản gốc (không hạ chữ, không gom khoảng trắng) để lấy đúng vị trí cắt bằng chứng.
+      originalRe: new RegExp(
+        `(?<![\\p{L}\\p{N}.])${alias.split(" ").map(escapeRegExp).join("\\s+")}(?![\\p{L}\\p{N}])`,
+        "giu",
+      ),
     }));
 }
 
@@ -111,4 +117,56 @@ export function measureAliasCoverage(samples, profiles, skills) {
     extra,
     precision: matched ? matchedExpected / matched : 0,
   };
+}
+
+const EVIDENCE_MAX_CHARS = 160;
+const EVIDENCE_WINDOW = 70;
+
+/**
+ * Đoạn bằng chứng quanh vị trí khớp: cả dòng chứa chữ khớp nếu dòng ngắn, không thì cửa sổ quanh chữ khớp
+ * cắt ở ranh giới từ. Luôn là chuỗi con của `text` (không thêm "…"), để kiểm được là đoạn có thật.
+ */
+export function evidenceSnippet(text, index, length) {
+  const lineStart = text.lastIndexOf("\n", index - 1) + 1;
+  const nl = text.indexOf("\n", index + length);
+  const lineEnd = nl === -1 ? text.length : nl;
+  let start = lineStart;
+  let end = lineEnd;
+  if (end - start > EVIDENCE_MAX_CHARS) {
+    start = Math.max(lineStart, index - EVIDENCE_WINDOW);
+    end = Math.min(lineEnd, index + length + EVIDENCE_WINDOW);
+    if (start > lineStart) {
+      const space = text.indexOf(" ", start);
+      if (space !== -1 && space < index) start = space + 1;
+    }
+    if (end < lineEnd) {
+      const space = text.lastIndexOf(" ", end);
+      if (space > index + length) end = space;
+    }
+  }
+  return text.slice(start, end).trim();
+}
+
+/**
+ * Khớp alias trên văn bản gốc (đã NFC), trả vị trí thật và đoạn bằng chứng (IV-06).
+ * @returns {Map<string, { alias: string, matched: string, index: number, snippet: string }[]>} skillKey → các lần
+ *   khớp, mỗi đoạn bằng chứng một lần, theo thứ tự xuất hiện.
+ */
+export function findSkillEvidence(text, aliasIndex) {
+  const source = String(text ?? "").normalize("NFC");
+  const bySkill = new Map();
+  for (const { alias, skillKeys, originalRe } of aliasIndex ?? []) {
+    originalRe.lastIndex = 0;
+    let m;
+    while ((m = originalRe.exec(source)) !== null) {
+      const snippet = evidenceSnippet(source, m.index, m[0].length);
+      for (const skillKey of skillKeys) {
+        const list = bySkill.get(skillKey) ?? [];
+        if (!list.some((x) => x.snippet === snippet)) list.push({ alias, matched: m[0], index: m.index, snippet });
+        bySkill.set(skillKey, list);
+      }
+    }
+  }
+  for (const list of bySkill.values()) list.sort((a, b) => a.index - b.index);
+  return bySkill;
 }
