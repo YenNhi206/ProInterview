@@ -7,6 +7,7 @@ import {
   validate,
   listQuestionsQuery,
   listInterviewScriptsQuery,
+  questionGapsQuery,
   createInterviewScriptBody,
   updateInterviewScriptBody,
   approveInterviewScriptBody,
@@ -25,6 +26,7 @@ import {
   listAiImprovementsQuery,
   reviewAiImprovementBody,
 } from "../dto/moderator.dto.js";
+import { listQuestionGaps } from "../services/interviewQuestionGapService.js";
 import * as aiImprovementReviewService from "../services/aiImprovementReviewService.js";
 import { listJobsForModerator, setJobVisibility } from "../services/jobPostModerationService.js";
 
@@ -75,6 +77,7 @@ export const ModeratorController = {
 
   // ── Kịch bản phỏng vấn AI (IV-04) ──
   listInterviewScripts: handle(listInterviewScriptsQuery, "query", (q) => interviewScriptService.listScripts(q)),
+  listQuestionGaps: handle(questionGapsQuery, "query", (q) => listQuestionGaps(q)),
   getInterviewScript: handle(null, null, (_v, req) => interviewScriptService.getScript(req.params.id), { needsId: true }),
   createInterviewScript: handle(createInterviewScriptBody, "body", (b, req) => interviewScriptService.createDraft(b, req.userId), { okStatus: 201 }),
   updateInterviewScript: handle(updateInterviewScriptBody, "body", (b, req) => interviewScriptService.updateDraft(req.params.id, b, req.userId), { needsId: true }),

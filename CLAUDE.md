@@ -238,7 +238,7 @@ utils/        theo domain: auth/ (auth.js — authFetch, token; requireAuthLoade
 | Mentor (`MentorArea`) | `/mentor/dashboard`, `schedule`, `requests`, `learning-paths`, `learning-paths/new`, `learning-paths/:pathId/edit`, `finance`, `analytics`, `reviews`, `courses`, `courses/:id/edit`, `meeting-detail/:id`; `/mentor/session-feedback/:sessionId` | như trên |
 | Toàn màn hình | `/checkout`, `/courses/:id/learn`, `/meeting/:sessionId`, `/practice-meeting/:practiceId/:roundId`, `/practice-meeting/guest` (công khai, CP-07), `/company/practices/:practiceId/rounds/:roundId/meeting`, `/login`, `/register`, `/forgot-password`, `/reset-password`, `/verify-email`, `/payment-*` | tùy trang |
 | Admin | `/admin`, `users`, `users/:id`, `mentors`, `mentors/pending`, `mentors/:id`, `bookings`, `bookings/check-ins`, `bookings/:id`, `finance`, `finance/operations`, `transactions`, `payouts`, `course-payments`, `subscription-payments`, `learning-path-payments`, `company-practices` (CP-14), `audit-log`, `analytics`, `content/questions`, `reviews`, `support`, `settings` (`/admin/achievements` chỉ còn redirect về `/admin`) | `adminLoader` |
-| Moderator | `/moderator/queue`, `queue/:id`, `questions`, `company-questions` (CO-16), `job-reports` (JB-17), `rubrics`, `quality`, `ai-improvements` (AI-06), `courses` | `createRoleLoader("moderator")` |
+| Moderator | `/moderator/queue`, `queue/:id`, `questions`, `interview-scripts` (IV-05), `company-questions` (CO-16), `job-reports` (JB-17), `rubrics`, `quality`, `ai-improvements` (AI-06), `courses` | `createRoleLoader("moderator")` |
 
 Các trang admin trong `AdminPlaceholders.jsx` (`users/:id`, `finance`, `transactions`, `payouts`, `content/questions`, `settings`) đều gọi API thật; tên file là di sản cũ.
 

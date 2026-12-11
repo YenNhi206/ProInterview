@@ -209,6 +209,11 @@ export const createInterviewScriptBody = Joi.object({
   stages: scriptStages,
   fromScriptId: objectId,
 }).or("roleCategory", "fromScriptId");
+/** IV-05: gom `plan.questionGaps` theo N ngày gần nhất. */
+export const questionGapsQuery = Joi.object({
+  days: Joi.number().integer().min(1).max(365).default(30),
+  roleCategory: roleCategoryKey,
+});
 export const updateInterviewScriptBody = Joi.object({ title: scriptTitle, stages: scriptStages }).or("title", "stages");
 export const approveInterviewScriptBody = Joi.object({ note: Joi.string().trim().max(500).allow("").default("") });
 export const returnInterviewScriptBody = Joi.object({ note: reason.required() });
