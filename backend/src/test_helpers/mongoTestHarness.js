@@ -11,6 +11,10 @@ export function applyTestEnv() {
   for (const key of ["MAIL_USER", "MAIL_PASS", "EMAIL_USER", "EMAIL_PASS"]) {
     if (process.env[key] === undefined) process.env[key] = "";
   }
+  // Cùng lý do: .env có Upstash thì test đọc / ghi cache Redis thật, dùng chung giữa các lần chạy và với môi
+  // trường thật (vd. Quality Dashboard trả số cache của lần chạy trước). Test luôn dùng cache in-memory.
+  process.env.UPSTASH_REDIS_REST_URL = "";
+  process.env.UPSTASH_REDIS_REST_TOKEN = "";
 }
 
 export async function startMongoHarness() {

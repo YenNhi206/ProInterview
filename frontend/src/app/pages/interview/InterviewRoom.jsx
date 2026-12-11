@@ -580,6 +580,8 @@ export default function InterviewRoom() {
   /* ── IV-15: câu đào sâu đã duyệt (gói Pro). Tối đa 1 câu / câu chính; câu trả lời lưu riêng qua `/probe`. ── */
   const probesRef          = useRef({ enabled: false, stages: [] });
   const probingRef         = useRef(null); // { qIndex, startedAt, timer } khi đang hỏi câu đào sâu
+  const probeRequestRef    = useRef(false); // đang chờ server chọn câu đào sâu: chặn bấm "Câu tiếp theo" lần hai
+  const [probeRequesting, setProbeRequesting] = useState(false);
   const [probeText, setProbeText] = useState("");
   const dispatchSilence = useCallback((action) => {
     const r = silenceReducer(silenceRef.current, { ...action, now: Date.now() });
@@ -1209,7 +1211,17 @@ export default function InterviewRoom() {
   /** IV-15: đọc câu đào sâu rồi nghe câu trả lời; không có câu (hoặc lỗi) thì sang câu sau như cũ. */
   const runProbe = async (qIndex, mainTranscript, transcripts) => {
     setHrPhase("asking");
-    const probe = await requestInterviewProbe(resolvedSessionId, { questionIndex: qIndex, transcript: mainTranscript });
+    probeRequestRef.current = true;
+    setProbeRequesting(true);
+    let probe = null;
+    try {
+      probe = await requestInterviewProbe(resolvedSessionId, { questionIndex: qIndex, transcript: mainTranscript });
+    } catch (_) {
+      probe = null;
+    } finally {
+      probeRequestRef.current = false;
+      setProbeRequesting(false);
+    }
     if (!probe || isNavigatingRef.current || currentQRef.current !== qIndex) {
       if (!isNavigatingRef.current && currentQRef.current === qIndex) advanceFrom(qIndex, transcripts);
       return;
@@ -1231,6 +1243,8 @@ export default function InterviewRoom() {
   };
 
   const handleNextQuestion = (opts) => {
+    // IV-15: đang chờ server chọn câu đào sâu → bỏ qua lần bấm thêm (tránh lưu lại câu trả lời, hỏi đào sâu hai lần).
+    if (probeRequestRef.current) return;
     isListeningRef.current = false;
     recognitionRef.current?.abort();
     setIsListening(false);
@@ -1930,13 +1944,13 @@ export default function InterviewRoom() {
           </div>
 
           {currentQ < QUESTIONS.length - 1 ? (
-            <button type="button" onClick={handleNextQuestion}
-              className="liquid-glass-strong flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold text-white transition-all hover:scale-[1.02]">
+            <button type="button" onClick={handleNextQuestion} disabled={probeRequesting}
+              className="liquid-glass-strong flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold text-white transition-all hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100">
               Câu tiếp theo <CaretRight className="h-4 w-4 text-[#93f72b]" />
             </button>
           ) : (
-            <button type="button" onClick={handleNextQuestion}
-              className="liquid-glass-strong flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold text-white transition-all hover:scale-[1.02]">
+            <button type="button" onClick={handleNextQuestion} disabled={probeRequesting}
+              className="liquid-glass-strong flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold text-white transition-all hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100">
               Hoàn thành <CheckCircle className="h-4 w-4 text-[#93f72b]" />
             </button>
           )}
