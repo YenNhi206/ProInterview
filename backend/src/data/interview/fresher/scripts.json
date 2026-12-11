@@ -1,0 +1,489 @@
+{
+  "version": "fresher-2026-12-v1",
+  "source": "docs/plan/INTERVIEW_SCRIPTS_FRESHER.md mục 2.1, 2.2 và 10.4. company.questionCount là số tối đa.",
+  "scripts": [
+    {
+      "seedId": "fresher-frontend-v1",
+      "roleCategory": "frontend",
+      "level": "fresher",
+      "title": "Frontend Developer (fresher)",
+      "stages": [
+        {
+          "stage": "opening",
+          "order": 1,
+          "questionCount": {
+            "free": 1,
+            "pro": 1
+          },
+          "scored": true,
+          "answerTimeSec": 120,
+          "transitionLineKey": "format_intro"
+        },
+        {
+          "stage": "cv_experience",
+          "order": 2,
+          "questionCount": {
+            "free": 1,
+            "pro": 1
+          },
+          "scored": true,
+          "answerTimeSec": 180,
+          "transitionLineKey": "to_cv"
+        },
+        {
+          "stage": "technical",
+          "order": 3,
+          "questionCount": {
+            "free": 2,
+            "pro": 3
+          },
+          "scored": true,
+          "answerTimeSec": 150,
+          "transitionLineKey": "to_technical",
+          "difficultyRule": {
+            "basic": {
+              "free": [
+                {
+                  "difficulty": "basic"
+                },
+                {
+                  "difficulty": "standard"
+                }
+              ],
+              "proExtra": [
+                {
+                  "difficulty": "standard"
+                }
+              ]
+            },
+            "standard": {
+              "free": [
+                {
+                  "difficulty": "standard"
+                },
+                {
+                  "difficulty": "standard"
+                }
+              ],
+              "proExtra": [
+                {
+                  "difficulty": "advanced"
+                }
+              ]
+            },
+            "advanced": {
+              "free": [
+                {
+                  "difficulty": "standard"
+                },
+                {
+                  "difficulty": "advanced"
+                }
+              ],
+              "proExtra": [
+                {
+                  "difficulty": "advanced"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "stage": "behavioral",
+          "order": 4,
+          "questionCount": {
+            "free": 1,
+            "pro": 2
+          },
+          "scored": true,
+          "answerTimeSec": 180,
+          "transitionLineKey": "to_behavioral",
+          "difficultyRule": {
+            "basic": {
+              "free": [
+                {
+                  "difficulty": "basic"
+                }
+              ],
+              "proExtra": [
+                {
+                  "difficulty": "standard"
+                }
+              ]
+            },
+            "standard": {
+              "free": [
+                {
+                  "difficulty": "standard"
+                }
+              ],
+              "proExtra": [
+                {
+                  "difficulty": "standard",
+                  "questionType": "situational"
+                }
+              ]
+            },
+            "advanced": {
+              "free": [
+                {
+                  "difficulty": "standard"
+                }
+              ],
+              "proExtra": [
+                {
+                  "difficulty": "advanced",
+                  "questionType": "situational"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "stage": "company",
+          "order": 5,
+          "questionCount": {
+            "free": 2,
+            "pro": 2
+          },
+          "scored": true,
+          "answerTimeSec": 180,
+          "transitionLineKey": "to_company"
+        },
+        {
+          "stage": "closing",
+          "order": 6,
+          "questionCount": {
+            "free": 1,
+            "pro": 1
+          },
+          "scored": false,
+          "answerTimeSec": 90,
+          "transitionLineKey": "to_closing"
+        }
+      ]
+    },
+    {
+      "seedId": "fresher-backend-v1",
+      "roleCategory": "backend",
+      "level": "fresher",
+      "title": "Backend Developer (fresher)",
+      "stages": [
+        {
+          "stage": "opening",
+          "order": 1,
+          "questionCount": {
+            "free": 1,
+            "pro": 1
+          },
+          "scored": true,
+          "answerTimeSec": 120,
+          "transitionLineKey": "format_intro"
+        },
+        {
+          "stage": "cv_experience",
+          "order": 2,
+          "questionCount": {
+            "free": 1,
+            "pro": 1
+          },
+          "scored": true,
+          "answerTimeSec": 180,
+          "transitionLineKey": "to_cv"
+        },
+        {
+          "stage": "technical",
+          "order": 3,
+          "questionCount": {
+            "free": 2,
+            "pro": 3
+          },
+          "scored": true,
+          "answerTimeSec": 150,
+          "transitionLineKey": "to_technical",
+          "difficultyRule": {
+            "basic": {
+              "free": [
+                {
+                  "difficulty": "basic"
+                },
+                {
+                  "difficulty": "standard"
+                }
+              ],
+              "proExtra": [
+                {
+                  "difficulty": "standard"
+                }
+              ]
+            },
+            "standard": {
+              "free": [
+                {
+                  "difficulty": "standard"
+                },
+                {
+                  "difficulty": "standard"
+                }
+              ],
+              "proExtra": [
+                {
+                  "difficulty": "advanced"
+                }
+              ]
+            },
+            "advanced": {
+              "free": [
+                {
+                  "difficulty": "standard"
+                },
+                {
+                  "difficulty": "advanced"
+                }
+              ],
+              "proExtra": [
+                {
+                  "difficulty": "advanced"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "stage": "behavioral",
+          "order": 4,
+          "questionCount": {
+            "free": 1,
+            "pro": 2
+          },
+          "scored": true,
+          "answerTimeSec": 180,
+          "transitionLineKey": "to_behavioral",
+          "difficultyRule": {
+            "basic": {
+              "free": [
+                {
+                  "difficulty": "basic"
+                }
+              ],
+              "proExtra": [
+                {
+                  "difficulty": "standard"
+                }
+              ]
+            },
+            "standard": {
+              "free": [
+                {
+                  "difficulty": "standard"
+                }
+              ],
+              "proExtra": [
+                {
+                  "difficulty": "standard",
+                  "questionType": "situational"
+                }
+              ]
+            },
+            "advanced": {
+              "free": [
+                {
+                  "difficulty": "standard"
+                }
+              ],
+              "proExtra": [
+                {
+                  "difficulty": "advanced",
+                  "questionType": "situational"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "stage": "company",
+          "order": 5,
+          "questionCount": {
+            "free": 2,
+            "pro": 2
+          },
+          "scored": true,
+          "answerTimeSec": 180,
+          "transitionLineKey": "to_company"
+        },
+        {
+          "stage": "closing",
+          "order": 6,
+          "questionCount": {
+            "free": 1,
+            "pro": 1
+          },
+          "scored": false,
+          "answerTimeSec": 90,
+          "transitionLineKey": "to_closing"
+        }
+      ]
+    },
+    {
+      "seedId": "fresher-qa_tester-v1",
+      "roleCategory": "qa_tester",
+      "level": "fresher",
+      "title": "Software Tester (fresher)",
+      "stages": [
+        {
+          "stage": "opening",
+          "order": 1,
+          "questionCount": {
+            "free": 1,
+            "pro": 1
+          },
+          "scored": true,
+          "answerTimeSec": 120,
+          "transitionLineKey": "format_intro"
+        },
+        {
+          "stage": "cv_experience",
+          "order": 2,
+          "questionCount": {
+            "free": 1,
+            "pro": 1
+          },
+          "scored": true,
+          "answerTimeSec": 180,
+          "transitionLineKey": "to_cv"
+        },
+        {
+          "stage": "technical",
+          "order": 3,
+          "questionCount": {
+            "free": 2,
+            "pro": 3
+          },
+          "scored": true,
+          "answerTimeSec": 150,
+          "transitionLineKey": "to_technical",
+          "difficultyRule": {
+            "basic": {
+              "free": [
+                {
+                  "difficulty": "basic"
+                },
+                {
+                  "difficulty": "standard"
+                }
+              ],
+              "proExtra": [
+                {
+                  "difficulty": "standard"
+                }
+              ]
+            },
+            "standard": {
+              "free": [
+                {
+                  "difficulty": "standard"
+                },
+                {
+                  "difficulty": "standard"
+                }
+              ],
+              "proExtra": [
+                {
+                  "difficulty": "advanced"
+                }
+              ]
+            },
+            "advanced": {
+              "free": [
+                {
+                  "difficulty": "standard"
+                },
+                {
+                  "difficulty": "advanced"
+                }
+              ],
+              "proExtra": [
+                {
+                  "difficulty": "advanced"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "stage": "behavioral",
+          "order": 4,
+          "questionCount": {
+            "free": 1,
+            "pro": 2
+          },
+          "scored": true,
+          "answerTimeSec": 180,
+          "transitionLineKey": "to_behavioral",
+          "difficultyRule": {
+            "basic": {
+              "free": [
+                {
+                  "difficulty": "basic"
+                }
+              ],
+              "proExtra": [
+                {
+                  "difficulty": "standard"
+                }
+              ]
+            },
+            "standard": {
+              "free": [
+                {
+                  "difficulty": "standard"
+                }
+              ],
+              "proExtra": [
+                {
+                  "difficulty": "standard",
+                  "questionType": "situational"
+                }
+              ]
+            },
+            "advanced": {
+              "free": [
+                {
+                  "difficulty": "standard"
+                }
+              ],
+              "proExtra": [
+                {
+                  "difficulty": "advanced",
+                  "questionType": "situational"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "stage": "company",
+          "order": 5,
+          "questionCount": {
+            "free": 2,
+            "pro": 2
+          },
+          "scored": true,
+          "answerTimeSec": 180,
+          "transitionLineKey": "to_company"
+        },
+        {
+          "stage": "closing",
+          "order": 6,
+          "questionCount": {
+            "free": 1,
+            "pro": 1
+          },
+          "scored": false,
+          "answerTimeSec": 90,
+          "transitionLineKey": "to_closing"
+        }
+      ]
+    }
+  ]
+}

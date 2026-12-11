@@ -7,6 +7,13 @@ import {
   QUESTION_DIFFICULTIES,
 } from "../models/QuestionBank.js";
 import { SKILL_KEY_PATTERN } from "../models/Skill.js";
+import {
+  INTERVIEW_SCRIPT_STATUSES,
+  SALARY_BANDS,
+  TRANSITION_LINE_KEY_PATTERN,
+  MAX_QUESTIONS_PER_STAGE,
+} from "../models/InterviewScript.js";
+import { ROLE_SKILL_LEVELS } from "../models/RoleSkillProfile.js";
 import { isValidRoleCategory } from "../services/roleCategories.js";
 import { SHARED_ROLE_FILTER } from "../services/questionBankService.js";
 import { AI_IMPROVEMENT_STATUSES, AI_IMPROVEMENT_TARGETS } from "../models/AIImprovementProposal.js";
@@ -165,3 +172,44 @@ export const reviewAiImprovementBody = Joi.object({
     otherwise: Joi.string().trim().max(1000).allow("").default(""),
   }),
 });
+
+// ── IV-04: kịch bản phỏng vấn AI (/api/moderator/interview-scripts) ──
+const roleCategoryKey = Joi.string()
+  .trim()
+  .custom((v, h) => (isValidRoleCategory(v) ? v : h.error("any.invalid")));
+const questionCount = Joi.number().integer().min(0).max(MAX_QUESTIONS_PER_STAGE).required();
+const difficultySlot = Joi.object({
+  difficulty: Joi.string().valid(...QUESTION_DIFFICULTIES).required(),
+  questionType: Joi.string().valid(...QUESTION_TYPES).allow(null),
+});
+const slots = Joi.array().items(difficultySlot).max(MAX_QUESTIONS_PER_STAGE).required();
+const scriptStage = Joi.object({
+  stage: Joi.string().valid(...QUESTION_STAGES).required(),
+  order: Joi.number().integer().min(1).max(QUESTION_STAGES.length).required(),
+  questionCount: Joi.object({ free: questionCount, pro: questionCount }).required(),
+  scored: Joi.boolean().default(true),
+  answerTimeSec: Joi.number().integer().min(30).max(600).required(),
+  transitionLineKey: Joi.string().trim().pattern(TRANSITION_LINE_KEY_PATTERN).max(64).allow(""),
+  difficultyRule: Joi.object(
+    Object.fromEntries(SALARY_BANDS.map((b) => [b, Joi.object({ free: slots, proExtra: slots }).required()])),
+  ).allow(null),
+});
+const scriptStages = Joi.array().items(scriptStage).max(QUESTION_STAGES.length);
+const scriptTitle = Joi.string().trim().max(200).allow("");
+
+export const listInterviewScriptsQuery = Joi.object({
+  status: Joi.string().valid(...INTERVIEW_SCRIPT_STATUSES),
+  roleCategory: roleCategoryKey,
+  level: Joi.string().valid(...ROLE_SKILL_LEVELS),
+});
+export const createInterviewScriptBody = Joi.object({
+  roleCategory: roleCategoryKey,
+  level: Joi.string().valid(...ROLE_SKILL_LEVELS).default("fresher"),
+  title: scriptTitle,
+  stages: scriptStages,
+  fromScriptId: objectId,
+}).or("roleCategory", "fromScriptId");
+export const updateInterviewScriptBody = Joi.object({ title: scriptTitle, stages: scriptStages }).or("title", "stages");
+export const approveInterviewScriptBody = Joi.object({ note: Joi.string().trim().max(500).allow("").default("") });
+export const returnInterviewScriptBody = Joi.object({ note: reason.required() });
+export const archiveInterviewScriptBody = Joi.object({ reason: reason.required() });

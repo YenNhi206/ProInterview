@@ -37,6 +37,15 @@ moderatorRouter.patch("/courses/:id/archive", asyncHandler(AdminController.archi
 // "/questions/bulk" phải đứng trước "/questions/:id" để không bị bắt nhầm làm :id.
 // IV-02: danh mục kỹ năng (IV-01) cho bộ lọc / form sửa câu.
 moderatorRouter.get("/skills", asyncHandler(ModeratorController.listInterviewSkills));
+// IV-04: kịch bản phỏng vấn AI (soạn → gửi duyệt → duyệt / trả lại; lưu trữ).
+moderatorRouter.get("/interview-scripts", asyncHandler(ModeratorController.listInterviewScripts));
+moderatorRouter.post("/interview-scripts", asyncHandler(ModeratorController.createInterviewScript));
+moderatorRouter.get("/interview-scripts/:id", asyncHandler(ModeratorController.getInterviewScript));
+moderatorRouter.patch("/interview-scripts/:id", asyncHandler(ModeratorController.updateInterviewScript));
+moderatorRouter.post("/interview-scripts/:id/submit", asyncHandler(ModeratorController.submitInterviewScript));
+moderatorRouter.post("/interview-scripts/:id/approve", asyncHandler(ModeratorController.approveInterviewScript));
+moderatorRouter.post("/interview-scripts/:id/return", asyncHandler(ModeratorController.returnInterviewScript));
+moderatorRouter.post("/interview-scripts/:id/archive", asyncHandler(ModeratorController.archiveInterviewScript));
 moderatorRouter.get("/questions", asyncHandler(ModeratorController.listQuestions));
 moderatorRouter.post("/questions/bulk", asyncHandler(ModeratorController.bulkQuestions));
 moderatorRouter.post("/questions", asyncHandler(ModeratorController.createQuestion));

@@ -42,3 +42,4 @@ export { CompanyPractice } from "./CompanyPractice.js";
 export { CompanyPracticeRound } from "./CompanyPracticeRound.js";
 export { Skill } from "./Skill.js";
 export { RoleSkillProfile } from "./RoleSkillProfile.js";
+export { InterviewScript } from "./InterviewScript.js";
