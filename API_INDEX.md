@@ -776,6 +776,7 @@ Query `from?`, `to?` (ISO; mặc định 30 ngày gần nhất). Trả `{ succes
 |:-------|:---------|
 | `rubrics` | `pendingReview` (hiện tại), `pendingOver7d`, `oldestPendingHours` (chờ từ `CompanyRubric.submittedAt`, rubric cũ thiếu thì từ `updatedAt`); trong kỳ theo `moderationNote.reviewedAt`: `reviewedInPeriod`, `approvedInPeriod` (gồm bản đã bị thay, `archived`), `rejectedInPeriod`, `medianReviewHours` (reviewedAt − `submittedAt`), `withoutSubmitTime` (rubric gửi trước AI-07, không tính thời gian) |
 | `promptVersionChanges[]` | Tối đa 10 lần đổi version của `evaluation` / `question_gen` có thời điểm ≤ cuối kỳ, mới nhất trước: `{ promptKey, fromVersion, toVersion, activatedAt, change: "activate" \| "rollback", proposal: { _id, kind, groupKey } \| null, before, after, rateDelta }`. `before` / `after` = `{ sample, corrected, rate }` của version trước / sau, tính trên **toàn bộ dữ liệu ghi version đó** (không theo kỳ): `evaluation` = câu được moderator chấm lại / câu đã chấm (session có `feedback.promptVersion`); `question_gen` = câu bị sửa (approved có `revisions`) + khai tử / câu AI sinh đã có quyết định (`generatedBy.promptVersion`, pool chung). Bản bật trước AI-07 không có lịch sử: `fromVersion: null`, `before: null` |
+| `sessionReviews` | **IV-14:** hàng đợi duyệt buổi phỏng vấn AI (`session_review`, không tính vào `queue`): `pending` (open + in_review, hiện tại), `inReview`, `overdue24h` (chờ quá 24 giờ từ lúc AI chấm xong), trong kỳ theo `resolution.at`: `finalizedInPeriod`, `medianTimeToFinalizeHours`, `changedQuestionRate` (câu có điểm chốt khác điểm AI làm tròn / câu đã trả lời trong các buổi chốt) |
 
 ### A.23. Đề xuất cải tiến AI — `/api/moderator/ai-improvements` (AI-04, AI-05)
 
@@ -789,6 +790,8 @@ Query `from?`, `to?` (ISO; mặc định 30 ngày gần nhất). Trả `{ succes
 | POST | `/api/moderator/ai-improvements/:id/backtest` | Chạy lại backtest AI-04 ở nền (khoảng 12 lần gọi LLM). Chỉ đề xuất `proposed`; đang chạy (< 15 phút) → **409**. **202** `{ success, backtest: { status: "running", ranAt } }`; tải lại chi tiết để xem kết quả |
 
 Đề xuất `kind: rubric_anchor` (AI-18): `groupKey` = `shrmKey`, `evidence` có `companyCount`, `rubricIds`, `roleCategories`, `redactedInInput` / `redactedInOutput`; `after.fewShotExamples` có 1 ví dụ neo `note: "rubric_anchor:<shrmKey>"` (mức 0–5, đã ẩn tên công ty). Backtest làm tăng độ lệch → tự `rejected` (`review.by: null`, `backtest.autoRejected: true`).
+
+**IV-14:** đề xuất `evaluation` còn lấy bằng chứng từ buổi đã chốt (`session_review`, `finalize_session`): mỗi câu có điểm chốt khác điểm AI nháp (làm tròn) là một bằng chứng, bỏ câu không trả lời, nhóm theo `competencyId`; đánh dấu đã dùng theo cặp ở `evidence.sessionReviewKeys` (`"<itemId>:<questionIndex>"`). Ví dụ few-shot ghi `{ overall, shrm_level }` của bản chốt.
 
 Job `aiImprovementMinerJob` tự backtest đề xuất mới (`backtest: null`). Chạy tay: `node src/scripts/backtestAiProposal.js <proposalId|--pending>`.
 

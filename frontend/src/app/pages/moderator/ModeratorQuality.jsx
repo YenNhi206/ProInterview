@@ -274,6 +274,37 @@ export function ModeratorQuality() {
             <Tile label="Thời gian xử lý (trung vị)" value={formatHours(stats.queue.medianTimeToResolveHours)} hint="Từ lúc tạo tới lúc xử lý xong" />
           </div>
 
+          {stats.sessionReviews ? (
+            <section aria-labelledby="quality-session-reviews" className="space-y-3">
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <h2 id="quality-session-reviews" className="text-lg font-black text-white">Duyệt buổi phỏng vấn AI</h2>
+                <Link to="/moderator/session-reviews" className="text-xs font-bold text-violet-200 hover:underline">Mở danh sách duyệt</Link>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-4">
+                <Tile
+                  label="Buổi chờ duyệt"
+                  value={stats.sessionReviews.pending}
+                  hint={`${stats.sessionReviews.inReview} buổi đang có người giữ`}
+                />
+                <Tile
+                  label="Chờ quá 24 giờ"
+                  value={stats.sessionReviews.overdue24h}
+                  hint="Trang kết quả hứa với ứng viên: thường trong 24 giờ"
+                />
+                <Tile
+                  label="Đã chốt trong kỳ"
+                  value={stats.sessionReviews.finalizedInPeriod}
+                  hint={`Trung vị ${formatHours(stats.sessionReviews.medianTimeToFinalizeHours)} từ lúc AI chấm xong`}
+                />
+                <Tile
+                  label="Câu bị sửa điểm"
+                  value={formatRate(stats.sessionReviews.changedQuestionRate)}
+                  hint="Điểm chốt khác điểm AI (làm tròn), không tính câu không trả lời"
+                />
+              </div>
+            </section>
+          ) : null}
+
           {stats.rubrics ? (
             <section aria-labelledby="quality-rubrics" className="space-y-3">
               <h2 id="quality-rubrics" className="text-lg font-black text-white">Rubric doanh nghiệp</h2>

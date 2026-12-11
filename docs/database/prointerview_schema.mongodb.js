@@ -701,6 +701,12 @@ ensureCollection("ai_improvement_proposals", {
     partialFilterExpression: { "evidence.moderationItemIds": { $type: "objectId" } },
     name: "evidence_item_unique",
   }],
+  // IV-14: một cặp (item session_review, câu) chỉ làm bằng chứng một lần
+  [{ "evidence.sessionReviewKeys": 1 }, {
+    unique: true,
+    partialFilterExpression: { "evidence.sessionReviewKeys": { $type: "string" } },
+    name: "evidence_session_review_unique",
+  }],
   [{ target: 1, kind: 1, groupKey: 1 }, {
     unique: true,
     partialFilterExpression: { status: "proposed" },

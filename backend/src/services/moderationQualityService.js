@@ -84,6 +84,54 @@ async function queueStats(range) {
   return { open, inReview, resolvedInPeriod: resolvedRows.length, medianTimeToResolveHours: med === null ? null : Math.round(med * 100) / 100 };
 }
 
+/** Buổi chờ duyệt quá bao lâu thì tính là trễ (trang feedback hứa "thường trong 24 giờ", IV-00). */
+export const SESSION_REVIEW_OVERDUE_HOURS = 24;
+
+/**
+ * IV-14: hàng đợi duyệt buổi phỏng vấn AI (`session_review`) — tách khỏi KPI hàng đợi HITL theo câu.
+ * `changedQuestionRate`: tỉ lệ câu (đã trả lời) trong các buổi chốt trong kỳ có điểm chốt khác điểm AI làm tròn.
+ */
+async function sessionReviewStats(range, now) {
+  const overdueBefore = new Date(now.getTime() - SESSION_REVIEW_OVERDUE_HOURS * 3_600_000);
+  const open = { type: "session_review", status: { $in: ["open", "in_review"] } };
+  const [pending, inReview, overdue, finalizedRows] = await Promise.all([
+    ModerationItem.countDocuments(open),
+    ModerationItem.countDocuments({ type: "session_review", status: "in_review" }),
+    ModerationItem.countDocuments({ ...open, createdAt: { $lt: overdueBefore } }),
+    ModerationItem.find(
+      { type: "session_review", status: "resolved", "resolution.at": { $gte: range.from, $lte: range.to } },
+      { createdAt: 1, "resolution.at": 1, "refs.sessionId": 1 },
+    ).lean(),
+  ]);
+  const hours = finalizedRows.map((r) => Math.max(0, (new Date(r.resolution.at) - new Date(r.createdAt)) / 3_600_000));
+  const med = median(hours);
+
+  const sessions = finalizedRows.length
+    ? await InterviewSession.find(
+        { _id: { $in: finalizedRows.map((r) => r.refs?.sessionId).filter(Boolean) } },
+        { "aiDraftEvaluation.perQuestion.questionIndex": 1, "aiDraftEvaluation.perQuestion.overall5": 1, "finalEvaluation.perQuestion": 1 },
+      ).lean()
+    : [];
+  let compared = 0;
+  let changed = 0;
+  for (const s of sessions) {
+    const ai = new Map((s.aiDraftEvaluation?.perQuestion ?? []).map((q) => [q.questionIndex, Number(q.overall5)]));
+    for (const f of s.finalEvaluation?.perQuestion ?? []) {
+      if (f.responseStatus === "no_response" || !Number.isFinite(ai.get(f.questionIndex))) continue;
+      compared += 1;
+      if (Math.round(ai.get(f.questionIndex)) !== Math.round(Number(f.overall5))) changed += 1;
+    }
+  }
+  return {
+    pending,
+    inReview,
+    overdue24h: overdue,
+    finalizedInPeriod: finalizedRows.length,
+    medianTimeToFinalizeHours: med === null ? null : Math.round(med * 100) / 100,
+    changedQuestionRate: ratio(changed, compared),
+  };
+}
+
 /**
  * Chỉ tính quyết định trên câu do AI sinh: câu moderator tự tạo / bộ dự phòng tĩnh được duyệt sẵn,
  * tính vào sẽ đẩy approvalRate lên giả (vd. sync 40 câu fallback → ~98%).
@@ -318,7 +366,7 @@ async function promptVersionChanges(range) {
 }
 
 async function computeStats(range, now) {
-  const [bank, queue, decisions, flags, evaluated, overrides, competencies, rubrics, versionChanges] = await Promise.all([
+  const [bank, queue, decisions, flags, evaluated, overrides, competencies, rubrics, versionChanges, sessionReviews] = await Promise.all([
     bankStats(now),
     queueStats(range),
     decisionsInRange(range),
@@ -328,6 +376,7 @@ async function computeStats(range, now) {
     byCompetency(),
     rubricStats(range, now),
     promptVersionChanges(range),
+    sessionReviewStats(range, now),
   ]);
 
   const approvedCount = decisions.approved.length;
@@ -409,6 +458,7 @@ async function computeStats(range, now) {
     weeklyTrend,
     rubrics,
     promptVersionChanges: versionChanges,
+    sessionReviews,
   };
 }
 
