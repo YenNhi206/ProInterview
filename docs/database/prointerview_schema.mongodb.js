@@ -339,6 +339,23 @@ ensureCollection("role_skill_profiles", {
   [{ roleCategory: 1, level: 1 }, { unique: true }],
 ]);
 
+// IV-04: kịch bản phỏng vấn AI theo vai trò (mỗi vai trò tối đa 1 bản approved)
+ensureCollection("interview_scripts", {
+  required: ["roleCategory", "level", "version", "status"],
+  properties: {
+    roleCategory: str,
+    level: en("fresher"),
+    version: num,
+    status: en("draft", "pending_review", "approved", "archived"),
+    stages: { bsonType: "array" },
+  },
+}, [
+  [{ roleCategory: 1, level: 1, version: 1 }, { unique: true }],
+  [{ roleCategory: 1, level: 1 }, { unique: true, name: "one_approved_per_role_level", partialFilterExpression: { status: "approved" } }],
+  [{ status: 1, updatedAt: -1 }],
+  [{ seedId: 1 }, { unique: true, partialFilterExpression: { seedId: { $type: "string" } } }],
+]);
+
 // PR-01 / PR-06: hồ sơ ứng viên, năng lực gộp bằng competencyProfileService.
 ensureCollection("candidateprofiles", {
   required: ["userId"],
