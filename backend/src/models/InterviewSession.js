@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { INTERACTION_EVENT_TYPES, RESPONSE_STATUSES } from "../constants/interviewInteraction.js";
+import { EVALUATION_STATUSES } from "../utils/sessionEvaluation.js";
 
 const { Schema } = mongoose;
 
@@ -339,6 +340,14 @@ const interviewSessionSchema = new Schema(
       default: undefined,
     },
     feedbackGeneratedAt: { type: Date },
+    // IV-11: kết quả do Platform Moderator chốt (`utils/sessionEvaluation.js`). null = buổi cũ (kết quả AI ở `feedback`).
+    evaluationStatus: { type: String, enum: [...EVALUATION_STATUSES, null], default: null },
+    // Bản chấm nháp của AI, cùng shape `feedback` + `evaluatedAt`; perQuestion[i] thêm `evaluationIncomplete`,
+    // `incompleteFields`, `rubricScores` (chụp lúc chấm). Không bao giờ trả cho ứng viên, mentor, doanh nghiệp.
+    aiDraftEvaluation: { type: Schema.Types.Mixed, default: null },
+    // Kết quả đã chốt (IV-12): shape `feedback` + `mode`, `finalizedBy`, `finalizedAt`; perQuestion[i] có thể có
+    // `rubricScores` (điểm rubric câu doanh nghiệp đã chốt).
+    finalEvaluation: { type: Schema.Types.Mixed, default: null },
     // JB-07: khóa ngắn khi đang chấm rubric, để 2 request evaluate cùng lúc không gọi LLM 2 lần.
     rubricScoringClaimedAt: { type: Date, default: null },
 
@@ -354,6 +363,7 @@ interviewSessionSchema.index({ status: 1 });
 // Accumulation queries: tìm sessions cùng role/competency để lấy few-shot examples
 interviewSessionSchema.index({ "competencyProfile.roleCategory": 1, status: 1, createdAt: -1 });
 interviewSessionSchema.index({ "competencyProfile.competencyIds": 1, status: 1 });
+interviewSessionSchema.index({ evaluationStatus: 1, completedAt: 1 }, { partialFilterExpression: { evaluationStatus: { $type: "string" } } });
 
 /** N-07: buổi `in_progress` tạo quá 24 giờ thì coi là bỏ dở. */
 export const INTERVIEW_ABANDON_AFTER_MS = 24 * 60 * 60 * 1000;

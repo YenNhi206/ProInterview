@@ -565,8 +565,13 @@ ensureCollection("interview_sessions", {
     answers: { bsonType: "array" },
     // IV-08: kế hoạch buổi theo kịch bản; null ở buổi cũ.
     plan: { bsonType: ["object", "null"] },
+    // IV-11: kết quả do moderator chốt; null ở buổi cũ.
+    evaluationStatus: { enum: ["awaiting_ai", "pending_review", "finalized", null] },
+    aiDraftEvaluation: { bsonType: ["object", "null"] },
+    finalEvaluation: { bsonType: ["object", "null"] },
   },
 }, [
+  [{ evaluationStatus: 1, completedAt: 1 }, { partialFilterExpression: { evaluationStatus: { $type: "string" } } }],
   [{ userId: 1, createdAt: -1 }],
   [{ status: 1 }],
   [{ shareToken: 1 }],
@@ -628,7 +633,7 @@ ensureCollection("reports", {
 ensureCollection("moderation_items", {
   required: ["type"],
   properties: {
-    type: en("question_report", "evaluation_report", "evaluation_incomplete", "course_prescreen", "job_post_report"),
+    type: en("question_report", "evaluation_report", "evaluation_incomplete", "course_prescreen", "job_post_report", "session_review"),
     status: en("open", "in_review", "resolved", "dismissed"),
     priority: en("low", "normal", "high"),
     priorityRank: num,
@@ -649,6 +654,12 @@ ensureCollection("moderation_items", {
   }],
   // JB-04: báo cáo đang mở của một tin tuyển dụng
   [{ "refs.jobPostId": 1, status: 1 }, { partialFilterExpression: { type: "job_post_report" } }],
+  // IV-11: 1 item session_review / buổi phỏng vấn
+  [{ type: 1, "refs.sessionId": 1 }, {
+    unique: true,
+    partialFilterExpression: { type: "session_review" },
+    name: "session_review_per_session",
+  }],
 ]);
 
 // AI-02: bảng đăng ký phiên bản prompt. Chuỗi `version` khớp promptVersion đã ghi ở

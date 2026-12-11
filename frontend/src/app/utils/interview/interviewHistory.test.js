@@ -52,6 +52,13 @@ describe("interviewHistory (C-09)", () => {
     assert.equal(historyStatusOf({ status: "abandoned" }).canOpen, false);
   });
 
+  it("historyStatusOf (IV-11): buổi chưa được chuyên gia chốt hiện nhãn chờ, vẫn mở được trang kết quả", () => {
+    const pending = { label: "Chờ chuyên gia đánh giá", tone: "info", canOpen: true };
+    assert.deepEqual(historyStatusOf({ status: "completed", evaluationStatus: "pending_review", score5: null }), pending);
+    assert.deepEqual(historyStatusOf({ status: "completed", evaluationStatus: "awaiting_ai", score5: null }), pending);
+    assert.equal(historyStatusOf({ status: "completed", evaluationStatus: "finalized", score5: 3.5 }).label, "Đã chấm");
+  });
+
   it("feedbackHrefOf dẫn tới /interview/feedback?sessionId=…", () => {
     assert.equal(feedbackHrefOf({ _id: "abc123" }), "/interview/feedback?sessionId=abc123");
     assert.equal(feedbackHrefOf({}), "");

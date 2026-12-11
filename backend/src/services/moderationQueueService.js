@@ -18,7 +18,9 @@ import { scheduleCompetencyRecompute } from "./competencyProfileService.js";
 export function buildSessionSnapshot(session, questionIndex) {
   const question = session?.questions?.[questionIndex];
   const answer = (session?.answers ?? []).find((a) => a.questionIndex === questionIndex);
-  const evaluation = (session?.feedback?.perQuestion ?? []).find((q) => q.questionIndex === questionIndex) ?? null;
+  // IV-11: buổi mới không có `feedback`; lấy bản chốt, chưa chốt thì bản nháp AI (moderator được xem).
+  const source = session?.feedback?.perQuestion?.length ? session.feedback : session?.finalEvaluation ?? session?.aiDraftEvaluation ?? null;
+  const evaluation = (source?.perQuestion ?? []).find((q) => q.questionIndex === questionIndex) ?? null;
   return {
     questionText: question?.question || answer?.questionText || "",
     transcript: answer?.transcript || "",
@@ -27,7 +29,7 @@ export function buildSessionSnapshot(session, questionIndex) {
           scores: evaluation.scores ?? null,
           overall: evaluation.overall5 ?? null,
           shrmLevel: evaluation.shrmLevel ?? "",
-          promptVersion: session?.feedback?.promptVersion ?? "",
+          promptVersion: source?.promptVersion ?? "",
           ...(answer?.incompleteFields?.length ? { incompleteFields: answer.incompleteFields } : {}),
         }
       : null,

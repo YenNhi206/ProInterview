@@ -359,6 +359,8 @@ export function InterviewFeedback() {
   const [behavioralPerQuestion, setBehavioralPerQuestion] = useState([]);
   /** Câu đang mở hộp thoại "Báo sai" (index trong realFeedback), null = đóng. */
   const [reportingIdx,         setReportingIdx]         = useState(null);
+  /** IV-11: buổi theo kịch bản chưa được moderator chốt kết quả. */
+  const [pendingReview,        setPendingReview]        = useState(false);
 
   /** Gửi báo sai xong → câu đó hiện "Đang chờ kiểm định" ngay, không cần tải lại. */
   const markReported = (idx, targetType) => {
@@ -376,6 +378,7 @@ export function InterviewFeedback() {
 
     setEvaluating(true);
     setEvalError(null);
+    setPendingReview(false);
     setRealFeedback(null); // đổi buổi (bấm thông báo khác khi đang ở trang này) thì không giữ điểm buổi cũ
 
     // Buổi không phải của tab (mở từ thông báo): lấy câu hỏi + transcript của đúng buổi đó từ server, và KHÔNG gửi
@@ -423,6 +426,15 @@ export function InterviewFeedback() {
         return evaluateInterviewSession(sessionId, answers, questionsPayload).then((res) => ({ res, qObjs }));
       })
       .then(({ res, qObjs: questionObjects }) => {
+        if (res.success && res.evaluationStatus === "pending_review") {
+          setPendingReview(true);
+          setSessionMeta({
+            position: res.inferredRole || "",
+            duration: res.totalDurationSeconds ? Math.max(1, Math.round(res.totalDurationSeconds / 60)) : 0,
+            overallComment: "",
+          });
+          return;
+        }
         if (!res.success || !res.evaluation?.perQuestion?.length) {
           setEvalError(res.error || "AI chưa trả về kết quả đánh giá. Vui lòng thử lại.");
           return;
@@ -576,6 +588,41 @@ export function InterviewFeedback() {
           <div className="h-12 w-12 animate-spin rounded-full border-4 border-violet-200 border-t-violet-600" />
           <p className="text-sm font-semibold text-violet-950">Đang phân tích câu trả lời của bạn...</p>
           <p className="text-xs text-violet-500">AI đánh giá theo chuẩn SHRM/DDI · mất 15–30 giây</p>
+        </div>
+      </MentorPageShell>
+    );
+  }
+
+  if (pendingReview && !realFeedback) {
+    return (
+      <MentorPageShell bottomPad="pb-16">
+        <div className="flex min-h-[60vh] flex-col items-center justify-center gap-5 px-6 text-center">
+          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-violet-100">
+            <Hourglass className="h-8 w-8 text-violet-600" />
+          </div>
+          <div>
+            <p className="text-base font-bold text-violet-950">Đang chờ chuyên gia đánh giá</p>
+            <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-violet-600">
+              Kết quả buổi phỏng vấn{sessionMeta.position ? ` ${sessionMeta.position}` : ""} sẽ có sau khi chuyên gia xem lại,
+              thường trong 24 giờ. Bạn sẽ nhận thông báo khi có kết quả.
+            </p>
+          </div>
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={() => navigate("/dashboard")}
+              className="flex items-center gap-2 rounded-md bg-gradient-to-r from-[#6E35E8] to-[#8B4DFF] px-6 py-2.5 text-sm font-bold text-white shadow-md transition-all hover:brightness-105"
+            >
+              Về trang tổng quan
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/interview")}
+              className="rounded-md border border-violet-200 bg-white px-5 py-2.5 text-sm font-medium text-violet-700 hover:bg-violet-50"
+            >
+              Phỏng vấn buổi khác
+            </button>
+          </div>
         </div>
       </MentorPageShell>
     );
