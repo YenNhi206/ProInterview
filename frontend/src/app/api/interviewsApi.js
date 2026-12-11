@@ -192,7 +192,45 @@ export async function getInterviewRoomConfig(sessionId) {
       headers: { Accept: "application/json" },
     });
     const body = await res.json().catch(() => ({}));
-    return res.ok && body.success ? { success: true, silence: body.silence, promptLines: body.promptLines } : { success: false };
+    return res.ok && body.success
+      ? { success: true, silence: body.silence, promptLines: body.promptLines, probes: body.probes ?? { enabled: false, stages: [] } }
+      : { success: false };
+  } catch {
+    return { success: false };
+  }
+}
+
+/**
+ * IV-15: xin câu đào sâu đã duyệt cho câu vừa trả lời (gói Pro). `probe: null` khi không hỏi hoặc lỗi:
+ * phòng phỏng vấn đi tiếp câu sau như bình thường.
+ * @returns {Promise<{ key: string, text: string } | null>}
+ */
+export async function requestInterviewProbe(sessionId, { questionIndex, transcript }) {
+  if (!hasAuthCredentials() || !sessionId) return null;
+  try {
+    const res = await authFetch(`/api/interviews/sessions/${encodeURIComponent(sessionId)}/probe`, {
+      method: "POST",
+      headers: { ...jsonHeaders },
+      body: JSON.stringify({ questionIndex, transcript }),
+    });
+    const body = await res.json().catch(() => ({}));
+    return res.ok && body.success && body.probe?.text ? body.probe : null;
+  } catch {
+    return null;
+  }
+}
+
+/** IV-15: lưu câu trả lời cho câu đào sâu. */
+export async function saveInterviewProbeAnswer(sessionId, { questionIndex, transcript, durationSeconds }) {
+  if (!hasAuthCredentials() || !sessionId) return { success: false };
+  try {
+    const res = await authFetch(`/api/interviews/sessions/${encodeURIComponent(sessionId)}/probe`, {
+      method: "PATCH",
+      headers: { ...jsonHeaders },
+      body: JSON.stringify({ questionIndex, transcript, durationSeconds }),
+    });
+    const body = await res.json().catch(() => ({}));
+    return { success: Boolean(res.ok && body.success) };
   } catch {
     return { success: false };
   }

@@ -28,6 +28,8 @@ import {
   completeInterviewSession,
   analyzeFaceSnapshot,
   getInterviewRoomConfig,
+  requestInterviewProbe,
+  saveInterviewProbeAnswer,
 } from "../../api/interviewsApi.js";
 import {
   COUNTDOWN_VISIBLE_SEC,
@@ -38,6 +40,7 @@ import {
   silenceReducer,
   trackLoudness,
 } from "../../utils/interview/silenceFlow.js";
+import { PROBE_ANSWER_LIMIT_SEC, shouldRequestProbe } from "../../utils/interview/probeFlow.js";
 import { trackAction } from "../../utils/analytics/analyticsApi.js";
 import { detectRedFlags, redFlagKey } from "../../utils/interview/redFlagDetector.js";
 import { transitionLineOf, answerTimeLimitOf } from "../../utils/interview/plannedSession.js";
@@ -574,6 +577,10 @@ export default function InterviewRoom() {
   const currentQRef        = useRef(0);
   const handleNextRef      = useRef(null);
   const runPromptsRef      = useRef(null);
+  /* ── IV-15: câu đào sâu đã duyệt (gói Pro). Tối đa 1 câu / câu chính; câu trả lời lưu riêng qua `/probe`. ── */
+  const probesRef          = useRef({ enabled: false, stages: [] });
+  const probingRef         = useRef(null); // { qIndex, startedAt, timer } khi đang hỏi câu đào sâu
+  const [probeText, setProbeText] = useState("");
   const dispatchSilence = useCallback((action) => {
     const r = silenceReducer(silenceRef.current, { ...action, now: Date.now() });
     silenceRef.current = r.state;
@@ -641,6 +648,7 @@ export default function InterviewRoom() {
       if (!res.success) return;
       silenceSettingsRef.current = normalizeSilenceSettings(res.silence);
       promptLinesRef.current = res.promptLines ?? {};
+      probesRef.current = res.probes ?? { enabled: false, stages: [] };
       silenceRef.current = { ...silenceRef.current, settings: silenceSettingsRef.current };
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1173,10 +1181,64 @@ export default function InterviewRoom() {
 
   /* ── Next / end handlers ──────────────────────────────── */
   /** `byCandidate: false` khi hệ thống tự chuyển câu (hết lượt nhắc, hết giờ). Nút bấm truyền event → tính là ứng viên bấm. */
+  const currentAnswerText = () => (transcriptRef.current + (interimTranscript ? " " + interimTranscript : "")).trim();
+
+  /** IV-15: lưu câu trả lời đào sâu đang hỏi (nếu có) và thoát chế độ đào sâu. */
+  const finishProbe = () => {
+    const probing = probingRef.current;
+    if (!probing) return false;
+    clearTimeout(probing.timer);
+    probingRef.current = null;
+    setProbeText("");
+    saveInterviewProbeAnswer(resolvedSessionId, {
+      questionIndex: probing.qIndex,
+      transcript: currentAnswerText(),
+      durationSeconds: Math.round((Date.now() - probing.startedAt) / 1000),
+    }).catch(() => {});
+    return true;
+  };
+
+  const advanceFrom = (qIndex, transcripts) => {
+    if (qIndex >= QUESTIONS.length - 1) {
+      goToFeedback(transcripts);
+      return;
+    }
+    setCurrentQ((prev) => prev + 1);
+  };
+
+  /** IV-15: đọc câu đào sâu rồi nghe câu trả lời; không có câu (hoặc lỗi) thì sang câu sau như cũ. */
+  const runProbe = async (qIndex, mainTranscript, transcripts) => {
+    setHrPhase("asking");
+    const probe = await requestInterviewProbe(resolvedSessionId, { questionIndex: qIndex, transcript: mainTranscript });
+    if (!probe || isNavigatingRef.current || currentQRef.current !== qIndex) {
+      if (!isNavigatingRef.current && currentQRef.current === qIndex) advanceFrom(qIndex, transcripts);
+      return;
+    }
+    probingRef.current = { qIndex, startedAt: Date.now(), timer: null };
+    setProbeText(probe.text);
+    setTranscript("");
+    setInterimTranscript("");
+    transcriptRef.current = "";
+    setAnswerElapsed(0);
+    await speakAsync(probe.text);
+    if (probingRef.current?.qIndex !== qIndex) return;
+    probingRef.current.startedAt = Date.now();
+    probingRef.current.timer = setTimeout(() => handleNextRef.current?.({ byCandidate: false }), PROBE_ANSWER_LIMIT_SEC * 1000);
+    setHrPhase("listening");
+    isListeningRef.current = true;
+    setIsListening(true);
+    try { recognitionRef.current?.start(); } catch (_) {}
+  };
+
   const handleNextQuestion = (opts) => {
     isListeningRef.current = false;
     recognitionRef.current?.abort();
     setIsListening(false);
+    // IV-15: đang ở câu đào sâu → lưu câu trả lời đào sâu rồi sang câu sau (câu chính đã lưu trước đó).
+    if (finishProbe()) {
+      advanceFrom(currentQ, allTranscripts);
+      return;
+    }
     const updated = saveCurrentTranscript();
     // IV-10: trạng thái trả lời + sự kiện im lặng của câu này.
     const outcome = finalizeSilence(silenceRef.current, Date.now(), { byCandidate: opts?.byCandidate !== false });
@@ -1186,11 +1248,17 @@ export default function InterviewRoom() {
     // Fire-and-forget Vision snapshot BEFORE moving question
     captureAndAnalyzeFace(currentQ);
 
-    if (currentQ >= QUESTIONS.length - 1) {
-      goToFeedback(updated);
+    if (shouldRequestProbe({
+      probes: probesRef.current,
+      question: QUESTION_OBJECTS?.[currentQ],
+      responseStatus: outcome?.responseStatus,
+      transcript: updated[currentQ],
+      trialMode,
+    })) {
+      runProbe(currentQ, updated[currentQ], updated);
       return;
     }
-    setCurrentQ((prev) => prev + 1);
+    advanceFrom(currentQ, updated);
   };
 
   handleNextRef.current = handleNextQuestion;
@@ -1227,6 +1295,10 @@ export default function InterviewRoom() {
   };
 
   const handleEndSession = () => {
+    if (finishProbe()) {
+      goToFeedback(allTranscripts);
+      return;
+    }
     const updated = saveCurrentTranscript();
     persistAnswer(currentQ, updated, finalizeSilence(silenceRef.current, Date.now()));
     captureAndAnalyzeFace(currentQ);
@@ -1459,7 +1531,17 @@ export default function InterviewRoom() {
               {transitionPending && (
                 <p className="mb-1 line-clamp-2 text-xs italic leading-snug text-white/70">{transitionText}</p>
               )}
-              <p className="line-clamp-2 text-sm leading-snug text-white">{QUESTIONS[currentQ]}</p>
+              {probeText ? (
+                <>
+                  <p className="mb-1 line-clamp-1 text-xs leading-snug text-white/60">{QUESTIONS[currentQ]}</p>
+                  <p className="line-clamp-2 text-sm leading-snug text-white">
+                    <span className="mr-1.5 rounded-full bg-white/10 px-1.5 py-0.5 text-[11px] text-white/80">Câu hỏi thêm</span>
+                    {probeText}
+                  </p>
+                </>
+              ) : (
+                <p className="line-clamp-2 text-sm leading-snug text-white">{QUESTIONS[currentQ]}</p>
+              )}
               {QUESTION_OBJECTS && (() => {
                 const layer = QUESTION_OBJECTS[currentQ]?.layer;
                 const layerMap = {
@@ -1739,6 +1821,8 @@ export default function InterviewRoom() {
                       const val = e.target.value;
                       setTranscript(val);
                       transcriptRef.current = val;
+                      // IV-15: câu trả lời đào sâu không ghi đè câu trả lời câu chính.
+                      if (probingRef.current) return;
                       setAllTranscripts((prev) => {
                         const next = [...prev];
                         next[currentQ] = val;
