@@ -27,7 +27,17 @@ import {
   saveAnswer,
   completeInterviewSession,
   analyzeFaceSnapshot,
+  getInterviewRoomConfig,
 } from "../../api/interviewsApi.js";
+import {
+  COUNTDOWN_VISIBLE_SEC,
+  createSilenceState,
+  finalizeSilence,
+  isRepeatRequest,
+  normalizeSilenceSettings,
+  silenceReducer,
+  trackLoudness,
+} from "../../utils/interview/silenceFlow.js";
 import { trackAction } from "../../utils/analytics/analyticsApi.js";
 import { detectRedFlags, redFlagKey } from "../../utils/interview/redFlagDetector.js";
 import { transitionLineOf, answerTimeLimitOf } from "../../utils/interview/plannedSession.js";
@@ -46,12 +56,11 @@ import {
 /* ── Session storage keys ────────────────────────────────── */
 const TRANSCRIPT_KEY = "prointerview_transcripts";
 
-/* ── Time pressure (soft limit, chỉ cảnh báo UI, không ép buộc) ──────────
-   Đồng hồ chạy NGAY khi tới lượt trả lời — không tách riêng "thời gian suy nghĩ" như
-   trước, vì phỏng vấn thật không cho khoảng nghỉ đó, ứng viên cần trả lời ngay.
-   "quick" = câu baseline không phải STAR (giới thiệu bản thân, động lực).
-   "star"  = câu hành vi STAR (baseline layer="behavior") + mọi câu follow-up
-             cá nhân hóa (Pro), vì các câu này đòi hỏi trả lời dài/sâu hơn. ── */
+/* ── Thời gian trả lời ──────────────────────────────────────
+   Đồng hồ chạy NGAY khi tới lượt trả lời — không tách riêng "thời gian suy nghĩ", vì phỏng vấn
+   thật không cho khoảng nghỉ đó. Câu theo kịch bản dùng `answerTimeSec` của câu; giá trị dưới đây
+   chỉ cho câu không có (trial): "quick" = câu không phải STAR, "star" = câu hành vi.
+   IV-10: còn ≤ 30 giây thì cảnh báo, hết giờ đọc `time_up` và tự chuyển câu. ── */
 const PRESSURE_LIMITS = { quick: 90, star: 150 };
 const MAX_RETRIES_PER_QUESTION = 1;
 
@@ -532,7 +541,7 @@ export default function InterviewRoom() {
   // Đang đọc lời dẫn thì chưa phát video câu hỏi (khung avatar giọng trình duyệt hiện trong lúc đọc).
   const shownVideoUrl = transitionPending ? null : currentVideoUrl;
   const [showStarHints,     setShowStarHints]     = useState(false);
-  // Time-pressure clock (soft limit, xem PRESSURE_LIMITS) — 1 mốc duy nhất, chạy ngay khi
+  // Đồng hồ trả lời (IV-10: hết giờ tự chuyển câu) — 1 mốc duy nhất, chạy ngay khi
   // hrPhase chuyển sang "listening" (tới lượt trả lời), không có giai đoạn suy nghĩ riêng.
   const [answerElapsed,     setAnswerElapsed]     = useState(0);
   // Số lần đã dùng "Ghi lại" cho từng câu hỏi (index khớp QUESTIONS) — cap ở MAX_RETRIES_PER_QUESTION.
@@ -554,6 +563,23 @@ export default function InterviewRoom() {
   const redFlagsPerQRef    = useRef(Array(QUESTIONS.length).fill(null).map(() => []));
   const seenRedFlagKeysRef = useRef(new Set());
   const ttsUtteranceRef    = useRef(null);
+
+  /* ── IV-10: xử lý im lặng (spec mục 6). Ngưỡng và câu nhắc lấy từ server lúc vào phòng (`room-config`). ── */
+  const silenceSettingsRef = useRef(normalizeSilenceSettings(null));
+  const promptLinesRef     = useRef({});
+  const silenceRef         = useRef(createSilenceState(silenceSettingsRef.current));
+  const [silencePhase, setSilencePhase] = useState("asking");
+  const loudSinceRef       = useRef(null);
+  const promptRunRef       = useRef(0);   // tăng mỗi lần đổi câu: chuỗi câu nhắc cũ dừng lại
+  const currentQRef        = useRef(0);
+  const handleNextRef      = useRef(null);
+  const runPromptsRef      = useRef(null);
+  const dispatchSilence = useCallback((action) => {
+    const r = silenceReducer(silenceRef.current, { ...action, now: Date.now() });
+    silenceRef.current = r.state;
+    setSilencePhase(r.state.phase);
+    if (r.effects.length) runPromptsRef.current?.(r.effects);
+  }, []);
   const noopAttachVideo    = useCallback(() => {}, []); // stable no-op cho Nhánh 3 (pure video fallback)
 
   /* ── Camera video ref (shared with FaceMesh hook) ─────── */
@@ -610,6 +636,13 @@ export default function InterviewRoom() {
     if (location.state?.trialMode) {
       sessionStorage.setItem("prointerview_trial_mode", "true");
     }
+    // IV-10: ngưỡng im lặng của buổi + câu nhắc đã duyệt. Lỗi mạng thì giữ ngưỡng mặc định.
+    getInterviewRoomConfig(resolvedSessionId).then((res) => {
+      if (!res.success) return;
+      silenceSettingsRef.current = normalizeSilenceSettings(res.silence);
+      promptLinesRef.current = res.promptLines ?? {};
+      silenceRef.current = { ...silenceRef.current, settings: silenceSettingsRef.current };
+    });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ── startListening, dùng chung cho TTS callback và HRVideoPanel fallback ── */
@@ -619,7 +652,10 @@ export default function InterviewRoom() {
     isListeningRef.current  = true;
     setIsListening(true);
     try { recognitionRef.current?.start(); } catch (_) {}
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    // IV-10: bộ đếm im lặng bật khi tới lượt trả lời. Không có cả STT lẫn Web Audio → coi như lỗi micro.
+    if (!recognitionRef.current && !analyserRef.current) dispatchSilence({ type: "mic_unavailable" });
+    dispatchSilence({ type: "start" });
+  }, [dispatchSilence]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ── speakQuestionTTS, Web Speech API đọc câu hỏi AI ── */
   const speakQuestionTTS = useCallback((text, onEnd) => {
@@ -694,6 +730,11 @@ export default function InterviewRoom() {
         }
       }
 
+      // IV-10: biên độ vượt ngưỡng liên tục ≥ 500 ms → đang nói (dừng bộ đếm im lặng).
+      const loud = trackLoudness(loudSinceRef.current, amplitude, silenceThreshRef.current, Date.now());
+      loudSinceRef.current = loud.loudSince;
+      if (loud.speaking) dispatchSilence({ type: "speech" });
+
       const isSilent = amplitude < silenceThreshRef.current;
       if (isSilent && !lastSilentRef.current) {
         silenceStartRef.current = Date.now();
@@ -714,8 +755,8 @@ export default function InterviewRoom() {
   }, [phase]);
 
   /* ── Pressure clock: đếm ngay khi tới lượt trả lời (hrPhase === "listening"), không có
-     giai đoạn "suy nghĩ" riêng — giống áp lực phỏng vấn thật. Soft limit — chỉ dùng để tô
-     màu cảnh báo, không tự động dừng ghi âm hay chuyển câu. ── */
+     giai đoạn "suy nghĩ" riêng — giống áp lực phỏng vấn thật. IV-10: hết giờ thì đọc `time_up`
+     và tự chuyển câu (effect bên dưới). ── */
   useEffect(() => {
     if (phase !== "question" || hrPhase !== "listening") return;
     const id = setInterval(() => setAnswerElapsed((s) => s + 1), 1000);
@@ -741,7 +782,22 @@ export default function InterviewRoom() {
     latencyMsRef.current     = 0;
     firstSpeechRef.current   = false;
     resetFace();
-  }, [currentQ, resetFace]);
+    // IV-10: bộ đếm im lặng mới cho câu này; chuỗi câu nhắc của câu trước dừng lại.
+    currentQRef.current = currentQ;
+    promptRunRef.current += 1;
+    loudSinceRef.current = null;
+    const wasBlocked = silenceRef.current.phase === "mic_blocked";
+    silenceRef.current = createSilenceState(silenceSettingsRef.current);
+    setSilencePhase("asking");
+    if (wasBlocked) dispatchSilence({ type: "mic_unavailable" });
+  }, [currentQ, resetFace, dispatchSilence]);
+
+  /* ── IV-10: nhịp kiểm hạn im lặng (250 ms) ── */
+  useEffect(() => {
+    if (phase !== "question") return;
+    const id = setInterval(() => dispatchSilence({ type: "tick" }), 250);
+    return () => clearInterval(id);
+  }, [phase, dispatchSilence]);
 
   useEffect(() => { transcriptRef.current = transcript; }, [transcript]);
 
@@ -899,6 +955,15 @@ export default function InterviewRoom() {
         if (event.results[i].isFinal) finalText += event.results[i][0].transcript;
         else interimText += event.results[i][0].transcript;
       }
+      // IV-10 (S4): "nhắc lại giúp tôi" khi chưa trả lời gì → đọc lại câu hỏi, không ghi vào câu trả lời.
+      if (finalText && isRepeatRequest(finalText) && transcriptRef.current.trim().split(/\s+/).filter(Boolean).length < 3) {
+        setInterimTranscript("");
+        dispatchSilence({ type: "repeat_request" });
+        return;
+      }
+      if ((finalText || interimText).trim() && !isRepeatRequest(finalText || interimText)) {
+        dispatchSilence({ type: "speech" });
+      }
       if (finalText) {
         // Track response latency on first speech of this question
         if (!firstSpeechRef.current && latencyStartRef.current) {
@@ -918,7 +983,9 @@ export default function InterviewRoom() {
       else setInterimTranscript("");
     };
     recognition.onerror = (e) => {
-      if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+      if (e.error === "not-allowed" || e.error === "service-not-allowed" || e.error === "audio-capture") {
+        // IV-10 (S5): lỗi micro là lỗi kỹ thuật, không tính là im lặng.
+        dispatchSilence({ type: "mic_unavailable" });
         setSttSupported(false);
         setSttError("Trình duyệt chưa cấp quyền microphone.");
         isListeningRef.current = false;
@@ -935,7 +1002,9 @@ export default function InterviewRoom() {
       isListeningRef.current = false;
       setIsListening(false);
       recognitionRef.current?.stop();
+      dispatchSilence({ type: "mic_muted" });
     } else {
+      dispatchSilence({ type: "mic_unmuted" });
       setSttError("");
       if (!firstSpeechRef.current && !latencyStartRef.current) {
         latencyStartRef.current = Date.now();
@@ -1025,7 +1094,7 @@ export default function InterviewRoom() {
   };
 
   /* ── Persist answer to backend ────────────────────────── */
-  const persistAnswer = (qIndex, updatedTranscripts) => {
+  const persistAnswer = (qIndex, updatedTranscripts, silenceOutcome = null) => {
     const sessionId = resolvedSessionId;
     if (!sessionId || !hasAuthCredentials()) return;
     const durationSeconds = Math.max(0, Math.round((Date.now() - questionStartTimeRef.current) / 1000));
@@ -1039,6 +1108,7 @@ export default function InterviewRoom() {
       durationSeconds,
       behavioralData,
       redFlags: redFlagsPerQRef.current[qIndex] ?? [],
+      ...(silenceOutcome ?? {}),
     }).catch(() => {});
   };
 
@@ -1102,12 +1172,17 @@ export default function InterviewRoom() {
   };
 
   /* ── Next / end handlers ──────────────────────────────── */
-  const handleNextQuestion = () => {
+  /** `byCandidate: false` khi hệ thống tự chuyển câu (hết lượt nhắc, hết giờ). Nút bấm truyền event → tính là ứng viên bấm. */
+  const handleNextQuestion = (opts) => {
     isListeningRef.current = false;
     recognitionRef.current?.abort();
     setIsListening(false);
     const updated = saveCurrentTranscript();
-    persistAnswer(currentQ, updated);
+    // IV-10: trạng thái trả lời + sự kiện im lặng của câu này.
+    const outcome = finalizeSilence(silenceRef.current, Date.now(), { byCandidate: opts?.byCandidate !== false });
+    silenceRef.current = { ...silenceRef.current, phase: "done" };
+    promptRunRef.current += 1;
+    persistAnswer(currentQ, updated, outcome);
     // Fire-and-forget Vision snapshot BEFORE moving question
     captureAndAnalyzeFace(currentQ);
 
@@ -1118,9 +1193,42 @@ export default function InterviewRoom() {
     setCurrentQ((prev) => prev + 1);
   };
 
+  handleNextRef.current = handleNextQuestion;
+
+  /* ── IV-10: phát câu nhắc / đọc lại câu / chuyển câu theo effects của silenceFlow ──
+     Câu nhắc phát bằng giọng trình duyệt (video câu nhắc đã duyệt: IV-19). Trong lúc phát tạm dừng nhận giọng để
+     không thu tiếng loa vào câu trả lời. Đổi câu giữa chừng thì chuỗi dừng (promptRunRef). */
+  const speakAsync = useCallback((text) => new Promise((resolve) => {
+    if (!text) { resolve(); return; }
+    const guard = setTimeout(resolve, Math.max(4000, text.length * 140));
+    speakQuestionTTS(text, () => { clearTimeout(guard); resolve(); });
+  }), [speakQuestionTTS]);
+
+  runPromptsRef.current = async (effects) => {
+    const run = ++promptRunRef.current;
+    const stillHere = () => promptRunRef.current === run;
+    isListeningRef.current = false;
+    recognitionRef.current?.abort();
+    for (const e of effects) {
+      if (!stillHere()) return;
+      if (e.type === "say") await speakAsync(promptLinesRef.current[e.key]);
+      else if (e.type === "repeat_question") await speakAsync(QUESTIONS[currentQRef.current]);
+      else if (e.type === "next_question") {
+        handleNextRef.current?.({ byCandidate: false });
+        return;
+      }
+    }
+    if (!stillHere()) return;
+    if (!silenceRef.current.micMuted) {
+      isListeningRef.current = true;
+      try { recognitionRef.current?.start(); } catch (_) {}
+    }
+    dispatchSilence({ type: "speaking_done" });
+  };
+
   const handleEndSession = () => {
     const updated = saveCurrentTranscript();
-    persistAnswer(currentQ, updated);
+    persistAnswer(currentQ, updated, finalizeSilence(silenceRef.current, Date.now()));
     captureAndAnalyzeFace(currentQ);
     goToFeedback(updated);
   };
@@ -1128,15 +1236,23 @@ export default function InterviewRoom() {
   const hasTranscript = transcript.trim().length > 0;
   const wordCount     = transcript.trim().split(/\s+/).filter(Boolean).length;
 
-  // Pressure clock (soft limit, xem PRESSURE_LIMITS ở đầu file) — 1 mốc duy nhất, không tách
+  // Đồng hồ trả lời (xem PRESSURE_LIMITS ở đầu file) — 1 mốc duy nhất, không tách
   // "thời gian suy nghĩ"/"thời gian nói" nữa.
   const isStarTierQ        = QUESTION_OBJECTS?.[currentQ]?.layer === "behavior";
   // IV-08: câu theo kịch bản có thời gian trả lời riêng (`answerTimeSec`).
   const pressureLimit      = answerTimeLimitOf(QUESTION_OBJECTS?.[currentQ], isStarTierQ ? PRESSURE_LIMITS.star : PRESSURE_LIMITS.quick);
   const pressureRemaining  = pressureLimit - answerElapsed;
   const isPressureOvertime = pressureRemaining < 0;
-  const pressureUrgent     = !isPressureOvertime && pressureRemaining <= pressureLimit * 0.3;
+  // IV-10: còn ≤ 30 giây thì đồng hồ chuyển sang cảnh báo.
+  const pressureUrgent     = !isPressureOvertime && pressureRemaining <= COUNTDOWN_VISIBLE_SEC;
   const retryUsedUp = (retryCounts[currentQ] ?? 0) >= MAX_RETRIES_PER_QUESTION;
+
+  /* ── IV-10: hết giờ trả lời → đọc `time_up` rồi tự chuyển câu ── */
+  useEffect(() => {
+    if (phase !== "question" || hrPhase !== "listening" || pressureRemaining > 0) return;
+    if (silenceRef.current.phase === "done") return;
+    dispatchSilence({ type: "time_up" });
+  }, [phase, hrPhase, pressureRemaining, dispatchSilence]);
 
   const hrName     = HR_NAMES[hrGender];
   const hrTitle    = HR_TITLES[hrGender];
@@ -1563,7 +1679,7 @@ export default function InterviewRoom() {
                 thấy thời gian đang chạy trong lúc trả lời (xem PRESSURE_LIMITS ở đầu file). */}
             {hrPhase === "listening" && (
               <div
-                title="Thời gian trả lời (giới hạn mềm)"
+                title="Thời gian trả lời: hết giờ thì tự chuyển câu"
                 className={`pointer-events-none absolute right-3 top-3 flex flex-col items-center rounded-xl px-3 py-1.5 shadow-lg backdrop-blur-sm transition-colors ${
                   isPressureOvertime
                     ? "animate-pulse bg-red-600/90"
@@ -1576,7 +1692,7 @@ export default function InterviewRoom() {
                   {isPressureOvertime ? `+${formatTimer(-pressureRemaining)}` : formatTimer(pressureRemaining)}
                 </span>
                 <span className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-white/85">
-                  {isPressureOvertime ? "Quá thời gian" : "Thời gian trả lời"}
+                  {isPressureOvertime ? "Hết giờ" : pressureUrgent ? "Sắp hết giờ" : "Thời gian trả lời"}
                 </span>
               </div>
             )}
@@ -1652,6 +1768,13 @@ export default function InterviewRoom() {
                 <div className="mt-2 flex items-start gap-1.5 rounded-xl border border-red-500/30 bg-red-500/10 p-2.5">
                   <WarningCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-400" />
                   <p className="text-xs text-red-200">{sttError}</p>
+                </div>
+              )}
+              {/* IV-10 (S5): lỗi micro — chỉ hiện chữ `mic_issue`, không đếm im lặng. */}
+              {silencePhase === "mic_blocked" && !sttError && (
+                <div className="mt-2 flex items-start gap-1.5 rounded-xl border border-amber-400/30 bg-amber-500/10 p-2.5">
+                  <WarningCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-300" />
+                  <p className="text-xs text-amber-100">{promptLinesRef.current.mic_issue || "Hệ thống chưa nhận được âm thanh từ micro. Bạn hãy kiểm tra quyền micro của trình duyệt."}</p>
                 </div>
               )}
             </div>

@@ -41,6 +41,8 @@ function moderationFieldsFor(session, questionIndex, openReports = new Map()) {
     incompleteFields:     answer?.incompleteFields ?? [],
     moderatorOverride:    answer?.moderatorOverride ?? null,
     openReports:          openReports.get(questionIndex) ?? [],
+    // IV-10: `no_response` → trang Feedback ghi "Ứng viên không trả lời"; null ở buổi trước IV-10.
+    responseStatus:       answer?.responseStatus ?? null,
   };
 }
 
@@ -179,6 +181,10 @@ import { mergeInterviewAnswersForEval } from "../utils/mergeInterviewAnswers.js"
 import { SHRM_LEVELS } from "../utils/evaluationCompleteness.js";
 import { rubricFeedbackByQuestion, scoreCompanyRubrics, scoreMissingRubricsWithClaim } from "../services/rubricScoringService.js";
 import { getInterviewSilenceSettings } from "../services/systemSettingsService.js";
+import { RESPONSE_STATUSES, sanitizeInteractionEvents } from "../constants/interviewInteraction.js";
+import { ROOM_PROMPT_LINE_KEYS, promptLineText } from "../config/interviewPromptLines.js";
+import { defaultSettings } from "../config/systemSettings.js";
+import { isValidObjectId } from "mongoose";
 
 /**
  * Đánh `completed` cho buổi `in_progress` (chưa lưu): bù câu trả lời dự phòng từ client cho câu chưa có transcript
@@ -297,7 +303,12 @@ export const InterviewsController = {
   updateAnswer: async (req, res) => {
     try {
       const { id } = req.params;
-      const { questionIndex, questionText, transcript, durationSeconds, behavioralData, redFlags } = req.body;
+      const { questionIndex, questionText, transcript, durationSeconds, behavioralData, redFlags, responseStatus } = req.body;
+      // IV-10: trạng thái trả lời và sự kiện xử lý im lặng (spec mục 6.2).
+      if (responseStatus !== undefined && responseStatus !== null && !RESPONSE_STATUSES.includes(responseStatus)) {
+        return res.status(400).json({ success: false, error: "Trạng thái trả lời không hợp lệ." });
+      }
+      const interactionEvents = sanitizeInteractionEvents(req.body.interactionEvents);
 
       // Chỉ $set các field updateAnswer quản lý. KHÔNG ghi đè cả phần tử answers[i] — field do
       // luồng khác ghi (behavioralData.emotion từ analyzeFace, evaluationIncomplete,
@@ -307,6 +318,8 @@ export const InterviewsController = {
         ...(transcript !== undefined && { transcript }),
         ...(durationSeconds !== undefined && { durationSeconds }),
         ...(Array.isArray(redFlags) && redFlags.length > 0 && { redFlags }),
+        ...(responseStatus !== undefined && { responseStatus }),
+        ...(interactionEvents && { interactionEvents }),
         recordedAt: new Date(),
       };
       const behavioral = behavioralData && typeof behavioralData === "object" ? behavioralData : {};
@@ -431,6 +444,21 @@ export const InterviewsController = {
   },
 
   /** GET /api/interviews/sessions/:id — Chi tiết 1 phiên */
+  /**
+   * IV-10: cấu hình phòng phỏng vấn — ngưỡng im lặng chụp lúc tạo buổi (`plan.silence`, IV-18; buổi cũ dùng
+   * mặc định) và chữ câu nhắc đã duyệt (`config/interviewPromptLines.js`).
+   */
+  getRoomConfig: async (req, res) => {
+    if (!isValidObjectId(req.params.id)) return res.status(400).json({ success: false, error: "id không hợp lệ." });
+    const session = await InterviewSession.findOne({ _id: req.params.id, userId: req.userId }).select("plan.silence").lean();
+    if (!session) return res.status(404).json({ success: false, error: "Không tìm thấy" });
+    res.json({
+      success: true,
+      silence: session.plan?.silence ?? defaultSettings("interview"),
+      promptLines: Object.fromEntries(ROOM_PROMPT_LINE_KEYS.map((k) => [k, promptLineText(k)])),
+    });
+  },
+
   getById: async (req, res) => {
     try {
       const session = await InterviewSession.findOne({ _id: req.params.id, userId: req.userId });

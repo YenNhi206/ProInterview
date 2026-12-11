@@ -21,7 +21,16 @@ export const INTERVIEW_PROMPT_LINES = Object.freeze({
     "Cảm ơn bạn đã dành thời gian cho buổi phỏng vấn hôm nay. Câu trả lời của bạn sẽ được chuyên gia của ProInterview xem xét, và bạn sẽ nhận thông báo khi có kết quả. Chúc bạn một ngày tốt lành.",
   next_question: "Cảm ơn bạn. Chúng ta sang câu tiếp theo.",
   time_up: "Thời gian cho câu này đã hết. Chúng ta sang câu tiếp theo nhé.",
+  // Mục 3.2: lời nhắc khi im lặng (IV-10).
+  silence_check: "Bạn có nghe rõ câu hỏi của tôi không?",
+  repeat_intro: "Tôi xin nhắc lại câu hỏi.",
+  move_next: "Không sao, chúng ta sẽ chuyển sang câu tiếp theo.",
+  // Chỉ hiện chữ trên màn hình, không phát.
+  mic_issue: "Hệ thống chưa nhận được âm thanh từ micro. Bạn hãy kiểm tra quyền micro của trình duyệt.",
 });
+
+/** Lời dẫn và câu nhắc phòng phỏng vấn cần trong lúc trả lời (IV-10). */
+export const ROOM_PROMPT_LINE_KEYS = ["silence_check", "repeat_intro", "move_next", "mic_issue", "time_up"];
 
 /** Chữ của một lời dẫn; key lạ hoặc rỗng → "". */
 export function promptLineText(key) {
