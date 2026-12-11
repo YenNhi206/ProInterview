@@ -1,13 +1,13 @@
 # Activity Diagrams — ProInterview
 
-> Cập nhật: 2026-12-03 · nguồn: `backend/src/controllers`, `services`, `jobs` và các trang FE tương ứng.
+> Cập nhật: 2026-12-10 · nguồn: `backend/src/controllers`, `services`, `jobs` và các trang FE tương ứng.
 > Trạng thái của từng thực thể trong các luồng này: [STATE_MACHINES.md](STATE_MACHINES.md).
 
 Mỗi sơ đồ chia **làn (swimlane)** theo tác nhân bằng `subgraph`. Hình thoi = rẽ nhánh; nhánh lỗi ghi mã HTTP trả về.
 
 | # | Luồng | Tác nhân chính |
 |:-:|:------|:---------------|
-| 1 | [Phỏng vấn AI end-to-end](#1-phỏng-vấn-ai-end-to-end) | Ứng viên · Backend · LLM · Moderator |
+| 1 | [Phỏng vấn AI end-to-end](#1-phỏng-vấn-ai-end-to-end) | Ứng viên · Backend · LLM · Platform Moderator |
 | 2 | [Sinh video avatar (pregen)](#2-sinh-video-avatar-pregen) | Backend · ElevenLabs · D-ID · Cloudinary · Redis |
 | 3 | [Phân tích CV/JD](#3-phân-tích-cvjd) | Ứng viên · Backend · Python |
 | 4 | [Đặt lịch mentor + chuyển khoản](#4-đặt-lịch-mentor--thanh-toán-chuyển-khoản) | Ứng viên · Backend · SePay · Admin · Mentor |
@@ -24,74 +24,74 @@ Mỗi sơ đồ chia **làn (swimlane)** theo tác nhân bằng `subgraph`. Hìn
 
 ## 1. Phỏng vấn AI end-to-end
 
+Luồng theo kịch bản đã duyệt (IV-08 đến IV-15, thay luồng "3 baseline + 2 follow-up LLM" từ 12/2026). Trong buổi không có lời gọi LLM nào sinh câu hỏi; AI chỉ chọn câu đào sâu trong bộ đã duyệt (Pro) và chấm nháp sau buổi. Kết quả ứng viên thấy là bản do Platform Moderator chốt.
+
 ```mermaid
 flowchart TD
-    subgraph UV["Ứng viên (FE /interview → /interview/gender → /interview/room)"]
-        A0([Bắt đầu]) --> A1[Chọn vị trí / dán CV-JD]
-        A1 --> A2[Chọn giọng HR nam/nữ]
-        A2 --> A3[Đồng ý quyền camera]
+    subgraph UV["Ứng viên — /interview"]
+        A0([Bắt đầu]) --> A1["Chọn vị trí (roleCategory), mức lương, CV/JD"]
+        A1 --> A2["POST /sessions/plan-preview<br/>xem kỹ năng sẽ được hỏi, không trừ lượt"]
+        A2 --> A3[Chọn giọng HR, đồng ý camera]
     end
 
-    subgraph BE["Backend /api/interviews"]
-        B1{"Còn lượt phỏng vấn?<br/>quota.interviewUsed < limit"}
-        B1 -- Không --> B1x[/403 Hết lượt miễn phí/]
-        B1 -- Có --> B2[Tạo InterviewSession<br/>status=in_progress<br/>3 câu baseline cố định<br/>+ câu doanh nghiệp nếu có job, JB-06]
-        B2 --> B3[Lấy video avatar pregen<br/>cho 3 câu — xem sơ đồ 2]
+    subgraph BE["Backend — POST /api/interviews/sessions"]
+        B1{"Còn lượt phỏng vấn?"}
+        B1 -- Không --> B1x[/403 Hết lượt/]
+        B1 -- Có --> B2{"Vị trí có kịch bản approved<br/>và hồ sơ kỹ năng?"}
+        B2 -- Không --> B2x[/409/]
+        B2 -- Có --> B3["buildInterviewPlan: chọn câu approved theo phần,<br/>kỹ năng khớp CV/JD, độ khó theo lương<br/>Free 5+1 câu, Pro 7+1 câu, + câu doanh nghiệp (JB-06)<br/>thiếu câu → plan.questionGaps"]
+        B3 --> B4["Lưu InterviewSession in_progress<br/>evaluationStatus = awaiting_ai<br/>plan.silence, plan.probesEnabled (Pro)"]
     end
 
     A3 --> B1
-    B3 --> R1
+    B4 --> P1["POST /api/ai/interview/pregenerate theo sessionId<br/>video đã warmup → trúng cache (sơ đồ 2, IV-19)"]
+    P1 --> P2["GET /sessions/:id/room-config<br/>ngưỡng im lặng, câu nhắc, câu đào sâu"]
 
-    subgraph ROOM["Phòng phỏng vấn"]
-        R1[Avatar đọc câu i] --> R2[Ứng viên trả lời<br/>ghi âm + camera]
-        R2 --> R3[STT → transcript<br/>analyze-face → behavioralData]
-        R3 --> R4[PATCH /sessions/:id<br/>lưu answers i]
-        R4 --> R5{"Đã xong các câu có sẵn?<br/>baseline + câu doanh nghiệp"}
-        R5 -- Chưa --> R1
-        R5 -- Rồi --> R6{"Gói Pro còn hạn?<br/>starter_pro / elite_pro"}
-        R6 -- Không --> R9
-        R6 -- Có --> R7
-        R8{"Còn câu follow-up?"}
-        R8 -- Còn --> R1
-        R8 -- Hết --> R9[POST /sessions/:id/complete<br/>status=completed]
+    subgraph ROOM["Phòng phỏng vấn — /interview/room"]
+        P2 --> R1["Đọc lời dẫn (nếu đầu phần) → avatar đọc câu i"]
+        R1 --> R2{"Ứng viên nói trong ngưỡng?"}
+        R2 -- Có --> R3["Ghi transcript (STT trình duyệt), analyze-face"]
+        R2 -- Không --> S1["Nhắc 'Bạn có nghe rõ…', đọc lại câu<br/>tối đa maxReprompts lần"]
+        S1 --> S2{"Có nói sau khi nhắc?"}
+        S2 -- Có --> R3
+        S2 -- Không --> S3["responseStatus = no_response<br/>'Chúng ta sang câu tiếp theo'"]
+        R3 --> R4["PATCH /sessions/:id<br/>responseStatus, interactionEvents"]
+        S3 --> R4
+        R4 --> Q1{"Pro + câu thuộc cv_experience / technical / behavioral<br/>+ đã trả lời ≥ 8 từ + chưa đào sâu?"}
+        Q1 -- Không --> R6
+        Q1 -- Có --> Q2["POST /sessions/:id/probe<br/>LLM chỉ chọn key trong bộ 5 câu đã duyệt hoặc none<br/>log interview_probe_selected + lý do"]
+        Q2 --> Q3{"Có câu đào sâu?"}
+        Q3 -- Không --> R6
+        Q3 -- Có --> Q4["Đọc câu đào sâu, nghe trả lời (≤ 120 giây)<br/>PATCH /sessions/:id/probe"]
+        Q4 --> R6{"Còn câu?"}
+        R6 -- Còn --> R1
+        R6 -- Hết --> R7["POST /sessions/:id/complete"]
     end
 
-    subgraph FU["Sinh follow-up (chỉ Pro)"]
-        R7[POST generate-followup-questions] --> F1{"Đã có câu follow-up?<br/>followUpQuestionsOf, source=llm_followup"}
-        F1 -- Có --> F4
-        F1 -- Chưa --> F2[LLM sinh 2 câu<br/>từ CV/JD + 3 câu trả lời thật]
-        F2 --> F3[applyDeprecationPolicy<br/>trùng câu deprecated → sinh lại ≤ 2 lần]
-        F3 --> F3b[harvest vào QuestionBank<br/>status=pending_review]
-        F3b --> F4[Trả 2 câu + pregen video]
-    end
-    F4 --> R8
-
-    subgraph EV["Chấm điểm POST /sessions/:id/evaluate"]
-        R9 --> E1{"Đã có feedback?"}
-        E1 -- Có --> E9
-        E1 -- Chưa --> E2[Claim khóa đánh giá<br/>đang chạy → 429]
-        E2 --> E3[LLM chấm từng câu<br/>clarity · structure · relevance · credibility]
-        E3 --> E4{"Đủ trường?"}
-        E4 -- Thiếu --> E5[Retry 1 lần]
-        E5 --> E6{"Vẫn thiếu?"}
-        E6 -- Có --> E7[evaluationIncomplete=true<br/>upsert ModerationItem<br/>evaluation_incomplete, priority high]
-        E6 -- Không --> E8
-        E4 -- Đủ --> E8[Ghi feedback + perQuestion]
-        E7 --> E8
-        E8 --> E9[Trả kết quả]
+    subgraph AI["Chấm nháp nền — runDraftEvaluation (IV-11)"]
+        R7 --> E1["Gộp câu trả lời đào sâu vào câu chính<br/>LLM chấm từng câu + rubric câu doanh nghiệp (JB-07)"]
+        E1 --> E2{"LLM lỗi?"}
+        E2 -- Có --> E3["Giữ awaiting_ai, nhả khóa<br/>/complete hoặc /evaluate gọi lại"]
+        E2 -- Không --> E4["Ghi aiDraftEvaluation (chỉ moderator xem)<br/>evaluationStatus = pending_review<br/>tạo 1 ModerationItem session_review"]
     end
 
-    subgraph FB["Ứng viên — /interview/feedback"]
-        E9 --> G1[Xem điểm tổng + từng câu]
-        G1 --> G2{"Thấy câu hỏi/điểm sai?"}
-        G2 -- Có --> G3[Báo sai: POST /api/reports<br/>reasonCode + note]
-        G3 --> G4[ModerationItem open<br/>→ sơ đồ 7]
-        G2 -- Không --> G5([Kết thúc])
-        G4 --> G5
+    subgraph MOD["Platform Moderator — /moderator/session-reviews (IV-12)"]
+        E4 --> M1["Nhận buổi (claim)"]
+        M1 --> M2["Xem transcript, câu đào sâu + lý do AI,<br/>sự kiện im lặng, điểm nháp AI, gợi ý chấm, rubric"]
+        M2 --> M3["Chốt: mỗi câu điểm 0–5 + nhận xét<br/>chế độ ai_assisted hoặc manual"]
+        M3 --> M4["finalEvaluation, evaluationStatus = finalized<br/>đóng item finalize_session<br/>thông báo interview_feedback_ready<br/>gộp lại hồ sơ năng lực (PR-06)"]
+    end
+
+    subgraph FB["Ứng viên — /interview/feedback (IV-13)"]
+        R7 --> G0["Trước khi chốt: 'Chờ chuyên gia đánh giá'<br/>không có điểm"]
+        M4 --> G1["Kết quả đã duyệt: điểm, nhận xét chuyên gia<br/>nhãn 'Đã được chuyên gia duyệt'"]
+        G1 --> G2([Kết thúc])
     end
 ```
 
-**Bước 7 của S1 (N-10):** trang Feedback có nút "Báo sai" (`ReportAiResultDialog.jsx`), nhãn "Đang chờ kiểm định" và ưu tiên điểm moderator khi có `moderatorOverride` (`utils/interview/feedbackModeration.js`). Câu doanh nghiệp còn được chấm theo rubric công ty (JB-07, `answers[i].rubricScoring`, xem [STATE_MACHINES.md §8](STATE_MACHINES.md#8-buổi-phỏng-vấn-ai--interviewsessionstatus-và-đánh-giá-từng-câu)).
+Buổi cũ (`evaluationStatus` null) giữ luồng chấm ngay bằng `POST /sessions/:id/evaluate` và hiện nhãn "Chấm tự động (trước 12/2026)". Nút "Báo sai" và `moderatorOverride` (S1, N-10) vẫn áp dụng cho buổi cũ. Hai endpoint sinh câu bằng LLM (`/generate-questions`, `/generate-followup-questions`) trả 410 từ IV-09.
+
+**Câu hỏi vào ngân hàng ngoài phiên (IV-03):** Platform Moderator bấm "Sinh câu nháp bằng AI" ở `/moderator/questions` → LLM soạn câu kỹ thuật nháp cho một kỹ năng → câu `pending_review` → moderator duyệt → câu mới vào được kế hoạch buổi. Câu chưa duyệt không bao giờ vào buổi.
 
 ---
 
@@ -111,13 +111,15 @@ flowchart TD
     D1 --> D2[Poll tới status=done]
     D2 --> D3{"Lỗi?"}
     D3 -- Có --> D4[Tăng bộ đếm lỗi breaker] --> NUL
-    D3 -- Không --> K1{"Câu baseline?<br/>persistVideo=true"}
+    D3 -- Không --> K1{"persistVideo=true?<br/>baseline, câu công ty, ngân hàng fresher, câu của buổi"}
     K1 -- Không --> OUT
     K1 -- Có --> M1[Mirror sang Cloudinary<br/>prointerview/avatar-videos/]
     M1 --> M2{"Mirror thành công?"}
     M2 -- Có --> M3[Cache 180 ngày<br/>key dùng chung toàn hệ thống] --> OUT
     M2 -- Không --> M4[Cache link D-ID gốc chỉ 1h<br/>vì presigned S3 tự hết hạn] --> OUT
 ```
+
+Mỗi lần trả video (cache hoặc render) ghi `CostEvent` có `metadata.videoScope` (`baseline` · `company_question` · `interview_bank` · `session`, IV-19); cảnh báo "render baseline > 6 / tháng" chỉ đếm `baseline`. Chạy `npm run warmup:interview-videos` trước demo để buổi theo kịch bản không phải render câu nào lúc vào phòng.
 
 Khi pregen nhiều câu, `pregenerateVideos` gọi câu đầu trước làm phép thử; chỉ khi thành công mới chạy song song các câu còn lại — D-ID đang lỗi thì không tốn credit cho cả loạt.
 
