@@ -261,7 +261,7 @@ export const AIProvidersController = {
     });
 
     try {
-      const result = await pregenerateSync(questions, { gender, voiceId, userId: req.userId, persistVideo: true }, ac.signal);
+      const result = await pregenerateSync(questions, { gender, voiceId, userId: req.userId, persistVideo: true, videoScope: "session" }, ac.signal);
 
       logger.info("pregen_sync_ok", {
         userId:    req.userId,
@@ -310,7 +310,7 @@ export const AIProvidersController = {
     });
 
     try {
-      const result = await pregenerateSync(questions, { gender: resolvedGender, persistVideo: true }, ac.signal);
+      const result = await pregenerateSync(questions, { gender: resolvedGender, persistVideo: true, videoScope: "baseline" }, ac.signal);
 
       logger.info("pregen_baseline_ok", {
         gender:     resolvedGender,
