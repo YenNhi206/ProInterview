@@ -34,6 +34,22 @@ export const VISIBLE_EVALUATION_FILTER = {
   ],
 };
 
+/**
+ * Điều kiện Mongo trên điểm tổng hiện được: buổi cũ so `feedback.overallScore`, buổi mới đã chốt so
+ * `finalEvaluation.overallScore` (cùng thang 0–100). Ví dụ `visibleOverallScoreFilter({ $gte: 80 })`.
+ */
+export const visibleOverallScoreFilter = (cond) => ({
+  $or: [
+    { evaluationStatus: null, "feedback.overallScore": cond },
+    { evaluationStatus: "finalized", "finalEvaluation.overallScore": cond },
+  ],
+});
+
+/** Biểu thức aggregate: điểm tổng hiện được (dùng sau `$match` với `visibleOverallScoreFilter`). */
+export const VISIBLE_OVERALL_SCORE_EXPR = {
+  $cond: [{ $eq: ["$evaluationStatus", "finalized"] }, "$finalEvaluation.overallScore", "$feedback.overallScore"],
+};
+
 /** Field cần select để gọi `visibleEvaluation`. */
 export const VISIBLE_EVALUATION_FIELDS = "evaluationStatus feedback finalEvaluation";
 
