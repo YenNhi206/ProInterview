@@ -105,7 +105,7 @@ export function AdminBookingCheckIns() {
       >
         <div className={`${adminGlassTable} p-4`}>
           <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">Đã check-in</p>
-          <p className="mt-1 text-2xl font-black text-emerald-800">{bookings.length}</p>
+          <p className="mt-1 text-2xl font-black text-lime-800">{bookings.length}</p>
         </div>
         <div className={`${adminGlassTable} p-4 sm:col-span-2`}>
           <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">Ghi chú</p>
@@ -174,7 +174,7 @@ export function AdminBookingCheckIns() {
                       Không tải được ảnh
                     </div>
                   )}
-                  <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50/95 px-2 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-800">
+                  <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full border border-lime-200 bg-lime-50/95 px-2 py-1 text-[10px] font-black uppercase tracking-wider text-lime-800">
                     <ShieldCheck className="h-3 w-3" />
                     Check-in
                   </span>

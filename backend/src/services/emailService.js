@@ -643,11 +643,12 @@ async function sendPracticeMail(label, mailOptions) {
 
 /**
  * Gói luyện công ty: HR xếp (hoặc đổi) lịch một vòng → ứng viên phải xác nhận hoặc báo không tham gia
- * trước giờ hẹn; không trả lời thì vòng bị huỷ, không hoàn tiền.
+ * trước giờ hẹn. `forfeitsIfUnanswered` (lịch gửi trước ≥ 24h): không trả lời thì vòng bị huỷ, không hoàn tiền;
+ * lịch gửi sát hơn thì không trả lời chỉ làm vòng quay về chờ HR xếp lại (A-04).
  */
 export async function sendPracticeRoundProposedEmail(
   to,
-  { candidateName, companyName, jobTitle, roundLabel, date, timeSlot, durationMinutes, note, practiceId, isChange },
+  { candidateName, companyName, jobTitle, roundLabel, date, timeSlot, durationMinutes, note, practiceId, isChange, forfeitsIfUnanswered = true },
 ) {
   if (!to) return { ok: false, error: "Thiếu email người nhận." };
   const url = `${frontendUrl()}/company-practices/${encodeURIComponent(practiceId || "")}`;
@@ -673,7 +674,9 @@ export async function sendPracticeRoundProposedEmail(
         ])}
         <p style="margin: 16px 0 0; padding: 12px 16px; border-radius: 12px; background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; font-size: 14px;">
           <strong>Bạn cần trả lời trước giờ hẹn:</strong> bấm "Xác nhận tham gia", hoặc "Không tham gia được" kèm lý do để doanh nghiệp xếp lịch khác.
-          Nếu tới giờ hẹn bạn chưa trả lời, vòng này sẽ bị huỷ và <strong>không được hoàn tiền</strong>.
+          ${forfeitsIfUnanswered
+            ? "Nếu tới giờ hẹn bạn chưa trả lời, vòng này sẽ bị huỷ và <strong>không được hoàn tiền</strong>."
+            : "Lịch này gửi chưa tới 24 giờ trước giờ hẹn: nếu bạn không kịp trả lời, doanh nghiệp sẽ xếp lại lịch khác (vòng không bị huỷ)."}
         </p>`,
     ctaLabel: "Trả lời lịch phỏng vấn",
     ctaUrl: url,

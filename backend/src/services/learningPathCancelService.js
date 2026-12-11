@@ -8,6 +8,8 @@
  *   của buổi đã `completed` (mentor đã được ghi thu nhập, LP-14) dù mentor chưa ghi kết quả. Mentor giữ phần đã nhận.
  * - Buổi chưa học (kể cả đã đặt lịch) bị hủy: booking `cancelled` (không hoàn từng buổi, LP-22), buổi `cancelled`.
  * - Không hoàn trùng: lộ trình chuyển `active → cancelled` bằng một lệnh có điều kiện; xác nhận hoàn chỉ từ `refund_pending`.
+ * - A-04: buổi bổ sung có phí (attempt ≥ 3, thu riêng ngoài T) đã thanh toán mà chưa học → hoàn 100% giao dịch của buổi
+ *   đó (Payment `learning_path` trỏ LearningPathSession). Buổi bổ sung đã học thì mentor giữ như buổi thường.
  */
 import mongoose from "mongoose";
 import { LearningPath } from "../models/LearningPath.js";
@@ -52,6 +54,13 @@ export async function computeLearningPathCancel(pathId) {
   const payment = await Payment.findOne({ type: "learning_path", referenceId: path._id, status: "success" })
     .select("amount providerRef status")
     .lean();
+  const unlearnedSupplementaryIds = sessions.filter((s) => Number(s.attempt) >= 3 && !isLearned(s)).map((s) => s._id);
+  const supplementaryPayments = unlearnedSupplementaryIds.length
+    ? await Payment.find({ type: "learning_path", referenceModel: "LearningPathSession", referenceId: { $in: unlearnedSupplementaryIds }, status: "success" })
+      .select("amount")
+      .lean()
+    : [];
+  const supplementaryRefund = supplementaryPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
 
   return {
     ok: true,
@@ -61,6 +70,8 @@ export async function computeLearningPathCancel(pathId) {
     refundAmount,
     openBookingIds,
     payment,
+    supplementaryPayments,
+    supplementaryRefund,
   };
 }
 
@@ -76,6 +87,8 @@ export async function previewLearningPathCancel(pathId) {
       learnedSessions: c.learnedSessionIds.length,
       learnedShare: c.learnedShare,
       refundAmount: c.refundAmount,
+      /** A-04: tiền buổi bổ sung đã trả mà chưa học, hoàn riêng trên từng giao dịch. */
+      supplementaryRefund: c.supplementaryRefund,
       openBookings: c.openBookingIds.length,
       hasPayment: Boolean(c.payment),
     },
@@ -129,8 +142,23 @@ export async function cancelLearningPathByAdmin(pathId, { adminUserId, reason } 
     { returnDocument: "after" },
   ).lean();
 
-  await notifyCancelled(claimed, c.refundAmount, text);
-  return { ok: true, learningPath: claimed, refundAmount: c.refundAmount, payment };
+  for (const sp of c.supplementaryPayments) {
+    await Payment.updateOne(
+      { _id: sp._id, status: "success" },
+      {
+        $set: {
+          status: "refund_pending",
+          refundAmount: sp.amount,
+          "providerResponse.cancelRequestedAt": now,
+          "providerResponse.cancelRequestedBy": adminUserId ? String(adminUserId) : "",
+          "providerResponse.cancelReason": text,
+        },
+      },
+    );
+  }
+
+  await notifyCancelled(claimed, c.refundAmount + c.supplementaryRefund, text);
+  return { ok: true, learningPath: claimed, refundAmount: c.refundAmount, supplementaryRefund: c.supplementaryRefund, payment };
 }
 
 /**
@@ -161,11 +189,14 @@ export async function confirmLearningPathRefund(paymentId, { adminUserId, transf
   ).lean();
   if (!payment) return fail(409, "Giao dịch vừa được xác nhận bởi thao tác khác.");
 
+  const pathId = payment.referenceModel === "LearningPathSession"
+    ? (await LearningPathSession.findById(payment.referenceId).select("pathId").lean())?.pathId ?? payment.referenceId
+    : payment.referenceId;
   await deliverNotification(payment.userId, {
     type: "learning_path_cancelled",
     title: "Đã hoàn tiền lộ trình",
     body: `ProInterview đã chuyển khoản hoàn ${formatVnd(payment.refundAmount)} cho lộ trình đã hủy.`,
-    metadata: { learningPathId: payment.referenceId, actionUrl: `/learning-paths/${payment.referenceId}` },
+    metadata: { learningPathId: pathId, actionUrl: `/learning-paths/${pathId}` },
   }).catch(() => {});
   return { ok: true, payment };
 }

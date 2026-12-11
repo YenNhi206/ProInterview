@@ -86,8 +86,9 @@ export function startBookingStaleSweepJob() {
         const { flagged } = await flagStalePracticeRounds();
         if (flagged) console.log(`[bookingStaleSweepJob] Đã gắn cờ ${flagged} vòng luyện công ty quá hạn ghi kết quả.`);
         // Lịch HR xếp tới giờ mà ứng viên chưa xác nhận → vòng bị huỷ, không hoàn tiền (đề xuất (av)).
-        const { expired } = await expireUnansweredProposals();
+        const { expired, reopened } = await expireUnansweredProposals();
         if (expired) console.log(`[bookingStaleSweepJob] Đã huỷ ${expired} vòng luyện công ty ứng viên không xác nhận lịch.`);
+        if (reopened) console.log(`[bookingStaleSweepJob] Đã mở lại ${reopened} vòng luyện công ty xếp sát giờ mà ứng viên chưa trả lời.`);
       }
     } catch (error) { console.error("[bookingStaleSweepJob] practice rounds:", error.message); }
     // N-07: cùng nhịp, đánh `abandoned` buổi phỏng vấn AI `in_progress` quá 24 giờ.

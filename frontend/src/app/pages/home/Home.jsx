@@ -247,7 +247,7 @@ export function Home() {
                             <Star key={j} className="size-[14px] text-[#84cc16] fill-[#84cc16]" />
                           ))}
                         </div>
-                        <span className="text-xs font-bold ml-1 text-slate-700">{t.stars}/5</span>
+                        <span className="text-xs font-bold ml-1 text-slate-300 [html[data-workspace-theme=light]_&]:text-slate-700">{t.stars}/5</span>
                       </div>
                     </div>
                     <p className="text-sm text-slate-300 leading-relaxed">

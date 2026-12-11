@@ -338,24 +338,24 @@ export function AdminFinance() {
               </Link>
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
-              <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-4">
-                <p className="text-[10px] font-black uppercase tracking-widest text-amber-900">Chờ đối soát</p>
-                <p className="mt-1 text-2xl font-black text-amber-950">{bookingSummary.pendingTransferCount}</p>
-                <p className="mt-1 text-sm font-semibold text-amber-900">
+              <div className="rounded-2xl border border-violet-200 bg-violet-50/80 p-4">
+                <p className="text-[10px] font-black uppercase tracking-widest text-violet-900">Chờ đối soát</p>
+                <p className="mt-1 text-2xl font-black text-violet-950">{bookingSummary.pendingTransferCount}</p>
+                <p className="mt-1 text-sm font-semibold text-violet-900">
                   {vnd(bookingSummary.pendingTransferAmount)}
                 </p>
               </div>
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4">
-                <p className="text-[10px] font-black uppercase tracking-widest text-emerald-900">Đã thu qua SePay</p>
-                <p className="mt-1 text-2xl font-black text-emerald-950">{bookingSummary.paidCollectedCount}</p>
-                <p className="mt-1 text-sm font-semibold text-emerald-900">
+              <div className="rounded-2xl border border-lime-200 bg-lime-50/80 p-4">
+                <p className="text-[10px] font-black uppercase tracking-widest text-lime-900">Đã thu qua SePay</p>
+                <p className="mt-1 text-2xl font-black text-lime-950">{bookingSummary.paidCollectedCount}</p>
+                <p className="mt-1 text-sm font-semibold text-lime-900">
                   {vnd(bookingSummary.paidCollectedAmount)}
                 </p>
               </div>
-              <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-4">
-                <p className="text-[10px] font-black uppercase tracking-widest text-amber-900">Chờ hoàn cho học viên</p>
-                <p className="mt-1 text-2xl font-black text-amber-950">{bookingSummary.refundPendingCount}</p>
-                <p className="mt-1 text-sm font-semibold text-amber-900">
+              <div className="rounded-2xl border border-violet-200 bg-violet-50/80 p-4">
+                <p className="text-[10px] font-black uppercase tracking-widest text-violet-900">Chờ hoàn cho học viên</p>
+                <p className="mt-1 text-2xl font-black text-violet-950">{bookingSummary.refundPendingCount}</p>
+                <p className="mt-1 text-sm font-semibold text-violet-900">
                   {vnd(bookingSummary.refundPendingAmount)}
                 </p>
               </div>
@@ -375,15 +375,15 @@ export function AdminFinance() {
                 <p className="mt-1 text-2xl font-black text-slate-900">{payoutSummary.totalCount}</p>
                 <p className="mt-1 text-sm font-semibold text-slate-700">{vnd(payoutSummary.totalAmount)}</p>
               </div>
-              <div className="rounded-2xl border border-orange-200 bg-orange-50/80 p-4">
-                <p className="text-[10px] font-black uppercase tracking-widest text-orange-900">Chờ duyệt</p>
-                <p className="mt-1 text-2xl font-black text-orange-950">{payoutSummary.pendingCount}</p>
-                <p className="mt-1 text-sm font-semibold text-orange-900">{vnd(payoutSummary.pendingAmount)}</p>
+              <div className="rounded-2xl border border-violet-200 bg-violet-50/80 p-4">
+                <p className="text-[10px] font-black uppercase tracking-widest text-violet-900">Chờ duyệt</p>
+                <p className="mt-1 text-2xl font-black text-violet-950">{payoutSummary.pendingCount}</p>
+                <p className="mt-1 text-sm font-semibold text-violet-900">{vnd(payoutSummary.pendingAmount)}</p>
               </div>
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4">
-                <p className="text-[10px] font-black uppercase tracking-widest text-emerald-900">Đã duyệt / đã chi</p>
-                <p className="mt-1 text-2xl font-black text-emerald-950">{payoutSummary.approvedCount}</p>
-                <p className="mt-1 text-sm font-semibold text-emerald-900">{vnd(payoutSummary.approvedAmount)}</p>
+              <div className="rounded-2xl border border-lime-200 bg-lime-50/80 p-4">
+                <p className="text-[10px] font-black uppercase tracking-widest text-lime-900">Đã duyệt / đã chi</p>
+                <p className="mt-1 text-2xl font-black text-lime-950">{payoutSummary.approvedCount}</p>
+                <p className="mt-1 text-sm font-semibold text-lime-900">{vnd(payoutSummary.approvedAmount)}</p>
               </div>
             </div>
             {payoutSummary.rejectedCount > 0 && (
@@ -405,17 +405,17 @@ export function AdminFinance() {
                 </Link>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
-                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-emerald-900">Đã thu qua SePay</p>
-                  <p className="mt-1 text-2xl font-black text-emerald-950">{cf.paidCollectedCount ?? 0}</p>
-                  <p className="mt-1 text-sm font-semibold text-emerald-900">{vnd(cf.paidCollectedAmount)}</p>
-                  <p className="mt-2 text-xs text-emerald-800/80">Mua khóa có học phí &gt; 0</p>
+                <div className="rounded-2xl border border-lime-200 bg-lime-50/80 p-4">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-lime-900">Đã thu qua SePay</p>
+                  <p className="mt-1 text-2xl font-black text-lime-950">{cf.paidCollectedCount ?? 0}</p>
+                  <p className="mt-1 text-sm font-semibold text-lime-900">{vnd(cf.paidCollectedAmount)}</p>
+                  <p className="mt-2 text-xs text-lime-800/80">Mua khóa có học phí &gt; 0</p>
                 </div>
-                <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-4">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-amber-900">Chờ đối soát</p>
-                  <p className="mt-1 text-2xl font-black text-amber-950">{cf.pendingTransferCount ?? 0}</p>
-                  <p className="mt-1 text-sm font-semibold text-amber-900">{vnd(cf.pendingTransferAmount)}</p>
-                  <p className="mt-2 text-xs text-amber-800/80">Chưa khớp chuyển khoản trên SePay</p>
+                <div className="rounded-2xl border border-violet-200 bg-violet-50/80 p-4">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-violet-900">Chờ đối soát</p>
+                  <p className="mt-1 text-2xl font-black text-violet-950">{cf.pendingTransferCount ?? 0}</p>
+                  <p className="mt-1 text-sm font-semibold text-violet-900">{vnd(cf.pendingTransferAmount)}</p>
+                  <p className="mt-2 text-xs text-violet-800/80">Chưa khớp chuyển khoản trên SePay</p>
                 </div>
               </div>
               <p className="text-xs text-slate-500">
@@ -436,17 +436,17 @@ export function AdminFinance() {
                 </Link>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
-                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-emerald-900">Đã thu qua SePay</p>
-                  <p className="mt-1 text-2xl font-black text-emerald-950">{sf.paidCollectedCount ?? 0}</p>
-                  <p className="mt-1 text-sm font-semibold text-emerald-900">{vnd(sf.paidCollectedAmount)}</p>
-                  <p className="mt-2 text-xs text-emerald-800/80">Mua gói Starter Pro / Elite Pro</p>
+                <div className="rounded-2xl border border-lime-200 bg-lime-50/80 p-4">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-lime-900">Đã thu qua SePay</p>
+                  <p className="mt-1 text-2xl font-black text-lime-950">{sf.paidCollectedCount ?? 0}</p>
+                  <p className="mt-1 text-sm font-semibold text-lime-900">{vnd(sf.paidCollectedAmount)}</p>
+                  <p className="mt-2 text-xs text-lime-800/80">Mua gói Starter Pro / Elite Pro</p>
                 </div>
-                <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-4">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-amber-900">Chờ đối soát</p>
-                  <p className="mt-1 text-2xl font-black text-amber-950">{sf.pendingTransferCount ?? 0}</p>
-                  <p className="mt-1 text-sm font-semibold text-amber-900">{vnd(sf.pendingTransferAmount)}</p>
-                  <p className="mt-2 text-xs text-amber-800/80">Chưa khớp chuyển khoản trên SePay</p>
+                <div className="rounded-2xl border border-violet-200 bg-violet-50/80 p-4">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-violet-900">Chờ đối soát</p>
+                  <p className="mt-1 text-2xl font-black text-violet-950">{sf.pendingTransferCount ?? 0}</p>
+                  <p className="mt-1 text-sm font-semibold text-violet-900">{vnd(sf.pendingTransferAmount)}</p>
+                  <p className="mt-2 text-xs text-violet-800/80">Chưa khớp chuyển khoản trên SePay</p>
                 </div>
               </div>
             </section>
@@ -496,16 +496,16 @@ function txTypeMeta(type) {
     return { label: "Lịch hẹn", icon: Calendar, tone: "border-violet-200 bg-violet-50 text-violet-800", to: "/admin/bookings" };
   }
   if (type === "course_fee") {
-    return { label: "Học phí khóa", icon: BookOpen, tone: "border-teal-200 bg-teal-50 text-teal-900", to: "/admin/course-payments" };
+    return { label: "Học phí khóa", icon: BookOpen, tone: "border-lime-200 bg-lime-50 text-lime-900", to: "/admin/course-payments" };
   }
-  return { label: "Rút tiền", icon: Banknote, tone: "border-cyan-200 bg-cyan-50 text-cyan-900", to: "/admin/payouts" };
+  return { label: "Rút tiền", icon: Banknote, tone: "border-violet-200 bg-violet-50 text-violet-900", to: "/admin/payouts" };
 }
 
 const PAYOUT_STATUS_STYLES = {
   pending: {
     Icon: Clock,
     label: "Chờ duyệt",
-    tone: "border-orange-300 bg-orange-100 text-orange-950",
+    tone: "border-violet-300 bg-violet-100 text-violet-950",
   },
   approved: {
     Icon: Banknote,
@@ -515,7 +515,7 @@ const PAYOUT_STATUS_STYLES = {
   paid: {
     Icon: CheckCircle,
     label: "Đã chi",
-    tone: "border-emerald-300 bg-emerald-100 text-emerald-950",
+    tone: "border-lime-300 bg-lime-100 text-lime-950",
   },
   rejected: {
     Icon: XCircle,
@@ -724,10 +724,10 @@ export function AdminTransactions() {
           <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">Tổng (đang lọc)</p>
           <p className="mt-1 text-2xl font-black text-slate-900">{vnd(summary.totalAmount)}</p>
         </div>
-        <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-4">
-          <p className="text-[10px] font-black uppercase tracking-widest text-amber-900">Chờ đối soát</p>
-          <p className="mt-1 text-2xl font-black text-amber-950">{summary.pendingPayCount}</p>
-          <p className="mt-1 text-sm font-semibold text-amber-900">{vnd(summary.pendingPayAmount)}</p>
+        <div className="rounded-2xl border border-violet-200 bg-violet-50/80 p-4">
+          <p className="text-[10px] font-black uppercase tracking-widest text-violet-900">Chờ đối soát</p>
+          <p className="mt-1 text-2xl font-black text-violet-950">{summary.pendingPayCount}</p>
+          <p className="mt-1 text-sm font-semibold text-violet-900">{vnd(summary.pendingPayAmount)}</p>
         </div>
         <div className="rounded-2xl border border-violet-200 bg-violet-50/80 p-4">
           <p className="text-[10px] font-black uppercase tracking-widest text-violet-900">Lịch hẹn · Học phí</p>
@@ -737,9 +737,9 @@ export function AdminTransactions() {
             {summary.courseCount} mua khóa
           </p>
         </div>
-        <div className="rounded-2xl border border-cyan-200 bg-cyan-50/80 p-4">
-          <p className="text-[10px] font-black uppercase tracking-widest text-cyan-900">Rút tiền cố vấn</p>
-          <p className="mt-1 text-2xl font-black text-cyan-950">{summary.payoutCount}</p>
+        <div className="rounded-2xl border border-violet-200 bg-violet-50/80 p-4">
+          <p className="text-[10px] font-black uppercase tracking-widest text-violet-900">Rút tiền cố vấn</p>
+          <p className="mt-1 text-2xl font-black text-violet-950">{summary.payoutCount}</p>
         </div>
       </motion.div>
 
@@ -1058,20 +1058,20 @@ export function AdminPayouts() {
         animate={{ opacity: 1, y: 0 }}
         className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
       >
-        <div className="rounded-2xl border border-orange-200 bg-orange-50/80 p-4">
-          <p className="text-[10px] font-black uppercase tracking-widest text-orange-900">Chờ duyệt</p>
-          <p className="mt-1 text-2xl font-black text-orange-950">{summary.pendingCount}</p>
-          <p className="mt-1 text-sm font-semibold text-orange-900">{vnd(summary.pendingAmount)}</p>
+        <div className="rounded-2xl border border-violet-200 bg-violet-50/80 p-4">
+          <p className="text-[10px] font-black uppercase tracking-widest text-violet-900">Chờ duyệt</p>
+          <p className="mt-1 text-2xl font-black text-violet-950">{summary.pendingCount}</p>
+          <p className="mt-1 text-sm font-semibold text-violet-900">{vnd(summary.pendingAmount)}</p>
         </div>
-        <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-4">
-          <p className="text-[10px] font-black uppercase tracking-widest text-amber-900">Chờ chuyển khoản</p>
-          <p className="mt-1 text-2xl font-black text-amber-950">{summary.approvedCount}</p>
-          <p className="mt-1 text-sm font-semibold text-amber-900">{vnd(summary.approvedAmount)}</p>
+        <div className="rounded-2xl border border-violet-200 bg-violet-50/80 p-4">
+          <p className="text-[10px] font-black uppercase tracking-widest text-violet-900">Chờ chuyển khoản</p>
+          <p className="mt-1 text-2xl font-black text-violet-950">{summary.approvedCount}</p>
+          <p className="mt-1 text-sm font-semibold text-violet-900">{vnd(summary.approvedAmount)}</p>
         </div>
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4">
-          <p className="text-[10px] font-black uppercase tracking-widest text-emerald-900">Đã chi</p>
-          <p className="mt-1 text-2xl font-black text-emerald-950">{summary.paidCount}</p>
-          <p className="mt-1 text-sm font-semibold text-emerald-900">{vnd(summary.paidAmount)}</p>
+        <div className="rounded-2xl border border-lime-200 bg-lime-50/80 p-4">
+          <p className="text-[10px] font-black uppercase tracking-widest text-lime-900">Đã chi</p>
+          <p className="mt-1 text-2xl font-black text-lime-950">{summary.paidCount}</p>
+          <p className="mt-1 text-sm font-semibold text-lime-900">{vnd(summary.paidAmount)}</p>
         </div>
         <div className="rounded-2xl border border-rose-200 bg-rose-50/80 p-4">
           <p className="text-[10px] font-black uppercase tracking-widest text-rose-800">Đã từ chối</p>
@@ -1204,8 +1204,8 @@ export function AdminPayouts() {
                         <p className="font-mono text-xs">{requestedAt.toLocaleString("vi-VN")}</p>
                         {row.status === "paid" && row.paidAt ? (
                           <>
-                            <p className="mt-2 text-xs font-medium text-emerald-800">Đã chi</p>
-                            <p className="font-mono text-xs text-emerald-900">
+                            <p className="mt-2 text-xs font-medium text-lime-800">Đã chi</p>
+                            <p className="font-mono text-xs text-lime-900">
                               {new Date(row.paidAt).toLocaleString("vi-VN")}
                             </p>
                             {row.transferRef ? (
@@ -1226,7 +1226,7 @@ export function AdminPayouts() {
                                   title="Duyệt yêu cầu rút tiền"
                                   disabled={busy}
                                   onClick={() => void handleApprove(row._id)}
-                                  className="inline-flex size-9 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50"
+                                  className="inline-flex size-9 items-center justify-center rounded-xl border border-lime-200 bg-lime-50 text-lime-700 transition hover:bg-lime-100 disabled:opacity-50"
                                 >
                                   <CheckCircle size={18} />
                                 </button>
@@ -1398,7 +1398,7 @@ export function AdminPayouts() {
                   type="button"
                   onClick={() => void confirmMarkPaid()}
                   disabled={busyId === markPaidModal.payoutId || markPaidModal.transferRef.trim().length < 3}
-                  className="rounded-2xl border border-emerald-200 bg-emerald-50 py-3 text-[10px] font-black uppercase tracking-wider text-emerald-800 disabled:opacity-50"
+                  className="rounded-2xl border border-lime-200 bg-lime-50 py-3 text-[10px] font-black uppercase tracking-wider text-lime-800 disabled:opacity-50"
                 >
                   {busyId === markPaidModal.payoutId ? "Đang xử lý…" : "Xác nhận đã chi"}
                 </button>
@@ -1531,27 +1531,27 @@ export function AdminContentQuestions() {
           <p className="text-[10px] font-black uppercase tracking-widest text-violet-900">Phiên phỏng vấn AI</p>
           <p className="mt-1 text-2xl font-black text-violet-950">{totalSessions}</p>
         </div>
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4">
-          <p className="text-[10px] font-black uppercase tracking-widest text-emerald-900">Đã hoàn thành</p>
-          <p className="mt-1 text-2xl font-black text-emerald-950">{completed}</p>
+        <div className="rounded-2xl border border-lime-200 bg-lime-50/80 p-4">
+          <p className="text-[10px] font-black uppercase tracking-widest text-lime-900">Đã hoàn thành</p>
+          <p className="mt-1 text-2xl font-black text-lime-950">{completed}</p>
         </div>
         <div className="rounded-2xl border border-[#ddd3f5] bg-[#efe9fc]/80 p-4">
           <p className="text-[10px] font-black uppercase tracking-widest text-[#6d28d9]">Phân tích CV</p>
-          <p className="mt-1 text-2xl font-black text-[#23252f]">{stats?.cvAnalyses ?? 0}</p>
+          <p className="mt-1 text-2xl font-black text-violet-950">{stats?.cvAnalyses ?? 0}</p>
         </div>
-        <div className="rounded-2xl border border-teal-200 bg-teal-50/80 p-4">
-          <p className="text-[10px] font-black uppercase tracking-widest text-teal-900">Khóa đã xuất bản</p>
-          <p className="mt-1 text-2xl font-black text-teal-950">{stats?.publishedCourses ?? 0}</p>
+        <div className="rounded-2xl border border-lime-200 bg-lime-50/80 p-4">
+          <p className="text-[10px] font-black uppercase tracking-widest text-lime-900">Khóa đã xuất bản</p>
+          <p className="mt-1 text-2xl font-black text-lime-950">{stats?.publishedCourses ?? 0}</p>
         </div>
         <button
           type="button"
           onClick={() => setPlanFilter("free")}
-          className="rounded-2xl border border-amber-200 bg-amber-50/80 p-4 text-left transition hover:border-amber-300 hover:bg-amber-100/80"
+          className="rounded-2xl border border-violet-200 bg-violet-50/80 p-4 text-left transition hover:border-violet-300 hover:bg-violet-100/80"
         >
-          <p className="text-[10px] font-black uppercase tracking-widest text-amber-900">
+          <p className="text-[10px] font-black uppercase tracking-widest text-violet-900">
             Tài khoản free đã thử phỏng vấn AI
           </p>
-          <p className="mt-1 text-2xl font-black text-amber-950">{stats?.freeInterviewUsers ?? 0}</p>
+          <p className="mt-1 text-2xl font-black text-violet-950">{stats?.freeInterviewUsers ?? 0}</p>
         </button>
       </motion.div>
 
@@ -1666,7 +1666,7 @@ export function AdminContentQuestions() {
                                 ? "border-violet-200 bg-violet-50 text-violet-800"
                                 : row.plan === "starter_pro"
                                   ? "border-[#ddd3f5] bg-[#efe9fc] text-[#6d28d9]"
-                                  : "border-amber-200 bg-amber-50 text-amber-800"
+                                  : "border-violet-200 bg-violet-50 text-violet-800"
                             }`}
                           >
                             {SESSION_PLAN_VI[row.plan] || "Free"}
@@ -1677,7 +1677,7 @@ export function AdminContentQuestions() {
                               label={INTERVIEW_STATUS_VI[statusKey] || row.status || "—"}
                               toneClass={
                                 statusKey === "completed"
-                                  ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                                  ? "border-lime-200 bg-lime-50 text-lime-800"
                                   : statusKey === "in_progress"
                                     ? "border-[#ddd3f5] bg-[#efe9fc] text-[#6d28d9]"
                                     : statusKey === "abandoned"

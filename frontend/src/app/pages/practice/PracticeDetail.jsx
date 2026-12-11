@@ -18,7 +18,8 @@ import "../../../styles/learning-paths.css";
 /** CP-13b: chọn khung giờ cho vòng đang mở (lịch doanh nghiệp, đã bỏ giờ người khác đặt). */
 /**
  * Đề xuất (av): doanh nghiệp đã xếp lịch → ứng viên xác nhận, hoặc báo không tham gia kèm lý do để được xếp giờ khác.
- * Không trả lời tới giờ hẹn thì vòng bị huỷ, không hoàn tiền (backend `expireUnansweredProposals`).
+ * Không trả lời tới giờ hẹn: lịch gửi trước ≥ 24h thì vòng bị huỷ, không hoàn tiền; lịch gửi sát hơn thì vòng quay về
+ * chờ HR xếp lại (`round.unansweredForfeits`, backend `expireUnansweredProposals`, A-04).
  */
 function RoundResponse({ practice, round, onDone }) {
   const [declining, setDeclining] = useState(false);
@@ -74,7 +75,11 @@ function RoundResponse({ practice, round, onDone }) {
             <dt className="text-slate-500">Hạn trả lời</dt>
             <dd>
               <span className="font-semibold text-amber-300">Trước {round.timeSlot} ngày {round.date}</span>
-              <span className="mt-0.5 block text-xs text-slate-500">Quá hạn mà chưa trả lời, vòng này bị huỷ và không được hoàn tiền.</span>
+              <span className="mt-0.5 block text-xs text-slate-500">
+                {round.unansweredForfeits
+                  ? "Quá hạn mà chưa trả lời, vòng này bị huỷ và không được hoàn tiền."
+                  : "Lịch gửi chưa tới 24 giờ trước giờ hẹn: nếu bạn không kịp trả lời, doanh nghiệp sẽ xếp lại lịch khác."}
+              </span>
             </dd>
           </div>
         </dl>

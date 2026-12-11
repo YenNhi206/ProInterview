@@ -8,8 +8,10 @@
  *     lịch khác của ứng viên (Booking + vòng khác, CP-03) và chưa xếp cho ứng viên khác cùng tin vào đúng giờ đó.
  *   - Ứng viên: `POST /api/company-practices/:id/rounds/:rid/respond` { accept: true } → `scheduled`;
  *     { accept: false, reason } → `open` (lưu lý do vào `declines`), HR xếp giờ khác.
- *   - Tới giờ hẹn mà ứng viên chưa trả lời (`expireUnansweredProposals`, bookingStaleSweepJob): vòng `done` +
- *     `not_passed`, coi như ứng viên vắng, không hoàn tiền (email lúc xếp lịch đã báo trước).
+ *   - Tới giờ hẹn mà ứng viên chưa trả lời (`expireUnansweredProposals`, bookingStaleSweepJob):
+ *     · lịch gửi trước giờ bắt đầu ≥ 24h (`proposalForfeitsIfUnanswered`): vòng `done` + `not_passed`, coi như ứng
+ *       viên vắng, không hoàn tiền (thông báo + email lúc xếp lịch đã báo trước);
+ *     · lịch gửi sát giờ hơn (A-04): vòng quay về `open`, HR xếp lại. Trước đây HR xếp trước 60 phút cũng đốt vòng.
  *   - `GET /api/company-practices/:id/rounds/:rid/meeting` → phòng JaaS theo id vòng (chỉ vòng `scheduled`).
  * Company Moderator (Q19): vào phòng với vai `company` (moderator phòng), tạo / tạo lại link khách cho người
  *   nội bộ; link có token ký theo vòng (chỉ lưu hash), hết hạn 2 giờ sau giờ kết thúc; tạo lại thì link cũ hết hiệu lực.
@@ -28,6 +30,7 @@ import { buildJaasMeetingLaunch, proInterviewJaasRoomSlug } from "./jaasService.
 import { loadPracticeForCandidate, roundDTO } from "./companyPracticeService.js";
 import { notifyCompanyPractice } from "./companyPracticeNotify.js";
 import { actorNameOf, logRoundEvent } from "./companyPracticeRoundEvents.js";
+import { proposalForfeitsIfUnanswered } from "../utils/practiceProposal.js";
 
 /** Xếp lịch trước ít nhất 60 phút để ứng viên kịp trả lời. */
 export const PRACTICE_MIN_LEAD_MINUTES = 60;
@@ -172,18 +175,33 @@ export async function respondRoundSchedule(userId, practiceId, roundId, body = {
 }
 
 /**
- * Lịch HR xếp tới giờ bắt đầu mà ứng viên chưa trả lời: vòng `done` + `not_passed`, coi như ứng viên vắng
- * (công ty vẫn được ghi tiền, không hoàn). Gọi từ bookingStaleSweepJob; chạy lại an toàn.
+ * Lịch HR xếp tới giờ bắt đầu mà ứng viên chưa trả lời. Gọi từ bookingStaleSweepJob; chạy lại an toàn.
+ *   - Báo trước ≥ 24h: vòng `done` + `not_passed`, coi như ứng viên vắng (công ty vẫn được ghi tiền, không hoàn).
+ *   - Báo sát giờ hơn: vòng quay về `open` (không ghi kết quả, không ghi tiền), báo HR xếp lại (A-04).
  */
 export async function expireUnansweredProposals(now = Date.now()) {
   const rows = await CompanyPracticeRound.find({ status: "proposed" }).lean();
   let expired = 0;
+  let reopened = 0;
   for (const round of rows) {
     const start = parseBookingStartMs(round.date, round.timeSlot);
     if (!Number.isFinite(start) || start > now) continue;
     const practice = await CompanyPractice.findById(round.practiceId).lean();
     if (!practice || practice.status !== "active") continue;
     const at = new Date(now);
+    const when = { date: round.date, timeSlot: round.timeSlot };
+    if (!proposalForfeitsIfUnanswered(round)) {
+      const back = await CompanyPracticeRound.findOneAndUpdate(
+        { _id: round._id, status: "proposed", ...when },
+        { $set: { status: "open", date: "", timeSlot: "", proposedAt: null, reminderSentAt: null, staleFlaggedAt: null } },
+        { new: true },
+      ).lean();
+      if (!back) continue;
+      reopened += 1;
+      await logRoundEvent(round._id, { type: "unanswered_reopened", actorRole: "system", ...when, at });
+      await notifyCompanyPractice("unanswered_reopened", { practice, round: back, ...when }).catch(() => {});
+      continue;
+    }
     const updated = await CompanyPracticeRound.findOneAndUpdate(
       { _id: round._id, status: "proposed", date: round.date, timeSlot: round.timeSlot },
       {
@@ -200,7 +218,7 @@ export async function expireUnansweredProposals(now = Date.now()) {
     await afterRoundDone(practice, updated);
     await notifyCompanyPractice("unanswered", { practice, round: updated, date: round.date, timeSlot: round.timeSlot }).catch(() => {});
   }
-  return { expired };
+  return { expired, reopened };
 }
 
 function meetingLaunch(round, user, { asModerator }) {

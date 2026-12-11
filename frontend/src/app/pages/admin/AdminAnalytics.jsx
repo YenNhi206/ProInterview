@@ -49,17 +49,17 @@ const BOOKING_STATUS_LABELS = {
   no_show: "Không tham gia",
 };
 
-function KpiCard({ label, value, icon: Icon, color = "#8037f4", tint = "violet" }) {
-  const tintMap = {
-    violet: "from-violet-500/10 to-transparent border-violet-100",
-    lime: "from-lime-400/15 to-transparent border-lime-200/80",
-    sky: "from-sky-400/10 to-transparent border-sky-100",
-    amber: "from-amber-400/10 to-transparent border-amber-100",
-  };
-  const gradient = tintMap[tint] || tintMap.violet;
+function KpiCard({ label, value, icon: Icon, tone = "violet" }) {
+  const isLime = tone === "lime";
+  const cardGradient = isLime
+    ? "from-[#93f72b]/12 to-transparent border-[#93f72b]/25 [html[data-workspace-theme=light]_&]:border-[#7fd925]/50"
+    : "from-violet-500/12 to-transparent border-violet-500/25 [html[data-workspace-theme=light]_&]:border-[#ddd3f5]";
+  const iconBox = isLime
+    ? "border-[#93f72b]/35 bg-[#93f72b]/15 text-[#93f72b] [html[data-workspace-theme=light]_&]:border-[#7fd925] [html[data-workspace-theme=light]_&]:bg-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#131f00]"
+    : "border-violet-400/30 bg-violet-500/15 text-[#8037f4] [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-[#efe9fc] [html[data-workspace-theme=light]_&]:text-[#6d28d9]";
 
   return (
-    <div className={`glass-card group relative overflow-hidden border bg-gradient-to-br p-6 sm:p-7 ${gradient}`}>
+    <div className={`glass-card group relative overflow-hidden border bg-gradient-to-br p-6 sm:p-7 ${cardGradient}`}>
       <div className="relative flex items-center justify-between gap-4">
         <div className="min-w-0">
           <p className={adminStatLabel}>{label}</p>
@@ -68,8 +68,7 @@ function KpiCard({ label, value, icon: Icon, color = "#8037f4", tint = "violet" 
           </p>
         </div>
         <div
-          className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.06] shadow-sm sm:h-16 sm:w-16"
-          style={{ color }}
+          className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border shadow-sm sm:h-16 sm:w-16 ${iconBox}`}
         >
           <Icon size={28} strokeWidth={2.25} aria-hidden />
         </div>
@@ -89,11 +88,11 @@ function MiniStat({ label, value, accent }) {
 
 const REVENUE_PERIODS = [7, 30, 90];
 const REVENUE_BAR_COLORS = {
-  booking: "bg-violet-500",
-  course: "bg-amber-500",
-  subscription: "bg-sky-500",
-  learning_path: "bg-lime-500",
-  company_practice: "bg-teal-500",
+  booking: "bg-[#8037f4]",
+  course: "bg-[#93f72b]",
+  subscription: "bg-violet-400",
+  learning_path: "bg-[#7fd925]",
+  company_practice: "bg-violet-600",
 };
 
 /** N-09: doanh thu theo nguồn từ GET /api/admin/analytics/revenue (N-08). Số thật, không bù. */
@@ -131,8 +130,8 @@ function RevenueBySource({ revenue, days, onDaysChange, loading }) {
           <>
             <div className={adminStatGrid4}>
               <MiniStat label="Tổng đã thu" value={vnd(totals?.grossCollected)} />
-              <MiniStat label="Nền tảng giữ" value={vnd(totals?.platformRevenue)} accent="text-violet-800" />
-              <MiniStat label="Trả mentor" value={vnd(totals?.mentorNet)} accent="text-emerald-700" />
+              <MiniStat label="Nền tảng giữ" value={vnd(totals?.platformRevenue)} accent="text-violet-300 [html[data-workspace-theme=light]_&]:text-[#6d28d9]" />
+              <MiniStat label="Trả mentor" value={vnd(totals?.mentorNet)} accent="text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]" />
               <MiniStat label="Giao dịch" value={totals?.count ?? 0} />
             </div>
             {(totals?.count ?? 0) === 0 ? (
@@ -189,8 +188,8 @@ function ProgressRow({ label, value, max, accent = "violet", suffix = "" }) {
   const num = Number(value) || 0;
   const pct = max > 0 ? Math.round((num / max) * 100) : 0;
   const bar =
-    accent === "emerald"
-      ? "bg-gradient-to-r from-emerald-400 to-emerald-600"
+    accent === "lime"
+      ? "bg-gradient-to-r from-[#93f72b] to-[#7fd925]"
       : "bg-gradient-to-r from-violet-500 to-[#8037f4]";
 
   return (
@@ -273,14 +272,14 @@ function FunnelStep({ label, value, max, prevValue, isLast, stepIndex }) {
           className={`relative overflow-hidden rounded-xl border px-4 py-3 sm:px-5 sm:py-3.5 ${
             isEmpty
               ? "border-dashed border-slate-200 bg-slate-50/60"
-              : "border-emerald-200/70 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white shadow-[0_6px_20px_rgba(16,185,129,0.25)]"
+              : "border-[#8037f4]/40 bg-gradient-to-r from-[#8037f4] to-[#6d28d9] text-white shadow-[0_6px_20px_rgba(128,55,244,0.28)]"
           }`}
         >
           <div className="relative flex items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2">
               <span
                 className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[10px] font-black ${
-                  isEmpty ? "bg-slate-200 text-slate-500" : "bg-white/20 text-white"
+                  isEmpty ? "bg-slate-200 text-slate-500" : "bg-[#93f72b] text-[#131f00]"
                 }`}
               >
                 {stepIndex + 1}
@@ -293,7 +292,7 @@ function FunnelStep({ label, value, max, prevValue, isLast, stepIndex }) {
               {dropOff != null && dropOff > 0 ? (
                 <span
                   className={`rounded-full px-2 py-0.5 text-[10px] font-black ${
-                    isEmpty ? "bg-amber-50 text-amber-700" : "bg-white/20 text-white"
+                    isEmpty ? "bg-violet-50 text-violet-700" : "bg-white/20 text-white"
                   }`}
                 >
                   −{dropOff}%
@@ -308,7 +307,7 @@ function FunnelStep({ label, value, max, prevValue, isLast, stepIndex }) {
       </div>
       {!isLast ? (
         <div className="flex flex-col items-center py-1.5" aria-hidden>
-          <div className="h-2 w-0 border-l-2 border-dashed border-emerald-200" />
+          <div className="h-2 w-0 border-l-2 border-dashed border-violet-400/50" />
         </div>
       ) : null}
     </li>
@@ -328,13 +327,13 @@ function FunnelSummary({ funnel }) {
         <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">Vào app</p>
         <p className="mt-1 text-xl font-black tabular-nums text-white">{top}</p>
       </div>
-      <div className="rounded-xl border border-amber-500/30 bg-amber-500/[0.08] px-3 py-3 text-center sm:px-4">
-        <p className="text-[10px] font-black uppercase tracking-wider text-amber-400">Cuối funnel</p>
-        <p className="mt-1 text-xl font-black tabular-nums text-amber-300">{bottom}</p>
+      <div className="rounded-xl border border-violet-400/35 bg-violet-500/[0.1] px-3 py-3 text-center sm:px-4 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-[#efe9fc]">
+        <p className="text-[10px] font-black uppercase tracking-wider text-violet-300 [html[data-workspace-theme=light]_&]:text-[#6d28d9]">Cuối funnel</p>
+        <p className="mt-1 text-xl font-black tabular-nums text-violet-200 [html[data-workspace-theme=light]_&]:text-[#4c1d95]">{bottom}</p>
       </div>
-      <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/[0.08] px-3 py-3 text-center sm:px-4">
-        <p className="text-[10px] font-black uppercase tracking-wider text-emerald-400">Tỷ lệ</p>
-        <p className="mt-1 text-xl font-black tabular-nums text-emerald-300">{rate}%</p>
+      <div className="rounded-xl border border-[#93f72b]/40 bg-[#93f72b]/[0.1] px-3 py-3 text-center sm:px-4 [html[data-workspace-theme=light]_&]:border-[#7fd925] [html[data-workspace-theme=light]_&]:bg-[#93f72b]/25">
+        <p className="text-[10px] font-black uppercase tracking-wider text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#131f00]">Tỷ lệ</p>
+        <p className="mt-1 text-xl font-black tabular-nums text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#131f00]">{rate}%</p>
       </div>
     </div>
   );
@@ -435,10 +434,10 @@ export function AdminAnalytics() {
       ) : (
         <>
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className={adminStatGrid4}>
-            <KpiCard label="Khách hàng" value={stats?.users ?? 0} icon={Users} color="#8037f4" tint="violet" />
-            <KpiCard label="Cố vấn" value={stats?.mentors ?? 0} icon={GraduationCap} color="#65a30d" tint="lime" />
-            <KpiCard label="Lịch hẹn" value={stats?.bookings ?? 0} icon={Calendar} color="#0284c7" tint="sky" />
-            <KpiCard label="Mua khóa" value={stats?.enrollmentsPaid ?? 0} icon={BookOpen} color="#d97706" tint="amber" />
+            <KpiCard label="Khách hàng" value={stats?.users ?? 0} icon={Users} tone="violet" />
+            <KpiCard label="Cố vấn" value={stats?.mentors ?? 0} icon={GraduationCap} tone="lime" />
+            <KpiCard label="Lịch hẹn" value={stats?.bookings ?? 0} icon={Calendar} tone="violet" />
+            <KpiCard label="Mua khóa" value={stats?.enrollmentsPaid ?? 0} icon={BookOpen} tone="lime" />
           </motion.div>
 
           <motion.div
@@ -449,18 +448,18 @@ export function AdminAnalytics() {
             <SectionHeader icon={BarChart3} kicker="Tổng hợp" title="Chỉ số chi tiết" />
             <div className="space-y-4 p-5 sm:p-7">
               <div className={adminStatGrid4}>
-                <MiniStat label="Gói Pro" value={plans.starter_pro ?? 0} accent="text-violet-800" />
-                <MiniStat label="Gói Elite" value={plans.elite_pro ?? 0} accent="text-violet-900" />
+                <MiniStat label="Gói Pro" value={plans.starter_pro ?? 0} accent="text-violet-300 [html[data-workspace-theme=light]_&]:text-[#6d28d9]" />
+                <MiniStat label="Gói Elite" value={plans.elite_pro ?? 0} accent="text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]" />
                 <MiniStat label="Free" value={plans.free ?? 0} />
-                <MiniStat label="Báo cáo mở" value={stats?.reportsOpen ?? 0} accent="text-amber-700" />
+                <MiniStat label="Báo cáo mở" value={stats?.reportsOpen ?? 0} accent="text-violet-300 [html[data-workspace-theme=light]_&]:text-[#6d28d9]" />
               </div>
               <div className={adminStatGrid4}>
                 <MiniStat label="Khóa chờ duyệt" value={stats?.courses?.pendingReview ?? 0} />
-                <MiniStat label="Khóa xuất bản" value={stats?.courses?.published ?? 0} accent="text-emerald-700" />
-                <MiniStat label="Phân tích CV" value={content?.cvAnalyses ?? 0} accent="text-sky-700" />
+                <MiniStat label="Khóa xuất bản" value={stats?.courses?.published ?? 0} accent="text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]" />
+                <MiniStat label="Phân tích CV" value={content?.cvAnalyses ?? 0} accent="text-violet-300 [html[data-workspace-theme=light]_&]:text-[#6d28d9]" />
                 <MiniStat
                   label="Phiên AI"
-                  accent="text-violet-800"
+                  accent="text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]"
                   value={
                     interviewOps?.periodDays
                       ? `${content?.interviewSessions ?? 0} · ${interviewOps.sessions7d ?? 0}/${interviewOps.periodDays}d`

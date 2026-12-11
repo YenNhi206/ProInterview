@@ -13,6 +13,7 @@
  */
 import mongoose from "mongoose";
 import { LearningPath } from "../models/LearningPath.js";
+import { LearningPathSession } from "../models/LearningPathSession.js";
 import { Payment } from "../models/Payment.js";
 import { Mentor } from "../models/Mentor.js";
 import { User } from "../models/User.js";
@@ -27,6 +28,7 @@ import { recordAdminTransferSuccess, recordTransferPending, recordTransferSubmit
 import { expireLearningPathTransferIfNeeded } from "./transferPaymentExpiryService.js";
 import { deliverNotification } from "./notificationDeliveryService.js";
 import { learningPathDTO, loadPathForCandidate } from "./learningPathsService.js";
+import { confirmSupplementarySessionTransfer } from "./learningPathSupplementaryService.js";
 
 export const LEARNING_PATH_PAYMENT_TYPE = "learning_path";
 /** Lộ trình đã thanh toán xong (dùng để trả idempotent). */
@@ -338,16 +340,20 @@ export async function learningPathTransferStatusForUser(userId, orderRef) {
   await expireLearningPathTransferIfNeeded(payment);
   const dto = paymentDTO(payment);
   const paid = dto.status === "paid";
+  // A-04: giao dịch buổi bổ sung trỏ LearningPathSession → quay về trang lộ trình của buổi đó.
+  const pathId = payment.referenceModel === "LearningPathSession"
+    ? String((await LearningPathSession.findById(payment.referenceId).select("pathId").lean())?.pathId ?? "")
+    : String(payment.referenceId);
   return {
     ok: true,
     orderRef,
     status: dto.status,
     entityType: LEARNING_PATH_PAYMENT_TYPE,
-    entityId: String(payment.referenceId),
+    entityId: pathId,
     paymentExpiresAt: dto.paymentExpiresAt,
     expiresInMs: paid ? 0 : dto.expiresInMs,
     timeoutMinutes: dto.timeoutMinutes,
-    redirectTo: paid ? `/learning-paths/${payment.referenceId}` : null,
+    redirectTo: paid ? `/learning-paths/${pathId}` : null,
     // Giống booking/khóa học: xác nhận kiểu force (SePay tự khớp hoặc admin ngoại lệ).
     sepayAuto: paid && Boolean(payment.providerResponse?.forceConfirm),
   };
@@ -393,7 +399,14 @@ export async function listLearningPathTransfersForAdmin({ status = "pending", li
     .populate("userId", "name email")
     .lean();
 
-  const paths = await LearningPath.find({ _id: { $in: rows.map((r) => r.referenceId) } })
+  // A-04: giao dịch buổi bổ sung trỏ LearningPathSession — đổi sang lộ trình chứa buổi đó.
+  const sessionRows = rows.filter((r) => r.referenceModel === "LearningPathSession");
+  const suppSessions = sessionRows.length
+    ? await LearningPathSession.find({ _id: { $in: sessionRows.map((r) => r.referenceId) } }).select("pathId order attempt status").lean()
+    : [];
+  const suppById = new Map(suppSessions.map((s) => [String(s._id), s]));
+  const pathIdOf = (r) => (r.referenceModel === "LearningPathSession" ? suppById.get(String(r.referenceId))?.pathId : r.referenceId);
+  const paths = await LearningPath.find({ _id: { $in: rows.map(pathIdOf).filter(Boolean) } })
     .select("status totalAmount version mentorId paymentRef paidAt cancelledAt cancelReason")
     .lean();
   const pathById = new Map(paths.map((p) => [String(p._id), p]));
@@ -402,15 +415,18 @@ export async function listLearningPathTransfersForAdmin({ status = "pending", li
 
   const items = [];
   for (const p of rows) {
-    const path = pathById.get(String(p.referenceId));
-    // Hết hạn mà lộ trình đã đổi trạng thái (đã thanh toán lần khác, bị hủy) thì không còn gì để đối soát.
-    if (filterKey === "expired" && path?.status !== "pending_payment") continue;
+    const supp = p.referenceModel === "LearningPathSession" ? suppById.get(String(p.referenceId)) : null;
+    const path = pathById.get(String(pathIdOf(p)));
+    // Hết hạn mà lộ trình (hoặc buổi bổ sung) đã đổi trạng thái thì không còn gì để đối soát.
+    if (filterKey === "expired" && (supp ? supp.status !== "pending_payment" : path?.status !== "pending_payment")) continue;
     const pr = p.providerResponse && typeof p.providerResponse === "object" ? p.providerResponse : {};
     const mentor = path ? mentorById.get(String(path.mentorId)) : null;
     const user = p.userId && typeof p.userId === "object" ? p.userId : null;
     items.push({
       paymentId: String(p._id),
-      learningPathId: String(p.referenceId),
+      learningPathId: String(pathIdOf(p) ?? ""),
+      /** A-04: giao dịch buổi bổ sung có phí (null = trọn gói lộ trình). */
+      supplementary: supp ? { sessionId: String(supp._id), order: supp.order, attempt: supp.attempt, status: supp.status } : null,
       orderRef: p.providerRef || "",
       amount: p.amount,
       status: adminRowStatus(p),
@@ -463,12 +479,13 @@ export async function listLearningPathTransfersForAdmin({ status = "pending", li
 export async function adminConfirmLearningPathTransfer(paymentId, { adminUserId, force, forceNote, amount } = {}) {
   if (!mongoose.isValidObjectId(paymentId)) return { ok: false, status: 400, error: "Mã giao dịch không hợp lệ." };
   const payment = await Payment.findOne({ _id: paymentId, type: LEARNING_PATH_PAYMENT_TYPE, provider: "transfer" })
-    .select("referenceId")
+    .select("referenceId referenceModel")
     .lean();
   if (!payment) return { ok: false, status: 404, error: "Không tìm thấy giao dịch chuyển khoản lộ trình." };
   const hasAmount = !(amount === undefined || amount === null || amount === "");
   if (hasAmount && !Number.isFinite(Number(amount))) return { ok: false, status: 400, error: "Số tiền không hợp lệ." };
-  const result = await confirmLearningPathTransfer(String(payment.referenceId), {
+  const confirm = payment.referenceModel === "LearningPathSession" ? confirmSupplementarySessionTransfer : confirmLearningPathTransfer;
+  const result = await confirm(String(payment.referenceId), {
     adminUserId: String(adminUserId || ""),
     force: Boolean(force),
     forceNote: String(forceNote || ""),

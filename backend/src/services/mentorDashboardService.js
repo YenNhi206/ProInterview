@@ -225,7 +225,7 @@ export async function getMentorFinance(userId) {
     $or: [{ status: "completed", paymentStatus: "paid" }, { mentorEarningsCreditedAt: { $ne: null } }],
   })
     .select(
-      "userId date timeSlot price totalAmount platformFee platformFeeRate status paymentStatus completedAt createdAt learningPathId sessionType mentorEarningsCreditedAt earningsNetAmount earningsClearAt earningsClearedAt",
+      "userId date timeSlot price totalAmount platformFee platformFeeRate status cancelledBy cancelledAt paymentStatus completedAt createdAt learningPathId sessionType mentorEarningsCreditedAt earningsNetAmount earningsClearAt earningsClearedAt",
     )
     .populate({ path: "userId", select: "name" })
     .lean();

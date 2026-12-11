@@ -45,6 +45,8 @@ npm run db:migrate-lp-shrm-keys:dry  # xem trước đổi key năng lực tạm
 npm run db:migrate-lp-shrm-keys      # đổi thật (PR #204); chạy 1 lần trên production sau khi merge
 npm run db:migrate-enterprise-role:dry  # N-03: đếm user role cũ `enterprise` (không ghi DB); production: đặt TARGET_MONGO_URI
 npm run db:migrate-enterprise-role      # N-03: đổi `enterprise` → `company_moderator`; chạy lại được
+npm run admin:grant:dry                 # A-04: xem trước cấp quyền admin cho ADMIN_EMAIL (không ghi DB); production: đặt TARGET_MONGO_URI
+npm run admin:grant                     # A-04: cấp role admin cho tài khoản có sẵn (ADMIN_EMAIL), thu hồi phiên, ghi SecurityLog; production không cho đăng ký admin qua web
 npm run db:mark-google-verified:dry     # N-01 (BR-01): đếm tài khoản Google chưa đánh dấu `isEmailVerified` (không ghi DB)
 npm run db:mark-google-verified         # ghi `isEmailVerified: true` cho tài khoản có `googleId`; chạy 1 lần trên production sau khi merge
 npm run db:sync-prompt-versions:dry  # xem trước đồng bộ bảng PromptVersion (AI-02, không ghi DB)

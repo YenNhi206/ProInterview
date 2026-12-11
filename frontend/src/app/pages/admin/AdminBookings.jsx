@@ -289,7 +289,7 @@ export function AdminBookings() {
         <div className="flex w-full min-w-0 flex-wrap items-center gap-3 sm:w-auto sm:justify-end">
           <Link
             to="/admin/bookings/check-ins"
-            className="inline-flex shrink-0 items-center gap-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 [html[data-workspace-theme=light]_&]:border-emerald-300 [html[data-workspace-theme=light]_&]:bg-emerald-50 [html[data-workspace-theme=light]_&]:text-emerald-800 px-3 py-2.5 text-[10px] font-black uppercase tracking-wider text-emerald-400 hover:bg-emerald-500/20 sm:px-4 sm:py-3 transition"
+            className="inline-flex shrink-0 items-center gap-2 rounded-2xl border border-[#93f72b]/40 bg-[#93f72b]/12 [html[data-workspace-theme=light]_&]:border-[#7fd925] [html[data-workspace-theme=light]_&]:bg-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#131f00] px-3 py-2.5 text-[10px] font-black uppercase tracking-wider text-[#93f72b] hover:bg-[#93f72b] hover:text-[#131f00] sm:px-4 sm:py-3 transition"
           >
             <Camera className="h-4 w-4" />
             Check-in mentor
@@ -334,9 +334,9 @@ export function AdminBookings() {
           <div>
             <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Chờ đối soát</p>
             <h3 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">{summary.pendingTransferCount}</h3>
-            <p className="mt-2 text-sm font-semibold text-amber-400">{vnd(summary.pendingTransferAmount)}</p>
+            <p className="mt-2 text-sm font-semibold text-violet-300 [html[data-workspace-theme=light]_&]:text-[#6d28d9]">{vnd(summary.pendingTransferAmount)}</p>
           </div>
-          <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-amber-400">
+          <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-violet-400/30 bg-violet-500/15 text-[#8037f4] [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-[#efe9fc] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">
             <Clock size={24} strokeWidth={2.2} />
           </div>
         </div>
@@ -344,9 +344,9 @@ export function AdminBookings() {
           <div>
             <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Đã thu qua SePay</p>
             <h3 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">{summary.paidCollectedCount}</h3>
-            <p className="mt-2 text-sm font-semibold text-emerald-400">{vnd(summary.paidCollectedAmount)}</p>
+            <p className="mt-2 text-sm font-semibold text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">{vnd(summary.paidCollectedAmount)}</p>
           </div>
-          <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-emerald-400">
+          <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-[#93f72b]/35 bg-[#93f72b]/15 text-[#93f72b] [html[data-workspace-theme=light]_&]:border-[#7fd925] [html[data-workspace-theme=light]_&]:bg-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#131f00]">
             <CheckCircle size={24} strokeWidth={2.2} />
           </div>
         </div>
@@ -354,9 +354,9 @@ export function AdminBookings() {
           <div>
             <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Chờ hoàn học viên</p>
             <h3 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">{summary.refundPendingCount}</h3>
-            <p className="mt-2 text-sm font-semibold text-sky-400">{vnd(summary.refundPendingAmount)}</p>
+            <p className="mt-2 text-sm font-semibold text-violet-300 [html[data-workspace-theme=light]_&]:text-[#6d28d9]">{vnd(summary.refundPendingAmount)}</p>
           </div>
-          <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-sky-400">
+          <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-violet-400/30 bg-violet-500/15 text-[#8037f4] [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-[#efe9fc] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">
             <RotateCcw size={24} strokeWidth={2.2} />
           </div>
         </div>
@@ -449,11 +449,11 @@ export function AdminBookings() {
                       </p>
                       {b.transferSubmittedAt ? (
                         <p
-                          className="mt-1.5 break-words text-[10px] leading-relaxed text-emerald-400"
+                          className="mt-1.5 break-words text-[10px] leading-relaxed text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]"
                           title={`Học viên đã báo chuyển khoản · ${new Date(b.transferSubmittedAt).toLocaleString("vi-VN")}`}
                         >
                           <span className="block font-medium">Học viên đã báo chuyển khoản</span>
-                          <span className="mt-0.5 block text-emerald-400">
+                          <span className="mt-0.5 block text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">
                             {new Date(b.transferSubmittedAt).toLocaleString("vi-VN")}
                           </span>
                         </p>
@@ -467,7 +467,7 @@ export function AdminBookings() {
                         mentorCancelResolution={b.mentorCancelResolution}
                       />
                       {b.staleFlaggedAt && ["pending", "confirmed", "in_progress"].includes(b.status) && (
-                        <p className="mt-2 text-xs font-semibold text-amber-400">Quá giờ · cần rà soát</p>
+                        <p className="mt-2 text-xs font-semibold text-violet-300 [html[data-workspace-theme=light]_&]:text-[#6d28d9]">Quá giờ · cần rà soát</p>
                       )}
                     </td>
                     <td className={`${tdCell} whitespace-nowrap text-right font-extrabold text-violet-300`}>
@@ -518,7 +518,7 @@ export function AdminBookings() {
                             title={`Đã hoàn ${vnd(b.cancelRefundAmountVnd)} cho học viên`}
                             disabled={busyId === b._id}
                             onClick={() => void confirmBookingRefund(b)}
-                            className="inline-flex size-9 items-center justify-center rounded-xl border border-sky-500/30 bg-sky-500/10 text-sky-400 transition-all duration-200 hover:scale-110 hover:border-sky-400/60 hover:bg-sky-500/25 hover:text-sky-200 hover:shadow-[0_0_15px_rgba(56,189,248,0.4)] disabled:opacity-50"
+                            className="inline-flex size-9 items-center justify-center rounded-xl border border-violet-400/35 bg-violet-500/15 text-violet-300 transition-all duration-200 hover:scale-110 hover:border-[#8037f4] hover:bg-[#8037f4] hover:text-white hover:shadow-[0_0_15px_rgba(128,55,244,0.4)] disabled:opacity-50"
                           >
                             <Banknote size={16} />
                           </button>
@@ -583,7 +583,7 @@ export function AdminBookings() {
                                   onClick={() =>
                                     void handleStatusChange(b._id, "confirmed", b.status || "pending")
                                   }
-                                  className="inline-flex size-9 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 transition-all duration-200 hover:scale-110 hover:border-emerald-400/60 hover:bg-emerald-500/25 hover:text-emerald-200 hover:shadow-[0_0_15px_rgba(52,211,153,0.4)] disabled:opacity-50"
+                                  className="inline-flex size-9 items-center justify-center rounded-xl border border-[#93f72b]/40 bg-[#93f72b]/15 text-[#93f72b] transition-all duration-200 hover:scale-110 hover:border-[#7fd925] hover:bg-[#93f72b] hover:text-[#131f00] hover:shadow-[0_0_15px_rgba(147,247,43,0.35)] disabled:opacity-50"
                                 >
                                   <CheckCircle size={18} />
                                 </button>

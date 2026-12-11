@@ -289,7 +289,7 @@ function ActionStepsPanel({ avgScores, worstQuestion }) {
 
   return (
     <div className="mb-6">
-      <h2 className="mb-4 text-base font-bold text-violet-950">C. Lộ trình cải thiện</h2>
+      <h2 className="mb-4 text-base font-bold text-white [html[data-workspace-theme=light]_&]:text-violet-950">C. Lộ trình cải thiện</h2>
       <div className="grid gap-3 sm:grid-cols-3">
         {steps.map((s) => {
           const c = colorCls[s.color];
@@ -573,8 +573,8 @@ export function InterviewFeedback() {
       <MentorPageShell bottomPad="pb-16">
         <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4">
           <div className="h-12 w-12 animate-spin rounded-full border-4 border-violet-200 border-t-violet-600" />
-          <p className="text-sm font-semibold text-violet-950">Đang phân tích câu trả lời của bạn...</p>
-          <p className="text-xs text-violet-500">AI đánh giá theo chuẩn SHRM/DDI · mất 15–30 giây</p>
+          <p className="text-sm font-semibold text-white [html[data-workspace-theme=light]_&]:text-violet-950">Đang phân tích câu trả lời của bạn...</p>
+          <p className="text-xs text-violet-200 [html[data-workspace-theme=light]_&]:text-violet-500">AI đánh giá theo chuẩn SHRM/DDI · mất 15–30 giây</p>
         </div>
       </MentorPageShell>
     );
@@ -588,8 +588,8 @@ export function InterviewFeedback() {
             <Warning className="h-8 w-8 text-orange-500" />
           </div>
           <div>
-            <p className="text-base font-bold text-violet-950">Chưa lấy được kết quả đánh giá</p>
-            <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-violet-600">{evalError}</p>
+            <p className="text-base font-bold text-white [html[data-workspace-theme=light]_&]:text-violet-950">Chưa lấy được kết quả đánh giá</p>
+            <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-violet-200 [html[data-workspace-theme=light]_&]:text-violet-600">{evalError}</p>
           </div>
           <div className="flex gap-3">
             <button
@@ -625,10 +625,10 @@ export function InterviewFeedback() {
       <div className={`relative z-10 pb-8 pt-8 sm:pt-10 ${CUSTOMER_SHELL_GUTTER}`}>
         <div className="mx-auto w-full max-w-6xl">
           <header className="mb-6">
-            <h1 className="font-headline text-2xl font-extrabold tracking-tight text-violet-950 sm:text-3xl">
+            <h1 className="font-headline text-2xl font-extrabold tracking-tight text-white [html[data-workspace-theme=light]_&]:text-violet-950 sm:text-3xl">
               Kết quả phỏng vấn của bạn
             </h1>
-            <p className="mt-1.5 text-sm text-violet-600">
+            <p className="mt-1.5 text-sm text-violet-200 [html[data-workspace-theme=light]_&]:text-violet-600">
               {sessionMeta.position || "Phỏng vấn AI"}
               {sessionMeta.duration > 0 ? ` · ${sessionMeta.duration} phút` : ""} ·{" "}
               {isPro ? allQuestions.length : Math.min(freeLimit, allQuestions.length)}/{allQuestions.length} câu hỏi
@@ -780,7 +780,7 @@ export function InterviewFeedback() {
 
       {/* AI overall comment, fallback khi không có realFeedback */}
       {!realFeedback && sessionMeta.overallComment && (
-        <div className="mb-6 rounded-md border border-violet-200/80 bg-violet-50/50 px-5 py-4">
+        <div className="mb-6 rounded-md border border-violet-200/80 bg-white [html[data-workspace-theme=light]_&]:bg-violet-50/50 px-5 py-4">
           <div className="mb-2 flex items-center gap-2">
             <ChatTeardropDots className="h-4 w-4 text-violet-600" />
             <p className="text-xs font-semibold uppercase tracking-wide text-violet-700">Nhận xét tổng quan từ AI</p>
@@ -940,7 +940,7 @@ export function InterviewFeedback() {
 
       {/* Per-question feedback */}
       <div className="mb-6">
-        <h2 className="mb-4 text-base font-bold text-violet-950">
+        <h2 className="mb-4 text-base font-bold text-white [html[data-workspace-theme=light]_&]:text-violet-950">
           {realFeedback ? "B." : ""} Phân tích từng câu hỏi
         </h2>
         <div className="space-y-3">
@@ -1259,7 +1259,7 @@ export function InterviewFeedback() {
 
         {/* ── Banner nâng cấp sau danh sách câu hỏi (non-Pro) ── */}
         {!isPro && (
-          <div className="mt-5 flex flex-col items-center gap-4 rounded-md border border-violet-200/80 bg-violet-50/50 p-5 sm:flex-row">
+          <div className="mt-5 flex flex-col items-center gap-4 rounded-md border border-violet-200/80 bg-white [html[data-workspace-theme=light]_&]:bg-violet-50/50 p-5 sm:flex-row">
             <div className="flex-1 text-center sm:text-left">
               <p className="mb-1 text-sm font-bold text-violet-950">Mở khóa phân tích đầy đủ 5/5 câu hỏi</p>
               <p className="text-xs leading-relaxed text-violet-600">

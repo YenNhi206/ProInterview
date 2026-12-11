@@ -47,3 +47,4 @@ test("nhãn số đếm: ẩn khi 0, gộp 99+", () => {
   assert.equal(navCountLabel(99), "99");
   assert.equal(navCountLabel(150), "99+");
 });
+

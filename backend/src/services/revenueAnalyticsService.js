@@ -168,7 +168,16 @@ export const LEARNING_PATH_PAID_FILTER = Object.freeze({
 export async function learningPathRevenueRows(lpPayments) {
   const LearningPath = mongoose.model("LearningPath");
   const LearningPathSession = mongoose.model("LearningPathSession");
-  const pathIds = (lpPayments ?? []).map((p) => p.referenceId);
+  // A-04: Payment buổi bổ sung có phí trỏ LearningPathSession; phí nền tảng = phí của riêng buổi đó.
+  const suppPayments = (lpPayments ?? []).filter((p) => p.referenceModel === "LearningPathSession");
+  const suppSessions = suppPayments.length
+    ? await LearningPathSession.find({ _id: { $in: suppPayments.map((p) => p.referenceId) } }).select("pathId shareAmount").lean()
+    : [];
+  const suppById = new Map(suppSessions.map((s) => [String(s._id), s]));
+  const pathIds = [
+    ...(lpPayments ?? []).filter((p) => p.referenceModel !== "LearningPathSession").map((p) => p.referenceId),
+    ...suppSessions.map((s) => s.pathId),
+  ];
   const [paths, originalSessions] = pathIds.length
     ? await Promise.all([
         LearningPath.find({ _id: { $in: pathIds } }).select("totalAmount platformFeeRate status").lean(),
@@ -184,6 +193,12 @@ export async function learningPathRevenueRows(lpPayments) {
   }
   return (lpPayments ?? []).map((payment) => {
     const gross = Math.max(0, vndInt(payment.amount) - vndInt(payment.refundAmount));
+    if (payment.referenceModel === "LearningPathSession") {
+      const supp = suppById.get(String(payment.referenceId));
+      const suppPath = supp ? pathById.get(String(supp.pathId)) : null;
+      const fee = supp && suppPath ? learningPathSessionFee(vndInt(supp.shareAmount), safeRate(suppPath.platformFeeRate, 0)) : 0;
+      return { payment, gross, fee: Math.max(0, Math.min(gross, fee)) };
+    }
     const path = pathById.get(String(payment.referenceId));
     const sessions = sessionsByPath.get(String(payment.referenceId)) || [];
     // LP-15: lộ trình bị hủy chỉ giữ phí của các buổi đã học (buổi chưa học đã hoàn cho ứng viên và bị đánh `cancelled`).
@@ -253,7 +268,7 @@ export async function getRevenueBySource(period) {
       .select("amount refundAmount paidAt createdAt")
       .lean(),
     Payment.find({ ...LEARNING_PATH_PAID_FILTER, ...paidInRange(start, end) })
-      .select("amount refundAmount referenceId paidAt createdAt")
+      .select("amount refundAmount referenceId referenceModel paidAt createdAt")
       .lean(),
     Payment.find({ ...COMPANY_PRACTICE_PAID_FILTER, ...paidInRange(start, end) })
       .select("amount refundAmount referenceId paidAt createdAt")

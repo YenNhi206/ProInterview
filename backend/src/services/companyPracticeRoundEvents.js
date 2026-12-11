@@ -19,6 +19,7 @@ export const ROUND_EVENT_LABEL = {
   confirmed: "Ứng viên xác nhận tham gia",
   declined: "Ứng viên báo không tham gia",
   unanswered: "Ứng viên không trả lời trước giờ hẹn (vòng bị huỷ, không hoàn tiền)",
+  unanswered_reopened: "Ứng viên không trả lời lịch xếp sát giờ (dưới 24 giờ): vòng chờ HR xếp lại",
   reminder_sent: "Hệ thống gửi nhắc lịch",
   guest_link_issued: "HR tạo link khách",
   joined: "Vào phòng",

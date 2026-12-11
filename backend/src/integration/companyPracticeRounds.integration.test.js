@@ -1,7 +1,7 @@
 /**
  * CP-07 (C-11): xếp lịch và vào phòng vòng luyện công ty.
  * Xếp lịch (đề xuất (av)): HR xếp giờ → ứng viên xác nhận / báo không tham gia kèm lý do → HR xếp lại;
- * tới giờ mà chưa trả lời thì vòng bị huỷ, không hoàn tiền. Vòng 2 bị chặn khi vòng 1 chưa có kết quả.
+ * tới giờ mà chưa trả lời thì vòng bị huỷ, không hoàn tiền (chỉ khi lịch gửi trước ≥ 24h; gửi sát hơn thì vòng mở lại, A-04). Vòng 2 bị chặn khi vòng 1 chưa có kết quả.
  * Vào phòng: người không có tài khoản vào bằng link khách; token sai / hết hạn / đã tạo lại → 403;
  * JWT khách chỉ vào được đúng phòng của vòng (SEC-01).
  */
@@ -168,11 +168,16 @@ describe("CP-07 HR xếp lịch, ứng viên xác nhận", () => {
     assert.match(busy.body.error, /Ứng viên đã có lịch khác/);
   });
 
-  it("tới giờ hẹn mà chưa trả lời → vòng huỷ, Chưa đạt, không hoàn tiền; vòng 2 mở để HR xếp", async () => {
+  it("lịch gửi trước ≥ 24h, tới giờ hẹn mà chưa trả lời → vòng huỷ, Chưa đạt, không hoàn tiền; vòng 2 mở để HR xếp", async () => {
     const job = await jobWithSlots();
     const { user, practiceId, rounds } = await activePractice(job);
-    await propose(practiceId, rounds[0]._id, { date: D3, timeSlot: "09:00" });
-    await M.CompanyPracticeRound.updateOne({ _id: rounds[0]._id }, { $set: localTime(-1) });
+    const sent = await propose(practiceId, rounds[0]._id, { date: D3, timeSlot: "09:00" });
+    assert.equal(sent.body.round.unansweredForfeits, true, "D3 cách hiện tại hơn 24h");
+    // Giả lập: lịch gửi từ 3 ngày trước, nay đã qua giờ hẹn.
+    await M.CompanyPracticeRound.updateOne(
+      { _id: rounds[0]._id },
+      { $set: { ...localTime(-1), proposedAt: new Date(Date.now() - 3 * 86_400_000) } },
+    );
     assert.equal((await respond(user, practiceId, rounds[0]._id, { accept: true })).status, 409, "quá giờ thì không trả lời được");
 
     const first = await roundsSvc.expireUnansweredProposals();
@@ -185,6 +190,39 @@ describe("CP-07 HR xếp lịch, ứng viên xác nhận", () => {
     assert.ok(saved.companyEarningsCreditedAt, "công ty vẫn được ghi tiền vòng này");
     assert.equal((await M.CompanyPracticeRound.findById(rounds[1]._id).lean()).status, "open");
     assert.ok(await M.Notification.exists({ userId: user._id, type: "company_practice_round_result" }));
+  });
+
+  it("A-04: lịch gửi sát giờ (dưới 24h) mà chưa trả lời → vòng quay về chờ xếp lịch, không Chưa đạt, không ghi tiền", async () => {
+    const job = await jobWithSlots();
+    const { user, practiceId, rounds } = await activePractice(job);
+    const soon = localTime(90);
+    const sent = await propose(practiceId, rounds[0]._id, soon);
+    assert.equal(sent.status, 200, JSON.stringify(sent.body));
+    assert.equal(sent.body.round.unansweredForfeits, false);
+    const note = await M.Notification.findOne({ userId: user._id, type: "company_practice_round_proposed" }).sort({ createdAt: -1 }).lean();
+    assert.match(note.body, /xếp lại lịch khác/);
+    assert.doesNotMatch(note.body, /không hoàn tiền/);
+
+    // Giả lập: đã qua giờ hẹn (lịch gửi 30 phút trước giờ bắt đầu).
+    await M.CompanyPracticeRound.updateOne(
+      { _id: rounds[0]._id },
+      { $set: { ...localTime(-1), proposedAt: new Date(Date.now() - 31 * 60_000) } },
+    );
+    const res = await roundsSvc.expireUnansweredProposals();
+    assert.deepEqual(res, { expired: 0, reopened: 1 });
+    assert.deepEqual(await roundsSvc.expireUnansweredProposals(), { expired: 0, reopened: 0 }, "chạy lại an toàn");
+    const saved = await M.CompanyPracticeRound.findById(rounds[0]._id).lean();
+    assert.equal(saved.status, "open");
+    assert.equal(saved.outcome, null);
+    assert.equal(saved.noShowBy, null);
+    assert.ok(!saved.companyEarningsCreditedAt, "công ty không được ghi tiền");
+    assert.equal(saved.date, "");
+    assert.ok(saved.events.some((e) => e.type === "unanswered_reopened"));
+    assert.equal((await M.CompanyPracticeRound.findById(rounds[1]._id).lean()).status, "locked", "vòng 2 vẫn khóa");
+    assert.ok(await M.Notification.exists({ userId: user._id, type: "company_practice_round_declined" }));
+
+    // HR xếp lại được.
+    assert.equal((await propose(practiceId, rounds[0]._id, { date: D3, timeSlot: "10:00" })).status, 200);
   });
 
   it("gói chưa thanh toán: HR không xếp được", async () => {

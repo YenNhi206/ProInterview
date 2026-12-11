@@ -26,11 +26,11 @@ const TABS = [
 ];
 
 const STATUS_PILL = {
-  pending: { label: "Chờ chuyển khoản", icon: Clock, tone: "border-amber-200 bg-amber-50 text-amber-800" },
-  submitted: { label: "Ứng viên đã báo chuyển", icon: Send, tone: "border-sky-200 bg-sky-50 text-sky-800" },
+  pending: { label: "Chờ chuyển khoản", icon: Clock, tone: "border-violet-200 bg-violet-50 text-violet-800" },
+  submitted: { label: "Ứng viên đã báo chuyển", icon: Send, tone: "border-violet-200 bg-violet-50 text-violet-800" },
   expired: { label: "Mã đã hết hạn", icon: AlarmClock, tone: "border-rose-200 bg-rose-50 text-rose-800" },
-  paid: { label: "Đã nhận", icon: CheckCircle2, tone: "border-emerald-200 bg-emerald-50 text-emerald-800" },
-  refund_pending: { label: "Chờ hoàn tiền", icon: Undo2, tone: "border-orange-200 bg-orange-50 text-orange-800" },
+  paid: { label: "Đã nhận", icon: CheckCircle2, tone: "border-lime-200 bg-lime-50 text-lime-800" },
+  refund_pending: { label: "Chờ hoàn tiền", icon: Undo2, tone: "border-violet-200 bg-violet-50 text-violet-800" },
   partial_refund: { label: "Đã hoàn một phần", icon: Undo2, tone: "border-slate-200 bg-slate-50 text-slate-700" },
   refunded: { label: "Đã hoàn toàn bộ", icon: Undo2, tone: "border-slate-200 bg-slate-50 text-slate-700" },
 };
@@ -134,18 +134,18 @@ export function AdminLearningPathPayments() {
       </motion.div>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-4">
-          <p className="text-[10px] font-black uppercase tracking-widest text-amber-900">Đang chờ chuyển khoản</p>
-          <p className="mt-1 text-2xl font-black text-amber-950">{stats.pendingCount}</p>
+        <div className="rounded-2xl border border-violet-200 bg-violet-50/80 p-4">
+          <p className="text-[10px] font-black uppercase tracking-widest text-violet-900">Đang chờ chuyển khoản</p>
+          <p className="mt-1 text-2xl font-black text-violet-950">{stats.pendingCount}</p>
         </div>
-        <div className="rounded-2xl border border-sky-200 bg-sky-50/80 p-4">
-          <p className="text-[10px] font-black uppercase tracking-widest text-sky-900">Ứng viên đã báo chuyển</p>
-          <p className="mt-1 text-2xl font-black text-sky-950">{stats.submittedCount}</p>
+        <div className="rounded-2xl border border-violet-200 bg-violet-50/80 p-4">
+          <p className="text-[10px] font-black uppercase tracking-widest text-violet-900">Ứng viên đã báo chuyển</p>
+          <p className="mt-1 text-2xl font-black text-violet-950">{stats.submittedCount}</p>
         </div>
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4">
-          <p className="text-[10px] font-black uppercase tracking-widest text-emerald-900">Đã nhận</p>
-          <p className="mt-1 text-2xl font-black text-emerald-950">{stats.paidCount}</p>
-          <p className="mt-1 text-sm font-semibold text-emerald-900">{formatVnd(stats.paidTotalAmount)}</p>
+        <div className="rounded-2xl border border-lime-200 bg-lime-50/80 p-4">
+          <p className="text-[10px] font-black uppercase tracking-widest text-lime-900">Đã nhận</p>
+          <p className="mt-1 text-2xl font-black text-lime-950">{stats.paidCount}</p>
+          <p className="mt-1 text-sm font-semibold text-lime-900">{formatVnd(stats.paidTotalAmount)}</p>
         </div>
       </div>
 
@@ -266,7 +266,7 @@ export function AdminLearningPathPayments() {
                       </td>
                       {activeTab === "paid" ? (
                         <td className={`${tdCell} whitespace-nowrap text-right`}>
-                          <div className="ml-auto inline-flex items-center gap-1.5 text-emerald-700">
+                          <div className="ml-auto inline-flex items-center gap-1.5 text-lime-700">
                             <CheckCircle2 size={14} />
                             <span className="text-xs font-semibold">{formatDateTime(row.paidAt)}</span>
                           </div>
@@ -287,7 +287,7 @@ export function AdminLearningPathPayments() {
                         </td>
                       ) : activeTab === "refund" ? (
                         <td className={`${tdCell} text-right`}>
-                          <p className="text-xs font-black text-orange-700">Hoàn {formatVnd(row.refundAmount)}</p>
+                          <p className="text-xs font-black text-violet-700">Hoàn {formatVnd(row.refundAmount)}</p>
                           {row.learningPath?.cancelReason && (
                             <p className="mt-1 truncate text-[11px] text-slate-500" title={row.learningPath.cancelReason}>
                               {row.learningPath.cancelReason}
@@ -297,7 +297,7 @@ export function AdminLearningPathPayments() {
                             <button
                               type="button"
                               onClick={() => setRefundRow(row)}
-                              className="mt-2 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-emerald-800 hover:bg-emerald-100"
+                              className="mt-2 rounded-xl border border-lime-300 bg-lime-50 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-lime-800 hover:bg-lime-100"
                             >
                               Đã chuyển khoản hoàn
                             </button>
@@ -316,7 +316,7 @@ export function AdminLearningPathPayments() {
                                 type="button"
                                 disabled={busyId === row.paymentId}
                                 onClick={() => void confirmRow(row, {})}
-                                className="rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-[10px] font-black uppercase tracking-wider text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
+                                className="rounded-xl border border-lime-300 bg-lime-50 px-3 py-2 text-[10px] font-black uppercase tracking-wider text-lime-800 hover:bg-lime-100 disabled:opacity-50"
                               >
                                 Xác nhận
                               </button>
@@ -409,7 +409,7 @@ function CancelLearningPathDialog({ row, onClose, onDone }) {
             <dt className="text-slate-600">Đã học ({preview.learnedSessions} buổi), mentor giữ</dt>
             <dd className="text-right font-bold">− {formatVnd(preview.learnedShare)}</dd>
             <dt className="font-black text-slate-900">Hoàn cho ứng viên</dt>
-            <dd className="text-right font-black text-orange-700">{formatVnd(preview.refundAmount)}</dd>
+            <dd className="text-right font-black text-violet-700">{formatVnd(preview.refundAmount)}</dd>
             {preview.openBookings > 0 && (
               <dd className="col-span-2 mt-1 text-[11px] text-rose-700">
                 {preview.openBookings} buổi đã đặt lịch chưa học sẽ bị hủy, mentor được thông báo.
@@ -496,7 +496,7 @@ function ConfirmRefundDialog({ row, onClose, onDone }) {
           <button
             type="submit"
             disabled={saving || !refOk}
-            className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+            className="rounded-xl bg-[#93f72b] px-4 py-2 text-xs font-bold text-[#131f00] hover:bg-[#a8ff4e] disabled:opacity-50"
           >
             {saving ? "Đang lưu…" : "Xác nhận"}
           </button>

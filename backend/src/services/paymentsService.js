@@ -11,6 +11,7 @@ import { runInTransaction } from "../helpers/dbHelper.js";
 import { planKeyFromSubscriptionMeta } from "../utils/planKeys.js";
 import { normalizeBillingCycle, resolveSubscriptionAmount } from "../constants/planCatalog.js";
 import { newPaymentExpiresAt } from "../utils/transferPaymentExpiry.js";
+import { applyPurchasedPlan } from "../utils/planGuard.js";
 import {
   expireSubscriptionTransferIfNeeded,
   expireBookingTransferById,
@@ -22,7 +23,7 @@ import { incrementCourseEnrollmentCount } from "./courseStatsService.js";
 import { tryCreditMentorForPaidEnrollment } from "./mentorEarningsService.js";
 import { Mentor } from "../models/Mentor.js";
 import { deliverNotification } from "./notificationDeliveryService.js";
-import { validateCoupon, claimCouponUsageByCode } from "./couponService.js";
+import { validateCoupon, claimCouponUsageByCode, reserveCouponUsage, releaseCouponReservation } from "./couponService.js";
 import { isProduction } from "../utils/prodGuard.js";
 
 const MONGO_ERR = "MongoDB chưa kết nối. Kiểm tra MONGO_URI trong .env.";
@@ -36,12 +37,15 @@ const TRANSFER_REFERENCE_MODELS = {
   company_practice: "CompanyPractice",
 };
 const TRANSFER_TYPE_ERROR = "type phải là booking, course, subscription, learning_path hoặc company_practice.";
+/** Model khác mà cùng loại khoản thu được trỏ tới: buổi bổ sung có phí thu riêng ngoài trọn gói lộ trình (A-04). */
+const TRANSFER_EXTRA_REFERENCE_MODELS = { learning_path: ["LearningPathSession"] };
 
 function resolveTransferReferenceModel(type, referenceModel) {
   const expected = TRANSFER_REFERENCE_MODELS[type];
   if (!expected) return { error: TRANSFER_TYPE_ERROR };
   const refModel = referenceModel || expected;
-  if (!Object.values(TRANSFER_REFERENCE_MODELS).includes(String(refModel))) {
+  const allowed = [...Object.values(TRANSFER_REFERENCE_MODELS), ...(TRANSFER_EXTRA_REFERENCE_MODELS[type] ?? [])];
+  if (!allowed.includes(String(refModel))) {
     return { error: "referenceModel không hợp lệ." };
   }
   return { refModel };
@@ -394,14 +398,18 @@ export async function recordTransferPending({
       if (billing && t === "subscription") {
         $set["providerResponse.billing"] = billing === "yearly" ? "yearly" : "monthly";
       }
+      let $unset = null;
       if (couponCode) {
         $set["providerResponse.couponCode"] = couponCode;
         $set["providerResponse.couponDiscountAmount"] = Math.round(Number(couponDiscountAmount) || 0);
+      } else if (t === "subscription") {
+        // Gói Pro: user bỏ mã khi tải lại checkout thì gỡ mã cũ, nếu không lúc thanh toán vẫn chốt lượt dùng mã đó.
+        $unset = { "providerResponse.couponCode": "", "providerResponse.couponDiscountAmount": "" };
       }
       if (paymentExpiresAt) {
         $set.paymentExpiresAt = paymentExpiresAt;
       }
-      await Payment.updateOne({ _id: existing._id }, { $set });
+      await Payment.updateOne({ _id: existing._id }, $unset ? { $set, $unset } : { $set });
       const refreshed = await Payment.findById(existing._id).select("providerRef status paymentExpiresAt createdAt").lean();
       return {
         ok: true,
@@ -532,12 +540,14 @@ export async function createSubscriptionTransferPending(
     type: "subscription",
     provider: "transfer",
     status: "pending",
-  }).select("_id referenceId providerRef paymentExpiresAt createdAt amount");
+  }).select("_id referenceId providerRef paymentExpiresAt createdAt amount providerResponse");
 
   if (pendingRow && forceNew) {
     pendingRow.status = "cancelled";
     pendingRow.failureReason = "user_retry";
     await pendingRow.save();
+    const oldCoupon = pendingRow.providerResponse?.couponCode;
+    if (oldCoupon) await releaseCouponReservation(oldCoupon, userId, pendingRow.referenceId);
     pendingRow = null;
   }
 
@@ -553,6 +563,20 @@ export async function createSubscriptionTransferPending(
   const referenceId = pendingRow
     ? String(pendingRow.referenceId)
     : String(new mongoose.Types.ObjectId());
+  // A-04: giữ lượt dùng mã cho đơn này tới khi hết hạn CK (chốt `used` lúc thanh toán thành công). Trước đây chỉ
+  // kiểm lúc tạo đơn nên hai đơn chờ CK cùng mã đều được giảm, mã "1 lần/người" dùng được nhiều lần.
+  const previousCoupon = pendingRow?.providerResponse?.couponCode || "";
+  if (couponDoc) {
+    const reserved = await reserveCouponUsage(couponDoc._id, userId, {
+      referenceModel: "Subscription",
+      referenceId,
+      expiresAt,
+    });
+    if (!reserved.ok) return reserved;
+  }
+  if (previousCoupon && previousCoupon !== couponCode) {
+    await releaseCouponReservation(previousCoupon, userId, referenceId);
+  }
   const ledger = await recordTransferPending({
     userId,
     type: "subscription",
@@ -566,9 +590,12 @@ export async function createSubscriptionTransferPending(
     couponCode,
     couponDiscountAmount,
   });
-  if (!ledger.ok) return { ok: false, status: 500, error: ledger.error || "Không tạo được giao dịch chờ CK." };
-  // Mã giảm giá chỉ claim khi thanh toán THÀNH CÔNG (xem finalizePaymentSuccess), không claim
-  // ở đây để tránh khóa mã oan nếu đơn CK này cũng hết hạn mà chưa từng trả tiền.
+  if (!ledger.ok) {
+    if (couponDoc && !pendingRow) await releaseCouponReservation(couponCode, userId, referenceId);
+    return { ok: false, status: 500, error: ledger.error || "Không tạo được giao dịch chờ CK." };
+  }
+  // Mã giảm giá chỉ chốt `used` khi thanh toán THÀNH CÔNG (xem finalizePaymentSuccess); tới lúc đó chỉ là chỗ giữ
+  // có hạn, đơn hết hạn CK thì mã tự dùng lại được.
   return {
     ok: true,
     paymentId: ledger.paymentId,
@@ -953,51 +980,25 @@ export async function listPaymentHistory(userId, limit = 50, options = {}) {
   };
 }
 
-const PLAN_TIER_RANK = { free: 0, starter_pro: 1, elite_pro: 2 };
 
 async function applySubscriptionPlanFromPayment(pay) {
   if (!pay || pay.type !== "subscription") return;
   const purchasedPlan = pay.providerResponse?.plan === "elite_pro" ? "elite_pro" : "starter_pro";
   const billing = pay.providerResponse?.billing === "yearly" ? "yearly" : "monthly";
-
-  const user = await User.findById(pay.userId).select("plan planExpiresAt").lean();
-  const now = new Date();
-  const currentExpiresAt = user?.planExpiresAt ? new Date(user.planExpiresAt) : null;
-  const currentStillActive = Boolean(currentExpiresAt && currentExpiresAt.getTime() > now.getTime());
-  const currentTierRank = currentStillActive ? (PLAN_TIER_RANK[user?.plan] ?? 0) : 0;
-  const purchasedTierRank = PLAN_TIER_RANK[purchasedPlan];
-
-  // Không hạ cấp và không mất thời gian đã trả tiền trước đó: gia hạn tiếp từ hạn hiện tại
-  // (nếu gói cũ còn hiệu lực) thay vì luôn tính lại từ "bây giờ", và giữ tier cao hơn giữa
-  // gói đang có với gói vừa mua (mua gói thấp hơn trong khi gói cao hơn còn hạn → chỉ cộng
-  // thêm thời gian, không đổi xuống gói thấp).
-  const plan = purchasedTierRank >= currentTierRank ? purchasedPlan : user.plan;
-  const planExpiresAt = currentStillActive ? new Date(currentExpiresAt) : new Date(now);
-  if (billing === "yearly") {
-    planExpiresAt.setFullYear(planExpiresAt.getFullYear() + 1);
-  } else {
-    planExpiresAt.setMonth(planExpiresAt.getMonth() + 1);
+  // Mỗi giao dịch chỉ áp gói một lần (webhook / admin xác nhận lặp lại không cộng thêm tháng).
+  const claim = await Payment.updateOne(
+    { _id: pay._id, "providerResponse.planAppliedAt": { $exists: false } },
+    { $set: { "providerResponse.planAppliedAt": new Date() } },
+  );
+  if (claim.modifiedCount !== 1) return;
+  // A-04: gói khác gói đang dùng (còn hạn) thì xếp hàng, bắt đầu khi gói hiện tại hết hạn; cùng gói thì gia hạn.
+  // Xem `applyPurchasedPlan` (utils/planGuard.js).
+  try {
+    await applyPurchasedPlan(pay.userId, purchasedPlan, billing === "yearly" ? 12 : 1, { paymentId: pay._id });
+  } catch (err) {
+    await Payment.updateOne({ _id: pay._id }, { $unset: { "providerResponse.planAppliedAt": "" } }).catch(() => {});
+    throw err;
   }
-  // Lượt dùng refresh mỗi tháng trong suốt kỳ hạn — quan trọng với gói năm (planExpiresAt xa
-  // nhưng vẫn phải cấp lại quota hàng tháng theo đúng quảng cáo "/tháng" ở trang giá).
-  const nextQuotaReset = new Date();
-  nextQuotaReset.setMonth(nextQuotaReset.getMonth() + 1);
-  const quota =
-    plan === "elite_pro"
-      ? { cvAnalysisLimit: 30, interviewLimit: 8, interviewQuestionsAllowed: 5 }
-      : { cvAnalysisLimit: 10, interviewLimit: 3, interviewQuestionsAllowed: 5 };
-  await User.findByIdAndUpdate(pay.userId, {
-    $set: {
-      plan,
-      planExpiresAt,
-      "quota.cvAnalysisLimit":           quota.cvAnalysisLimit,
-      "quota.cvAnalysisUsed":            0,
-      "quota.interviewLimit":            quota.interviewLimit,
-      "quota.interviewUsed":             0,
-      "quota.interviewQuestionsAllowed": quota.interviewQuestionsAllowed,
-      "quota.resetAt":                   nextQuotaReset,
-    },
-  });
 }
 
 async function finalizePaymentSuccess(paymentId) {
