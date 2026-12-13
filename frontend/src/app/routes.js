@@ -102,6 +102,8 @@ import { ModeratorRubrics } from "./pages/moderator/ModeratorRubrics.jsx";
 import { ModeratorCompanyQuestions } from "./pages/moderator/ModeratorCompanyQuestions.jsx";
 import { ModeratorJobReports } from "./pages/moderator/ModeratorJobReports.jsx";
 import { ModeratorAiImprovements } from "./pages/moderator/ModeratorAiImprovements.jsx";
+import { ModeratorAiControl } from "./pages/moderator/ModeratorAiControl.jsx";
+import { ModeratorAiTrainingData } from "./pages/moderator/ModeratorAiTrainingData.jsx";
 import { AdminCompanies } from "./pages/admin/AdminCompanies.jsx";
 import { CompanyInviteAccept } from "./pages/auth/CompanyInviteAccept.jsx";
 import { CompanyLayout } from "./pages/company/CompanyLayout.jsx";
@@ -312,6 +314,8 @@ export const router = createBrowserRouter([
       { path: "session-reviews/:id", Component: ModeratorSessionReview },
       { path: "quality", Component: ModeratorQuality },
       { path: "ai-improvements", Component: ModeratorAiImprovements },
+      { path: "ai-control", Component: ModeratorAiControl },
+      { path: "ai-training-data", Component: ModeratorAiTrainingData },
     ],
   },
   { path: "/company-invite/:token", Component: CompanyInviteAccept },

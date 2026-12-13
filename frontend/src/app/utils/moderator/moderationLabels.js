@@ -49,6 +49,7 @@ export const QUEUE_TYPE = {
   question_report: "Báo sai câu hỏi",
   evaluation_report: "Báo sai điểm chấm",
   evaluation_incomplete: "Chấm thiếu tiêu chí",
+  cv_analysis_report: "Báo sai phân tích CV",
 };
 
 export const QUEUE_STATUS = {
@@ -65,6 +66,11 @@ export const REASON_CODE = {
   hallucination: "Bịa thông tin",
   offensive: "Phản cảm",
   other: "Khác",
+  // Đề xuất bd: báo sai phân tích CV
+  wrong_score: "Điểm không đúng",
+  missed_skills: "Bỏ sót kỹ năng có trong CV",
+  bad_suggestion: "Gợi ý sửa không phù hợp",
+  misread_cv: "Đọc sai nội dung CV",
 };
 
 export const SCORE_DIMENSIONS = [

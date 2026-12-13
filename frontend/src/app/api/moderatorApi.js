@@ -106,6 +106,18 @@ export const moderatorApi = {
   /** Chạy lại backtest ở nền (202); tải lại chi tiết để xem kết quả. */
   backtestAiImprovement: (id) => authedFetch(`/api/moderator/ai-improvements/${id}/backtest`, { method: "POST" }),
 
+  // ── Đề xuất bd: Kiểm soát AI, lịch sử prompt, dữ liệu dạy AI ──
+  getAiControl: (days = 30) => authedFetch(`/api/moderator/ai-control${toQuery({ days })}`),
+  listPrompts: () => authedFetch("/api/moderator/prompts"),
+  getPromptExamples: (key) => authedFetch(`/api/moderator/prompts/${encodeURIComponent(key)}/examples`),
+  /** Tạo đề xuất gỡ ví dụ (201); duyệt ở trang Cải tiến AI. */
+  removePromptExamples: (key, { version, indexes, reason }) =>
+    authedFetch(`/api/moderator/prompts/${encodeURIComponent(key)}/examples/remove`, {
+      method: "POST",
+      body: JSON.stringify({ version, indexes, reason }),
+    }),
+  getAiBenchmark: () => authedFetch("/api/moderator/ai-benchmark"),
+
   // ── Quality dashboard ──
   getQualityStats: ({ from, to } = {}) => authedFetch(`/api/moderator/quality/stats${toQuery({ from, to })}`),
 };

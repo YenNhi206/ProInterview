@@ -429,6 +429,12 @@ Admin list user/mentor trả thêm `isOnline`, `lastSeenAt` (cửa sổ 3 phút 
 | ✅ | GET | `/api/moderator/ai-improvements` · `/:id` — đề xuất cải tiến AI kèm backtest trước/sau trên bộ AI-01 (AI-04, AI-05) | `[AUTH][MODERATOR]` |
 | ✅ | PATCH | `/api/moderator/ai-improvements/:id` — `approve` bật PromptVersion mới, `reject`, `rollback` bật lại bản trước, `rebase` (AI-05) | `[AUTH][MODERATOR]` |
 | ✅ | POST | `/api/moderator/ai-improvements/:id/backtest` — chạy lại backtest ở nền, 202 (AI-05) | `[AUTH][MODERATOR]` |
+| ✅ | GET | `/api/moderator/ai-control` — mọi điểm AI, cổng con người, bản prompt, lượt, chi phí, việc chờ người, tỉ lệ bị sửa (đề xuất bd) | `[AUTH][MODERATOR]` |
+| ✅ | GET | `/api/moderator/prompts` — lịch sử bật / rollback từng prompt, đánh dấu bật ngoài luồng duyệt (đề xuất bd) | `[AUTH][MODERATOR]` |
+| ✅ | GET | `/api/moderator/prompts/:key/examples` — ví dụ dạy AI kèm nguồn và người duyệt (đề xuất bd) | `[AUTH][MODERATOR]` |
+| ✅ | POST | `/api/moderator/prompts/:key/examples/remove` — gỡ ví dụ thành đề xuất `example_removal` chờ duyệt (đề xuất bd) | `[AUTH][MODERATOR]` |
+| ✅ | GET | `/api/moderator/ai-benchmark` — bộ chuẩn AI-01 và kết quả backtest (đề xuất bd) | `[AUTH][MODERATOR]` |
+| ✅ | POST | `/api/reports` `targetType: cv_analysis` — ứng viên báo sai phân tích CV → hàng đợi `cv_analysis_report` (đề xuất bd) | `[AUTH]` |
 | ✅ | GET · PATCH | `/api/moderator/questions` · `/:id` — lọc và sửa field câu có cấu trúc (`stage`, `questionType`, `difficulty`, `skillKeys`, `answerGuide`, `answerTimeSec`, `scored`, `scoreWeight`); 78 câu seed fresher `platform_seed` (IV-02) | `[AUTH][MODERATOR]` |
 | ✅ | POST | `/api/moderator/questions/generate` — AI sinh câu nháp mở rộng theo kỹ năng ngoài phiên phỏng vấn, chờ duyệt (IV-03) | `[AUTH][MODERATOR]` |
 | ✅ | GET | `/api/moderator/questions/overview` — câu xếp theo kịch bản của một vai trò, độ phủ theo phần; `GET /questions` lọc câu đã áp dụng, sắp theo thời điểm duyệt / lần dùng cuối (tổ chức lại ngân hàng câu, IV-02/IV-05) | `[AUTH][MODERATOR]` |

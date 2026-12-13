@@ -20,7 +20,9 @@ const { Schema } = mongoose;
  * (AI-08) chỉ ghi lại kết quả AI sàng lọc khóa học và đóng khi moderator duyệt / từ chối khóa,
  * moderator xem ở /moderator/courses, không xử lý qua hàng đợi này.
  */
-export const HITL_QUEUE_TYPES = ["question_report", "evaluation_report", "evaluation_incomplete"];
+/** Đề xuất bd: ứng viên báo sai kết quả phân tích CV (service Python). */
+export const CV_ANALYSIS_REPORT_ITEM_TYPE = "cv_analysis_report";
+export const HITL_QUEUE_TYPES = ["question_report", "evaluation_report", "evaluation_incomplete", CV_ANALYSIS_REPORT_ITEM_TYPE];
 /** JB-04: báo cáo tin tuyển dụng — màn riêng (JB-17, `?type=job_post_report`), không lẫn vào hàng đợi phỏng vấn. */
 export const JOB_POST_REPORT_ITEM_TYPE = "job_post_report";
 /**
@@ -33,7 +35,8 @@ export const QUEUE_ITEM_TYPES = [...HITL_QUEUE_TYPES, JOB_POST_REPORT_ITEM_TYPE,
 export const MODERATION_ITEM_TYPES = [...HITL_QUEUE_TYPES, "course_prescreen", JOB_POST_REPORT_ITEM_TYPE, SESSION_REVIEW_ITEM_TYPE];
 export const MODERATION_ITEM_STATUSES = ["open", "in_review", "resolved", "dismissed"];
 /** `finalize_session` (IV-12): chốt kết quả cả buổi, chỉ qua POST /api/moderator/session-reviews/:id/finalize. */
-export const MODERATION_RESOLUTION_ACTIONS = ["dismiss", "deprecate_question", "edit_question", "override_score", "hide_job", "finalize_session"];
+/** `confirm_ai_error` (đề xuất bd): xác nhận phân tích CV sai, chỉ cho `cv_analysis_report`. */
+export const MODERATION_RESOLUTION_ACTIONS = ["dismiss", "deprecate_question", "edit_question", "override_score", "hide_job", "finalize_session", "confirm_ai_error"];
 /** Sort theo chuỗi "priority" ra normal > low > high (alphabet) — sắp xếp hàng đợi bằng rank số. */
 export const PRIORITY_RANK = { low: 1, normal: 2, high: 3 };
 
@@ -57,6 +60,8 @@ const moderationItemSchema = new Schema(
       /** JB-04: tin tuyển dụng bị báo cáo (`job_post_report`). */
       jobPostId: { type: Schema.Types.ObjectId, ref: "JobPost", default: null },
       companyId: { type: Schema.Types.ObjectId, ref: "Company", default: null },
+      /** Đề xuất bd: lượt phân tích CV bị báo sai (`cv_analysis_report`). */
+      cvAnalysisId: { type: Schema.Types.ObjectId, ref: "CVAnalysis", default: null },
     },
 
     snapshot: {
@@ -71,6 +76,11 @@ const moderationItemSchema = new Schema(
       /** JB-04: tiêu đề tin và tên công ty lúc bị báo cáo. */
       jobTitle: { type: String, default: "" },
       companyName: { type: String, default: "" },
+      /**
+       * cv_analysis_report: kết quả lúc bị báo { mode, field, tier, score, scores, matchedKeywords, missingKeywords,
+       * cvFileName, jdFileName, promptVersion, llmModel, analyzedAt }.
+       */
+      cvAnalysis: { type: Schema.Types.Mixed, default: null },
     },
 
     assignee: { type: Schema.Types.ObjectId, ref: "User", default: null },

@@ -107,10 +107,11 @@ export async function getPromptByVersion(key, version) {
 
 /**
  * Bật `version` làm bản active của `key`, tắt bản cũ.
- * @param {{ by?: import("mongoose").Types.ObjectId|string|null, note?: string }} [opts]
+ * @param {{ by?: import("mongoose").Types.ObjectId|string|null, note?: string, via?: string }} [opts]
+ *   `via`: kênh bật (`PROMPT_ACTIVATION_CHANNELS`), hiện ở lịch sử prompt trên trang Kiểm soát AI.
  * @returns {Promise<object>} bản ghi đã bật
  */
-export async function activate(key, version, { by = null, note = "" } = {}) {
+export async function activate(key, version, { by = null, note = "", via = "" } = {}) {
   const entry = PROMPT_REGISTRY[key];
   if (!entry) throw httpError(400, `Key prompt "${key}" chưa được đăng ký.`);
   const target = await PromptVersion.findOne({ key, version }).lean();
@@ -133,7 +134,7 @@ export async function activate(key, version, { by = null, note = "" } = {}) {
   // AI-07: lịch sử bật để Quality Dashboard so trước / sau mỗi lần đổi version.
   // Chưa có bản active trong DB → đang chạy bản mặc định trong code.
   const previousVersion = previous?.version ?? (entry.default.version !== version ? entry.default.version : "");
-  const logEntry = { at, by: by || null, previousVersion, note: note || "" };
+  const logEntry = { at, by: by || null, previousVersion, note: note || "", via: via || "" };
 
   try {
     await runInTransaction(async (session) => {

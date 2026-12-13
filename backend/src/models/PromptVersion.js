@@ -4,6 +4,13 @@ import { versionNameError } from "../prompts/index.js";
 const { Schema } = mongoose;
 
 /**
+ * Kênh bật một version (đề xuất bd). `proposal` / `rollback`: qua trang Đề xuất cải tiến AI, có backtest và
+ * moderator duyệt. `script`: `scripts/activatePromptVersion.js`, bắt buộc nêu moderator và lý do, bị đánh
+ * dấu là bật ngoài luồng duyệt. Lần bật trước khi có field này để `""`; trang Kiểm soát AI suy ra kênh từ `note`.
+ */
+export const PROMPT_ACTIVATION_CHANNELS = ["proposal", "rollback", "script"];
+
+/**
  * Bảng đăng ký phiên bản prompt (AI-02). Chuỗi `version` chính là giá trị đã ghi ở
  * `InterviewSession.questions[].promptVersion`, `feedback.promptVersion`, `QuestionBank.generatedBy`
  * / `provenance` — không thêm field nào vào các model đó.
@@ -44,6 +51,7 @@ const promptVersionSchema = new Schema(
             by: { type: Schema.Types.ObjectId, ref: "User", default: null },
             previousVersion: { type: String, default: "" },
             note: { type: String, default: "" },
+            via: { type: String, enum: [...PROMPT_ACTIVATION_CHANNELS, ""], default: "" },
           },
           { _id: false },
         ),

@@ -105,6 +105,8 @@ const MetaSchema = new mongoose.Schema(
       type: String,
       enum: ["/analyze", "/analyze/full", "/analyze/suggestions", "/analyze/field"],
     },
+    // Đề xuất bd: dấu vân tay prompt Python (`cvp-<hex>`, header `X-Prompt-Version`); trống khi service cũ.
+    promptVersion:        { type: String, default: "" },
   },
   { _id: false }
 );

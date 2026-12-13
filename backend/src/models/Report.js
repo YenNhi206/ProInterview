@@ -7,13 +7,19 @@ export const AI_REPORT_TARGET_TYPES = ["interview_question", "interview_evaluati
 /** JB-04: báo cáo tin tuyển dụng — Platform Moderator xử lý qua ModerationItem `job_post_report`, không vào trang support admin. */
 export const JOB_POST_REPORT_TARGET_TYPE = "job_post";
 export const JOB_POST_REPORT_REASONS = ["fraud", "misleading", "discriminatory", "inappropriate", "other"];
+/** Đề xuất bd: ứng viên báo sai kết quả phân tích CV; `targetId` = CVAnalysis id, xử lý qua ModerationItem `cv_analysis_report`. */
+export const CV_ANALYSIS_REPORT_TARGET_TYPE = "cv_analysis";
+export const CV_ANALYSIS_REPORT_REASON_CODES = ["wrong_score", "missed_skills", "bad_suggestion", "misread_cv", "other"];
 /** Report do moderator xử lý (không hiện ở trang support / số "báo cáo mở" của admin). */
-export const MODERATOR_REPORT_TARGET_TYPES = [...AI_REPORT_TARGET_TYPES, JOB_POST_REPORT_TARGET_TYPE];
-export const REPORT_TARGET_TYPES = ["mentor", "booking", "review", "course", ...AI_REPORT_TARGET_TYPES, JOB_POST_REPORT_TARGET_TYPE];
+export const MODERATOR_REPORT_TARGET_TYPES = [...AI_REPORT_TARGET_TYPES, JOB_POST_REPORT_TARGET_TYPE, CV_ANALYSIS_REPORT_TARGET_TYPE];
+export const REPORT_TARGET_TYPES = [
+  "mentor", "booking", "review", "course", ...AI_REPORT_TARGET_TYPES, JOB_POST_REPORT_TARGET_TYPE, CV_ANALYSIS_REPORT_TARGET_TYPE,
+];
 export const AI_REPORT_REASON_CODES = ["irrelevant", "inaccurate_scoring", "hallucination", "offensive", "other"];
 
+/** Report về kết quả AI (phỏng vấn, phân tích CV): dùng `reasonCode`, ghi chú không bắt buộc. */
 function isAiReport() {
-  return AI_REPORT_TARGET_TYPES.includes(this.targetType);
+  return AI_REPORT_TARGET_TYPES.includes(this.targetType) || this.targetType === CV_ANALYSIS_REPORT_TARGET_TYPE;
 }
 
 const reportSchema = new Schema(
@@ -36,7 +42,7 @@ const reportSchema = new Schema(
     },
     reasonCode: {
       type: String,
-      enum: [...AI_REPORT_REASON_CODES, null],
+      enum: [...new Set([...AI_REPORT_REASON_CODES, ...CV_ANALYSIS_REPORT_REASON_CODES]), null],
       default: null,
       required: isAiReport,
     },
@@ -70,6 +76,13 @@ reportSchema.index(
 reportSchema.index(
   { reportedBy: 1, targetId: 1 },
   { unique: true, partialFilterExpression: { targetType: "job_post", status: "pending" } },
+);
+
+// Đề xuất bd: mỗi người chỉ 1 báo cáo cho mỗi lượt phân tích CV.
+// Khóa có `targetType` để không trùng key pattern với index báo cáo tin tuyển dụng ở trên.
+reportSchema.index(
+  { targetType: 1, reportedBy: 1, targetId: 1 },
+  { unique: true, partialFilterExpression: { targetType: "cv_analysis" }, name: "cv_analysis_report_unique" },
 );
 
 export const Report = mongoose.models.Report ?? mongoose.model("Report", reportSchema);

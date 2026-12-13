@@ -18,10 +18,13 @@ const { Schema } = mongoose;
  * - `rubric_anchor` (AI-18): ví dụ neo từ rubric ≥ 3 công ty cùng `shrmKey`; `groupKey` = shrmKey,
  *   không có ModerationItem. Backtest làm tăng độ lệch → tự `rejected` (`review.by` null).
  *
+ * - `example_removal` (đề xuất bd): moderator chọn ví dụ cần gỡ ở trang "Dữ liệu dạy AI"; `groupKey` = key
+ *   prompt, `requestedBy` = người đề xuất, không có bằng chứng ModerationItem. Duyệt / backtest như đề xuất khác.
+ *
  * State machine: `proposed` → `approved` | `rejected`; `approved` → `rolled_back`.
  */
 export const AI_IMPROVEMENT_TARGETS = ["question_gen", "evaluation"];
-export const AI_IMPROVEMENT_KINDS = ["few_shot", "prompt_change", "calibration", "rubric_anchor"];
+export const AI_IMPROVEMENT_KINDS = ["few_shot", "prompt_change", "calibration", "rubric_anchor", "example_removal"];
 export const AI_IMPROVEMENT_STATUSES = ["proposed", "approved", "rejected", "rolled_back"];
 
 const fewShotSchema = new Schema(
@@ -77,6 +80,9 @@ const aiImprovementProposalSchema = new Schema(
     before: { type: promptSideSchema, default: () => ({}) },
     /** PromptVersion mới (chưa bật) tạo kèm đề xuất. */
     after: { type: promptSideSchema, default: () => ({}) },
+
+    /** Đề xuất bd: moderator tạo đề xuất bằng tay (`example_removal`); đề xuất do job tạo để null. */
+    requestedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
 
     /** AI-04 ghi kết quả backtest. */
     backtest: { type: Schema.Types.Mixed, default: null },

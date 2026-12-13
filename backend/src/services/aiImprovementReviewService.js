@@ -95,6 +95,7 @@ export async function listProposals({ status, target, page = 1, limit = 20 } = {
       // Danh sách không cần điểm từng câu của backtest.
       .select("-backtest.items -backtest.oldAnswers")
       .populate("review.by", "name email")
+      .populate("requestedBy", "name email")
       .lean(),
     AIImprovementProposal.countDocuments(filter),
   ]);
@@ -106,6 +107,7 @@ export async function getProposal(id) {
   assertId(id);
   const proposal = await AIImprovementProposal.findById(id)
     .populate("review.by", "name email")
+    .populate("requestedBy", "name email")
     .lean();
   if (!proposal) throw httpError(404, "Không tìm thấy đề xuất cải tiến AI.");
   const key = promptKeyOf(proposal);
@@ -132,7 +134,7 @@ async function approve(proposal, { by, note }) {
   }
   const updated = await transition(proposal, "approve", { status: "approved", review: { by, at: new Date(), note } });
   try {
-    await activate(key, proposal.after.version, { by, note: `AI-05: duyệt đề xuất ${proposal._id}${note ? ` — ${note}` : ""}` });
+    await activate(key, proposal.after.version, { by, via: "proposal", note: `AI-05: duyệt đề xuất ${proposal._id}${note ? ` — ${note}` : ""}` });
   } catch (err) {
     await AIImprovementProposal.updateOne({ _id: proposal._id, status: "approved" }, { $set: { status: "proposed", review: proposal.review ?? {} } });
     throw err;
@@ -162,7 +164,7 @@ async function rollback(proposal, { by, note }) {
     "review.by": by,
   });
   try {
-    await activate(key, proposal.before.version, { by, note: `AI-05: rollback đề xuất ${proposal._id}${note ? ` — ${note}` : ""}` });
+    await activate(key, proposal.before.version, { by, via: "rollback", note: `AI-05: rollback đề xuất ${proposal._id}${note ? ` — ${note}` : ""}` });
   } catch (err) {
     await AIImprovementProposal.updateOne({ _id: proposal._id, status: "rolled_back" }, { $set: { status: "approved", review: proposal.review ?? {} } });
     throw err;

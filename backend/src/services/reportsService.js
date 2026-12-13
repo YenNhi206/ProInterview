@@ -1,5 +1,8 @@
 import mongoose from "mongoose";
-import { Report, AI_REPORT_TARGET_TYPES, MODERATOR_REPORT_TARGET_TYPES, JOB_POST_REPORT_TARGET_TYPE } from "../models/Report.js";
+import {
+  Report, AI_REPORT_TARGET_TYPES, MODERATOR_REPORT_TARGET_TYPES, JOB_POST_REPORT_TARGET_TYPE, CV_ANALYSIS_REPORT_TARGET_TYPE,
+} from "../models/Report.js";
+import { createCvAnalysisReport } from "./cvAnalysisReportService.js";
 import { createJobPostReport } from "./jobPostModerationService.js";
 import { InterviewSession } from "../models/InterviewSession.js";
 import { QuestionBank } from "../models/QuestionBank.js";
@@ -24,6 +27,8 @@ export async function createReport(userId, body) {
 
   const targetType = String(body?.targetType ?? "mentor").trim();
   if (AI_REPORT_TARGET_TYPES.includes(targetType)) return createAiReport(uid, body);
+  // Đề xuất bd: báo sai kết quả phân tích CV → hàng đợi moderator.
+  if (targetType === CV_ANALYSIS_REPORT_TARGET_TYPE) return createCvAnalysisReport(uid, body);
   // JB-04: báo cáo tin tuyển dụng → ModerationItem `job_post_report` cho Platform Moderator.
   if (targetType === JOB_POST_REPORT_TARGET_TYPE) {
     try {

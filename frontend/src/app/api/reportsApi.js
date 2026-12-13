@@ -36,6 +36,26 @@ export async function submitAiReport({ targetType, sessionId, questionIndex, rea
 }
 
 /**
+ * POST /api/reports — ứng viên báo sai kết quả phân tích CV (đề xuất bd). Tạo Report `cv_analysis` + mục
+ * `cv_analysis_report` trong hàng đợi kiểm định. 409 = đã báo lượt phân tích này rồi.
+ * @param {{ analysisId: string, reasonCode: string, note?: string }} payload
+ */
+export async function submitCvAnalysisReport({ analysisId, reasonCode, note = "" }) {
+  try {
+    const res = await authFetch("/api/reports", {
+      method: "POST",
+      headers: jsonHeaders,
+      body: JSON.stringify({ targetType: "cv_analysis", targetId: analysisId, reasonCode, note: note.trim() }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return { success: false, status: res.status, error: data.error || `Lỗi ${res.status}` };
+    return { success: true, reportId: data.reportId };
+  } catch {
+    return { success: false, error: "Lỗi kết nối máy chủ" };
+  }
+}
+
+/**
  * POST /api/reports — báo cáo mentor / booking / review / course
  * @param {{ targetType?: string, targetId: string, reason: string, title?: string, description: string, bookingId?: string }} payload
  */

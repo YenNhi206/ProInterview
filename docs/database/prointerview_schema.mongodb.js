@@ -617,10 +617,11 @@ ensureCollection("reports", {
   required: ["reportedBy", "targetType", "targetId"],
   properties: {
     reportedBy: oid,
-    targetType: en("mentor", "booking", "review", "course", "interview_question", "interview_evaluation", "job_post"),
+    targetType: en("mentor", "booking", "review", "course", "interview_question", "interview_evaluation", "job_post", "cv_analysis"),
     targetId: oid,
     reason: en("late", "unprofessional", "inappropriate", "no_show", "fraud", "other", "misleading", "discriminatory", null),
-    reasonCode: en("irrelevant", "inaccurate_scoring", "hallucination", "offensive", "other", null),
+    reasonCode: en("irrelevant", "inaccurate_scoring", "hallucination", "offensive", "other",
+      "wrong_score", "missed_skills", "bad_suggestion", "misread_cv", null),
     status: en("pending", "reviewing", "resolved", "dismissed"),
   },
 }, [
@@ -629,12 +630,18 @@ ensureCollection("reports", {
     unique: true,
     partialFilterExpression: { questionIndex: { $type: "number" } },
   }],
+  // Đề xuất bd: mỗi người 1 báo cáo / lượt phân tích CV
+  [{ targetType: 1, reportedBy: 1, targetId: 1 }, {
+    unique: true,
+    partialFilterExpression: { targetType: "cv_analysis" },
+    name: "cv_analysis_report_unique",
+  }],
 ]);
 
 ensureCollection("moderation_items", {
   required: ["type"],
   properties: {
-    type: en("question_report", "evaluation_report", "evaluation_incomplete", "course_prescreen", "job_post_report", "session_review"),
+    type: en("question_report", "evaluation_report", "evaluation_incomplete", "course_prescreen", "job_post_report", "session_review", "cv_analysis_report"),
     status: en("open", "in_review", "resolved", "dismissed"),
     priority: en("low", "normal", "high"),
     priorityRank: num,
@@ -688,7 +695,7 @@ ensureCollection("ai_improvement_proposals", {
   required: ["target", "kind", "groupKey"],
   properties: {
     target: en("question_gen", "evaluation"),
-    kind: en("few_shot", "prompt_change", "calibration", "rubric_anchor"),
+    kind: en("few_shot", "prompt_change", "calibration", "rubric_anchor", "example_removal"),
     groupKey: str,
     status: en("proposed", "approved", "rejected", "rolled_back"),
     evidence: { bsonType: "object" },
