@@ -80,21 +80,25 @@ export function maeChangeText(backtest) {
   return `${fmtNum(b)} → ${fmtNum(a)}`;
 }
 
+const signed = (v, fmt) => (v > 0 ? `+${fmt(v)}` : v < 0 ? `−${fmt(Math.abs(v))}` : fmt(0));
+
 /**
  * Bảng so sánh trước / sau. `better`: "lower" (lệch càng nhỏ càng tốt) | "higher" | null (chỉ để xem).
- * @returns {{ key: string, label: string, before: string, after: string, trend: "better"|"worse"|"same"|null }[]}
+ * `delta`: chênh sau − trước đã định dạng ("+0,01", "−11%"), rỗng khi không tính được hoặc bằng 0.
+ * `hint`: giải thích ngắn cho chú thích khi rê chuột.
+ * @returns {{ key: string, label: string, hint: string, before: string, after: string, delta: string, trend: "better"|"worse"|"same"|null }[]}
  */
 export function statRows(side) {
   const before = side?.before ?? {};
   const after = side?.after ?? {};
   const rows = [
-    { key: "mae", label: "Lệch trung bình (mức)", better: "lower", fmt: fmtNum },
-    { key: "bias", label: "Lệch có dấu (+ là chấm cao hơn)", better: "abs-lower", fmt: fmtNum },
-    { key: "exact", label: "Trùng mức chuẩn", better: "higher", fmt: fmtPct },
-    { key: "within1", label: "Lệch ≤ 1 mức", better: "higher", fmt: fmtPct },
-    { key: "n", label: "Số câu chấm được", better: null, fmt: (v) => (Number.isFinite(v) ? String(v) : "—") },
+    { key: "mae", label: "Lệch trung bình (mức)", hint: "Trung bình khoảng cách giữa mức AI chấm và mức chuẩn. Càng nhỏ càng tốt.", better: "lower", fmt: fmtNum },
+    { key: "bias", label: "Lệch có dấu (+ là chấm cao hơn)", hint: "Dương: AI chấm cao hơn chuẩn; âm: chấm thấp hơn. Càng gần 0 càng tốt.", better: "abs-lower", fmt: fmtNum },
+    { key: "exact", label: "Trùng mức chuẩn", hint: "Tỉ lệ câu AI chấm đúng mức chuẩn. Càng cao càng tốt.", better: "higher", fmt: fmtPct },
+    { key: "within1", label: "Lệch ≤ 1 mức", hint: "Tỉ lệ câu AI chấm lệch không quá 1 mức. Càng cao càng tốt.", better: "higher", fmt: fmtPct },
+    { key: "n", label: "Số câu chấm được", hint: "Số câu chấm ra điểm ở mỗi bản.", better: null, fmt: (v) => (Number.isFinite(v) ? String(v) : "—") },
   ];
-  return rows.map(({ key, label, better, fmt }) => {
+  return rows.map(({ key, label, hint, better, fmt }) => {
     const b = before[key];
     const a = after[key];
     let trend = null;
@@ -105,8 +109,38 @@ export function statRows(side) {
       else if (better === "higher") trend = va > vb ? "better" : "worse";
       else trend = va < vb ? "better" : "worse";
     }
-    return { key, label, before: fmt(b), after: fmt(a), trend };
+    const diff = Number.isFinite(b) && Number.isFinite(a) ? a - b : null;
+    const delta = diff === null || Math.abs(diff) < 1e-9 ? "" : signed(diff, fmt);
+    return { key, label, hint, before: fmt(b), after: fmt(a), delta, trend };
   });
+}
+
+/**
+ * Câu kết luận cho đầu hộp thoại chi tiết: tóm tắt backtest thành một dòng để moderator quyết nhanh.
+ * @returns {{ tone: string, trend: "better"|"worse"|"same"|null, title: string, detail: string }}
+ */
+export function backtestVerdict(backtest) {
+  if (!backtest) {
+    return { tone: "neutral", trend: null, title: "Chưa chấm thử", detail: "Chạy backtest để so bản mới với bản đang chạy trên bộ 20 câu chuẩn (khoảng 1–2 phút)." };
+  }
+  if (backtest.status === "running") {
+    return { tone: "info", trend: null, title: "Đang chấm thử", detail: "Đang chấm bộ 20 câu chuẩn bằng cả hai bản, kết quả tự hiện khi xong." };
+  }
+  if (backtest.status === "failed") {
+    return { tone: "error", trend: null, title: "Chấm thử lỗi", detail: backtest.error || "Backtest lỗi. Chạy lại sau ít phút." };
+  }
+  if (backtest.status === "not_applicable") {
+    return { tone: "neutral", trend: null, title: "Không chấm thử được", detail: backtest.reason || "Loại đề xuất này không backtest được." };
+  }
+  const change = maeChangeText(backtest);
+  const where = change === "—" ? "" : `Lệch trung bình trên bộ câu chuẩn: ${change} mức. `;
+  if (backtest.verdict === "better") {
+    return { tone: "success", trend: "better", title: "Bản mới chấm sát chuẩn hơn", detail: `${where}Có thể duyệt và bật.` };
+  }
+  if (backtest.verdict === "worse") {
+    return { tone: "warning", trend: "worse", title: "Bản mới chấm lệch hơn", detail: `${where}Nên từ chối hoặc xem lại ví dụ.` };
+  }
+  return { tone: "neutral", trend: "same", title: "Chênh lệch không đáng kể", detail: `${where}Bản mới không làm điểm tốt hơn hay tệ hơn rõ rệt.` };
 }
 
 const exampleId = (e) => `${e?.input ?? ""}\u0000${e?.output ?? ""}`;
