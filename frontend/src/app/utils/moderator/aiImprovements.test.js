@@ -90,3 +90,24 @@ describe("aiImprovements (AI-06)", () => {
     assert.equal(formatExampleOutput({ output: "Mức 0: ..." }), "Mức 0: ...");
   });
 });
+
+describe("đề xuất gỡ ví dụ (đề xuất bd)", () => {
+  const ex = (n) => ({ input: `in ${n}`, output: `out ${n}` });
+  const p = {
+    kind: "example_removal",
+    target: "evaluation",
+    groupKey: "evaluation",
+    requestedBy: { name: "Mod A" },
+    before: { fewShotExamples: [ex(1), ex(2), ex(3)] },
+    after: { fewShotExamples: [ex(2)] },
+  };
+  it("removedExamples trả ví dụ bị bỏ; newExamples rỗng", async () => {
+    const { removedExamples } = await import("./aiImprovements.js");
+    assert.deepEqual(removedExamples(p).map((e) => e.input), ["in 1", "in 3"]);
+    assert.deepEqual(newExamples(p), []);
+  });
+  it("nhãn: tên prompt, số ví dụ gỡ và người đề xuất", () => {
+    assert.equal(groupLabel(p), "Prompt chấm điểm");
+    assert.equal(evidenceText(p), "Gỡ 2 ví dụ · đề xuất bởi Mod A");
+  });
+});

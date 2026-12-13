@@ -25,6 +25,7 @@ const KIND = {
   rubric_anchor: "Ví dụ neo từ rubric",
   prompt_change: "Sửa prompt",
   calibration: "Hiệu chỉnh điểm",
+  example_removal: "Gỡ ví dụ dạy AI",
 };
 export const kindLabel = (kind) => KIND[kind] ?? kind ?? "—";
 
@@ -34,6 +35,8 @@ export const targetLabel = (target) => TARGET[target] ?? target ?? "—";
 /** Tên nhóm: năng lực (tra `competencyNames`) hoặc vị trí; `_general` = "Chung". */
 export function groupLabel(proposal, competencyNames = {}) {
   const key = proposal?.groupKey ?? "";
+  // Đề xuất gỡ ví dụ: `groupKey` là key prompt, hiện tên prompt.
+  if (proposal?.kind === "example_removal") return targetLabel(proposal.target);
   if (!key || key === "_general") return "Chung";
   return competencyNames[key] ?? key;
 }
@@ -42,6 +45,11 @@ export function groupLabel(proposal, competencyNames = {}) {
 export function evidenceText(proposal) {
   const e = proposal?.evidence ?? {};
   if (proposal?.kind === "rubric_anchor") return `Rubric của ${e.companyCount ?? 0} doanh nghiệp`;
+  if (proposal?.kind === "example_removal") {
+    const n = removedExamples(proposal).length;
+    const by = proposal?.requestedBy?.name ? ` · đề xuất bởi ${proposal.requestedBy.name}` : "";
+    return `Gỡ ${n} ví dụ${by}`;
+  }
   const n = e.overrideCount ?? e.moderationItemIds?.length ?? 0;
   const delta = Number.isFinite(e.avgScoreDelta)
     ? `, lệch TB ${e.avgScoreDelta > 0 ? "+" : ""}${e.avgScoreDelta.toLocaleString("vi-VN")}`
@@ -149,6 +157,12 @@ const exampleId = (e) => `${e?.input ?? ""}\u0000${e?.output ?? ""}`;
 export function newExamples(proposal) {
   const before = new Set((proposal?.before?.fewShotExamples ?? []).map(exampleId));
   return (proposal?.after?.fewShotExamples ?? []).filter((e) => !before.has(exampleId(e)));
+}
+
+/** Few-shot có ở bản trước mà bản sau không còn (đề xuất `example_removal`). */
+export function removedExamples(proposal) {
+  const after = new Set((proposal?.after?.fewShotExamples ?? []).map(exampleId));
+  return (proposal?.before?.fewShotExamples ?? []).filter((e) => !after.has(exampleId(e)));
 }
 
 const SCORE_LABELS = { clarity: "Rõ ràng", structure: "Cấu trúc", relevance: "Liên quan", credibility: "Thuyết phục" };

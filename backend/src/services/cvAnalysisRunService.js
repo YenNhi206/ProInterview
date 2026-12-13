@@ -92,8 +92,12 @@ export function matchFromPython(raw) {
  * - Thất bại: `failed` + `error`.
  * @returns {Promise<{ ok: boolean, quotaExceeded?: boolean }>}
  */
-export async function finishAnalysisRun(analysisId, { userId, ok, durationMs, raw, error, httpStatus }) {
-  const base = { "meta.processingTimeMs": Math.max(0, Math.round(Number(durationMs) || 0)) };
+export async function finishAnalysisRun(analysisId, { userId, ok, durationMs, raw, error, httpStatus, promptVersion }) {
+  const base = {
+    "meta.processingTimeMs": Math.max(0, Math.round(Number(durationMs) || 0)),
+    // Đề xuất bd: bản prompt Python của lượt này (cả lượt lỗi), để đối chiếu khi ứng viên báo sai.
+    ...(promptVersion ? { "meta.promptVersion": String(promptVersion).slice(0, 40) } : {}),
+  };
 
   if (!ok) {
     await CVAnalysis.updateOne(

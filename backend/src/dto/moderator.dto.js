@@ -149,7 +149,7 @@ export const finalizeSessionReviewBody = Joi.object({
 });
 
 export const resolveQueueBody = Joi.object({
-  action: Joi.string().valid("dismiss", "deprecate_question", "edit_question", "override_score", "hide_job").required(),
+  action: Joi.string().valid("dismiss", "deprecate_question", "edit_question", "override_score", "hide_job", "confirm_ai_error").required(),
   note: Joi.string().trim().max(1000).allow("").default(""),
   payload: Joi.alternatives().conditional("action", [
     {
@@ -179,6 +179,22 @@ export const resolveQueueBody = Joi.object({
 export const qualityStatsQuery = Joi.object({
   from: Joi.date().iso(),
   to: Joi.date().iso(),
+});
+
+// ── Đề xuất bd: Kiểm soát AI, lịch sử prompt, dữ liệu dạy AI ──
+export const aiControlQuery = Joi.object({
+  days: Joi.number().integer().valid(7, 30, 90).default(30),
+});
+
+export const removeExamplesBody = Joi.object({
+  /** Bản moderator đang xem; khác bản đang chạy → 409. */
+  version: Joi.string().trim().max(60).required(),
+  indexes: Joi.array().items(Joi.number().integer().min(0).max(50)).min(1).max(20).unique().required(),
+  reason: Joi.string().trim().min(10).max(500).required().messages({
+    "string.min": "Ghi lý do gỡ ít nhất 10 ký tự.",
+    "any.required": "Ghi lý do gỡ ví dụ.",
+    "string.empty": "Ghi lý do gỡ ví dụ.",
+  }),
 });
 
 /** Validate → { value } hoặc { error: "message" } (gộp mọi lỗi). */

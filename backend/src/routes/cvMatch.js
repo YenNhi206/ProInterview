@@ -42,8 +42,10 @@ async function callAnalyzer(path, files, extraFields) {
   }
 
   const text = await response.text();
+  // Đề xuất bd: Python gửi dấu vân tay prompt trong mọi phản hồi.
+  const promptVersion = response.headers.get("x-prompt-version") || "";
   try {
-    return { status: response.status, data: text ? JSON.parse(text) : {} };
+    return { status: response.status, data: text ? JSON.parse(text) : {}, promptVersion };
   } catch (parseErr) {
     console.error("[cvMatch] analyzer non-JSON body:", CV_ANALYZER_URL, response.status, text?.slice(0, 400), parseErr?.message);
     const isGatewayHtml = response.status >= 500 || text?.trimStart().startsWith("<!");
@@ -54,6 +56,7 @@ async function callAnalyzer(path, files, extraFields) {
       status: 502,
       error: `Service phân tích CV trả về dữ liệu không hợp lệ.${deployHint}`,
       logError: `non_json_http_${response.status}`,
+      promptVersion,
     };
   }
 }
@@ -94,6 +97,7 @@ async function proxyToAnalyzer(path, files, req, res, extraFields = {}) {
       raw: result.data,
       error: errorText,
       httpStatus: result.status,
+      promptVersion: result.promptVersion,
     }),
   );
   const succeeded = ok && finished.ok;

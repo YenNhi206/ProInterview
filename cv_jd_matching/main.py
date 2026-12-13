@@ -39,6 +39,7 @@ from cv_validator import validate_cv_text
 from cv_content_extractor import extract_cv_content, file_lines_text
 import cache as cv_cache
 from cache import md5_of_bytes
+from prompt_versions import prompt_versions, fingerprint as prompt_fingerprint, HEADER_NAME as PROMPT_VERSION_HEADER
 
 app = FastAPI(title="Resume Analyzer API", version="0.4.0")
 
@@ -48,6 +49,14 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def add_prompt_version_header(request, call_next):
+    """Đề xuất bd: mọi phản hồi kèm dấu vân tay prompt; backend Node ghi vào `CVAnalysis.meta.promptVersion`."""
+    response = await call_next(request)
+    response.headers[PROMPT_VERSION_HEADER] = prompt_fingerprint()
+    return response
 
 
 # ── Helper ────────────────────────────────────────────────────────────────────
@@ -102,6 +111,12 @@ def health():
         "llm_mode": llm.get("mode"),
         "llm_ready": bool(llm.get("running")),
     }
+
+
+@app.get("/prompt-versions")
+def get_prompt_versions():
+    """Dấu vân tay prompt đang chạy và hash từng module có gọi LLM."""
+    return prompt_versions()
 
 
 @app.get("/health/ollama")

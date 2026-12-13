@@ -82,6 +82,14 @@ moderatorRouter.patch("/jobs/:id/visibility", asyncHandler(ModeratorController.s
 // ── Quality dashboard ────────────────────────────────────────────────────────
 moderatorRouter.get("/quality/stats", asyncHandler(ModeratorController.qualityStats));
 
+// ── Đề xuất bd: Kiểm soát AI (mọi điểm AI + cổng con người), lịch sử prompt, dữ liệu dạy AI ──
+moderatorRouter.get("/ai-control", asyncHandler(ModeratorController.aiControl));
+moderatorRouter.get("/prompts", asyncHandler(ModeratorController.listPrompts));
+moderatorRouter.get("/prompts/:key/examples", asyncHandler(ModeratorController.getPromptExamples));
+// Gỡ ví dụ không sửa bản đang chạy: tạo version mới + đề xuất `example_removal` chờ duyệt ở /ai-improvements.
+moderatorRouter.post("/prompts/:key/examples/remove", asyncHandler(ModeratorController.removePromptExamples));
+moderatorRouter.get("/ai-benchmark", asyncHandler(ModeratorController.aiBenchmark));
+
 // ── AI-05: Learning from Reviews — duyệt / từ chối / rollback đề xuất cải tiến AI ──
 moderatorRouter.get("/ai-improvements", asyncHandler(ModeratorController.listAiImprovements));
 moderatorRouter.get("/ai-improvements/:id", asyncHandler(ModeratorController.getAiImprovement));

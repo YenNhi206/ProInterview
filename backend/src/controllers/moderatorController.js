@@ -29,7 +29,11 @@ import {
   jobVisibilityBody,
   listAiImprovementsQuery,
   reviewAiImprovementBody,
+  aiControlQuery,
+  removeExamplesBody,
 } from "../dto/moderator.dto.js";
+import { getAiControlOverview } from "../services/aiControlService.js";
+import * as promptGovernanceService from "../services/promptGovernanceService.js";
 import { listQuestionGaps } from "../services/interviewQuestionGapService.js";
 import { generateBankQuestionDrafts } from "../services/bankQuestionGenService.js";
 import { getRoleQuestionOverview } from "../services/questionBankOverviewService.js";
@@ -119,6 +123,13 @@ export const ModeratorController = {
 
   // ── Quality ──
   qualityStats: handle(qualityStatsQuery, "query", (q) => getQualityStats(q)),
+
+  // ── Đề xuất bd: Kiểm soát AI, lịch sử prompt, dữ liệu dạy AI ──
+  aiControl: handle(aiControlQuery, "query", (q) => getAiControlOverview(q)),
+  listPrompts: handle(null, null, () => toResult(promptGovernanceService.listPromptHistory())),
+  getPromptExamples: handle(null, null, (_v, req) => toResult(promptGovernanceService.getPromptExamples(req.params.key))),
+  removePromptExamples: handle(removeExamplesBody, "body", (b, req) => toResult(promptGovernanceService.proposeExampleRemoval(req.params.key, b, req.userId)), { okStatus: 201 }),
+  aiBenchmark: handle(null, null, () => toResult(promptGovernanceService.getBenchmark())),
 
   // ── AI-05: đề xuất cải tiến AI ──
   listAiImprovements: handle(listAiImprovementsQuery, "query", (q) => toResult(aiImprovementReviewService.listProposals(q))),

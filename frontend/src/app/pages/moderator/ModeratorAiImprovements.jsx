@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router";
 import {
   AlertCircle,
   AlertTriangle,
@@ -40,6 +41,7 @@ import {
   kindLabel,
   maeChangeText,
   newExamples,
+  removedExamples,
   reviewNoteError,
   statRows,
   statusBadge,
@@ -107,7 +109,9 @@ export function ModeratorAiImprovements() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [competencyNames, setCompetencyNames] = useState({});
-  const [openId, setOpenId] = useState("");
+  // `?open=<id>`: mở thẳng một đề xuất (link từ trang Dữ liệu dạy AI / Kiểm soát AI).
+  const [searchParams] = useSearchParams();
+  const [openId, setOpenId] = useState(() => searchParams.get("open") || "");
 
   useEffect(() => {
     competenciesApi.getFramework().then((res) => {
@@ -467,7 +471,13 @@ function ProposalDialog({ id, competencyNames, onClose, onChanged }) {
 
               <Section icon={Lightbulb} title="Vì sao có đề xuất">
                 {p.summary ? <p className="mb-3 text-sm leading-relaxed text-slate-300">{p.summary}</p> : null}
-                <EvidenceStrip proposal={p} />
+                {p.kind === "example_removal" ? (
+                  <p className="text-sm font-semibold text-slate-400">
+                    Đề xuất bởi {p.requestedBy?.name || "Platform Moderator"} ở trang Dữ liệu dạy AI. Duyệt thì bản đang chạy bỏ các ví dụ bên dưới.
+                  </p>
+                ) : (
+                  <EvidenceStrip proposal={p} />
+                )}
               </Section>
 
               {bt?.status === "done" ? (
@@ -481,6 +491,7 @@ function ProposalDialog({ id, competencyNames, onClose, onChanged }) {
               ) : null}
 
               <ExamplesBlock proposal={p} />
+              <RemovedExamplesBlock proposal={p} />
 
               {p.review?.at ? (
                 <Section icon={ShieldCheck} title="Đã xử lý">
@@ -801,6 +812,30 @@ function anchorLevels(output) {
       const m = line.match(/^Mức\s*(\d+)\s*:\s*(.*)$/);
       return m ? { level: m[1], text: m[2] } : { level: "•", text: line };
     });
+}
+
+/** Đề xuất `example_removal`: ví dụ sẽ bị gỡ khỏi prompt nếu duyệt. */
+function RemovedExamplesBlock({ proposal }) {
+  const examples = removedExamples(proposal);
+  if (!examples.length) return null;
+  return (
+    <Section icon={FileText} title={`Ví dụ sẽ bị gỡ khỏi prompt (${examples.length})`}>
+      <div className="space-y-3">
+        {examples.map((e, i) => (
+          <div key={i} className="grid overflow-hidden rounded-[12px] border border-rose-400/30 bg-rose-400/[0.04] text-sm md:grid-cols-2 md:divide-x md:divide-white/10">
+            <div className="p-3">
+              <p className="text-xs font-black uppercase tracking-wider text-slate-500">Đầu vào</p>
+              <p className="mt-1 line-clamp-6 whitespace-pre-line break-words text-slate-300">{e.input}</p>
+            </div>
+            <div className="border-t border-white/10 p-3 md:border-t-0">
+              <p className="text-xs font-black uppercase tracking-wider text-slate-500">Kết quả chuẩn</p>
+              <p className="mt-1 whitespace-pre-line break-words font-medium text-white">{isAnchorExample(e) ? e.output : formatExampleOutput(e)}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </Section>
+  );
 }
 
 function ExamplesBlock({ proposal }) {

@@ -26,8 +26,11 @@ import {
   Wrench,
   BookOpen,
   LayoutList,
+  Flag,
 } from "lucide-react";
 import { submitCvFeedback } from "../../api/cvApi.js";
+import { ReportCvAnalysisDialog } from "./ReportCvAnalysisDialog.jsx";
+import { canReportCvAnalysis } from "../../utils/cv/cvReport.js";
 import { fetchCourses, mapApiCourseToCard } from "../../api/courseApi.js";
 import { CVDocumentPreview } from "./CVDocumentPreview";
 import { formatSuggestionDisplayReason } from "../../utils/cv/cvMappers.js";
@@ -196,6 +199,8 @@ export function CVAnalysisResultContent({
   const navigate = useNavigate();
   const [feedbackState, setFeedbackState] = useState(null);
   const [feedbackSent, setFeedbackSent] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reported, setReported] = useState(false);
   const [activeTab, setActiveTab] = useState("overview"); // "overview" | "preview" | "keywords"
   const [copiedId, setCopiedId] = useState(null);
   const [showAllSuggestions, setShowAllSuggestions] = useState(false);
@@ -1151,7 +1156,22 @@ export function CVAnalysisResultContent({
             </div>
           </>
         )}
+        {/* Đề xuất bd: kết quả sai thì báo cho kiểm duyệt viên (hàng đợi moderator). */}
+        {canReportCvAnalysis(analysisId, reported) ? (
+          <button
+            data-button-surface="none" type="button"
+            onClick={() => setReportOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-white/15 bg-white/[0.05] hover:border-orange-400/50 hover:bg-orange-500/15 hover:text-orange-300 text-xs font-bold text-slate-300 transition active:scale-95"
+          >
+            <Flag className="w-3.5 h-3.5" /> Báo sai kết quả
+          </button>
+        ) : reported ? (
+          <span className="text-xs font-semibold text-slate-400">Đã gửi báo cáo cho kiểm duyệt viên</span>
+        ) : null}
       </div>
+      {analysisId ? (
+        <ReportCvAnalysisDialog open={reportOpen} onOpenChange={setReportOpen} analysisId={analysisId} onReported={() => setReported(true)} />
+      ) : null}
     </div>
   );
 }

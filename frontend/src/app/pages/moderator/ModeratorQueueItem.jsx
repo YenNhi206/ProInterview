@@ -18,6 +18,7 @@ import {
   formatWaiting,
 } from "../../utils/moderator/moderationLabels.js";
 import { PageBreadcrumb } from "../../components/shared/PageBreadcrumb.jsx";
+import { CvReportDetail } from "./CvReportDetail.jsx";
 
 const card = "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm";
 const label = "text-[11px] font-black uppercase tracking-widest text-slate-500";
@@ -205,6 +206,9 @@ export function ModeratorQueueItem() {
         </span>
       </div>
 
+      {item.type === "cv_analysis_report" ? (
+        <CvReportDetail key={`${item._id}-${item.status}`} data={data} onResolved={load} />
+      ) : (
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
         <div className="space-y-4">
           <section className={card}>
@@ -260,6 +264,7 @@ export function ModeratorQueueItem() {
 
         <ActionPanel key={`${item._id}-${item.status}-${item.assignee?._id ?? ""}`} data={data} onResolved={load} />
       </div>
+      )}
     </div>
   );
 }

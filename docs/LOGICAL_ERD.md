@@ -704,7 +704,7 @@ erDiagram
         object result "skills, match.score, scores, suggestions"
         enum status "processing|completed|failed|legacy_mock"
         enum planAtTime "free|pro|enterprise"
-        object meta "llmProvider, pythonEndpoint, fallbackTriggered"
+        object meta "llmProvider, pythonEndpoint, fallbackTriggered, promptVersion (cvp-hex, đề xuất bd)"
         enum feedback_rating "helpful|not_helpful"
     }
     INTERVIEW_SESSION {
@@ -813,7 +813,7 @@ erDiagram
     }
     MODERATION_ITEM {
         ObjectId _id PK
-        enum type "question_report|evaluation_report|evaluation_incomplete|course_prescreen|job_post_report|session_review"
+        enum type "question_report|evaluation_report|evaluation_incomplete|course_prescreen|job_post_report|session_review|cv_analysis_report"
         enum status "open|in_review|resolved|dismissed"
         enum priority "low|normal|high"
         int priorityRank "tự tính"
@@ -821,6 +821,7 @@ erDiagram
         int refs_questionIndex
         ObjectId refs_questionBankId FK "→ QUESTION_BANK"
         ObjectId refs_courseId FK "→ COURSE (course_prescreen)"
+        ObjectId refs_cvAnalysisId FK "→ CV_ANALYSIS (cv_analysis_report, đề xuất bd)"
         ObjectId refs_reportId FK,UK "→ REPORT"
         ObjectId refs_userId FK "→ USER"
         object snapshot "questionText, transcript, aiEvaluation"
@@ -837,13 +838,14 @@ erDiagram
         bool legacy "chuỗi cũ không còn nội dung"
         date activatedAt
         ObjectId activatedBy FK "→ USER"
-        array activations "AI-07: at, by, previousVersion, note — mỗi lần bật"
+        array activations "AI-07: at, by, previousVersion, note, via (proposal|rollback|script, đề xuất bd) — mỗi lần bật"
         string note
     }
     AI_IMPROVEMENT_PROPOSAL {
         ObjectId _id PK
         enum target "question_gen|evaluation (AI-03)"
-        enum kind "few_shot|prompt_change|calibration|rubric_anchor"
+        enum kind "few_shot|prompt_change|calibration|rubric_anchor|example_removal"
+        ObjectId requestedBy FK "→ USER (example_removal, đề xuất bd)"
         string groupKey "competencyId | roleCategory | _general"
         enum status "proposed|approved|rejected|rolled_back"
         string summary

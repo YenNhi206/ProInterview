@@ -11,7 +11,9 @@ import {
   QUEUE_ITEM_TYPES,
   JOB_POST_REPORT_ITEM_TYPE,
   SESSION_REVIEW_ITEM_TYPE,
+  CV_ANALYSIS_REPORT_ITEM_TYPE,
 } from "../models/ModerationItem.js";
+import { resolveCvAnalysisItem } from "./cvAnalysisReportService.js";
 import { setJobVisibility, closeJobReport } from "./jobPostModerationService.js";
 import { Report } from "../models/Report.js";
 import { InterviewSession } from "../models/InterviewSession.js";
@@ -213,6 +215,11 @@ export async function resolveItem(id, { action, note = "", payload = {} }, moder
     return { ok: false, status: 400, error: "hide_job chỉ dùng cho báo cáo tin tuyển dụng." };
   }
   if (isJobItem) return resolveJobItem(item, { action, note }, moderatorId);
+  // Đề xuất bd: báo sai phân tích CV chỉ nhận `confirm_ai_error` / `dismiss`.
+  if (item.type === CV_ANALYSIS_REPORT_ITEM_TYPE) return resolveCvAnalysisItem(item, { action, note }, moderatorId);
+  if (action === "confirm_ai_error") {
+    return { ok: false, status: 400, error: "confirm_ai_error chỉ dùng cho báo cáo phân tích CV." };
+  }
 
   let outcome = { ok: true };
   if (action === "deprecate_question" || action === "edit_question") {
