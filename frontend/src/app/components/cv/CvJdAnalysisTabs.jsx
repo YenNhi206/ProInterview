@@ -59,7 +59,7 @@ export function CvJdAnalysisTabs({
               }}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all sm:px-3.5 sm:py-2 sm:text-sm ${
                 active
-                  ? "bg-[#93f72b] text-[#17210b] shadow-none ring-1 ring-[#bcff79]/70"
+                  ? "bg-[#93f72b] text-[#17210b] ring-1 ring-[#bcff79]/70"
                   : "text-[#c7bfdc] hover:bg-white/5 hover:text-white"
               }`}
             >
