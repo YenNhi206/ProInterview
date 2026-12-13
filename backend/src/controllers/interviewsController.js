@@ -12,6 +12,7 @@ import { RoleSkillProfile } from "../models/RoleSkillProfile.js";
 import { upsertIncompleteEvaluationItem } from "../services/moderationQueueService.js";
 import { Sentry, isSentryEnabled } from "../config/sentry.js";
 import { prepareInterviewSession } from "../services/interviewPlanService.js";
+import { recordQuestionUsage } from "../services/questionUsageService.js";
 
 /**
  * Báo cáo AI còn mở (chưa xử lý) của chủ phiên, theo câu: Map<questionIndex, targetType[]>.
@@ -114,6 +115,8 @@ async function createPlannedSession(req, res) {
     inferredRole: sessionRoleLabel(req.body?.inferredRole, req.body?.position) || roleCategoryName(plan.roleCategory),
     inferredSeniority: "fresher",
   });
+  // Ngân hàng câu: số lần áp dụng, lần cuối, buổi mẫu (trang /moderator/questions tab "Đã áp dụng").
+  await recordQuestionUsage(session);
   logger.info("interview_session_planned", {
     sessionId: String(session._id),
     roleCategory: plan.roleCategory,

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, ArrowDown, ArrowUp, Archive, CheckCircle2, Copy, Pencil, Plus, RefreshCw, Send, Trash2, Undo2 } from "lucide-react";
+import { Link } from "react-router";
+import { AlertTriangle, ArrowDown, ArrowUp, Archive, CheckCircle2, Copy, Library, Pencil, Plus, RefreshCw, Send, Trash2, Undo2 } from "lucide-react";
 import { moderatorApi } from "../../api/moderatorApi.js";
 import { toastApiError, tryApi } from "../../utils/shared/apiToast.js";
 import { ModeratorPageHeader } from "./ModeratorPageHeader.jsx";
@@ -386,6 +387,9 @@ function ScriptDetail({ id, roleLabel, onChanged, onSelect }) {
               {can.return ? <button type="button" className={btnDanger} onClick={() => setMode("return")}><Undo2 className="size-3.5" /> Trả lại</button> : null}
               {can.copy ? <button type="button" className={btnGhost} disabled={busy} onClick={copy}><Copy className="size-3.5" /> Chép thành bản nháp</button> : null}
               {can.archive ? <button type="button" className={btnDanger} onClick={() => setMode("archive")}><Archive className="size-3.5" /> Lưu trữ</button> : null}
+              <Link to={`/moderator/questions?role=${encodeURIComponent(script.roleCategory)}`} className={`${btnGhost} ml-auto`}>
+                <Library className="size-3.5" /> Xem câu hỏi theo kịch bản
+              </Link>
             </>
           )}
         </div>

@@ -52,7 +52,16 @@ export async function syncFallbackQuestions() {
 
 // ── Moderator: thao tác trên ngân hàng câu hỏi (/api/moderator/questions*) ─────────────────────
 
-const LIST_SORT = { flagCount: { flagCount: -1, updatedAt: -1 }, usageCount: { usageCount: -1, updatedAt: -1 }, updatedAt: { updatedAt: -1 } };
+const LIST_SORT = {
+  flagCount: { flagCount: -1, updatedAt: -1 },
+  usageCount: { usageCount: -1, updatedAt: -1 },
+  updatedAt: { updatedAt: -1 },
+  // Tab "Đã duyệt" / "Đã áp dụng" / "Mới thêm" trên /moderator/questions.
+  approvedAt: { "review.at": -1, updatedAt: -1 },
+  lastUsedAt: { lastUsedAt: -1, usageCount: -1 },
+  createdAt: { createdAt: -1 },
+};
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 function escapeRegex(s) {
   return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -75,9 +84,13 @@ export async function listQuestions({
   skillKey,
   roleCategory,
   q,
+  used,
+  approvedWithinDays,
+  usedWithinDays,
   sort = "updatedAt",
   page = 1,
   limit = 20,
+  now = new Date(),
 }) {
   const filter = { orgId: null };
   if (status) filter.status = status;
@@ -89,12 +102,17 @@ export async function listQuestions({
   if (skillKey) filter.skillKeys = skillKey;
   if (roleCategory) filter.roleCategory = roleCategory === SHARED_ROLE_FILTER ? "" : roleCategory;
   if (q) filter.text = { $regex: escapeRegex(q), $options: "i" };
+  if (used === true) filter.usageCount = { $gt: 0 };
+  if (used === false) filter.usageCount = { $in: [0, null] };
+  if (approvedWithinDays) filter["review.at"] = { $gte: new Date(now.getTime() - approvedWithinDays * DAY_MS) };
+  if (usedWithinDays) filter.lastUsedAt = { $gte: new Date(now.getTime() - usedWithinDays * DAY_MS) };
   const [items, total] = await Promise.all([
     QuestionBank.find(filter)
       .select("-history -moderation -provenance -stats -sampleSessionIds -starGuidance")
       .sort(LIST_SORT[sort] ?? LIST_SORT.updatedAt)
       .skip((page - 1) * limit)
       .limit(limit)
+      .populate("review.by", "name")
       .lean(),
     QuestionBank.countDocuments(filter),
   ]);
@@ -103,12 +121,19 @@ export async function listQuestions({
 
 /** Chi tiết + revisions + tối đa 5 session mẫu gần nhất (câu trả lời + điểm AI + điểm moderator). */
 export async function getQuestionDetail(id) {
-  const question = await QuestionBank.findById(id).lean();
+  const question = await QuestionBank.findById(id)
+    .populate("review.by", "name")
+    .populate("deprecation.by", "name")
+    .populate("history.actorId", "name")
+    .populate("revisions.editedBy", "name")
+    .lean();
   if (!question) return { ok: false, status: 404, error: "Không tìm thấy câu hỏi." };
 
   const sampleIds = [...(question.sampleSessionIds ?? [])].reverse().slice(0, 5);
   const sessions = sampleIds.length
-    ? await InterviewSession.find({ _id: { $in: sampleIds } }).select("questions answers feedback createdAt").lean()
+    ? await InterviewSession.find({ _id: { $in: sampleIds } })
+        .select("questions answers feedback aiDraftEvaluation finalEvaluation evaluationStatus plan.roleCategory status createdAt")
+        .lean()
     : [];
   const byId = new Map(sessions.map((s) => [String(s._id), s]));
   const samples = sampleIds
@@ -119,10 +144,15 @@ export async function getQuestionDetail(id) {
         (x) => String(x.questionBankId ?? "") === String(question._id) || hashQuestionText(x.question) === question.textHash,
       );
       const answer = (s.answers ?? []).find((a) => a.questionIndex === qi);
-      const evaluation = (s.feedback?.perQuestion ?? []).find((p) => p.questionIndex === qi);
+      // Buổi theo kịch bản (IV-11): bản chốt, chưa chốt thì bản nháp AI (moderator được xem); buổi cũ: `feedback`.
+      const result = s.finalEvaluation ?? s.aiDraftEvaluation ?? s.feedback;
+      const evaluation = (result?.perQuestion ?? []).find((p) => p.questionIndex === qi);
       return {
         sessionId: s._id,
         createdAt: s.createdAt,
+        sessionStatus: s.status,
+        evaluationStatus: s.evaluationStatus ?? null,
+        roleCategory: s.plan?.roleCategory ?? "",
         questionIndex: qi,
         transcript: answer?.transcript ?? "",
         aiEvaluation: evaluation

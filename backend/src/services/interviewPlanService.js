@@ -22,6 +22,7 @@ import { COMPETENCY_LIBRARY } from "./competencyFramework.js";
 import { isValidRoleCategory } from "./roleCategories.js";
 import { matchSkillsForInterview } from "./interviewSkillMatchingService.js";
 import { transitionLineFor } from "../config/interviewPromptLines.js";
+import { questionFitsRole } from "../utils/questionRolePool.js";
 
 export const PLAN_TIERS = ["free", "pro"];
 export const DIFFICULTY_ORDER = ["basic", "standard", "advanced"];
@@ -101,13 +102,7 @@ export function buildInterviewPlan({
   // Câu dùng được: đã duyệt, có phần, đúng vai trò hoặc câu chung; mọi kỹ năng của câu thuộc hồ sơ vai trò
   // (câu Git dùng chung không vào buổi Tester).
   const pool = questions
-    .filter(
-      (q) =>
-        q.status === "approved" &&
-        q.stage &&
-        (q.roleCategory === role || !q.roleCategory) &&
-        (q.skillKeys ?? []).every((k) => profileSkills.has(k)),
-    )
+    .filter((q) => q.status === "approved" && q.stage && questionFitsRole(q, role, profileSkills))
     .sort(byStableKey);
   const inStage = (stage) => pool.filter((q) => q.stage === stage && !chosen.has(idOf(q)));
 

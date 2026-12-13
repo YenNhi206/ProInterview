@@ -6,6 +6,7 @@ import { getQualityStats } from "../services/moderationQualityService.js";
 import {
   validate,
   listQuestionsQuery,
+  questionBankOverviewQuery,
   listInterviewScriptsQuery,
   questionGapsQuery,
   createInterviewScriptBody,
@@ -31,6 +32,7 @@ import {
 } from "../dto/moderator.dto.js";
 import { listQuestionGaps } from "../services/interviewQuestionGapService.js";
 import { generateBankQuestionDrafts } from "../services/bankQuestionGenService.js";
+import { getRoleQuestionOverview } from "../services/questionBankOverviewService.js";
 import * as sessionReviewService from "../services/sessionReviewService.js";
 import * as aiImprovementReviewService from "../services/aiImprovementReviewService.js";
 import { listJobsForModerator, setJobVisibility } from "../services/jobPostModerationService.js";
@@ -79,6 +81,8 @@ export const ModeratorController = {
   listQuestions: handle(listQuestionsQuery, "query", (q) => questionBankService.listQuestions(q)),
   getQuestion: handle(null, null, (_v, req) => questionBankService.getQuestionDetail(req.params.id), { needsId: true }),
   listInterviewSkills: handle(null, null, () => questionBankService.listInterviewSkills()),
+  // Ngân hàng câu xếp theo kịch bản của một vai trò (tab "Theo kịch bản").
+  getQuestionBankOverview: handle(questionBankOverviewQuery, "query", (q) => getRoleQuestionOverview(q)),
 
   // ── Kịch bản phỏng vấn AI (IV-04) ──
   listInterviewScripts: handle(listInterviewScriptsQuery, "query", (q) => interviewScriptService.listScripts(q)),
