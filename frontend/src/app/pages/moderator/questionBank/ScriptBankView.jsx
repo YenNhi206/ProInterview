@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { AlertTriangle, ChevronDown, ChevronRight, ExternalLink, RefreshCw, Sparkles, Star } from "lucide-react";
 import { moderatorApi } from "../../../api/moderatorApi.js";
 import { tryApi } from "../../../utils/shared/apiToast.js";
@@ -10,7 +10,8 @@ import {
   COVERAGE,
   DIFFICULTIES,
   formatAgo,
-  groupBySkill,
+  groupColumnLabel,
+  groupStageQuestions,
   overviewSummary,
   stagesWithQuestions,
 } from "../../../utils/moderator/questionBankView.js";
@@ -83,54 +84,82 @@ function DifficultyNeeds({ coverage }) {
   );
 }
 
-/** Phần kỹ thuật: bảng kỹ năng × độ khó (số câu dùng được), mở từng kỹ năng để xem câu. */
-function TechnicalStage({ row, skills, rowProps, onGenerate }) {
-  const groups = useMemo(() => groupBySkill(row.questions, skills), [row.questions, skills]);
-  // Độ phủ theo kỹ năng tính trên mọi câu của phần (không theo bộ lọc trạng thái).
-  const coverageGroups = useMemo(() => new Map(groupBySkill(row.allQuestions, skills).map((g) => [g.skill?.skillKey ?? "", g])), [row.allQuestions, skills]);
-  const [open, setOpen] = useState(() => new Set());
+const DOT = { ok: "bg-emerald-500", thin: "bg-amber-400", missing: "bg-red-500", none: "bg-slate-300" };
+
+/** Cột số của bảng nhóm: phần có luật độ khó → từng độ khó; phần khác → tổng câu dùng được. */
+function countColumns(hasDifficulty) {
+  return hasDifficulty
+    ? DIFFICULTIES.map((d) => ({ id: d, label: QUESTION_DIFFICULTY[d], value: (g) => g.available[d], warnZero: true }))
+    : [{ id: "servable", label: "Dùng được", value: (g) => g.servable, warnZero: true }];
+}
+
+/**
+ * Bảng nhóm dùng chung cho mọi phần: mỗi dòng một nhóm (kỹ năng / năng lực / loại câu) với số câu dùng được,
+ * chờ duyệt, đã áp dụng; bấm dòng để mở danh sách câu ngay bên dưới.
+ */
+function StageGroupTable({ stage, groups, hasDifficulty, rowProps, onGenerate }) {
+  const [open, setOpen] = useState(() => new Set(groups.length <= 2 ? groups.map((g) => g.key) : []));
+  const columns = countColumns(hasDifficulty);
+  const allOpen = groups.length > 0 && groups.every((g) => open.has(g.key));
   const toggle = (key) => setOpen((prev) => {
     const next = new Set(prev);
     if (next.has(key)) next.delete(key);
     else next.add(key);
     return next;
   });
+  const colSpan = columns.length + 4;
+
+  if (!groups.length) return <p className="px-5 py-6 text-sm text-slate-500">Phần này chưa có câu nào trong ngân hàng chung.</p>;
 
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-xs">
         <thead className="border-b border-slate-100 bg-slate-50/75 text-[11px] font-bold uppercase tracking-wider text-slate-500">
           <tr>
-            <th className="px-4 py-2.5">Kỹ năng</th>
-            {DIFFICULTIES.map((d) => <th key={d} className="px-3 py-2.5 text-center">{QUESTION_DIFFICULTY[d]}</th>)}
-            <th className="px-3 py-2.5 text-center">Chờ duyệt</th>
-            <th className="px-3 py-2.5" />
+            <th className="px-4 py-2.5">
+              <span className="inline-flex items-center gap-3">
+                {groupColumnLabel(stage, groups)}
+                <button
+                  type="button"
+                  className="rounded-md px-1.5 py-0.5 text-[10px] font-bold normal-case tracking-normal text-[#6E35E8] hover:bg-violet-50"
+                  onClick={() => setOpen(allOpen ? new Set() : new Set(groups.map((g) => g.key)))}
+                >
+                  {allOpen ? "Thu gọn tất cả" : "Mở tất cả"}
+                </button>
+              </span>
+            </th>
+            {columns.map((c) => <th key={c.id} className="w-px whitespace-nowrap px-4 py-2.5 text-center">{c.label}</th>)}
+            <th className="w-px whitespace-nowrap px-4 py-2.5 text-center">Chờ duyệt</th>
+            <th className="w-px whitespace-nowrap px-4 py-2.5 text-center">Đã áp dụng</th>
+            <th className="w-px px-3 py-2.5" />
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
           {groups.map((g) => {
-            const key = g.skill?.skillKey ?? "";
-            const cov = coverageGroups.get(key) ?? g;
-            const isOpen = open.has(key);
-            const total = DIFFICULTIES.reduce((n, d) => n + cov.available[d], 0);
+            const isOpen = open.has(g.key);
             return (
-              <React.Fragment key={key || "none"}>
-                <tr className="cursor-pointer hover:bg-slate-50" onClick={() => toggle(key)}>
+              <React.Fragment key={g.key}>
+                <tr className={`cursor-pointer hover:bg-slate-50 ${isOpen ? "bg-violet-500/5" : ""}`} onClick={() => toggle(g.key)} aria-expanded={isOpen}>
                   <td className="px-4 py-2.5">
                     <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
                       {isOpen ? <ChevronDown className="size-3.5 text-slate-400" /> : <ChevronRight className="size-3.5 text-slate-400" />}
-                      {g.skill ? g.skill.name : "Không gắn kỹ năng"}
-                      {g.skill?.isCore ? <Star className="size-3 fill-amber-400 text-amber-400" aria-label="Kỹ năng lõi" /> : null}
+                      {g.label}
+                      {g.isCore ? <Star className="size-3 fill-amber-400 text-amber-400" aria-label="Kỹ năng lõi" /> : null}
+                      <span className="font-normal text-slate-400">· {g.questions.length} câu</span>
                     </span>
-                    {g.skill && total === 0 ? <span className="ml-5 block text-[11px] font-semibold text-red-600">Chưa có câu đã duyệt: buổi hỏi kỹ năng này phải dùng câu thay thế</span> : null}
+                    {g.kind === "skill" && g.servable === 0 ? (
+                      <span className="ml-5 block text-[11px] font-semibold text-red-600">Chưa có câu dùng được</span>
+                    ) : null}
                   </td>
-                  {DIFFICULTIES.map((d) => (
-                    <td key={d} className={`px-3 py-2.5 text-center font-bold tabular-nums ${cov.available[d] === 0 ? "text-red-500" : "text-slate-800"}`}>{cov.available[d]}</td>
-                  ))}
-                  <td className={`px-3 py-2.5 text-center tabular-nums ${cov.pending ? "font-bold text-amber-700" : "text-slate-400"}`}>{cov.pending}</td>
-                  <td className="px-3 py-2.5 text-right" onClick={(e) => e.stopPropagation()}>
-                    {g.skill ? (
-                      <button type="button" className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-[#6E35E8] hover:bg-violet-50" onClick={() => onGenerate(g.skill.skillKey)}>
+                  {columns.map((c) => {
+                    const v = c.value(g);
+                    return <td key={c.id} className={`px-4 py-2.5 text-center font-bold tabular-nums ${c.warnZero && v === 0 ? "text-red-500" : "text-slate-800"}`}>{v}</td>;
+                  })}
+                  <td className={`px-4 py-2.5 text-center tabular-nums ${g.pending ? "font-bold text-amber-700" : "text-slate-400"}`}>{g.pending}</td>
+                  <td className={`px-4 py-2.5 text-center tabular-nums ${g.used ? "font-semibold text-emerald-700" : "text-slate-400"}`}>{g.used}</td>
+                  <td className="whitespace-nowrap px-3 py-2.5 text-right" onClick={(e) => e.stopPropagation()}>
+                    {g.skillKey && stage === "technical" ? (
+                      <button type="button" className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-[#6E35E8] hover:bg-violet-50" onClick={() => onGenerate(g.skillKey)}>
                         <Sparkles className="size-3" /> AI soạn thêm
                       </button>
                     ) : null}
@@ -138,8 +167,8 @@ function TechnicalStage({ row, skills, rowProps, onGenerate }) {
                 </tr>
                 {isOpen ? (
                   <tr>
-                    <td colSpan={6} className="bg-slate-50/40 p-0">
-                      <QuestionList questions={g.questions} empty="Không có câu nào khớp bộ lọc trạng thái." {...rowProps} />
+                    <td colSpan={colSpan} className="border-l-2 border-[#6E35E8]/40 bg-slate-50/40 p-0">
+                      <QuestionList questions={g.questions} empty="Không có câu nào khớp bộ lọc trạng thái." {...rowProps} showCompetency={stage !== "technical"} />
                     </td>
                   </tr>
                 ) : null}
@@ -152,33 +181,60 @@ function TechnicalStage({ row, skills, rowProps, onGenerate }) {
   );
 }
 
-/** Phần hành vi: câu gom theo độ khó. */
-function BehavioralStage({ row, rowProps }) {
+/** Thanh chọn phần: luôn ở đầu vùng nội dung, mỗi phần hiện độ phủ để thấy ngay phần nào thiếu câu. */
+function StageTabs({ rows, current, onChange }) {
   return (
-    <div className="divide-y divide-slate-100">
-      {DIFFICULTIES.map((d) => {
-        const qs = row.questions.filter((q) => q.difficulty === d);
-        if (!qs.length) return null;
-        return (
-          <div key={d}>
-            <p className="bg-slate-50/75 px-4 py-1.5 text-[11px] font-black uppercase tracking-wider text-slate-500">{QUESTION_DIFFICULTY[d]} · {qs.length} câu</p>
-            <QuestionList questions={qs} {...rowProps} showCompetency />
-          </div>
-        );
-      })}
-      {!row.questions.length ? <p className="px-4 py-4 text-xs text-slate-400">Không có câu nào khớp bộ lọc trạng thái.</p> : null}
-    </div>
+    <nav aria-label="Phần của kịch bản" className={`${card} sticky top-2 z-20 p-1.5`}>
+      <div className="flex gap-1.5 overflow-x-auto">
+        {rows.map((r) => {
+          const active = r.stage === current;
+          const cov = r.stage === "company" ? null : r.coverage;
+          return (
+            <button
+              key={r.stage}
+              type="button"
+              onClick={() => onChange(r.stage)}
+              aria-current={active ? "true" : undefined}
+              className={`flex min-w-[8.5rem] flex-1 flex-col items-start rounded-xl px-3 py-2 text-left transition-colors ${active ? "bg-[#6E35E8] text-white" : "text-slate-700 hover:bg-slate-100"}`}
+            >
+              <span className="flex w-full items-center gap-1.5 text-xs font-black">
+                {cov ? <span className={`size-2 shrink-0 rounded-full ${DOT[cov.level] ?? DOT.none}`} /> : null}
+                <span className="truncate">{r.def ? `${r.def.order}. ` : ""}{stageLabel(r.stage)}</span>
+              </span>
+              <span className={`mt-0.5 text-[11px] tabular-nums ${active ? "text-white/80" : "text-slate-500"}`}>
+                {r.stage === "company"
+                  ? "Câu doanh nghiệp"
+                  : cov
+                    ? `${cov.available}${cov.need ? `/${cov.need}` : ""} dùng được${cov.pending ? ` · ${cov.pending} chờ` : ""}`
+                    : `${r.allQuestions.length} câu · ngoài kịch bản`}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </nav>
   );
 }
 
-function StageSection({ row, skills, rowProps, onGenerate }) {
+function StagePanel({ row, skills, rowProps, onGenerate, skillName }) {
   const def = row.def;
   const cov = row.coverage;
+  const hasDifficulty = Boolean(cov?.byDifficulty) || row.stage === "technical";
+  const groups = useMemo(
+    () => groupStageQuestions(row.stage, row.questions, {
+      skills,
+      skillName,
+      competencyName: competencyLabel,
+      typeName: (t) => QUESTION_TYPE[t] ?? t,
+      allQuestions: row.allQuestions,
+    }),
+    [row.stage, row.questions, row.allQuestions, skills, skillName],
+  );
   return (
-    <section id={`stage-${row.stage}`} className={`${card} scroll-mt-24 overflow-hidden`}>
+    <section className={`${card} overflow-hidden`}>
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-5 py-3">
         <div className="min-w-0">
-          <h2 className="text-sm font-black text-slate-900">
+          <h2 className="text-base font-black text-slate-900">
             {def ? `${def.order}. ` : ""}{stageLabel(row.stage)}
             {!row.inScript ? <span className="ml-2 text-xs font-semibold text-slate-400">Kịch bản không dùng phần này</span> : null}
           </h2>
@@ -205,12 +261,8 @@ function StageSection({ row, skills, rowProps, onGenerate }) {
           Câu phần này lấy từ ngân hàng câu doanh nghiệp theo tin tuyển dụng ứng viên chọn, không lấy từ ngân hàng chung.{" "}
           <Link to="/moderator/company-questions" className="font-bold text-[#6E35E8] hover:underline">Mở trang duyệt câu doanh nghiệp</Link>
         </p>
-      ) : row.stage === "technical" ? (
-        <TechnicalStage row={row} skills={skills} rowProps={rowProps} onGenerate={onGenerate} />
-      ) : row.stage === "behavioral" ? (
-        <BehavioralStage row={row} rowProps={rowProps} />
       ) : (
-        <QuestionList questions={row.questions} empty="Không có câu nào khớp bộ lọc trạng thái." {...rowProps} />
+        <StageGroupTable key={row.stage} stage={row.stage} groups={groups} hasDifficulty={hasDifficulty} rowProps={rowProps} onGenerate={onGenerate} />
       )}
     </section>
   );
@@ -234,6 +286,7 @@ export function ScriptBankView({ roles, roleCategory, onRoleChange, roleLabel, s
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [statuses, setStatuses] = useState(["approved", "pending_review"]);
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const load = useCallback(async () => {
     if (!roleCategory) return;
@@ -256,6 +309,18 @@ export function ScriptBankView({ roles, roleCategory, onRoleChange, roleLabel, s
   const rowProps = { selectedId, onSelect, skillName, showSkill: true };
   const script = data?.roleCategory === roleCategory ? data.script : null;
   const scriptStatus = script ? SCRIPT_STATUS[script.status] : null;
+  // Phần đang xem nằm trên URL (`?stage=`): đổi phần không phải cuộn, tải lại vẫn giữ chỗ.
+  const stageParam = searchParams.get("stage");
+  // Mặc định mở phần đầu tiên đang thiếu câu, không có thì phần đầu kịch bản.
+  const currentRow = rows.find((r) => r.stage === stageParam)
+    ?? rows.find((r) => r.stage !== "company" && r.coverage?.level === "missing")
+    ?? rows[0]
+    ?? null;
+  const setStage = (stage) => setSearchParams((prev) => {
+    const next = new URLSearchParams(prev);
+    next.set("stage", stage);
+    return next;
+  }, { replace: true });
 
   return (
     <div className="space-y-4">
@@ -323,24 +388,24 @@ export function ScriptBankView({ roles, roleCategory, onRoleChange, roleLabel, s
                   {t.label}
                 </label>
               ))}
-              {rows.length ? (
-                <nav className="ml-auto flex flex-wrap gap-1" aria-label="Đi tới phần">
-                  {rows.map((r) => (
-                    <a key={r.stage} href={`#stage-${r.stage}`} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-600 hover:bg-slate-100">
-                      {r.coverage && r.stage !== "company" ? <span className={`size-2 rounded-full ${r.coverage.level === "ok" ? "bg-emerald-500" : r.coverage.level === "thin" ? "bg-amber-400" : r.coverage.level === "missing" ? "bg-red-500" : "bg-slate-300"}`} /> : null}
-                      {stageLabel(r.stage)}
-                    </a>
-                  ))}
-                </nav>
-              ) : null}
             </div>
           </>
         ) : loading ? <p className="text-sm text-slate-500">Đang tải…</p> : null}
       </div>
 
-      {rows.map((row) => (
-        <StageSection key={row.stage} row={row} skills={data?.skills ?? []} rowProps={rowProps} onGenerate={(skillKey) => onGenerate(roleCategory, skillKey)} />
-      ))}
+      {currentRow ? (
+        <>
+          <StageTabs rows={rows} current={currentRow.stage} onChange={setStage} />
+          <StagePanel
+            key={`${roleCategory}-${currentRow.stage}`}
+            row={currentRow}
+            skills={data?.skills ?? []}
+            skillName={skillName}
+            rowProps={rowProps}
+            onGenerate={(skillKey) => onGenerate(roleCategory, skillKey)}
+          />
+        </>
+      ) : null}
     </div>
   );
 }
