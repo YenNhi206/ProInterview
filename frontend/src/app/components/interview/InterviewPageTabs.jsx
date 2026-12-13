@@ -7,6 +7,8 @@ const TABS = [
 
 /**
  * Tab đầu thẻ trang `/interview` (C-09). Tab đang chọn dùng lime (tối) / tím (sáng) để phân biệt rõ với tab còn lại.
+ * Không gắn `shadow-none` cho tab đang chọn: ở theme sáng, `mentor-workspace-light.css` ép nền trong suốt cho
+ * nút `data-button-surface="none"` có class đó, nền tím mất và chữ trắng chìm vào nền trắng.
  * @param {"analysis"|"history"} activeTab
  */
 export function InterviewPageTabs({ activeTab, onTabChange }) {
@@ -32,7 +34,7 @@ export function InterviewPageTabs({ activeTab, onTabChange }) {
               }}
               className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#93f72b] [html[data-workspace-theme=light]_&]:focus-visible:outline-[#6d28d9] sm:text-sm ${
                 active
-                  ? `border-[#bcff79] bg-[#93f72b] text-[#17210b] shadow-none [html[data-workspace-theme=light]_&]:border-[#8037f4] [html[data-workspace-theme=light]_&]:bg-[#8037f4] [html[data-workspace-theme=light]_&]:text-white`
+                  ? `border-[#bcff79] bg-[#93f72b] text-[#17210b] [html[data-workspace-theme=light]_&]:border-[#8037f4] [html[data-workspace-theme=light]_&]:bg-[#8037f4] [html[data-workspace-theme=light]_&]:text-white`
                   : `border-transparent bg-transparent text-slate-400 shadow-none hover:bg-white/5 hover:text-white [html[data-workspace-theme=light]_&]:text-[#5b5772] [html[data-workspace-theme=light]_&]:hover:bg-[#efe9fc] [html[data-workspace-theme=light]_&]:hover:text-[#23252f]`
               }`}
             >
