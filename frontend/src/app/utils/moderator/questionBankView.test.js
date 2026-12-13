@@ -135,3 +135,38 @@ describe("câu xếp theo phần của kịch bản", () => {
     assert.deepEqual(overviewSummary(overview), { servable: 2, pending: 1, used: 1, deprecated: 1 });
   });
 });
+
+describe("groupStageQuestions — mọi phần dùng chung kiểu bảng nhóm", async () => {
+  const { groupStageQuestions, groupColumnLabel } = await import("./questionBankView.js");
+  const q = (id, extra) => ({ _id: id, status: "approved", servable: true, ...extra });
+
+  it("kỹ thuật: theo kỹ năng của hồ sơ, đếm theo độ khó trên toàn bộ câu", () => {
+    const skills = [{ skillKey: "sql", name: "SQL", isCore: true }];
+    const all = [q("1", { skillKeys: ["sql"], difficulty: "advanced" }), q("2", { skillKeys: ["sql"], difficulty: "basic", status: "pending_review", servable: false })];
+    const groups = groupStageQuestions("technical", [all[1]], { skills, allQuestions: all });
+    assert.equal(groups[0].label, "SQL");
+    assert.equal(groups[0].isCore, true);
+    assert.equal(groups[0].available.advanced, 1);
+    assert.equal(groups[0].pending, 1);
+    assert.equal(groups[0].questions.length, 1);
+  });
+
+  it("hành vi: theo kỹ năng của câu, không có thì năng lực, rồi loại câu; câu xếp theo độ khó", () => {
+    const all = [
+      q("a", { skillKeys: ["teamwork"], difficulty: "advanced" }),
+      q("b", { skillKeys: ["teamwork"], difficulty: "basic", usageCount: 2 }),
+      q("c", { competencyId: "communication", difficulty: "standard" }),
+      q("d", { questionType: "situational" }),
+    ];
+    const groups = groupStageQuestions("behavioral", all, {
+      skillName: (k) => `Kỹ năng ${k}`,
+      competencyName: (k) => `NL ${k}`,
+      typeName: (k) => `Loại ${k}`,
+    });
+    assert.deepEqual(groups.map((g) => g.label), ["Kỹ năng teamwork", "Loại situational", "NL communication"]);
+    assert.deepEqual(groups[0].questions.map((x) => x._id), ["b", "a"]);
+    assert.equal(groups[0].used, 1);
+    assert.equal(groupColumnLabel("behavioral", groups), "Nhóm");
+    assert.equal(groupColumnLabel("opening", [{ kind: "type" }]), "Loại câu");
+  });
+});

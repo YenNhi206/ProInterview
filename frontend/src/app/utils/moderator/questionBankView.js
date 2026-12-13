@@ -179,3 +179,73 @@ export const HISTORY_ACTION = {
   deprecate: "Khai tử",
   restore: "Khôi phục",
 };
+
+/**
+ * Gom câu của một phần kịch bản thành nhóm để mọi phần dùng chung một kiểu bảng:
+ * - `technical`: theo kỹ năng của hồ sơ vai trò (đúng thứ tự hồ sơ, `groupBySkill`);
+ * - phần khác: theo kỹ năng đầu tiên của câu, không có thì theo năng lực, rồi theo loại câu.
+ * Mỗi nhóm: `available` theo độ khó, `servable`, `pending`, `used` (đếm trên `allQuestions` nếu truyền,
+ * để bộ lọc trạng thái không làm sai độ phủ) và `questions` (câu đang hiện, xếp theo độ khó).
+ * @param {{ skills?: object[], skillName?: Function, competencyName?: Function, typeName?: Function, allQuestions?: object[] }} opts
+ */
+export function groupStageQuestions(stage, questions = [], opts = {}) {
+  const { skills = [], skillName = (k) => k, competencyName = (k) => k, typeName = (k) => k, allQuestions = questions } = opts;
+  const rank = (q) => {
+    const i = DIFFICULTIES.indexOf(q.difficulty);
+    return i === -1 ? DIFFICULTIES.length : i;
+  };
+  const byDifficulty = (list) => [...list].sort((a, b) => rank(a) - rank(b));
+  const stats = (list) => ({
+    available: Object.fromEntries(DIFFICULTIES.map((d) => [d, list.filter((q) => q.servable && q.difficulty === d).length])),
+    servable: list.filter((q) => q.servable).length,
+    pending: list.filter((q) => q.status === "pending_review").length,
+    used: list.filter((q) => (q.usageCount ?? 0) > 0).length,
+  });
+
+  if (stage === "technical") {
+    const all = new Map(groupBySkill(allQuestions, skills).map((g) => [g.skill?.skillKey ?? "", g.questions]));
+    return groupBySkill(questions, skills).map((g) => {
+      const key = g.skill?.skillKey ?? "";
+      return {
+        key: key || "_none",
+        kind: "skill",
+        skillKey: g.skill?.skillKey ?? null,
+        label: g.skill ? g.skill.name : "Không gắn kỹ năng",
+        isCore: Boolean(g.skill?.isCore),
+        questions: byDifficulty(g.questions),
+        ...stats(all.get(key) ?? g.questions),
+      };
+    });
+  }
+
+  const keyOf = (q) => {
+    if (q.skillKeys?.length) return { key: `skill:${q.skillKeys[0]}`, kind: "skill", skillKey: q.skillKeys[0], label: skillName(q.skillKeys[0]) };
+    if (q.competencyId) return { key: `comp:${q.competencyId}`, kind: "competency", label: competencyName(q.competencyId) };
+    if (q.questionType) return { key: `type:${q.questionType}`, kind: "type", label: typeName(q.questionType) };
+    return { key: "_none", kind: "none", label: "Chưa phân loại" };
+  };
+  const groups = new Map();
+  for (const q of allQuestions) {
+    const k = keyOf(q);
+    if (!groups.has(k.key)) groups.set(k.key, { ...k, isCore: false, all: [], shown: [] });
+    groups.get(k.key).all.push(q);
+  }
+  for (const q of questions) {
+    const k = keyOf(q);
+    if (!groups.has(k.key)) groups.set(k.key, { ...k, isCore: false, all: [q], shown: [] });
+    groups.get(k.key).shown.push(q);
+  }
+  return [...groups.values()]
+    .map(({ all, shown, ...g }) => ({ ...g, skillKey: g.skillKey ?? null, questions: byDifficulty(shown), ...stats(all) }))
+    .sort((a, b) => (a.key === "_none") - (b.key === "_none") || b.servable - a.servable || a.label.localeCompare(b.label, "vi"));
+}
+
+/** Nhãn cột nhóm theo phần. */
+export function groupColumnLabel(stage, groups = []) {
+  if (stage === "technical") return "Kỹ năng";
+  const kinds = new Set(groups.map((g) => g.kind));
+  if (kinds.size === 1 && kinds.has("skill")) return "Kỹ năng";
+  if (kinds.size === 1 && kinds.has("competency")) return "Năng lực";
+  if (kinds.size === 1 && kinds.has("type")) return "Loại câu";
+  return "Nhóm";
+}
