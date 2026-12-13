@@ -224,7 +224,21 @@ function videoCacheKeyFor(questionText, { gender = "female", voiceId, avatarImag
 
 /** IV-19: câu này (giới tính này) đã có video trong cache chưa — chỉ đọc cache, không render, không ghi CostEvent. */
 export async function hasCachedVideo(questionText, { gender = "female" } = {}) {
-  return Boolean(await cacheGet(videoCacheKeyFor(questionText, { gender }).cacheKey));
+  return Boolean(await getCachedVideoUrl(questionText, { gender }));
+}
+
+/**
+ * IV-10: link video đã render của một câu (giới tính này) nếu có trong cache; không có → null. Chỉ đọc cache,
+ * không render, không ghi CostEvent (phòng phỏng vấn lấy video câu nhắc đã warmup ở IV-19).
+ */
+export async function getCachedVideoUrl(questionText, { gender = "female" } = {}) {
+  if (!String(questionText ?? "").trim()) return null;
+  return (await cacheGet(videoCacheKeyFor(questionText, { gender }).cacheKey)) || null;
+}
+
+/** Cache key video của một câu với provider đang chạy (dùng trong test để ghi sẵn cache). */
+export function videoCacheKeyOf(questionText, { gender = "female" } = {}) {
+  return videoCacheKeyFor(questionText, { gender }).cacheKey;
 }
 
 /** Tên provider video đang chạy (`did` | `elevenlabs`), dùng ước tính chi phí. */

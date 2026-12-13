@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   createSilenceState,
   finalizeSilence,
+  isNextLocked,
   isRepeatRequest,
   normalizeSilenceSettings,
   silenceReducer,
@@ -79,6 +80,8 @@ describe("silenceFlow (IV-10, spec mục 6.4)", () => {
     assert.equal(isRepeatRequest("Nhắc lại giúp tôi"), true);
     assert.equal(isRepeatRequest("chị có thể nói lại câu hỏi được không ạ"), true);
     assert.equal(isRepeatRequest("em chưa nghe rõ"), true);
+    assert.equal(isRepeatRequest("tôi không nghe rõ câu hỏi"), true);
+    assert.equal(isRepeatRequest("cho em nghe lại câu hỏi"), true);
     assert.equal(isRepeatRequest("Em dùng React hooks để quản lý state của form đăng ký"), false);
     assert.equal(
       isRepeatRequest("Trong dự án em phải lặp lại việc gọi API nhiều lần nên em đã viết một hàm dùng chung cho cả nhóm"),
@@ -151,10 +154,25 @@ describe("silenceFlow (IV-10, spec mục 6.4)", () => {
   it("biên độ phải vượt ngưỡng liên tục ≥ 500 ms", () => {
     let t = trackLoudness(null, 0.5, 0.1, 0);
     assert.equal(t.speaking, false);
-    t = trackLoudness(t.loudSince, 0.5, 0.1, 400);
-    assert.equal(t.speaking, false);
     t = trackLoudness(t.loudSince, 0.5, 0.1, 500);
+    assert.equal(t.speaking, false); // 500 ms tiếng ồn chưa tính là trả lời
+    t = trackLoudness(t.loudSince, 0.5, 0.1, 1499);
+    assert.equal(t.speaking, false);
+    t = trackLoudness(t.loudSince, 0.5, 0.1, 1500);
     assert.equal(t.speaking, true);
-    assert.deepEqual(trackLoudness(t.loudSince, 0.05, 0.1, 600), { loudSince: null, speaking: false });
+    assert.deepEqual(trackLoudness(t.loudSince, 0.05, 0.1, 1600), { loudSince: null, speaking: false });
+  });
+
+  it("ngưỡng tự hiệu chỉnh thấp vẫn không tính tiếng ồn nhỏ là đang nói", () => {
+    let t = trackLoudness(null, 0.1, 0.05, 0);
+    t = trackLoudness(t.loudSince, 0.1, 0.05, 5000);
+    assert.deepEqual(t, { loudSince: null, speaking: false });
+  });
+
+  it("khóa nút Câu tiếp theo khi avatar đang đọc câu / câu nhắc; đọc xong thì mở", () => {
+    assert.equal(isNextLocked({ hrPhase: "asking" }), true);
+    assert.equal(isNextLocked({ hrPhase: "listening", promptSpeaking: true }), true);
+    assert.equal(isNextLocked({ hrPhase: "listening", probeRequesting: true }), true);
+    assert.equal(isNextLocked({ hrPhase: "listening" }), false);
   });
 });

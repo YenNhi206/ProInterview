@@ -6,6 +6,7 @@ import {
   parseSalaryInput,
   salaryBandOf,
   skillReasonLabel,
+  pregenQuestionIndexes,
 } from "./plannedSession.js";
 
 describe("plannedSession (IV-08)", () => {
@@ -40,5 +41,16 @@ describe("plannedSession (IV-08)", () => {
   it("skillReasonLabel", () => {
     assert.equal(skillReasonLabel({ reason: "JD yêu cầu" }), "JD yêu cầu");
     assert.equal(skillReasonLabel({}), "Kỹ năng chính của vị trí");
+  });
+
+  it("pregenQuestionIndexes: dev mặc định 3 câu đầu, biến môi trường ghi đè; production luôn đủ câu", () => {
+    assert.deepEqual(pregenQuestionIndexes(8, undefined, true), [0, 1, 2]);
+    assert.deepEqual(pregenQuestionIndexes(8, "2", true), [0, 1]);
+    assert.equal(pregenQuestionIndexes(8, undefined, false), null);
+    assert.equal(pregenQuestionIndexes(8, "2", false), null); // production bỏ qua biến dù có đặt
+    assert.equal(pregenQuestionIndexes(8, "0", true), null);
+    assert.equal(pregenQuestionIndexes(8, "all", true), null);
+    assert.equal(pregenQuestionIndexes(3, undefined, true), null); // buổi ít câu hơn giới hạn → tạo đủ
+    assert.deepEqual(pregenQuestionIndexes(6, "abc", true), [0, 1, 2]); // giá trị sai → mặc định
   });
 });

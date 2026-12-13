@@ -15,11 +15,18 @@
 
 export const DEFAULT_SILENCE_SETTINGS = Object.freeze({ silenceCheckAfterSec: 10, repromptWaitSec: 8, maxReprompts: 2 });
 
-/** Biên độ phải vượt ngưỡng liên tục bấy nhiêu ms mới tính là đang nói (spec mục 6.1). */
-export const SPEECH_MIN_MS = 500;
+/**
+ * Biên độ phải vượt ngưỡng liên tục bấy nhiêu ms mới tính là đang nói. Spec mục 6.1 ghi 500 ms, nhưng test thật cho
+ * thấy tiếng ồn nền / tiếng thở gần mic đủ 500 ms là câu bị đánh dấu "đã trả lời" và câu nhắc không bao giờ phát.
+ * Lời nói thật đã có Web Speech ra chữ; biên độ chỉ là tín hiệu phụ nên đòi hỏi dài hơn.
+ */
+export const SPEECH_MIN_MS = 1500;
+
+/** Biên độ tối thiểu (0–1, `rms × 4`) để tính là tiếng nói, dù ngưỡng tự hiệu chỉnh thấp hơn. */
+export const SPEECH_MIN_AMPLITUDE = 0.15;
 
 /** Câu ứng viên xin nghe lại (so khớp không dấu). */
-const REPEAT_PHRASES = ["nhac lai", "lap lai", "chua nghe ro", "noi lai", "doc lai"];
+const REPEAT_PHRASES = ["nhac lai", "lap lai", "chua nghe ro", "khong nghe ro", "nghe lai", "noi lai", "doc lai"];
 
 export function stripDiacritics(text) {
   return String(text ?? "")
@@ -183,13 +190,23 @@ export function finalizeSilence(state, now, { byCandidate = true } = {}) {
 }
 
 /**
- * Theo dõi biên độ: trả `{ loudSince, speaking }`; `speaking` true khi vượt ngưỡng liên tục ≥ `SPEECH_MIN_MS`.
+ * Theo dõi biên độ: trả `{ loudSince, speaking }`; `speaking` true khi vượt ngưỡng (không dưới `SPEECH_MIN_AMPLITUDE`)
+ * liên tục ≥ `SPEECH_MIN_MS`.
  */
 export function trackLoudness(loudSince, amplitude, threshold, now) {
-  if (amplitude < threshold) return { loudSince: null, speaking: false };
+  if (amplitude < Math.max(threshold, SPEECH_MIN_AMPLITUDE)) return { loudSince: null, speaking: false };
   const since = loudSince ?? now;
   return { loudSince: since, speaking: now - since >= SPEECH_MIN_MS };
 }
 
 /** Còn bao nhiêu giây thì hiện đồng hồ đếm ngược nổi bật. */
 export const COUNTDOWN_VISIBLE_SEC = 30;
+
+/**
+ * Ứng viên chưa được bấm "Câu tiếp theo" khi avatar còn đang nói: đang đọc câu hỏi / lời dẫn / câu đào sâu
+ * (`hrPhase === "asking"`) hoặc đang phát câu nhắc, đọc lại câu. Bấm lúc đó làm chồng câu hỏi.
+ * Đọc xong thì vẫn được bỏ qua câu (ghi `skipped_by_candidate`, spec mục 6).
+ */
+export function isNextLocked({ hrPhase, promptSpeaking = false, probeRequesting = false } = {}) {
+  return hrPhase === "asking" || Boolean(promptSpeaking) || Boolean(probeRequesting);
+}

@@ -35,6 +35,7 @@ import {
   COUNTDOWN_VISIBLE_SEC,
   createSilenceState,
   finalizeSilence,
+  isNextLocked,
   isRepeatRequest,
   normalizeSilenceSettings,
   silenceReducer,
@@ -44,6 +45,7 @@ import { PROBE_ANSWER_LIMIT_SEC, shouldRequestProbe } from "../../utils/intervie
 import { trackAction } from "../../utils/analytics/analyticsApi.js";
 import { detectRedFlags, redFlagKey } from "../../utils/interview/redFlagDetector.js";
 import { transitionLineOf, answerTimeLimitOf } from "../../utils/interview/plannedSession.js";
+import { buildInterviewAgenda } from "../../utils/interview/interviewAgenda.js";
 import { useDIDStream } from "../../hooks/useDIDStream";
 import { useFaceAnalysis } from "../../hooks/useFaceAnalysis";
 // AILipSyncAvatar removed — portrait now renders as full-panel img in Nhánh 1/2
@@ -66,6 +68,8 @@ const TRANSCRIPT_KEY = "prointerview_transcripts";
    IV-10: còn ≤ 30 giây thì cảnh báo, hết giờ đọc `time_up` và tự chuyển câu. ── */
 const PRESSURE_LIMITS = { quick: 90, star: 150 };
 const MAX_RETRIES_PER_QUESTION = 1;
+// Nút "Câu tiếp theo" khóa khi avatar đang hỏi; quá mốc này (video / D-ID không báo đọc xong) thì mở lại để buổi không kẹt.
+const ASKING_UNLOCK_AFTER_MS = 90_000;
 
 /* ── HR assets ───────────────────────────────────────────── */
 const HR_IDLE_URLS = {
@@ -249,15 +253,123 @@ function Waveform({ active, color = "#9B6DFF" }) {
   );
 }
 
+/* ── IV-10: video câu nhắc đã warmup (IV-19) ─────────────────
+   Tải sẵn (ẩn) ngay khi vào phòng để lúc cần phát là có ngay; phát đè lên khung HR. `play(key)` trả false khi câu
+   nhắc chưa có video hoặc phát lỗi → phòng đọc bằng giọng trình duyệt. */
+function PromptVideoLayer({ videos, controlRef }) {
+  const elsRef = useRef({});
+  const cancelRef = useRef(null);
+  const [activeKey, setActiveKey] = useState(null);
+
+  useEffect(() => {
+    if (!controlRef) return undefined;
+    const api = {
+      play: (key) => new Promise((resolve) => {
+        const v = elsRef.current[key];
+        if (!v || v.error) { resolve(false); return; }
+        cancelRef.current?.();
+        let finished = false;
+        let guard = null;
+        const finish = (ok) => {
+          if (finished) return;
+          finished = true;
+          clearTimeout(guard);
+          v.removeEventListener("ended", onEnd);
+          v.removeEventListener("error", onErr);
+          v.pause();
+          cancelRef.current = null;
+          setActiveKey(null);
+          resolve(ok);
+        };
+        const onEnd = () => finish(true);
+        const onErr = () => finish(false);
+        v.addEventListener("ended", onEnd);
+        v.addEventListener("error", onErr);
+        const sec = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 15;
+        guard = setTimeout(() => finish(true), sec * 1000 + 3000);
+        cancelRef.current = () => finish(true);
+        setActiveKey(key);
+        try { v.currentTime = 0; } catch (_) { /* bỏ qua */ }
+        v.play().catch(() => finish(false));
+      }),
+      stop: () => cancelRef.current?.(),
+    };
+    controlRef.current = api;
+    return () => {
+      cancelRef.current?.();
+      if (controlRef.current === api) controlRef.current = null;
+    };
+  }, [controlRef]);
+
+  return Object.entries(videos ?? {})
+    .filter(([, url]) => Boolean(url))
+    .map(([key, url]) => (
+      <video
+        key={key}
+        ref={(el) => { if (el) elsRef.current[key] = el; else delete elsRef.current[key]; }}
+        src={url}
+        preload="auto"
+        playsInline
+        className="absolute inset-0 z-20 h-full w-full object-cover object-center"
+        style={{ display: activeKey === key ? "block" : "none" }}
+      />
+    ));
+}
+
 /* ── Full-panel HR Video ─────────────────────────────────── */
-function HRVideoPanel({ questionVideoUrl, hrPhase, onAskingDone, isListening, muted = false }) {
+function HRVideoPanel({ questionVideoUrl, hrPhase, onAskingDone, isListening, muted = false, controlRef = null }) {
   const videoRef  = useRef(null);
   const [videoState, setVideoState] = useState("loading");
+  const [replaying, setReplaying] = useState(false);
   const doneRef = useRef(false);
+  const cancelReplayRef = useRef(null);
+
+  // IV-10: phát lại video câu hỏi đang có trong phòng (ứng viên xin nhắc lại / lần nhắc thứ hai). Video đã tải nên
+  // phát gần như ngay; không gọi API, không render video mới. Trả false khi không phát được → phòng đọc bằng giọng
+  // trình duyệt.
+  useEffect(() => {
+    if (!controlRef) return undefined;
+    const api = {
+      replay: () => new Promise((resolve) => {
+        const v = videoRef.current;
+        if (!v || muted || v.readyState < 2) { resolve(false); return; }
+        cancelReplayRef.current?.();
+        let finished = false;
+        let guard = null;
+        const finish = (ok) => {
+          if (finished) return;
+          finished = true;
+          clearTimeout(guard);
+          v.removeEventListener("ended", onEnd);
+          v.removeEventListener("error", onErr);
+          cancelReplayRef.current = null;
+          setReplaying(false);
+          resolve(ok);
+        };
+        const onEnd = () => finish(true);
+        const onErr = () => finish(false);
+        v.addEventListener("ended", onEnd);
+        v.addEventListener("error", onErr);
+        const sec = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 30;
+        guard = setTimeout(() => finish(true), sec * 1000 + 2000);
+        cancelReplayRef.current = () => { v.pause(); finish(true); };
+        setReplaying(true);
+        try { v.currentTime = 0; } catch (_) { /* bỏ qua */ }
+        v.play().catch(() => finish(false));
+      }),
+      stop: () => cancelReplayRef.current?.(),
+    };
+    controlRef.current = api;
+    return () => {
+      cancelReplayRef.current?.();
+      if (controlRef.current === api) controlRef.current = null;
+    };
+  }, [controlRef, muted]);
 
   useEffect(() => {
     const v = videoRef.current;
     if (!v) return;
+    cancelReplayRef.current?.();
     doneRef.current = false;
     setVideoState("loading");
     const onCanPlay = () => { setVideoState("playing"); v.play().catch(() => {}); };
@@ -321,7 +433,7 @@ function HRVideoPanel({ questionVideoUrl, hrPhase, onAskingDone, isListening, mu
           )}
         </div>
       )}
-      {videoState === "done" && isListening && (
+      {videoState === "done" && isListening && !replaying && (
         <div className="pointer-events-none absolute inset-0" style={{ background: "rgba(0,0,0,0.2)" }}>
           <div className="absolute right-3 top-3">
             <div className="flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold text-white"
@@ -332,7 +444,7 @@ function HRVideoPanel({ questionVideoUrl, hrPhase, onAskingDone, isListening, mu
           </div>
         </div>
       )}
-      {hrPhase === "asking" && videoState === "playing" && (
+      {((hrPhase === "asking" && videoState === "playing") || replaying) && (
         <div className="absolute top-3 right-3 z-10">
           <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold"
             style={{ background: "rgba(110,53,232,0.85)", backdropFilter: "blur(8px)" }}>
@@ -480,7 +592,6 @@ export default function InterviewRoom() {
   // Track whether the WebRTC stream was forcibly closed after the max-duration guard.
   // When true, isDIDActive becomes false → TTS fallback takes over (free, no per-minute charge).
   const [didSessionExpired, setDidSessionExpired] = useState(false);
-  const isDIDActive = !didSessionExpired && Boolean(DID_API_KEY) && didStatus !== "error";
 
   // True only when the D-ID WebRTC video element has actually started playing frames.
   // Controls opacity of the video overlay on top of the portrait background.
@@ -520,7 +631,16 @@ export default function InterviewRoom() {
   );
   const videoUrls = baseVideoUrls ?? [];
   const hasPregenVideos = Array.isArray(videoUrls) && videoUrls.some(Boolean);
+  // Buổi đã có video tạo sẵn thì không kết nối D-ID stream (effect kết nối bỏ qua): câu thiếu video (ví dụ ngoài giới
+  // hạn `VITE_INTERVIEW_PREGEN_LIMIT`) phải rơi về giọng trình duyệt, không chờ một stream không bao giờ mở.
+  const isDIDActive = !hasPregenVideos && !didSessionExpired && Boolean(DID_API_KEY) && didStatus !== "error";
   const displayQuestionCount = QUESTIONS.length;
+  // Màn "Sẵn sàng": kịch bản buổi theo phần, thời lượng ước tính (câu không có mốc giờ dùng mốc ngắn).
+  const agenda = useMemo(
+    () => buildInterviewAgenda(QUESTION_OBJECTS ?? [], { defaultAnswerSec: PRESSURE_LIMITS.quick }),
+    [QUESTION_OBJECTS],
+  );
+  const [probesEnabled, setProbesEnabled] = useState(false);
 
   /* ── UI state ─────────────────────────────────────────── */
   const [phase,             setPhase]             = useState("ready");
@@ -583,6 +703,14 @@ export default function InterviewRoom() {
   const probeRequestRef    = useRef(false); // đang chờ server chọn câu đào sâu: chặn bấm "Câu tiếp theo" lần hai
   const [probeRequesting, setProbeRequesting] = useState(false);
   const [probeText, setProbeText] = useState("");
+  /* ── IV-10: avatar nói lại bằng video đã có (không render mới). Câu nhắc: video warmup; đọc lại câu: video câu. ── */
+  const [promptVideos, setPromptVideos] = useState({});
+  const promptVideoCtrlRef = useRef(null);   // PromptVideoLayer: play(key) / stop()
+  const hrVideoCtrlRef     = useRef(null);   // HRVideoPanel câu hiện tại: replay() / stop()
+  const [promptSpeaking, setPromptSpeaking] = useState(false); // đang phát câu nhắc / đọc lại câu
+  const repeatCooldownUntilRef = useRef(0); // vừa đọc lại xong: bỏ qua đuôi lời xin nhắc lại còn sót
+  const [askingStuck, setAskingStuck] = useState(false); // van an toàn: avatar "đang hỏi" quá lâu thì mở nút
+  const nextLockedRef      = useRef(false);
   const dispatchSilence = useCallback((action) => {
     const r = silenceReducer(silenceRef.current, { ...action, now: Date.now() });
     silenceRef.current = r.state;
@@ -650,7 +778,9 @@ export default function InterviewRoom() {
       if (!res.success) return;
       silenceSettingsRef.current = normalizeSilenceSettings(res.silence);
       promptLinesRef.current = res.promptLines ?? {};
+      setPromptVideos(res.promptVideos ?? {});
       probesRef.current = res.probes ?? { enabled: false, stages: [] };
+      setProbesEnabled(Boolean(res.probes?.enabled));
       silenceRef.current = { ...silenceRef.current, settings: silenceSettingsRef.current };
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -796,6 +926,8 @@ export default function InterviewRoom() {
     currentQRef.current = currentQ;
     promptRunRef.current += 1;
     loudSinceRef.current = null;
+    promptVideoCtrlRef.current?.stop();
+    setPromptSpeaking(false);
     const wasBlocked = silenceRef.current.phase === "mic_blocked";
     silenceRef.current = createSilenceState(silenceSettingsRef.current);
     setSilencePhase("asking");
@@ -965,10 +1097,12 @@ export default function InterviewRoom() {
         if (event.results[i].isFinal) finalText += event.results[i][0].transcript;
         else interimText += event.results[i][0].transcript;
       }
-      // IV-10 (S4): "nhắc lại giúp tôi" khi chưa trả lời gì → đọc lại câu hỏi, không ghi vào câu trả lời.
-      if (finalText && isRepeatRequest(finalText) && transcriptRef.current.trim().split(/\s+/).filter(Boolean).length < 3) {
+      // IV-10 (S4): "nhắc lại giúp tôi" khi chưa trả lời gì → phát lại câu hỏi, không ghi vào câu trả lời. Nhận ngay từ
+      // kết quả tạm (Chrome chỉ chốt kết quả sau 1–2 giây im lặng, chờ thì avatar nhắc lại trễ).
+      const heard = finalText || interimText;
+      if (heard && isRepeatRequest(heard) && transcriptRef.current.trim().split(/\s+/).filter(Boolean).length < 3) {
         setInterimTranscript("");
-        dispatchSilence({ type: "repeat_request" });
+        if (Date.now() >= repeatCooldownUntilRef.current) dispatchSilence({ type: "repeat_request" });
         return;
       }
       if ((finalText || interimText).trim() && !isRepeatRequest(finalText || interimText)) {
@@ -1242,9 +1376,21 @@ export default function InterviewRoom() {
     try { recognitionRef.current?.start(); } catch (_) {}
   };
 
+  /** Dừng mọi tiếng avatar đang phát (video câu nhắc, video đọc lại, giọng trình duyệt) trước khi rời câu. */
+  const stopAvatarSpeech = () => {
+    promptVideoCtrlRef.current?.stop();
+    hrVideoCtrlRef.current?.stop();
+    window.speechSynthesis?.cancel();
+    setTtsSpeaking(false);
+    setPromptSpeaking(false);
+  };
+
   const handleNextQuestion = (opts) => {
     // IV-15: đang chờ server chọn câu đào sâu → bỏ qua lần bấm thêm (tránh lưu lại câu trả lời, hỏi đào sâu hai lần).
     if (probeRequestRef.current) return;
+    // Avatar còn đang nói thì ứng viên chưa được sang câu (chồng câu hỏi); hệ thống tự chuyển câu vẫn được.
+    if (opts?.byCandidate !== false && nextLockedRef.current) return;
+    stopAvatarSpeech();
     isListeningRef.current = false;
     recognitionRef.current?.abort();
     setIsListening(false);
@@ -1291,16 +1437,25 @@ export default function InterviewRoom() {
     const stillHere = () => promptRunRef.current === run;
     isListeningRef.current = false;
     recognitionRef.current?.abort();
+    setPromptSpeaking(true);
     for (const e of effects) {
       if (!stillHere()) return;
-      if (e.type === "say") await speakAsync(promptLinesRef.current[e.key]);
-      else if (e.type === "repeat_question") await speakAsync(QUESTIONS[currentQRef.current]);
-      else if (e.type === "next_question") {
+      if (e.type === "say") {
+        // Video câu nhắc đã warmup; chưa có video hoặc phát lỗi → giọng trình duyệt.
+        const played = await promptVideoCtrlRef.current?.play(e.key);
+        if (!played && stillHere()) await speakAsync(promptLinesRef.current[e.key]);
+      } else if (e.type === "repeat_question") {
+        // Phát lại video câu đã có (không gọi API tạo video); câu không có video → giọng trình duyệt.
+        const replayed = await hrVideoCtrlRef.current?.replay();
+        if (!replayed && stillHere()) await speakAsync(QUESTIONS[currentQRef.current]);
+      } else if (e.type === "next_question") {
         handleNextRef.current?.({ byCandidate: false });
         return;
       }
     }
     if (!stillHere()) return;
+    setPromptSpeaking(false);
+    repeatCooldownUntilRef.current = Date.now() + 1500;
     if (!silenceRef.current.micMuted) {
       isListeningRef.current = true;
       try { recognitionRef.current?.start(); } catch (_) {}
@@ -1332,6 +1487,17 @@ export default function InterviewRoom() {
   // IV-10: còn ≤ 30 giây thì đồng hồ chuyển sang cảnh báo.
   const pressureUrgent     = !isPressureOvertime && pressureRemaining <= COUNTDOWN_VISIBLE_SEC;
   const retryUsedUp = (retryCounts[currentQ] ?? 0) >= MAX_RETRIES_PER_QUESTION;
+  // Avatar đang đọc câu hỏi / lời dẫn / câu nhắc → khóa "Câu tiếp theo" (đọc xong vẫn được bỏ qua câu).
+  const nextLocked = phase === "question" && !askingStuck && isNextLocked({ hrPhase, promptSpeaking, probeRequesting });
+  nextLockedRef.current = nextLocked;
+
+  /* ── Van an toàn: avatar ở trạng thái "đang hỏi" quá lâu (video / D-ID không báo xong) thì mở nút để không kẹt buổi ── */
+  useEffect(() => {
+    setAskingStuck(false);
+    if (phase !== "question" || hrPhase !== "asking") return undefined;
+    const t = setTimeout(() => setAskingStuck(true), ASKING_UNLOCK_AFTER_MS);
+    return () => clearTimeout(t);
+  }, [phase, hrPhase, currentQ]);
 
   /* ── IV-10: hết giờ trả lời → đọc `time_up` rồi tự chuyển câu ── */
   useEffect(() => {
@@ -1388,39 +1554,68 @@ export default function InterviewRoom() {
 
                 <div className="flex min-w-0 flex-col gap-4">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-violet-500">Sẵn sàng</p>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-violet-500">Kịch bản buổi phỏng vấn</p>
                     <h3 className="mt-1 text-xl font-bold leading-tight text-violet-950 sm:text-2xl">
                       Phỏng vấn với <span className="text-[#6d28d9]">{hrName}</span>
                     </h3>
-                    <p className="mt-1.5 text-sm leading-relaxed text-violet-600">
-                      Buổi phỏng vấn gồm{" "}
-                      <span className="font-semibold text-violet-900">{displayQuestionCount} câu hỏi</span>
-.
-                      AI sẽ phân tích giọng nói, ánh mắt và ngôn ngữ cơ thể.
-                    </p>
+                    <div className="mt-2.5 flex flex-wrap gap-2 text-xs font-semibold">
+                      <span className="rounded-full border border-violet-200 bg-violet-50 px-2.5 py-1 text-violet-800">
+                        {agenda.sections.length} phần · {agenda.totalQuestions} câu
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-full border border-violet-200 bg-violet-50 px-2.5 py-1 text-violet-800">
+                        <Clock className="h-3.5 w-3.5" aria-hidden /> Khoảng {agenda.totalMinutes} phút trả lời
+                      </span>
+                      <span className="rounded-full border border-violet-200 bg-violet-50 px-2.5 py-1 text-violet-800">
+                        {agenda.scoredCount} câu được chấm điểm
+                      </span>
+                    </div>
                   </div>
 
-                  <ul className="flex flex-col gap-2">
-                    {Array.from({ length: displayQuestionCount }).map((_, i) => {
-                      const q = QUESTIONS[i];
-                      const dimmed = false;
-                      return (
-                        <li key={i}
-                          className={`flex min-h-[2.5rem] items-center gap-3 rounded-[12px] border px-3 py-2 ${
-                            dimmed ? "border-violet-100 bg-violet-50/40 opacity-65" : "border-violet-200/70 bg-violet-50/30"
-                          }`}>
-                          <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                            dimmed ? "bg-violet-100 text-violet-300" : "bg-violet-200/80 text-[#6d28d9]"
-                          }`}>
-                            {i + 1}
-                          </span>
-                          <p className={`min-w-0 flex-1 text-xs leading-snug ${dimmed ? "text-violet-400" : "text-violet-800"}`}>
-                            {q}
+                  <ol className="relative flex flex-col gap-4">
+                    {agenda.sections.map((section, si) => (
+                      <li key={`${section.stage ?? "q"}-${si}`} className="relative pl-9">
+                        {si < agenda.sections.length - 1 && (
+                          <span className="absolute top-8 bottom-[-1rem] left-[13px] w-px bg-violet-200" aria-hidden />
+                        )}
+                        <span className="absolute top-0.5 left-0 flex h-7 w-7 items-center justify-center rounded-full bg-[#6d28d9] text-xs font-bold text-white">
+                          {si + 1}
+                        </span>
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                          <p className="text-sm font-bold text-violet-950">
+                            Phần {si + 1}: {section.label}
                           </p>
-                        </li>
-                      );
-                    })}
-                  </ul>
+                          <p className="text-xs font-medium text-violet-500">~{section.minutes} phút</p>
+                        </div>
+                        {section.hint && <p className="mt-0.5 text-xs text-violet-600">{section.hint}</p>}
+                        <ul className="mt-2 flex flex-col gap-1.5">
+                          {section.questions.map((q) => (
+                            <li key={q.index}
+                              className="flex items-start gap-2.5 rounded-[12px] border border-violet-200/70 bg-violet-50/30 px-3 py-2">
+                              <span className="mt-px shrink-0 text-xs font-bold text-[#6d28d9]">Câu {q.index + 1}</span>
+                              <p className="min-w-0 flex-1 text-xs leading-snug text-violet-800">{q.text}</p>
+                              {!q.scored && (
+                                <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                                  Không chấm điểm
+                                </span>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      </li>
+                    ))}
+                  </ol>
+
+                  <div className="rounded-[12px] border border-violet-200/70 bg-white px-3.5 py-3 text-xs leading-relaxed text-violet-700">
+                    <p className="font-semibold text-violet-900">Trong buổi phỏng vấn</p>
+                    <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                      <li>{hrName} đọc từng câu; bạn trả lời bằng giọng nói rồi bấm "Câu tiếp theo".</li>
+                      <li>Im lặng lâu, {hrName} sẽ nhắc và có thể đọc lại câu hỏi trước khi chuyển câu.</li>
+                      {probesEnabled && (
+                        <li>Gói Pro: sau câu trả lời ở phần CV, kỹ thuật hoặc hành vi, {hrName} có thể hỏi thêm một câu để làm rõ.</li>
+                      )}
+                      {!trialMode && <li>Kết quả được chuyên gia duyệt trước khi gửi cho bạn.</li>}
+                    </ul>
+                  </div>
 
                   <div className="mt-1 flex flex-col gap-2.5 pt-1">
                     <button type="button" onClick={() => setPhase("question")}
@@ -1635,6 +1830,7 @@ export default function InterviewRoom() {
                 onAskingDone={startListening}
                 muted={false}
                 isListening={isListening}
+                controlRef={hrVideoCtrlRef}
               />
             )}
             {/* ── Nhánh 1: D-ID WebRTC — portrait full panel + video overlay khi stream sẵn sàng ── */}
@@ -1756,7 +1952,8 @@ export default function InterviewRoom() {
                 isListening={isListening}
               />
             )}
-            <div className="absolute bottom-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-lg"
+            <PromptVideoLayer videos={promptVideos} controlRef={promptVideoCtrlRef} />
+            <div className="absolute bottom-3 left-3 z-30 flex items-center gap-1.5 px-2.5 py-1 rounded-lg"
               style={{ background: "rgba(0,0,0,0.7)", backdropFilter: "blur(8px)" }}>
               <span className="text-white text-xs font-medium">{hrName}</span>
               <span className="text-white/40 text-xs">· HR AI</span>
@@ -1944,14 +2141,16 @@ export default function InterviewRoom() {
           </div>
 
           {currentQ < QUESTIONS.length - 1 ? (
-            <button type="button" onClick={handleNextQuestion} disabled={probeRequesting}
+            <button type="button" onClick={handleNextQuestion} disabled={nextLocked}
+              title={nextLocked ? "Đợi HR nói xong rồi mới sang câu tiếp theo" : undefined}
               className="liquid-glass-strong flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold text-white transition-all hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100">
-              Câu tiếp theo <CaretRight className="h-4 w-4 text-[#93f72b]" />
+              {nextLocked ? "Đợi HR nói xong" : "Câu tiếp theo"} <CaretRight className="h-4 w-4 text-[#93f72b]" />
             </button>
           ) : (
-            <button type="button" onClick={handleNextQuestion} disabled={probeRequesting}
+            <button type="button" onClick={handleNextQuestion} disabled={nextLocked}
+              title={nextLocked ? "Đợi HR nói xong rồi mới hoàn thành" : undefined}
               className="liquid-glass-strong flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold text-white transition-all hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100">
-              Hoàn thành <CheckCircle className="h-4 w-4 text-[#93f72b]" />
+              {nextLocked ? "Đợi HR nói xong" : "Hoàn thành"} <CheckCircle className="h-4 w-4 text-[#93f72b]" />
             </button>
           )}
         </div>
