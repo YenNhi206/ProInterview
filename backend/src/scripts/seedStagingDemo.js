@@ -17,6 +17,8 @@ import { LearningPath } from "../models/LearningPath.js";
 import { LearningPathSession } from "../models/LearningPathSession.js";
 import { MentorshipRequest } from "../models/MentorshipRequest.js";
 import { ModerationItem } from "../models/ModerationItem.js";
+// recomputeCompetencyProfile populate Course (khóa học đã học): script không nạp app nên phải đăng ký model.
+import "../models/Course.js";
 import { recomputeCompetencyProfile } from "../services/competencyProfileService.js";
 import { RUBRIC_SHARING_TERMS } from "../config/rubricSharingTerms.js";
 import { BASELINE_QUESTIONS } from "../config/baselineQuestions.js";

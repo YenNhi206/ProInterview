@@ -32,6 +32,9 @@ export const INTERVIEW_PROMPT_LINES = Object.freeze({
 /** Lời dẫn và câu nhắc phòng phỏng vấn cần trong lúc trả lời (IV-10). */
 export const ROOM_PROMPT_LINE_KEYS = ["silence_check", "repeat_intro", "move_next", "mic_issue", "time_up"];
 
+/** Câu nhắc phát thành tiếng trong phòng: có video warmup sẵn (IV-19); `mic_issue` chỉ hiện chữ nên không có. */
+export const ROOM_PROMPT_VIDEO_KEYS = ["silence_check", "repeat_intro", "move_next", "time_up"];
+
 /** Chữ của một lời dẫn; key lạ hoặc rỗng → "". */
 export function promptLineText(key) {
   return (key && INTERVIEW_PROMPT_LINES[key]) || "";

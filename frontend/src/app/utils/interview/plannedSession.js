@@ -43,3 +43,24 @@ export const SALARY_BAND_LABELS = {
 export function skillReasonLabel(skill) {
   return skill?.reason || "Kỹ năng chính của vị trí";
 }
+
+/** Số câu đầu buổi được tạo video avatar khi chạy dev, nếu không đặt `VITE_INTERVIEW_PREGEN_LIMIT`. */
+export const DEV_PREGEN_LIMIT = 3;
+
+/**
+ * Chỉ số câu cần tạo video trước khi vào phòng. Video được tạo cho mọi câu ngay lúc vào phòng (trừ credit D-ID /
+ * ElevenLabs), nên khi test ở dev chỉ tạo N câu đầu; câu sau đọc bằng giọng trình duyệt.
+ * Chỉ áp dụng ở dev: bản build production luôn tạo đủ câu, bỏ qua `VITE_INTERVIEW_PREGEN_LIMIT` dù có đặt.
+ * - `limitRaw` (giá trị `VITE_INTERVIEW_PREGEN_LIMIT`): số nguyên > 0 → N câu đầu; `0` hoặc `all` → đủ câu;
+ *   trống / sai → `DEV_PREGEN_LIMIT`.
+ * @returns {number[] | null} null = mọi câu của buổi
+ */
+export function pregenQuestionIndexes(total, limitRaw, isDev) {
+  if (!isDev) return null;
+  const raw = String(limitRaw ?? "").trim().toLowerCase();
+  if (raw === "0" || raw === "all") return null;
+  const limit = /^\d+$/.test(raw) ? Number(raw) : DEV_PREGEN_LIMIT;
+  const count = Math.max(0, Number(total) || 0);
+  if (limit >= count) return null;
+  return Array.from({ length: limit }, (_, i) => i);
+}

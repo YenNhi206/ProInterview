@@ -145,6 +145,9 @@ Production cần thêm `REFRESH_TOKEN_PEPPER` (server exit nếu thiếu).
 ```env
 VITE_GOOGLE_CLIENT_ID=<giống backend>
 # VITE_API_URL: để trống ở dev (Vite proxy) và trên Vercel (vercel.json rewrite /api → Render)
+# VITE_INTERVIEW_PREGEN_LIMIT: CHỈ dev (`npm run dev`) — số câu đầu buổi được tạo video avatar trước khi vào phòng,
+#   câu sau đọc bằng giọng trình duyệt (tiết kiệm credit D-ID/ElevenLabs khi test). Trống = 3; `0` / `all` = đủ câu.
+#   Bản build production bỏ qua biến này, luôn tạo đủ câu; không đặt biến này trên Vercel.
 ```
 
 `API_BASE_URL` và `apiUrl()` nằm ở `frontend/src/app/api/http.js`.

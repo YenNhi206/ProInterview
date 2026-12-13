@@ -132,7 +132,26 @@ describe("Xử lý im lặng (IV-10)", () => {
     r = await call(customer, "GET", `/sessions/${legacy._id}/room-config`);
     assert.deepEqual(r.body.silence, { silenceCheckAfterSec: 10, repromptWaitSec: 8, maxReprompts: 2 });
 
+    // Chưa warmup video câu nhắc → không có link, phòng đọc bằng giọng trình duyệt.
+    assert.deepEqual(r.body.promptVideos, {});
+
     assert.equal((await call(other, "GET", `/sessions/${planned._id}/room-config`)).status, 404);
     assert.equal((await call(customer, "GET", "/sessions/khong-hop-le/room-config")).status, 400);
+  });
+
+  it("room-config trả link video câu nhắc đã có trong cache theo giới tính HR của buổi (không render mới)", async () => {
+    const { cacheSet } = await import("../services/cacheService.js");
+    const { videoCacheKeyOf } = await import("../services/avatarService.js");
+    await cacheSet(videoCacheKeyOf(INTERVIEW_PROMPT_LINES.silence_check, { gender: "male" }), "https://cdn.test/silence-male.mp4", 600);
+    await cacheSet(videoCacheKeyOf(INTERVIEW_PROMPT_LINES.repeat_intro, { gender: "female" }), "https://cdn.test/repeat-female.mp4", 600);
+
+    const male = await newSession({ hrGender: "male" });
+    let r = await call(customer, "GET", `/sessions/${male._id}/room-config`);
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.body.promptVideos, { silence_check: "https://cdn.test/silence-male.mp4" });
+
+    const female = await newSession();
+    r = await call(customer, "GET", `/sessions/${female._id}/room-config`);
+    assert.deepEqual(r.body.promptVideos, { repeat_intro: "https://cdn.test/repeat-female.mp4" });
   });
 });

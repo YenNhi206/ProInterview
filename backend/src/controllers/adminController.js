@@ -22,6 +22,7 @@ import { getPlatformBehavior, getUserJourney } from "../services/analyticsServic
 import { CVAnalysis, CV_ANALYSIS_DONE_FILTER } from "../models/CVAnalysis.js";
 import { EXCLUDE_LEARNING_PATH_BOOKINGS } from "../utils/learningPathBookingMoney.js";
 import { sessionTypesForHourly } from "../utils/mentorPricing.js";
+import { VISIBLE_OVERALL_SCORE_EXPR, visibleOverallScoreFilter } from "../utils/sessionEvaluation.js";
 import { closePrescreenItem } from "../services/coursePrescreenService.js";
 import {
   bookingRevenueRow,
@@ -1082,15 +1083,16 @@ export const AdminController = {
           {
             $match: {
               status: "completed",
-              "feedback.overallScore": { $exists: true, $gt: 0 },
+              ...visibleOverallScoreFilter({ $gt: 0 }),
               createdAt: { $gte: since7d },
             },
           },
-          { $group: { _id: null, avgScore: { $avg: "$feedback.overallScore" }, count: { $sum: 1 } } },
+          { $group: { _id: null, avgScore: { $avg: VISIBLE_OVERALL_SCORE_EXPR }, count: { $sum: 1 } } },
         ]),
+        // IV-11: buổi theo kịch bản chỉ tính khi moderator đã chốt (`finalEvaluation`).
         InterviewSession.countDocuments({
           status: "completed",
-          "feedback.overallScore": { $gte: 80 },
+          ...visibleOverallScoreFilter({ $gte: 80 }),
         }),
         // planAtTime lưu đúng gói của user LÚC tạo phiên — dùng để đếm số tài khoản
         // free (chưa nâng cấp) đã từng dùng thử phỏng vấn AI, không cần field mới.
@@ -1759,12 +1761,12 @@ export const AdminController = {
         InterviewSession.aggregate([
           { $match: {
             status: "completed",
-            "feedback.overallScore": { $exists: true, $gt: 0 },
+            ...visibleOverallScoreFilter({ $gt: 0 }),
             createdAt: { $gte: since },
           }},
           { $group: {
             _id:      null,
-            avgScore: { $avg: "$feedback.overallScore" },
+            avgScore: { $avg: VISIBLE_OVERALL_SCORE_EXPR },
             count:    { $sum: 1 },
           }},
         ]),
@@ -1797,7 +1799,7 @@ export const AdminController = {
         // Few-shot pool: completed sessions with high scores (eligible as training examples)
         InterviewSession.countDocuments({
           status: "completed",
-          "feedback.overallScore": { $gte: 80 },
+          ...visibleOverallScoreFilter({ $gte: 80 }),
         }),
 
         // All-time total (N-07: bỏ buổi abandoned)

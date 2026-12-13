@@ -193,7 +193,13 @@ export async function getInterviewRoomConfig(sessionId) {
     });
     const body = await res.json().catch(() => ({}));
     return res.ok && body.success
-      ? { success: true, silence: body.silence, promptLines: body.promptLines, probes: body.probes ?? { enabled: false, stages: [] } }
+      ? {
+        success: true,
+        silence: body.silence,
+        promptLines: body.promptLines,
+        promptVideos: body.promptVideos ?? {},
+        probes: body.probes ?? { enabled: false, stages: [] },
+      }
       : { success: false };
   } catch {
     return { success: false };

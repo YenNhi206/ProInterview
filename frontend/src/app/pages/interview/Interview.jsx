@@ -40,7 +40,7 @@ import {
   getInterviewRoles,
   previewInterviewPlan,
 } from "../../api/interviewsApi.js";
-import { parseSalaryInput, salaryBandOf, SALARY_BAND_LABELS, skillReasonLabel } from "../../utils/interview/plannedSession.js";
+import { parseSalaryInput, pregenQuestionIndexes, salaryBandOf, SALARY_BAND_LABELS, skillReasonLabel } from "../../utils/interview/plannedSession.js";
 import { fetchCvAnalysisById } from "../../api/cvApi.js";
 import { CV_JD_CARD_CLASS } from "../../components/cv/CvJdAnalysisFrame";
 import { CUSTOMER_SHELL_GUTTER, CUSTOMER_SHELL_MAX } from "../../components/layout/customerShellLayout";
@@ -779,8 +779,15 @@ export function Interview() {
           const pregenTimeout = new Promise((resolve) =>
             setTimeout(() => resolve({ success: false, timedOut: true }), 150_000)
           );
+          // Chỉ ở dev: tạo video N câu đầu (mặc định 3) để test không tốn credit cho câu chưa tới; câu sau đọc bằng
+          // giọng trình duyệt. Bản build production luôn tạo đủ câu.
+          const questionIndexes = pregenQuestionIndexes(
+            questions?.length ?? 0,
+            import.meta.env.VITE_INTERVIEW_PREGEN_LIMIT,
+            import.meta.env.DEV,
+          );
           const pregenResult = await Promise.race([
-            pregenerateInterviewVideos(sessionId, { gender: hrGender }),
+            pregenerateInterviewVideos(sessionId, { gender: hrGender, ...(questionIndexes && { questionIndexes }) }),
             pregenTimeout,
           ]);
           if (pregenResult.success && pregenResult.videoUrls?.some(Boolean)) {

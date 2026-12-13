@@ -191,7 +191,8 @@ import { SHRM_LEVELS } from "../utils/evaluationCompleteness.js";
 import { rubricFeedbackByQuestion, scoreCompanyRubrics, scoreMissingRubricsWithClaim } from "../services/rubricScoringService.js";
 import { getInterviewSilenceSettings } from "../services/systemSettingsService.js";
 import { RESPONSE_STATUSES, sanitizeInteractionEvents } from "../constants/interviewInteraction.js";
-import { ROOM_PROMPT_LINE_KEYS, promptLineText } from "../config/interviewPromptLines.js";
+import { ROOM_PROMPT_LINE_KEYS, ROOM_PROMPT_VIDEO_KEYS, promptLineText } from "../config/interviewPromptLines.js";
+import { getCachedVideoUrl } from "../services/avatarService.js";
 import { defaultSettings } from "../config/systemSettings.js";
 import { isValidObjectId } from "mongoose";
 import { PROBE_STAGES, probesEnabledByFlag } from "../config/interviewProbes.js";
@@ -560,13 +561,25 @@ export const InterviewsController = {
   getRoomConfig: async (req, res) => {
     if (!isValidObjectId(req.params.id)) return res.status(400).json({ success: false, error: "id không hợp lệ." });
     const session = await InterviewSession.findOne({ _id: req.params.id, userId: req.userId })
-      .select("plan.silence plan.probesEnabled")
+      .select("plan.silence plan.probesEnabled hrGender")
       .lean();
     if (!session) return res.status(404).json({ success: false, error: "Không tìm thấy" });
+    // Video câu nhắc đã warmup (IV-19) theo giới tính HR của buổi; chỉ đọc cache, câu chưa có video → phòng đọc
+    // bằng giọng trình duyệt. Cache lỗi không làm hỏng cấu hình phòng.
+    const promptVideos = {};
+    await Promise.all(ROOM_PROMPT_VIDEO_KEYS.map(async (k) => {
+      try {
+        const url = await getCachedVideoUrl(promptLineText(k), { gender: session.hrGender === "male" ? "male" : "female" });
+        if (url) promptVideos[k] = url;
+      } catch (err) {
+        logger.warn("room_prompt_video_lookup_failed", { key: k, error: err.message });
+      }
+    }));
     res.json({
       success: true,
       silence: session.plan?.silence ?? defaultSettings("interview"),
       promptLines: Object.fromEntries(ROOM_PROMPT_LINE_KEYS.map((k) => [k, promptLineText(k)])),
+      promptVideos,
       // IV-15: phòng chỉ hỏi chọn câu đào sâu sau câu thuộc các giai đoạn này.
       probes: { enabled: Boolean(session.plan?.probesEnabled), stages: PROBE_STAGES },
     });
