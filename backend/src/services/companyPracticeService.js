@@ -28,6 +28,7 @@ import { httpError } from "../utils/apiErrors.js";
 import { isTransferPaymentExpired, resolvePaymentExpiresAt } from "../utils/transferPaymentExpiry.js";
 import { notifyCompanyPractice } from "./companyPracticeNotify.js";
 import { roundEventDTO } from "./companyPracticeRoundEvents.js";
+import { proposalForfeitsIfUnanswered } from "../utils/practiceProposal.js";
 
 export const PRACTICE_STATUS_LABEL = {
   pending_payment: "Chờ thanh toán",
@@ -67,6 +68,9 @@ export function roundDTO(round) {
     timeSlot: round.timeSlot || "",
     proposedAt: round.proposedAt ?? null,
     proposalNote: round.proposalNote || "",
+    /** Lịch đang chờ trả lời: true → tới giờ mà ứng viên chưa trả lời thì vòng bị huỷ, không hoàn tiền (báo trước ≥ 24h);
+     *  false → vòng quay về chờ HR xếp lại (A-04). */
+    unansweredForfeits: round.status === "proposed" ? proposalForfeitsIfUnanswered(round) : false,
     /** Lần gần nhất ứng viên báo không tham gia (giờ đã xếp + lý do), để HR xếp lại. */
     lastDecline: round.declines?.length ? round.declines[round.declines.length - 1] : null,
     declineCount: round.declines?.length ?? 0,

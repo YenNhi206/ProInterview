@@ -12,7 +12,8 @@ const paymentSchema = new Schema(
      *  `company_practice`: trả trọn gói luyện công ty (CP-06), `referenceId` = CompanyPractice._id. */
     type: { type: String, enum: PAYMENT_TYPES, required: true },
     referenceId: { type: Schema.Types.ObjectId, required: true },
-    referenceModel: { type: String, enum: ["Booking", "Subscription", "Enrollment", "LearningPath", "CompanyPractice"] },
+    /** `LearningPathSession`: buổi bổ sung có phí của lộ trình (type `learning_path`, A-04). */
+    referenceModel: { type: String, enum: ["Booking", "Subscription", "Enrollment", "LearningPath", "LearningPathSession", "CompanyPractice"] },
 
     amount: { type: Number, required: true },
     currency: { type: String, default: "VND" },

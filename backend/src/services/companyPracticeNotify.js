@@ -9,6 +9,7 @@ import { Company } from "../models/Company.js";
 import { deliverNotification } from "./notificationDeliveryService.js";
 import { isMailConfigured, sendPracticeRoundProposedEmail, sendPracticeRoundResponseEmail } from "./emailService.js";
 import { logger } from "../config/logger.js";
+import { proposalForfeitsIfUnanswered } from "../utils/practiceProposal.js";
 
 const vnd = (n) => `${Math.round(Number(n) || 0).toLocaleString("vi-VN")}₫`;
 
@@ -42,7 +43,7 @@ const candidateUrl = (practice) => `/company-practices/${practice._id}`;
 const companyUrl = (practice) => `/company/practices/${practice._id}`;
 
 /**
-* @param {"purchased"|"paid"|"proposed"|"confirmed"|"declined"|"unanswered"|"reminder"|"result"|"flagged"|"cancelled"|"round_cancelled"|"payout_requested"|"payout_paid"|"payout_rejected"} event
+* @param {"purchased"|"paid"|"proposed"|"confirmed"|"declined"|"unanswered"|"unanswered_reopened"|"reminder"|"result"|"flagged"|"cancelled"|"round_cancelled"|"payout_requested"|"payout_paid"|"payout_rejected"} event
  * @param {{ practice?: object, round?: object, payout?: object, companyId?: unknown, note?: string }} ctx
  */
 export async function notifyCompanyPractice(event, ctx = {}) {
@@ -84,7 +85,7 @@ export async function notifyCompanyPractice(event, ctx = {}) {
       await sendAll([practice.candidateId], {
         type: "company_practice_round_proposed",
         title: isChange ? "Doanh nghiệp đổi lịch vòng luyện" : "Doanh nghiệp đã xếp lịch vòng luyện",
-        body: `${roundLabel} của gói "${practice.jobTitle}" lúc ${round.timeSlot} ngày ${round.date} (${round.durationMinutes} phút). Xác nhận tham gia hoặc báo không tham gia trước giờ hẹn; không trả lời thì vòng bị huỷ và không hoàn tiền.`,
+        body: `${roundLabel} của gói "${practice.jobTitle}" lúc ${round.timeSlot} ngày ${round.date} (${round.durationMinutes} phút). Xác nhận tham gia hoặc báo không tham gia trước giờ hẹn; ${proposalForfeitsIfUnanswered(round) ? "không trả lời thì vòng bị huỷ và không hoàn tiền." : "lịch này gửi chưa tới 24 giờ trước giờ hẹn nên nếu bạn không kịp trả lời, doanh nghiệp sẽ xếp lại lịch khác."}`,
         metadata: { ...meta, actionUrl: candidateUrl(practice) },
       }, logCtx);
       const candidate = await User.findById(practice.candidateId).select("_id name email").lean();
@@ -100,6 +101,7 @@ export async function notifyCompanyPractice(event, ctx = {}) {
         note: round.proposalNote,
         practiceId: String(practice._id),
         isChange,
+        forfeitsIfUnanswered: proposalForfeitsIfUnanswered(round),
       }), logCtx);
       return;
     }
@@ -142,6 +144,22 @@ export async function notifyCompanyPractice(event, ctx = {}) {
         type: "company_practice_round_result",
         title: "Ứng viên không xác nhận lịch",
         body: `Ứng viên không xác nhận ${roundLabel} của gói "${practice.jobTitle}" (${when}) trước giờ hẹn. Vòng được ghi "Chưa đạt".`,
+        metadata: { ...meta, actionUrl: companyUrl(practice) },
+      }, logCtx);
+      return;
+    }
+    case "unanswered_reopened": {
+      const when = `${ctx.timeSlot} ngày ${ctx.date}`;
+      await sendAll([practice.candidateId], {
+        type: "company_practice_round_declined",
+        title: "Lịch vòng luyện đã hết hạn trả lời",
+        body: `Lịch ${roundLabel} của gói "${practice.jobTitle}" (${when}) đã qua giờ mà bạn chưa trả lời. Lịch được gửi sát giờ nên vòng không bị huỷ; doanh nghiệp sẽ xếp lịch khác.`,
+        metadata: { ...meta, actionUrl: candidateUrl(practice) },
+      }, logCtx);
+      await sendAll(mods, {
+        type: "company_practice_round_declined",
+        title: "Cần xếp lại lịch vòng luyện",
+        body: `Ứng viên chưa trả lời lịch ${roundLabel} của gói "${practice.jobTitle}" (${when}). Lịch gửi chưa tới 24 giờ trước giờ hẹn nên vòng không bị tính vắng; vui lòng xếp lịch khác.`,
         metadata: { ...meta, actionUrl: companyUrl(practice) },
       }, logCtx);
       return;

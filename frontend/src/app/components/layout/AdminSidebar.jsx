@@ -167,8 +167,8 @@ export function AdminSidebar() {
                 <span
                   className={
                     light
-                      ? "shrink-0 rounded-full border border-emerald-600/30 bg-emerald-500/15 px-2 py-0.5 text-[8px] font-black tracking-wider text-emerald-800"
-                      : "shrink-0 rounded-full border border-lime-400/40 bg-lime-400/15 px-2 py-0.5 text-[8px] font-black tracking-wider text-lime-400 shadow-[0_0_10px_rgba(147,247,43,0.2)]"
+                      ? "shrink-0 rounded-full border border-[#7fd925] bg-[#93f72b] px-2 py-0.5 text-[8px] font-black tracking-wider text-[#131f00]"
+                      : "shrink-0 rounded-full border border-[#93f72b]/45 bg-[#93f72b]/15 px-2 py-0.5 text-[8px] font-black tracking-wider text-[#93f72b] shadow-[0_0_10px_rgba(147,247,43,0.2)]"
                   }
                 >
                   ADMIN
@@ -226,10 +226,10 @@ export function AdminSidebar() {
                               style={
                                 active
                                   ? {
-                                      background: "linear-gradient(135deg, #7c3aed 0%, #6366f1 100%)",
+                                      background: "linear-gradient(135deg, #8037f4 0%, #6d28d9 100%)",
                                       color: "#ffffff",
-                                      boxShadow: "0 4px 14px rgba(124, 58, 237, 0.35)",
-                                      border: "1px solid rgba(167, 139, 250, 0.25)",
+                                      boxShadow: "0 4px 14px rgba(128, 55, 244, 0.35)",
+                                      border: "1px solid rgba(196, 181, 253, 0.3)",
                                     }
                                   : undefined
                               }
@@ -301,10 +301,10 @@ export function AdminSidebar() {
                       style={
                         active
                           ? {
-                              background: "linear-gradient(135deg, #7c3aed 0%, #6366f1 100%)",
+                              background: "linear-gradient(135deg, #8037f4 0%, #6d28d9 100%)",
                               color: "#ffffff",
-                              boxShadow: "0 4px 14px rgba(124, 58, 237, 0.35)",
-                              border: "1px solid rgba(167, 139, 250, 0.25)",
+                              boxShadow: "0 4px 14px rgba(128, 55, 244, 0.35)",
+                              border: "1px solid rgba(196, 181, 253, 0.3)",
                             }
                           : undefined
                       }
@@ -358,7 +358,7 @@ export function AdminSidebar() {
                   <div
                     className="flex size-7 shrink-0 items-center justify-center rounded-lg font-bold text-white shadow-md shadow-violet-600/30"
                     style={{
-                      background: "linear-gradient(135deg, #7c3aed, #4f46e5)",
+                      background: "linear-gradient(135deg, #8037f4, #6d28d9)",
                       fontSize: "0.65rem",
                     }}
                   >

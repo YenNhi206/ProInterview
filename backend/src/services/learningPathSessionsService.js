@@ -34,6 +34,7 @@ import { getFramework, suggestOutcome } from "./competencyFramework.js";
 import { retakeShareAmount } from "../utils/learningPathMoney.js";
 import { LEARNING_PATH_OUTCOME_NEXT as NEXT, needsSupplementarySession, resolveOutcomeNextStep } from "../utils/learningPathOutcome.js";
 import { scheduleCompetencyRecompute } from "./competencyProfileService.js";
+import { SUPPLEMENTARY_MAX_PER_PATH, supplementaryCount, supplementaryPriceCap } from "./learningPathSupplementaryService.js";
 
 /** Loại buổi của booking lộ trình lấy theo yêu cầu mentor; yêu cầu thiếu hoặc lạ thì coi là phỏng vấn thử. */
 const PATH_BOOKING_SESSION_TYPES = new Set(["mock_interview", "cv_review", "career_consulting"]);
@@ -212,7 +213,7 @@ export async function scheduleLearningPathSession(actor, pathId, sessionId, body
 // LP-13 — mentor ghi kết quả buổi, đề xuất buổi bổ sung có phí
 // ---------------------------------------------------------------------------
 
-/** Giá buổi bổ sung có phí (VND): cùng sàn với giá trọn gói, trần bằng 1 lộ trình. */
+/** Giá buổi bổ sung có phí (VND): sàn như giá trọn gói; trần thực tế là giá 1 buổi của mentor (`supplementaryPriceCap`, A-04). */
 export const SUPPLEMENTARY_MIN_PRICE = 10_000;
 export const SUPPLEMENTARY_MAX_PRICE = 100_000_000;
 
@@ -377,6 +378,15 @@ export async function proposeSupplementarySession(actor, pathId, sessionId, body
   const input = result.value;
 
   const sessions = await LearningPathSession.find({ pathId: path._id }).lean();
+  // A-04: mentor vừa chấm "chưa đạt" vừa đặt giá — giới hạn giá và số buổi bổ sung để tránh xung đột lợi ích.
+  if (supplementaryCount(sessions) >= SUPPLEMENTARY_MAX_PER_PATH) {
+    throw httpError(409, `Mỗi lộ trình chỉ có tối đa ${SUPPLEMENTARY_MAX_PER_PATH} buổi bổ sung có phí. Liên hệ Admin nếu cần xử lý khác.`);
+  }
+  const mentorDoc = await Mentor.findById(path.mentorId).select("pricePerHour sessionTypes").lean();
+  const priceCap = supplementaryPriceCap(mentorDoc, sessions, SUPPLEMENTARY_MAX_PRICE);
+  if (input.price > priceCap) {
+    throw httpError(400, `Giá buổi bổ sung không được vượt giá một buổi của bạn (${priceCap.toLocaleString("vi-VN")}₫).`);
+  }
   if (!needsSupplementarySession(sessions, session._id)) {
     if (session.status === "done" && session.outcome === "not_passed" && Number(session.attempt) === 1) {
       throw httpError(409, "Lần chưa đạt đầu tiên đã có buổi học lại miễn phí; chỉ đề xuất buổi bổ sung khi buổi học lại vẫn chưa đạt.");

@@ -12,7 +12,7 @@ import { isTransferPaymentExpired, newPaymentExpiresAt } from "../utils/transfer
 import { expireEnrollmentTransferIfNeeded } from "../services/transferPaymentExpiryService.js";
 import { enforceExpiry } from "../utils/planGuard.js";
 import { resolvePlanPerkDiscountRate } from "../constants/planCatalog.js";
-import { validateCoupon } from "../services/couponService.js";
+import { validateCoupon, reserveCouponUsage, releaseCouponReservation } from "../services/couponService.js";
 import { scheduleCompetencyRecompute } from "../services/competencyProfileService.js";
 import { hasVerifiedEmail, emailNotVerifiedBody } from "../middleware/requireVerifiedEmail.js";
 
@@ -138,7 +138,17 @@ export const EnrollmentController = {
               existing.discountAmount = discountAmount;
               dirty = true;
             }
+            if (couponDoc) {
+              // A-04: giữ lượt dùng mã cho đơn này tới khi hết hạn CK (gọi lại chỉ gia hạn chỗ giữ của chính đơn).
+              const reserved = await reserveCouponUsage(couponDoc._id, userId, {
+                referenceModel: "Enrollment",
+                referenceId: existing._id,
+                expiresAt: existing.paymentExpiresAt || newPaymentExpiresAt(),
+              });
+              if (!reserved.ok) return res.status(reserved.status).json({ success: false, error: reserved.error });
+            }
             if (couponCode && existing.couponCode !== couponCode) {
+              if (existing.couponCode) await releaseCouponReservation(existing.couponCode, userId, existing._id);
               existing.couponCode = couponCode;
               existing.couponDiscountAmount = couponDiscountAmount;
               dirty = true;
@@ -198,12 +208,24 @@ export const EnrollmentController = {
       // Mã CK là số ngẫu nhiên 6 chữ số — index unique (partial, scope "pending") ở Enrollment.js
       // chặn 2 đơn cùng đang chờ CK trùng mã. Nếu server tự sinh mã bị trùng (hiếm), thử sinh lại
       // vài lần thay vì để lỗi 500 lộ ra người dùng.
+      const enrollmentId = new mongoose.Types.ObjectId();
+      if (couponDoc) {
+        // A-04: giữ lượt dùng mã cho đơn này tới khi hết hạn CK; chốt `used` khi thanh toán thành công.
+        // Trước đây chỉ kiểm lúc tạo đơn nên nhiều đơn chờ CK cùng mã đều được giảm.
+        const reserved = await reserveCouponUsage(couponDoc._id, userId, {
+          referenceModel: "Enrollment",
+          referenceId: enrollmentId,
+          expiresAt: paymentExpiresAt,
+        });
+        if (!reserved.ok) return res.status(reserved.status).json({ success: false, error: reserved.error });
+      }
       let enrollment;
       let attempt = 0;
       while (true) {
         const orderRef = clientOrder || genOrderRef();
         try {
           enrollment = await Enrollment.create({
+            _id: enrollmentId,
             userId,
             courseId,
             pricePaid: coursePriceAfterCoupon,
@@ -222,7 +244,10 @@ export const EnrollmentController = {
           break;
         } catch (err) {
           const isDupRef = err?.code === 11000 && Object.prototype.hasOwnProperty.call(err?.keyPattern || {}, "paymentRef");
-          if (!isDupRef || clientOrder || attempt >= 4) throw err;
+          if (!isDupRef || clientOrder || attempt >= 4) {
+            if (couponDoc) await releaseCouponReservation(couponCode, userId, enrollmentId);
+            throw err;
+          }
           attempt += 1;
         }
       }

@@ -225,6 +225,9 @@ export async function learningPathDTO(pathOrId) {
         doneAt: s.doneAt ?? null,
         /** LP-13: buổi bổ sung có phí (attempt ≥ 3) — ghi chú mentor, chờ thanh toán khi `status = pending_payment`. */
         supplementaryNote: s.supplementaryNote || "",
+        /** A-04: buổi bổ sung đã thanh toán lúc nào; ứng viên đã khiếu nại đề xuất chưa. */
+        paidAt: s.paidAt ?? null,
+        disputed: Boolean(s.disputeReportId),
         /** LP-12: true ở đúng một buổi khi lộ trình `active` và mọi buổi trước đã `passed`. */
         canSchedule: String(s._id) === schedulableId,
         booking: booking

@@ -41,6 +41,8 @@
     "db:migrate-cv-analysis:dry": "node src/scripts/migrate-cv-analysis.js --dry-run",
     "db:migrate-enterprise-role": "node src/scripts/migrateEnterpriseRole.js",
     "db:migrate-enterprise-role:dry": "node src/scripts/migrateEnterpriseRole.js --dry-run",
+    "admin:grant": "node src/scripts/grantAdmin.js",
+    "admin:grant:dry": "node src/scripts/grantAdmin.js --dry-run",
     "db:mark-google-verified": "node src/scripts/markGoogleEmailsVerified.js",
     "db:mark-google-verified:dry": "node src/scripts/markGoogleEmailsVerified.js --dry-run",
     "db:audit-past-bookings": "node src/scripts/auditPastBookings.js",

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, Ban, CheckCircle2, Loader2, Presentation, RefreshCw, RotateCcw, Undo2, X } from "lucide-react";
 import { adminPracticeApi } from "../../api/companyPracticesApi.js";
 import { PRACTICE_STATUS, ROUND_OUTCOME, ROUND_STATUS } from "../../utils/practice/practiceView.js";
@@ -61,17 +61,22 @@ function ActionDialog({ title, description, label, minLength = 5, confirmLabel, 
 export function AdminCompanyPractices() {
   const [tab, setTab] = useState("pending");
   const [flaggedOnly, setFlaggedOnly] = useState(false);
-  const [data, setData] = useState({ loading: true, error: "", rows: [], stats: {} });
+  // `tab`: tab mà `rows` thuộc về. Đổi tab thì dòng cũ (thanh toán) không được vẽ bằng khung gói luyện và ngược lại.
+  const [data, setData] = useState({ loading: true, error: "", rows: [], stats: {}, tab: null });
+  const requestRef = useRef(0);
   const [notice, setNotice] = useState("");
   const [dialog, setDialog] = useState(null);
 
   const load = useCallback(async () => {
+    const requestId = ++requestRef.current;
     setData((d) => ({ ...d, loading: true }));
     const res = tab === "practices"
       ? await adminPracticeApi.list(flaggedOnly ? { flagged: 1 } : {})
       : await adminPracticeApi.transfers(tab);
-    setData({ loading: false, error: res.success ? "" : res.error, rows: (tab === "practices" ? res.practices : res.payments) || [], stats: res.stats || {} });
+    if (requestId !== requestRef.current) return; // đã đổi tab / bộ lọc, bỏ kết quả cũ
+    setData({ loading: false, error: res.success ? "" : res.error, rows: (tab === "practices" ? res.practices : res.payments) || [], stats: res.stats || {}, tab });
   }, [tab, flaggedOnly]);
+  const rows = data.tab === tab ? data.rows : [];
   useEffect(() => { load(); }, [load]);
 
   const after = (msg) => { setDialog(null); setNotice(msg); load(); };
@@ -140,7 +145,7 @@ export function AdminCompanyPractices() {
         {TABS.map((t) => (
           <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
             className={`rounded-full px-3 py-1 text-xs font-semibold ${tab === t.id ? "bg-violet-600 text-white" : "border border-slate-600"}`}>
-            {t.label}{t.id === "practices" && data.stats.flaggedRoundCount ? ` (${data.stats.flaggedRoundCount} gắn cờ)` : ""}
+            {t.label}
           </button>
         ))}
       </div>
@@ -148,17 +153,24 @@ export function AdminCompanyPractices() {
         <p className={`text-xs ${muted}`}>Đã nhận {data.stats.paidCount} gói · {formatVnd(data.stats.paidTotalAmount)} · Đang chờ {data.stats.pendingCount} ({data.stats.submittedCount} đã báo chuyển) · Chờ hoàn {data.stats.refundPendingCount}</p>
       )}
       {tab === "practices" && (
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={flaggedOnly} onChange={(e) => setFlaggedOnly(e.target.checked)} />Chỉ gói có vòng bị gắn cờ (Q17)</label>
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={flaggedOnly} onChange={(e) => setFlaggedOnly(e.target.checked)} />Chỉ gói có vòng bị gắn cờ (Q17)</label>
+          {data.stats.flaggedRoundCount ? (
+            <span className="rounded-full border border-violet-400/40 bg-violet-500/15 px-2.5 py-0.5 text-xs font-semibold text-violet-200 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-[#efe9fc] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">
+              {data.stats.flaggedRoundCount} vòng quá 48 giờ chưa có kết quả
+            </span>
+          ) : null}
+        </div>
       )}
 
-      {notice && <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-300" role="status"><CheckCircle2 className="mr-1 inline size-4" />{notice}</div>}
+      {notice && <div className="rounded-xl border border-lime-500/30 bg-lime-500/10 p-3 text-sm text-lime-300" role="status"><CheckCircle2 className="mr-1 inline size-4" />{notice}</div>}
       {data.error && <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300" role="alert">{data.error}</div>}
       {data.loading && <p className="flex items-center gap-2 text-sm" role="status"><Loader2 className="size-4 animate-spin" />Đang tải…</p>}
-      {!data.loading && data.rows.length === 0 && <div className={card}><p className={`text-sm ${muted}`}>Không có mục nào.</p></div>}
+      {!data.loading && rows.length === 0 && <div className={card}><p className={`text-sm ${muted}`}>Không có mục nào.</p></div>}
 
       {tab !== "practices" && (
         <ul className="grid gap-3">
-          {data.rows.map((row) => (
+          {rows.map((row) => (
             <li key={row.paymentId} className={card}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-semibold"><Presentation className="mr-1 inline size-4" />{row.practice?.jobTitle || "Gói luyện"} · {row.company?.name}</p>
@@ -181,7 +193,7 @@ export function AdminCompanyPractices() {
 
       {tab === "practices" && (
         <ul className="grid gap-3">
-          {data.rows.map((p) => (
+          {rows.map((p) => (
             <li key={p.id} className={card}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-semibold">{p.jobTitle} · {p.company?.name}{p.company?.status === "suspended" ? " (bị khoá)" : ""}</p>
@@ -189,7 +201,7 @@ export function AdminCompanyPractices() {
               </div>
               <p className={`mt-1 text-xs ${muted}`}>{p.candidate?.name} ({p.candidate?.email}) · {formatVnd(p.totalAmount)}{p.payment?.refundAmount ? ` · đã hoàn / chờ hoàn ${formatVnd(p.payment.refundAmount)}` : ""}</p>
               <ol className="mt-2 grid gap-1 text-xs">
-                {p.rounds.map((r) => {
+                {(p.rounds || []).map((r) => {
                   const flagged = r.status === "scheduled" && r.staleFlaggedAt;
                   return (
                     <li key={r.id} className={`rounded-lg px-2 py-1 ${flagged ? "bg-rose-500/10" : ""}`}>

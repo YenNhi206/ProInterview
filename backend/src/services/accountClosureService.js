@@ -40,7 +40,11 @@ export async function getAccountImpact(userId) {
     const mentorBookingIds = await Booking.find({ mentorId: mentor._id }).distinct("_id");
     const mentorEnrollmentIds = courses.length ? await Enrollment.find({ courseId: { $in: courses } }).distinct("_id") : [];
     const [unreleasedB, unreleasedE, payouts, mentorBookings, reports, mentorOrders] = await Promise.all([
-      Booking.countDocuments({ mentorId: mentor._id, status: "completed", ...unfinished }),
+      Booking.countDocuments({ mentorId: mentor._id, $or: [
+        { status: "completed", ...unfinished },
+        // A-04: phí hủy muộn đã ghi có nhưng chưa giải ngân.
+        { status: "cancelled", earningsClearAt: { $ne: null }, earningsClearedAt: null },
+      ] }),
       Enrollment.countDocuments({ courseId: { $in: courses }, ...unfinished }),
       PayoutRequest.countDocuments({ mentorId: mentor._id, status: { $in: openPayout } }),
       Booking.countDocuments({ mentorId: mentor._id, status: { $in: active }, paymentStatus: { $in: ["paid", "refund_pending"] } }),

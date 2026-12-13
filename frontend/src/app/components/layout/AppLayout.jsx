@@ -17,6 +17,7 @@ import { useWorkspaceTheme } from "../../hooks/useWorkspaceTheme.js";
 import { SelectThemeContext } from "../ui/AppSelect";
 import "../../../styles/mentor-workspace.css";
 import "../../../styles/mentor-workspace-light.css";
+import "../../../styles/dark-remap.css";
 
 export function AppLayout() {
   const location = useLocation();

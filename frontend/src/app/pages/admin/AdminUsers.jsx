@@ -144,10 +144,10 @@ export function AdminUsers() {
                         <span
                           className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
                             user.role === "admin"
-                              ? "border-fuchsia-500/30 bg-fuchsia-500/10 text-fuchsia-400"
+                              ? "border-[#8037f4]/40 bg-[#8037f4]/20 text-violet-200 [html[data-workspace-theme=light]_&]:border-[#8037f4] [html[data-workspace-theme=light]_&]:bg-[#8037f4] [html[data-workspace-theme=light]_&]:!text-white"
                               : user.role === "mentor"
-                                ? "border-lime-500/30 bg-lime-500/10 text-lime-400"
-                                : "border-white/10 bg-white/5 text-slate-300"
+                                ? "border-[#93f72b]/40 bg-[#93f72b]/15 text-[#93f72b] [html[data-workspace-theme=light]_&]:border-[#7fd925] [html[data-workspace-theme=light]_&]:bg-[#93f72b]/25 [html[data-workspace-theme=light]_&]:text-[#131f00]"
+                                : "border-white/10 bg-white/5 text-slate-300 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-[#efe9fc] [html[data-workspace-theme=light]_&]:text-[#6d28d9]"
                           }`}
                         >
                           {roleLabel(user.role)}
@@ -174,7 +174,7 @@ export function AdminUsers() {
                           className={`inline-flex items-center justify-center rounded-xl border px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider transition-all ${
                             user.isActive !== false
                               ? "border-rose-500/30 bg-rose-500/10 text-rose-400 hover:bg-rose-500 hover:text-white"
-                              : "border-emerald-500/30 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500 hover:text-white"
+                              : "border-[#93f72b]/40 bg-[#93f72b]/12 text-[#93f72b] hover:bg-[#93f72b] hover:text-[#131f00] [html[data-workspace-theme=light]_&]:border-[#7fd925] [html[data-workspace-theme=light]_&]:bg-[#93f72b]/25 [html[data-workspace-theme=light]_&]:text-[#131f00]"
                           }`}
                         >
                           {user.isActive !== false ? "Khóa" : "Mở khóa"}

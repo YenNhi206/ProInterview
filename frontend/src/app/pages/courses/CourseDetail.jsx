@@ -309,12 +309,12 @@ export function CourseDetail() {
               {/* Meta Chips Row */}
               <div className="mb-4 flex flex-wrap items-center gap-3 text-xs sm:text-sm">
                 {course.category && (
-                  <span className="rounded-lg bg-violet-100 border border-violet-200 px-2.5 py-1 text-xs font-bold text-[#8037f4] [html[data-workspace-theme=dark]_&]:bg-violet-950/60 [html[data-workspace-theme=dark]_&]:border-violet-500/30 [html[data-workspace-theme=dark]_&]:text-violet-300">
+                  <span className="rounded-lg bg-violet-100 border border-violet-200 px-2.5 py-1 text-xs font-bold text-[#8037f4] [html:not([data-workspace-theme=light])_&]:bg-violet-950/60 [html:not([data-workspace-theme=light])_&]:border-violet-500/30 [html:not([data-workspace-theme=light])_&]:text-violet-300">
                     {course.category}
                   </span>
                 )}
                 <span className="inline-flex items-center gap-1.5 text-slate-300 [html[data-workspace-theme=light]_&]:text-[#5b5772]">
-                  <span className="font-bold text-amber-500 [html[data-workspace-theme=dark]_&]:text-amber-300">★ {course.rating ? course.rating.toFixed(1) : "5.0"}</span>
+                  <span className="font-bold text-amber-500 [html:not([data-workspace-theme=light])_&]:text-amber-300">★ {course.rating ? course.rating.toFixed(1) : "5.0"}</span>
                   <span className="text-slate-400 [html[data-workspace-theme=light]_&]:text-slate-500">· {course.reviewsCount || 0} đánh giá</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-slate-300 [html[data-workspace-theme=light]_&]:text-[#5b5772]">
@@ -360,7 +360,7 @@ export function CourseDetail() {
                       key={i}
                       className="flex items-start gap-2.5 text-sm font-medium text-slate-200 [html[data-workspace-theme=light]_&]:text-[#23252f] leading-snug"
                     >
-                      <span className="size-5 rounded-full bg-lime-100 border border-lime-300 text-lime-700 [html[data-workspace-theme=dark]_&]:bg-[#93f72b]/20 [html[data-workspace-theme=dark]_&]:border-[#93f72b]/40 [html[data-workspace-theme=dark]_&]:text-[#93f72b] flex items-center justify-center shrink-0 mt-0.5">
+                      <span className="size-5 rounded-full bg-lime-100 border border-lime-300 text-lime-700 [html:not([data-workspace-theme=light])_&]:bg-[#93f72b]/20 [html:not([data-workspace-theme=light])_&]:border-[#93f72b]/40 [html:not([data-workspace-theme=light])_&]:text-[#93f72b] flex items-center justify-center shrink-0 mt-0.5">
                         <Check className="size-3" strokeWidth={2.5} />
                       </span>
                       <span>

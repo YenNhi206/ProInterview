@@ -145,10 +145,15 @@ it("applies a coupon once across the total, includes free courses and supports z
   const order = await checkout(f, { couponCode: coupon.code });
   assert.equal(order.totalAmount, 290003);
   assert.equal(order.items.reduce((sum, i) => sum + i.couponDiscountAmount, 0), 10001);
-  assert.equal((await Coupon.findById(coupon._id)).usedBy.length, 0);
+  // A-04: tạo đơn chỉ giữ chỗ mã (có hạn), chưa tính là đã dùng.
+  const held = (await Coupon.findById(coupon._id)).usedBy;
+  assert.equal(held.length, 1);
+  assert.equal(held[0].status, "reserved");
   await webhook(order);
   assert.equal(await models.Enrollment.countDocuments({ cartOrderId: order.id, paymentStatus: "paid" }), 3);
-  assert.equal((await Coupon.findById(coupon._id)).usedBy.length, 1);
+  const used = (await Coupon.findById(coupon._id)).usedBy;
+  assert.equal(used.length, 1);
+  assert.equal(used[0].status, "used");
   const free = await fixture([0, 0]);
   assert.equal((await checkout(free)).status, "paid");
 });

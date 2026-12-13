@@ -56,7 +56,7 @@ function WorkspaceMenu({ config, onClose, active }) {
         }}
       >
         <Icon size={17} strokeWidth={1.8} />
-        <span>{item.title}</span>
+        <span className="mentor-workspace-nav-title">{item.title}</span>
         {navCountLabel(item.count) && (
           <span className="mentor-workspace-nav-count" aria-label={item.countLabel || `${item.count}`}>
             {navCountLabel(item.count)}

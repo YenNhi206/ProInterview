@@ -33,23 +33,23 @@ export function AdminFinanceOperations() {
       <p className="mt-1 text-xs text-slate-400 [html[data-workspace-theme=light]_&]:text-slate-500">Thu nhập mới được giữ 7 ngày từ lúc hoàn tất buổi mentor hoặc thanh toán khóa học. Khoản có khiếu nại mở tiếp tục được giữ.</p>
     </div>
     <div className="flex flex-wrap gap-3">
-      <button disabled={busy} onClick={release} className="rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-5 py-3 text-xs font-black uppercase tracking-wider text-white shadow-lg shadow-violet-600/30 transition hover:brightness-110 disabled:opacity-40">Giải phóng khoản đủ hạn</button>
+      <button disabled={busy} onClick={release} className="rounded-xl bg-gradient-to-r from-violet-600 to-violet-600 px-5 py-3 text-xs font-black uppercase tracking-wider text-white shadow-lg shadow-violet-600/30 transition hover:brightness-110 disabled:opacity-40">Giải phóng khoản đủ hạn</button>
       <button onClick={load} className="rounded-xl border border-white/10 bg-white/[0.04] [html[data-workspace-theme=light]_&]:border-slate-300 [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:text-slate-800 [html[data-workspace-theme=light]_&]:hover:bg-slate-50 px-5 py-3 text-xs font-black uppercase tracking-wider text-slate-200 hover:bg-white/[0.08] hover:border-white/20 transition">Đối soát lại</button>
       <Link to="/admin/payouts" className="inline-flex items-center px-4 py-3 text-xs font-black uppercase tracking-wider text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9] hover:underline transition">Yêu cầu rút tiền →</Link>
     </div>
     {error && <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-xs font-semibold text-red-300">{error}</p>}
-    {message && <p role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-xs font-semibold text-emerald-300">{message}</p>}
+    {message && <p role="status" className="rounded-xl border border-lime-500/30 bg-lime-500/10 p-4 text-xs font-semibold text-lime-300">{message}</p>}
     <section className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] [html[data-workspace-theme=light]_&]:border-slate-200 [html[data-workspace-theme=light]_&]:bg-white p-5 backdrop-blur-xl shadow-sm">
       <h2 className="text-lg font-black text-white [html[data-workspace-theme=light]_&]:text-slate-900">Đối chiếu số dư đang giữ</h2>
       {!report && <p className="text-xs text-slate-400 [html[data-workspace-theme=light]_&]:text-slate-500">Đang tải…</p>}
       {report && <>
         <p className="text-xs text-slate-400 [html[data-workspace-theme=light]_&]:text-slate-500">Đã kiểm tra {report.checked} mentor. Đối soát chỉ báo cáo chênh lệch, không tự sửa số dư.</p>
-        {report.mismatches.length === 0 ? <p className="text-xs font-semibold text-emerald-400">Số dư đang giữ khớp với các khoản chưa giải phóng.</p> : report.mismatches.map((m) => <div key={m.mentorId} className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs"><Link to={`/admin/mentors/${m.mentorId}`} className="font-bold text-violet-300">{m.name}</Link><p className="mt-1 text-slate-300 [html[data-workspace-theme=light]_&]:text-slate-600">Trong ví: {formatVnd(m.actual)} · Theo giao dịch: {formatVnd(m.expected)} · Chênh lệch: {formatVnd(m.diff)}</p></div>)}
+        {report.mismatches.length === 0 ? <p className="text-xs font-semibold text-lime-400">Số dư đang giữ khớp với các khoản chưa giải phóng.</p> : report.mismatches.map((m) => <div key={m.mentorId} className="rounded-xl border border-violet-500/30 bg-violet-500/10 p-3 text-xs"><Link to={`/admin/mentors/${m.mentorId}`} className="font-bold text-violet-300">{m.name}</Link><p className="mt-1 text-slate-300 [html[data-workspace-theme=light]_&]:text-slate-600">Trong ví: {formatVnd(m.actual)} · Theo giao dịch: {formatVnd(m.expected)} · Chênh lệch: {formatVnd(m.diff)}</p></div>)}
         <p className="text-xs text-slate-400 [html[data-workspace-theme=light]_&]:text-slate-500">Khoản giải phóng lỗi quá 24 giờ: {report.alerts?.staleFailedClearances || 0} · Giao dịch đang giữ: {report.alerts?.heldPayments || 0}</p>
         <h3 className="pt-2 text-sm font-bold text-white [html[data-workspace-theme=light]_&]:text-slate-900">Đối chiếu tiền chờ rút</h3>
-        {report.payoutMismatches?.length === 0 && <p className="text-xs font-semibold text-emerald-400">Khớp với các yêu cầu rút chưa hoàn tất.</p>}
-        {report.payoutMismatches?.map((m) => <p key={m.mentorId} className="text-xs text-amber-300 [html[data-workspace-theme=light]_&]:text-amber-700">{m.name}: trong ví {formatVnd(m.actual)}, theo yêu cầu rút {formatVnd(m.expected)}.</p>)}
-        {report.alerts?.suspendedMentorsWithBalance.map((m) => <p key={m.mentorId} className="text-xs text-amber-300 [html[data-workspace-theme=light]_&]:text-amber-700">{m.name} đang ngừng hoạt động và còn {formatVnd(m.availableBalance)} cần giải ngân. Mở chi tiết người dùng để tạo yêu cầu.</p>)}
+        {report.payoutMismatches?.length === 0 && <p className="text-xs font-semibold text-lime-400">Khớp với các yêu cầu rút chưa hoàn tất.</p>}
+        {report.payoutMismatches?.map((m) => <p key={m.mentorId} className="text-xs text-violet-300 [html[data-workspace-theme=light]_&]:text-violet-700">{m.name}: trong ví {formatVnd(m.actual)}, theo yêu cầu rút {formatVnd(m.expected)}.</p>)}
+        {report.alerts?.suspendedMentorsWithBalance.map((m) => <p key={m.mentorId} className="text-xs text-violet-300 [html[data-workspace-theme=light]_&]:text-violet-700">{m.name} đang ngừng hoạt động và còn {formatVnd(m.availableBalance)} cần giải ngân. Mở chi tiết người dùng để tạo yêu cầu.</p>)}
       </>}
     </section>
     <section className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.03] [html[data-workspace-theme=light]_&]:border-slate-200 [html[data-workspace-theme=light]_&]:bg-white p-5 backdrop-blur-xl shadow-sm">
@@ -64,7 +64,7 @@ export function AdminFinanceOperations() {
       <label className="block text-xs font-medium text-slate-300">Mã giao dịch ngân hàng<input value={reference} onChange={(e) => setReference(e.target.value)} className="mt-2 block w-full rounded-xl border border-white/10 bg-white/5 p-3 text-sm text-white focus:border-violet-500/50 outline-none" /></label>
       <label className="block text-xs font-medium text-slate-300">Lý do / ghi chú đối soát<textarea value={reason} onChange={(e) => setReason(e.target.value)} className="mt-2 block w-full rounded-xl border border-white/10 bg-white/5 p-3 text-sm text-white focus:border-violet-500/50 outline-none" /></label>
       <div className="flex gap-3">
-        <button disabled={busy || reference.trim().length < 3 || reason.trim().length < 3} onClick={confirmRefund} className="rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-5 py-3 text-xs font-black uppercase tracking-wider text-white shadow-lg shadow-violet-600/30 disabled:opacity-40 hover:brightness-110">Xác nhận đã chuyển hoàn</button>
+        <button disabled={busy || reference.trim().length < 3 || reason.trim().length < 3} onClick={confirmRefund} className="rounded-xl bg-gradient-to-r from-violet-600 to-violet-600 px-5 py-3 text-xs font-black uppercase tracking-wider text-white shadow-lg shadow-violet-600/30 disabled:opacity-40 hover:brightness-110">Xác nhận đã chuyển hoàn</button>
         <button disabled={busy} onClick={() => setRefund(null)} className="rounded-xl border border-white/10 px-4 py-3 text-xs font-semibold text-slate-300 hover:bg-white/5">Hủy</button>
       </div>
     </section>}

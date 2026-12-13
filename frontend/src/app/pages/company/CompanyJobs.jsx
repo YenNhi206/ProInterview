@@ -237,7 +237,12 @@ export function CompanyJobs() {
                   return (
                     <tr key={job.id} className="align-top text-slate-300 transition hover:bg-slate-800/30">
                       <td className="px-4 py-3">
-                        <button onClick={() => setViewing(job)} className="text-left text-sm font-semibold text-white hover:text-violet-300">
+                        <button
+                          type="button"
+                          data-button-surface="none"
+                          onClick={() => setViewing(job)}
+                          className="cursor-pointer border-0 bg-transparent p-0 text-left text-sm font-semibold text-white shadow-none hover:bg-transparent hover:text-[#c4b5fd] hover:underline hover:shadow-none [html[data-workspace-theme=light]_&]:text-[#1a1b23] [html[data-workspace-theme=light]_&]:hover:text-[#6d28d9]"
+                        >
                           {job.title}
                         </button>
                         <p className="mt-0.5 text-[11px] text-slate-500">
@@ -460,17 +465,19 @@ function JobEditorModal({ job, framework, defaultRole, onClose, onSaved }) {
               <div className="flex gap-3">
                 <button
                   type="button"
+                  data-button-surface="none"
                   disabled={!roles.suggested(form.roleCategory).length || form.requiredCompetencies.length >= JOB_MAX_COMPETENCIES}
                   onClick={() => set({ requiredCompetencies: addSuggestedCompetencies(form.requiredCompetencies, roles.suggested(form.roleCategory), selectableKeys) })}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-violet-400 hover:text-violet-300 disabled:opacity-40"
+                  className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-violet-400 hover:text-violet-300 disabled:opacity-40"
                 >
                   <Sparkles className="size-3.5" /> Gợi ý theo vị trí
                 </button>
                 <button
                   type="button"
+                  data-button-surface="none"
                   disabled={form.requiredCompetencies.length >= JOB_MAX_COMPETENCIES}
                   onClick={() => set({ requiredCompetencies: [...form.requiredCompetencies, { shrmKey: "", minLevel: 3 }] })}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-violet-400 hover:text-violet-300 disabled:opacity-40"
+                  className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-violet-400 hover:text-violet-300 disabled:opacity-40"
                 >
                   <Plus className="size-3.5" /> Thêm năng lực
                 </button>
@@ -496,7 +503,7 @@ function JobEditorModal({ job, framework, defaultRole, onClose, onSaved }) {
                       <select className={`${inputCls} w-auto`} aria-label={`Mức tối thiểu năng lực ${idx + 1}`} value={c.minLevel} onChange={(e) => setCompetency(idx, { minLevel: Number(e.target.value) })}>
                         {MIN_LEVEL_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                       </select>
-                      <button type="button" aria-label={`Xóa năng lực ${idx + 1}`} onClick={() => set({ requiredCompetencies: form.requiredCompetencies.filter((_, i) => i !== idx) })} className="p-1 text-slate-500 hover:text-rose-400">
+                      <button type="button" data-button-surface="none" aria-label={`Xóa năng lực ${idx + 1}`} onClick={() => set({ requiredCompetencies: form.requiredCompetencies.filter((_, i) => i !== idx) })} className="cursor-pointer p-1 text-slate-500 hover:text-rose-400">
                         <Trash2 className="size-4" />
                       </button>
                       {stale && <span className="w-full text-[11px] text-rose-400">Năng lực này đã ngừng dùng, chọn năng lực khác.</span>}
@@ -515,7 +522,7 @@ function JobEditorModal({ job, framework, defaultRole, onClose, onSaved }) {
               {form.requiredSkills.map((s) => (
                 <span key={s} className="inline-flex items-center gap-1 rounded-full bg-violet-500/15 px-2.5 py-1 text-[11px] font-semibold text-violet-200">
                   {s}
-                  <button type="button" aria-label={`Bỏ kỹ năng ${s}`} onClick={() => set({ requiredSkills: form.requiredSkills.filter((x) => x !== s) })} className="text-violet-300 hover:text-white">
+                  <button type="button" data-button-surface="none" aria-label={`Bỏ kỹ năng ${s}`} onClick={() => set({ requiredSkills: form.requiredSkills.filter((x) => x !== s) })} className="cursor-pointer text-violet-300 hover:text-white">
                     <X className="size-3" />
                   </button>
                 </span>

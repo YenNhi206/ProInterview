@@ -147,7 +147,7 @@ export function AdminBookingDetail() {
       {booking && !loading && (
         <>
           {booking.staleFlaggedAt && ["pending", "confirmed", "in_progress"].includes(booking.status) && (
-            <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            <div role="status" className="rounded-xl border border-violet-200 bg-violet-50 p-4 text-sm text-violet-900">
               Buổi hẹn đã quá giờ kết thúc hơn 60 phút nhưng chưa có kết quả. Vui lòng kiểm tra với học viên và mentor trước khi xử lý.
             </div>
           )}
@@ -204,7 +204,7 @@ export function AdminBookingDetail() {
                 className={`mt-4 rounded-lg px-3 py-2 text-sm font-semibold ${
                   confirmed.tone === "override"
                     ? "border border-rose-200 bg-rose-50 text-rose-900"
-                    : "border border-emerald-200 bg-emerald-50 text-emerald-900"
+                    : "border border-lime-200 bg-lime-50 text-lime-900"
                 }`}
               >
                 {confirmed.text}
@@ -212,7 +212,7 @@ export function AdminBookingDetail() {
             ) : null}
 
             {refundPending && booking.refundReceiveAccountNumber ? (
-              <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50/80 px-3 py-2 text-sm text-amber-950">
+              <p className="mt-3 rounded-lg border border-violet-200 bg-violet-50/80 px-3 py-2 text-sm text-violet-950">
                 Hoàn: {booking.refundReceiveBankName || "—"} · {booking.refundReceiveAccountNumber} ·{" "}
                 {booking.refundReceiveAccountHolder || "—"}
               </p>

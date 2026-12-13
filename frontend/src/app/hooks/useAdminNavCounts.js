@@ -9,21 +9,25 @@ import {
 const REFRESH_MS = 60_000;
 
 /**
- * Số việc cần admin xử lý cho menu: hồ sơ mentor chờ duyệt, yêu cầu rút tiền chờ xử lý.
+ * Số việc cần admin xử lý cho menu (cách đếm: `utils/admin/adminNavCounts.js`).
  * Tải lại khi admin xử lý xong (`ADMIN_NAV_COUNTS_CHANGED_EVENT`), khi quay lại tab, và mỗi phút.
  * Lỗi mạng thì giữ số cũ, không báo lỗi trên menu.
  */
 export function useAdminNavCounts() {
-  const [counts, setCounts] = useState({ pendingMentors: 0, pendingPayouts: 0 });
+  const [counts, setCounts] = useState({ pendingMentors: 0, pendingPayouts: 0, support: 0 });
 
   const load = useCallback(async () => {
-    const [mentorsRes, payoutsRes] = await Promise.all([
-      adminApi.getMentors().catch(() => null),
-      adminApi.getPayouts().catch(() => null),
+    const safe = (fn) => fn().catch(() => null);
+    const [mentorsRes, payoutsRes, reportsRes] = await Promise.all([
+      safe(() => adminApi.getMentors()),
+      safe(() => adminApi.getPayouts()),
+      safe(() => adminApi.getReports({ page: 1, limit: 1 })),
     ]);
+    const ok = (res) => Boolean(res?.success);
     setCounts((prev) => ({
-      pendingMentors: mentorsRes?.success ? filterPendingMentors(mentorsRes.mentors).length : prev.pendingMentors,
-      pendingPayouts: payoutsRes?.success ? countPayoutsAwaitingAdmin(payoutsRes.payouts) : prev.pendingPayouts,
+      pendingMentors: ok(mentorsRes) ? filterPendingMentors(mentorsRes.mentors).length : prev.pendingMentors,
+      pendingPayouts: ok(payoutsRes) ? countPayoutsAwaitingAdmin(payoutsRes.payouts) : prev.pendingPayouts,
+      support: ok(reportsRes) ? Number(reportsRes.counts?.open) || 0 : prev.support,
     }));
   }, []);
 

@@ -48,9 +48,10 @@ const P = {
   gold: "#FFD600",
   orange: "#FF8C42",
   bg: "transparent",
-  card: "rgba(255,255,255,0.92)",
-  text: "#0f172a",
-  muted: "#64748b",
+  // Màu theo chế độ sáng / tối: biến khai báo ở `styles/dark-remap.css` (`.ai-gender-light`).
+  card: "var(--aig-card, rgba(255,255,255,0.92))",
+  text: "var(--aig-text, #0f172a)",
+  muted: "var(--aig-muted, #64748b)",
   border: "rgba(148,71,255,0.18)",
 };
 
@@ -216,7 +217,7 @@ export function AIGenderSelection() {
   };
 
   return (
-    <MentorPageShell className="ai-gender-light" bottomPad="pb-6">
+    <MentorPageShell className="ai-gender-light pi-dark-remap" bottomPad="pb-6">
       <div className="relative z-10 mx-auto w-full max-w-6xl px-6 pt-3 sm:pt-4">
         <div className="mb-4">
           <button
@@ -237,7 +238,7 @@ export function AIGenderSelection() {
             className="mb-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold"
             style={{
               background: "rgba(196, 255, 71, 0.22)",
-              color: "#4b6400",
+              color: "var(--aig-lime-text, #4b6400)",
               border: "1px solid rgba(169, 212, 45, 0.45)",
             }}
           >

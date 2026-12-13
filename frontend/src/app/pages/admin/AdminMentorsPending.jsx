@@ -318,7 +318,7 @@ export function AdminMentorsPending() {
                         <button
                           type="button"
                           onClick={() => handleApprove(mentor._id)}
-                          className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-[10px] font-black uppercase tracking-widest text-emerald-800 transition-all hover:border-emerald-400 hover:bg-emerald-600 hover:text-white"
+                          className="flex items-center gap-2 rounded-xl border border-lime-200 bg-lime-50 px-4 py-2 text-[10px] font-black uppercase tracking-widest text-lime-800 transition-all hover:border-lime-400 hover:bg-lime-600 hover:text-white"
                         >
                           <CheckCircle size={14} /> Phê duyệt
                         </button>

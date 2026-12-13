@@ -381,6 +381,14 @@
    box-shadow: none !important;
  }
 
+/* Nút dạng chữ thuần (data-button-surface="none") giữ nguyên trong suốt, không hiện khung hay bóng khi trỏ chuột. */
+ :root[data-workspace-theme="light"] :is(button, a)[data-button-surface="none"]:is(.bg-transparent, .shadow-none),
+ :root[data-workspace-theme="light"] :is(button, a)[data-button-surface="none"]:is(.bg-transparent, .shadow-none):hover {
+   background-color: transparent !important;
+   background-image: none !important;
+   box-shadow: none !important;
+ }
+
  /* Nút nền trắng không viền trước dựa vào vòng sáng của buttons.css để thấy mép; bỏ vòng sáng thì thêm viền. */
  :root[data-workspace-theme="light"] :is(button, a[class*="inline-flex"][class*="rounded"]).bg-white:not([class*="border"]) {
    border: 1px solid #d9cdf6;
@@ -455,6 +463,23 @@
  /* Chữ trắng trên nền màu đậm (nút tím, nền đen…) phải giữ trắng. */
  :root[data-workspace-theme="light"] :is([class~="bg-[#8037f4]"], [class~="bg-[#6E35E8]"], .bg-violet-600, .bg-violet-700, .bg-purple-600, .bg-slate-900, .bg-slate-800, .bg-black, .bg-emerald-600, .bg-red-600, .bg-rose-600, [class~="bg-black/75"], [class~="bg-black/60"], [class~="bg-black/50"]):is(.text-white, [class~="text-white/80"], [class~="text-white/90"]),
  :root[data-workspace-theme="light"] :is([class~="bg-[#8037f4]"], [class~="bg-[#6E35E8]"], .bg-violet-600, .bg-violet-700, .bg-purple-600, .bg-slate-900, .bg-slate-800, .bg-black, .bg-emerald-600, .bg-red-600, .bg-rose-600) .text-white {
+   color: #ffffff;
+ }
+
+ /* Màu nhấn nhạt chỉ đọc được trên nền tối (xanh ngọc, hổ phách, tím 400, #c4b5fd) → bản đậm ở chế độ sáng.
+    Bỏ qua phần tử nằm trên lớp nền đen (nhãn trên ảnh, video). */
+ :root[data-workspace-theme="light"] :is(.text-emerald-300, .text-emerald-400, [class*="text-emerald-400/"]):not(:is(.bg-black, [class*="bg-black/"], .bg-slate-900) *) {
+   color: #047857;
+ }
+ :root[data-workspace-theme="light"] :is(.text-amber-300, .text-amber-400, [class*="text-amber-400/"]):not(:is(.bg-black, [class*="bg-black/"], .bg-slate-900) *) {
+   color: #b45309;
+ }
+ :root[data-workspace-theme="light"] :is(.text-violet-400, .text-purple-400, [class~="text-[#c4b5fd]"], [class*="text-[#c4b5fd]/"], [class~="text-[#a78bfa]"]):not(:is(.bg-black, [class*="bg-black/"], .bg-slate-900, [class~="bg-[#8037f4]"], .bg-violet-600) *) {
+   color: #6d28d9;
+ }
+
+ /* Nhãn chữ sáng trên lớp nền đen mờ (đè lên ảnh bìa) giữ chữ trắng. */
+ :root[data-workspace-theme="light"] :is([class*="bg-black/"], .bg-black):is([class*="text-slate-"], [class*="text-white"], [class*="text-gray-"]) {
    color: #ffffff;
  }
 

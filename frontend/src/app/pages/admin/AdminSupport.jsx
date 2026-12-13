@@ -98,23 +98,23 @@ function parseReportDescription(description = "") {
 
 function statusBadgeClass(status) {
   if (status === "resolved") {
-    return "admin-shimmer-badge border border-emerald-500/40 bg-emerald-500/20 text-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.2)]";
+    return "admin-shimmer-badge border border-[#93f72b]/45 bg-[#93f72b]/18 text-[#93f72b] shadow-[0_0_12px_rgba(147,247,43,0.18)] [html[data-workspace-theme=light]_&]:border-[#7fd925] [html[data-workspace-theme=light]_&]:bg-[#93f72b]/25 [html[data-workspace-theme=light]_&]:text-[#131f00] [html[data-workspace-theme=light]_&]:shadow-none";
   }
   if (status === "dismissed") {
     return "admin-shimmer-badge border border-white/10 bg-white/5 text-slate-400";
   }
   if (status === "reviewing") {
-    return "admin-shimmer-badge border border-sky-500/40 bg-sky-500/20 text-sky-300 shadow-[0_0_12px_rgba(56,189,248,0.2)]";
+    return "admin-shimmer-badge border border-[#8037f4]/50 bg-[#8037f4]/25 text-violet-200 shadow-[0_0_12px_rgba(128,55,244,0.22)] [html[data-workspace-theme=light]_&]:border-[#8037f4] [html[data-workspace-theme=light]_&]:bg-[#8037f4] [html[data-workspace-theme=light]_&]:text-white [html[data-workspace-theme=light]_&]:shadow-none";
   }
-  return "admin-shimmer-badge border border-amber-500/40 bg-amber-500/20 text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.2)]";
+  return "admin-shimmer-badge border border-violet-400/35 bg-violet-500/15 text-violet-300 shadow-[0_0_12px_rgba(139,92,246,0.2)] [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-[#efe9fc] [html[data-workspace-theme=light]_&]:text-[#6d28d9] [html[data-workspace-theme=light]_&]:shadow-none";
 }
 
 /** Nút hành động, màu sắc tương phản cao, nổi bật, dễ nhìn trên nền tối. */
 const actionBtn = {
   amber:
-    "inline-flex items-center justify-center rounded-xl border border-amber-400/50 bg-amber-500/20 px-3.5 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-amber-300 transition-all hover:bg-amber-500/35 hover:border-amber-400 hover:text-amber-100 hover:shadow-[0_0_14px_rgba(245,158,11,0.35)] disabled:opacity-50",
+    "inline-flex items-center justify-center rounded-xl border border-[#8037f4]/50 bg-[#8037f4]/20 px-3.5 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-violet-200 transition-all hover:bg-[#8037f4] hover:text-white hover:shadow-[0_0_14px_rgba(128,55,244,0.35)] [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-[#efe9fc] [html[data-workspace-theme=light]_&]:text-[#6d28d9] [html[data-workspace-theme=light]_&]:hover:bg-[#8037f4] [html[data-workspace-theme=light]_&]:hover:text-white disabled:opacity-50",
   lime:
-    "inline-flex items-center justify-center rounded-xl border border-emerald-400/50 bg-emerald-500/20 px-3.5 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-emerald-300 transition-all hover:bg-emerald-500/35 hover:border-emerald-400 hover:text-emerald-100 hover:shadow-[0_0_14px_rgba(16,185,129,0.35)] disabled:opacity-50",
+    "inline-flex items-center justify-center rounded-xl border border-[#93f72b]/45 bg-[#93f72b]/15 px-3.5 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#93f72b] transition-all hover:bg-[#93f72b] hover:text-[#131f00] hover:shadow-[0_0_14px_rgba(147,247,43,0.3)] [html[data-workspace-theme=light]_&]:border-[#7fd925] [html[data-workspace-theme=light]_&]:bg-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#131f00] [html[data-workspace-theme=light]_&]:hover:bg-[#a8ff4e] disabled:opacity-50",
   slate:
     "inline-flex items-center justify-center rounded-xl border border-white/15 bg-white/[0.06] px-3.5 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-200 transition-all hover:border-white/30 hover:bg-white/12 hover:text-white disabled:opacity-50",
 };
@@ -267,7 +267,7 @@ export function AdminSupport() {
             <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Đang mở</p>
             <h3 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">{counts.open ?? 0}</h3>
           </div>
-          <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-amber-400">
+          <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-[#93f72b]/35 bg-[#93f72b]/12 text-[#93f72b] [html[data-workspace-theme=light]_&]:border-[#7fd925] [html[data-workspace-theme=light]_&]:bg-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#131f00]">
             <AlertCircle size={24} strokeWidth={2.2} />
           </div>
         </div>
@@ -276,7 +276,7 @@ export function AdminSupport() {
             <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Chờ xử lý</p>
             <h3 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">{counts.pending ?? 0}</h3>
           </div>
-          <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-orange-400">
+          <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-violet-400/30 bg-violet-500/15 text-[#8037f4] [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-[#efe9fc] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">
             <Clock size={24} strokeWidth={2.2} />
           </div>
         </div>
@@ -363,13 +363,13 @@ export function AdminSupport() {
                         >
                           {rep.status === "pending" ? (
                             <span className="relative flex h-2 w-2">
-                              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
-                              <span className="relative inline-flex h-2 w-2 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]" />
+                              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-violet-400 opacity-75" />
+                              <span className="relative inline-flex h-2 w-2 rounded-full bg-[#8037f4] shadow-[0_0_8px_#8037f4]" />
                             </span>
                           ) : rep.status === "reviewing" ? (
                             <span className="relative flex h-2 w-2">
-                              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sky-400 opacity-75" />
-                              <span className="relative inline-flex h-2 w-2 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]" />
+                              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#93f72b] opacity-75" />
+                              <span className="relative inline-flex h-2 w-2 rounded-full bg-[#93f72b] shadow-[0_0_8px_#93f72b]" />
                             </span>
                           ) : null}
                           {STATUS_LABELS[rep.status] || rep.status}
@@ -406,7 +406,7 @@ export function AdminSupport() {
                         ) : null}
                         <p className="line-clamp-2 text-sm text-slate-300">{preview || "—"}</p>
                         {rep.resolution ? (
-                          <p className="mt-1 line-clamp-1 text-xs font-semibold text-emerald-400">
+                          <p className="mt-1 line-clamp-1 text-xs font-semibold text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">
                             Đã xử lý: {rep.resolution}
                           </p>
                         ) : null}
@@ -529,7 +529,7 @@ export function AdminSupport() {
               className={
                 resolveDialog?.status === "dismissed"
                   ? "rounded-xl border border-rose-500/40 bg-rose-500/20 px-5 py-2 text-sm font-bold uppercase tracking-wide text-rose-300 hover:bg-rose-500/30 transition disabled:opacity-50"
-                  : "rounded-xl border border-emerald-500/40 bg-emerald-500/20 px-5 py-2 text-sm font-bold uppercase tracking-wide text-emerald-300 hover:bg-emerald-500/30 transition disabled:opacity-50"
+                  : "rounded-xl border border-[#7fd925] bg-[#93f72b] px-5 py-2 text-sm font-bold uppercase tracking-wide text-[#131f00] hover:bg-[#a8ff4e] transition disabled:opacity-50"
               }
             >
               {resolveDialog?.status === "dismissed" ? "Xác nhận bác bỏ" : "Hoàn tất"}

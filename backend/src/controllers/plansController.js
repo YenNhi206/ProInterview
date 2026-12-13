@@ -16,7 +16,7 @@ export class PlansController {
       if (!result.ok) {
         return res.status(result.status).json({ success: false, error: result.error });
       }
-      res.json({ success: true, plan: result.plan, planExpiresAt: result.planExpiresAt, quota: result.quota });
+      res.json({ success: true, plan: result.plan, planExpiresAt: result.planExpiresAt, planQueue: result.planQueue ?? [], quota: result.quota });
     } catch (err) {
       next(err);
     }
@@ -32,6 +32,7 @@ export class PlansController {
         success: true,
         plan: result.plan,
         planExpiresAt: result.planExpiresAt,
+        planQueue: result.planQueue ?? [],
         quota: result.quota,
       });
     } catch (err) {

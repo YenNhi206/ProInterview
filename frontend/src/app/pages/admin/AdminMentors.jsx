@@ -155,7 +155,7 @@ export function AdminMentors() {
                             />
                           ) : null}
                           <div
-                            className={`flex size-full items-center justify-center font-bold text-xs text-violet-200 bg-gradient-to-br from-violet-600/30 to-indigo-600/30 ${
+                            className={`flex size-full items-center justify-center font-bold text-xs text-violet-200 bg-[#8037f4]/30 ${
                               mentor.userId?.avatar ? "hidden" : ""
                             }`}
                           >
@@ -168,7 +168,7 @@ export function AdminMentors() {
                           {mentor.pendingPricePerHour ? (
                             <Link
                               to={`/admin/mentors/${mentor._id}`}
-                              className="mt-1 inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-300 hover:bg-amber-500/20"
+                              className="mt-1 inline-flex items-center gap-1 rounded-full border border-violet-400/35 bg-violet-500/12 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-violet-300 hover:bg-violet-500/20 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-[#efe9fc] [html[data-workspace-theme=light]_&]:text-[#6d28d9]"
                               title={`Đề xuất giá mới: ${Number(mentor.pendingPricePerHour).toLocaleString("vi-VN")} Đ/giờ`}
                             >
                               <TrendingUp size={10} /> Đổi giá
@@ -184,7 +184,7 @@ export function AdminMentors() {
                     <td className="px-6 py-4">
                       <div className="flex justify-center">
                         {mentor.isActive ? (
-                          <span className="admin-shimmer-badge inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-400">
+                          <span className="admin-shimmer-badge inline-flex items-center gap-1.5 rounded-full border border-[#93f72b]/40 bg-[#93f72b]/12 px-2.5 py-1 text-xs font-semibold text-[#93f72b] [html[data-workspace-theme=light]_&]:border-[#7fd925] [html[data-workspace-theme=light]_&]:bg-[#93f72b]/25 [html[data-workspace-theme=light]_&]:text-[#131f00]">
                             <CheckCircle size={12} /> Hoạt động
                           </span>
                         ) : mentor.isVerified ? (
@@ -192,7 +192,7 @@ export function AdminMentors() {
                             <XCircle size={12} /> Đã khóa
                           </span>
                         ) : (
-                          <span className="admin-shimmer-badge inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-400">
+                          <span className="admin-shimmer-badge inline-flex items-center gap-1.5 rounded-full border border-violet-400/35 bg-violet-500/12 px-2.5 py-1 text-xs font-semibold text-violet-300 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-[#efe9fc] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">
                             <XCircle size={12} /> Chờ duyệt
                           </span>
                         )}
@@ -206,7 +206,7 @@ export function AdminMentors() {
                       />
                     </td>
                     <td className="px-6 py-4">
-                      <div className="flex items-center justify-center gap-1.5 text-amber-400">
+                      <div className="flex items-center justify-center gap-1.5 text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#8037f4]">
                         <Star size={13} className="fill-current" />
                         <span className="font-bold text-white text-sm">{mentor.rating || "0.0"}</span>
                       </div>
@@ -231,7 +231,7 @@ export function AdminMentors() {
                           className={`size-8 inline-flex items-center justify-center rounded-xl border transition-all ${
                             mentor.isActive
                               ? "border-rose-500/30 bg-rose-500/10 text-rose-400 hover:bg-rose-500 hover:text-white"
-                              : "border-emerald-500/30 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500 hover:text-white"
+                              : "border-[#93f72b]/40 bg-[#93f72b]/12 text-[#93f72b] hover:bg-[#93f72b] hover:text-[#131f00] [html[data-workspace-theme=light]_&]:border-[#7fd925] [html[data-workspace-theme=light]_&]:bg-[#93f72b]/25 [html[data-workspace-theme=light]_&]:text-[#131f00]"
                           }`}
                           title={mentor.isActive ? "Khóa cố vấn" : "Kích hoạt cố vấn"}
                         >

@@ -38,7 +38,7 @@ function SupplementaryForm({ path, session, onDone }) {
   return (
     <section className="mr-panel lp-block" aria-labelledby="lp-supp-title">
       <div className="lp-block-heading"><div><span className="mr-eyebrow">Buổi bổ sung có phí</span><h2 id="lp-supp-title">Đề xuất thêm một buổi cho buổi {session.order}</h2></div></div>
-      <p className="lp-shares">Mentee đã dùng buổi học lại miễn phí mà vẫn chưa đạt. Buổi bổ sung thu riêng (không nằm trong giá trọn gói). Mentee phải thanh toán trước khi đặt lịch.</p>
+      <p className="lp-shares">Mentee đã dùng buổi học lại miễn phí mà vẫn chưa đạt. Buổi bổ sung thu riêng (không nằm trong giá trọn gói). Mentee phải thanh toán trước khi đặt lịch. Giá không vượt giá một buổi của bạn; mỗi lộ trình tối đa 2 buổi bổ sung.</p>
       <div className="lp-price-row">
         <label className="lp-price-input">Giá buổi bổ sung
           <input inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} onBlur={() => setPrice(amount ? amount.toLocaleString("vi-VN") : "")} placeholder="200.000" />

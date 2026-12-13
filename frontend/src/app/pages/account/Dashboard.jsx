@@ -18,6 +18,7 @@ import { MentorPageShell } from "../../components/mentor/MentorPageShell";
 import { DashboardRecommendations } from "../../components/dashboard/DashboardRecommendations.jsx";
 import { InterviewHistoryPanel } from "../../components/interview/InterviewHistoryPanel.jsx";
 import { DASHBOARD_GREETING_SUB } from "../../constants/brandVoice";
+import { queuedPlanLines } from "../../utils/plans/planQueue.js";
 import {
   getUserCancelPolicyFromDateTime,
   userCancelWarningMessage,
@@ -384,10 +385,10 @@ function PlanUpgradeSuccessBanner({ planInfo, onDismiss }) {
         </div>
         <div className="min-w-0 flex-1 pr-8">
           <p className="text-[10px] font-black uppercase tracking-widest text-emerald-700/80">
-            Nâng cấp thành công
+            {planInfo.planQueue?.length ? "Đã nhận thanh toán" : "Nâng cấp thành công"}
           </p>
           <h2 className="mt-0.5 text-base font-black text-slate-900 sm:text-lg">
-            Gói {name} đã được kích hoạt
+            {planInfo.planQueue?.length ? `Bạn đang dùng gói ${name}` : `Gói ${name} đã được kích hoạt`}
           </h2>
           <p className="mt-1 text-sm leading-relaxed text-slate-600">
             {expires
@@ -395,6 +396,11 @@ function PlanUpgradeSuccessBanner({ planInfo, onDismiss }) {
               : ""}
             Bạn có thể dùng AI phỏng vấn và phân tích CV/JD theo hạn mức gói ngay bây giờ.
           </p>
+          {queuedPlanLines(planInfo.planQueue).length > 0 && (
+            <p className="mt-1 text-sm font-semibold text-slate-700">
+              Gói đã mua đang chờ: {queuedPlanLines(planInfo.planQueue).join("; ")}.
+            </p>
+          )}
           {(cvLimit != null || interviewLimit != null) && (
             <p className="mt-2 text-xs font-semibold text-emerald-800/90">
               {interviewLimit != null && (
@@ -466,13 +472,19 @@ export function Dashboard() {
             ...getUser(),
             plan: pr.plan,
             planExpiresAt: pr.planExpiresAt,
+            planQueue: pr.planQueue,
           });
           setPlanUpgradeBanner({
             plan: pr.plan,
             planExpiresAt: pr.planExpiresAt,
+            planQueue: pr.planQueue,
             quota: pr.quota,
           });
-          toastApiSuccess(`Gói ${planDisplayName(pr.plan)} đã sẵn sàng trên tài khoản của bạn.`);
+          toastApiSuccess(
+            pr.planQueue?.length
+              ? "Đã nhận thanh toán. Gói vừa mua sẽ bắt đầu khi gói hiện tại hết hạn."
+              : `Gói ${planDisplayName(pr.plan)} đã sẵn sàng trên tài khoản của bạn.`,
+          );
           return;
         }
       } catch {
@@ -610,7 +622,7 @@ export function Dashboard() {
   };
 
   return (
-    <MentorPageShell bottomPad="pb-20">
+    <MentorPageShell className="pi-dark-remap" bottomPad="pb-20">
       <style>{`
         .material-symbols-outlined {
           font-family: "Material Symbols Outlined";

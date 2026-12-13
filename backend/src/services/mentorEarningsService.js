@@ -91,6 +91,78 @@ export async function tryCreditMentorForCompletedBooking(bookingId) {
   return { ok: true, credited: net };
 }
 
+/** Trạng thái thanh toán của booking học viên hủy muộn mà nền tảng vẫn giữ một phần tiền. */
+export const LATE_CANCEL_PAYMENT_STATUSES = ["paid", "refund_pending", "partial_refund"];
+
+/**
+ * Phần của mentor trong số tiền giữ lại khi học viên hủy muộn: chia cùng tỷ lệ với buổi học thường
+ * (`mentorNetFromBooking / totalAmount`), nền tảng giữ phần phí tương ứng.
+ */
+export function mentorShareOfRetained(booking) {
+  const retained = Math.round(Number(booking?.cancelRetainedAmountVnd || 0));
+  const gross = Math.round(Number(booking?.totalAmount ?? booking?.price ?? 0));
+  if (!Number.isFinite(retained) || retained <= 0 || !Number.isFinite(gross) || gross <= 0) return 0;
+  const net = mentorNetFromBooking(booking);
+  return Math.max(0, Math.min(retained, Math.floor((retained * net) / gross)));
+}
+
+/**
+ * A-04: học viên hủy muộn, nền tảng giữ lại một phần tiền (`cancelRetainedAmountVnd`) → ghi có phần của mentor
+ * (`mentorShareOfRetained`), giữ EARNINGS_HOLD_DAYS như buổi hoàn thành. Trước đây toàn bộ phần giữ lại vào nền tảng,
+ * mentor đã giữ slot mà nhận 0đ. Booking lộ trình / buổi 0đ không có phần giữ lại nên không đi vào đây.
+ * Idempotent: `mentorEarningsCreditedAt` trên Booking.
+ */
+export async function tryCreditMentorForLateCancel(bookingId) {
+  if (!mongoose.isValidObjectId(bookingId)) return { ok: false, error: "bookingId không hợp lệ." };
+  const booking = await Booking.findById(bookingId)
+    .select("mentorId status cancelledBy cancelledAt paymentStatus price totalAmount platformFee cancelRetainedAmountVnd learningPathId mentorEarningsCreditedAt")
+    .lean();
+  if (
+    !booking ||
+    booking.status !== "cancelled" ||
+    booking.cancelledBy !== "user" ||
+    booking.learningPathId ||
+    !LATE_CANCEL_PAYMENT_STATUSES.includes(booking.paymentStatus)
+  ) {
+    return { ok: true, skipped: true };
+  }
+  if (booking.mentorEarningsCreditedAt) return { ok: true, skipped: true, already: true };
+  const net = mentorShareOfRetained(booking);
+  if (net <= 0) return { ok: true, skipped: true, reason: "zero_net" };
+
+  let credited = false;
+  await runInTransaction(async (session) => {
+    const mark = await Booking.updateOne(
+      {
+        _id: bookingId,
+        mentorEarningsCreditedAt: { $in: [null, undefined] },
+        status: "cancelled",
+        cancelledBy: "user",
+        paymentStatus: { $in: LATE_CANCEL_PAYMENT_STATUSES },
+      },
+      { $set: { mentorEarningsCreditedAt: new Date(), earningsClearAt: clearAt(booking.cancelledAt), earningsNetAmount: net } },
+      { session },
+    );
+    if (mark.modifiedCount !== 1) return;
+    await Mentor.updateOne(
+      { _id: booking.mentorId },
+      { $inc: { "finance.clearingBalance": net, "finance.totalEarned": net } },
+      { session },
+    );
+    credited = true;
+  });
+  if (!credited) return { ok: true, skipped: true, race: true };
+  return { ok: true, credited: net };
+}
+
+/** Booking được giải ngân: buổi đã hoàn thành + đã trả, hoặc học viên hủy muộn có phần giữ lại (A-04). */
+const RELEASABLE_BOOKING_FILTER = {
+  $or: [
+    { status: "completed", paymentStatus: "paid" },
+    { status: "cancelled", cancelledBy: "user", paymentStatus: { $in: LATE_CANCEL_PAYMENT_STATUSES } },
+  ],
+};
+
 /**
  * Ghi có ví mentor khi học phí khóa (CK) đã được admin xác nhận.
  * Idempotent: `mentorEarningsCreditedAt` trên Enrollment.
@@ -199,7 +271,12 @@ async function releaseOneRow({ Model, rowId, mentorId, net, now, session }) {
   const opts = session ? { session } : {};
 
   const claimed = await Model.updateOne(
-    { _id: rowId, paymentStatus: "paid", ...(Model.modelName === "Booking" ? { status: "completed" } : {}), earningsClearAt: { $lte: now }, earningsClearedAt: { $in: [null, undefined] } },
+    {
+      _id: rowId,
+      ...(Model.modelName === "Booking" ? RELEASABLE_BOOKING_FILTER : { paymentStatus: "paid" }),
+      earningsClearAt: { $lte: now },
+      earningsClearedAt: { $in: [null, undefined] },
+    },
     { $set: { earningsClearedAt: now }, $unset: { earningsClearFailedAt: 1 } },
     opts,
   );
@@ -267,15 +344,17 @@ export async function releaseEligibleEarnings(now = new Date()) {
   try {
     const bookings = await Booking.find({
       earningsClearAt: { $lte: now },
-      paymentStatus: "paid",
+      paymentStatus: { $in: LATE_CANCEL_PAYMENT_STATUSES },
       earningsClearedAt: { $in: [null, undefined] },
       mentorEarningsCreditedAt: { $ne: null },
     })
-      .select("mentorId status totalAmount price platformFee earningsNetAmount")
+      .select("mentorId status cancelledBy paymentStatus totalAmount price platformFee earningsNetAmount")
       .lean();
 
     for (const b of bookings) {
-      if (b.status !== "completed") { heldCount++; continue; }
+      const releasable =
+        (b.status === "completed" && b.paymentStatus === "paid") || (b.status === "cancelled" && b.cancelledBy === "user");
+      if (!releasable) { heldCount++; continue; }
       if (await hasOpenReportBlocking({ mentorId: b.mentorId, targetType: "booking", targetId: b._id })) {
         heldCount++;
         continue;

@@ -128,9 +128,9 @@ export function AdminCoursePayments() {
           <div>
             <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Chờ đối soát</p>
             <h3 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">{summary.pendingTransferCount}</h3>
-            <p className="mt-2 text-sm font-semibold text-amber-400">{vnd(summary.pendingTransferAmount)}</p>
+            <p className="mt-2 text-sm font-semibold text-violet-400">{vnd(summary.pendingTransferAmount)}</p>
           </div>
-          <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-amber-400">
+          <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-violet-400">
             <Clock size={24} strokeWidth={2.2} />
           </div>
         </div>
@@ -138,9 +138,9 @@ export function AdminCoursePayments() {
           <div>
             <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Đã thu qua SePay</p>
             <h3 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">{summary.paidCollectedCount}</h3>
-            <p className="mt-2 text-sm font-semibold text-emerald-400">{vnd(summary.paidCollectedAmount)}</p>
+            <p className="mt-2 text-sm font-semibold text-lime-400">{vnd(summary.paidCollectedAmount)}</p>
           </div>
-          <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-emerald-400">
+          <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-lime-400">
             <CheckCircle2 size={24} strokeWidth={2.2} />
           </div>
         </div>
@@ -252,11 +252,11 @@ export function AdminCoursePayments() {
                         </p>
                         {r.transferSubmittedAt ? (
                           <p
-                            className="mt-1.5 break-words text-[10px] leading-relaxed text-emerald-700"
+                            className="mt-1.5 break-words text-[10px] leading-relaxed text-lime-700"
                             title={`Học viên đã báo chuyển khoản · ${new Date(r.transferSubmittedAt).toLocaleString("vi-VN")}`}
                           >
                             <span className="block font-medium">Học viên đã báo chuyển khoản</span>
-                            <span className="mt-0.5 block text-emerald-600">
+                            <span className="mt-0.5 block text-lime-600">
                               {new Date(r.transferSubmittedAt).toLocaleString("vi-VN")}
                             </span>
                           </p>
@@ -268,7 +268,7 @@ export function AdminCoursePayments() {
                           {confirmed ? (
                             <p
                               className={`text-center text-[10px] leading-snug ${
-                                confirmed.tone === "override" ? "text-rose-700" : "text-emerald-700"
+                                confirmed.tone === "override" ? "text-rose-700" : "text-lime-700"
                               }`}
                             >
                               {confirmed.text}

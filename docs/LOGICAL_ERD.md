@@ -49,6 +49,7 @@ erDiagram
         enum role "customer|mentor|admin|moderator|company_moderator"
         enum plan "free|starter_pro|elite_pro (+legacy)"
         date planExpiresAt
+        array planQueue "[{plan, months, paymentId, addedAt}] gói chờ bắt đầu (A-04)"
         object quota "cvAnalysisUsed/Limit, interviewUsed/Limit, interviewQuestionsAllowed"
         int tokenVersion "khớp claim tv"
         int failedLoginAttempts
@@ -170,7 +171,7 @@ erDiagram
         ObjectId userId FK "→ USER"
         enum type "booking|subscription|course|learning_path|company_practice"
         ObjectId referenceId FK "đa hình"
-        enum referenceModel "Booking|Subscription|Enrollment|LearningPath|CompanyPractice"
+        enum referenceModel "Booking|Subscription|Enrollment|LearningPath|LearningPathSession|CompanyPractice"
         number amount
         enum provider "transfer|momo|zalopay|vnpay|card"
         string providerRef UK
@@ -254,6 +255,9 @@ erDiagram
         object feedback "summary, strengths[], improvements[], scores[] {shrmKey, score 0–5|null, note}, frameworkVersion, suggestedOutcome (LP-13)"
         date doneAt
         string supplementaryNote "buổi bổ sung có phí (LP-13)"
+        string paymentRef "mã PI… buổi bổ sung (A-04)"
+        date paidAt
+        ObjectId disputeReportId FK "→ REPORT, khiếu nại buổi bổ sung (A-04)"
         date proposedAt
     }
 ```

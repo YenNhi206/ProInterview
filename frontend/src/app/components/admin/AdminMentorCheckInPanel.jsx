@@ -48,7 +48,7 @@ export function AdminMentorCheckInPanel({ booking, mentorAvatar = "", compact = 
     <div className={compact ? "space-y-3" : "space-y-4"}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-[10px] font-black uppercase tracking-widest text-emerald-700">Đã check-in</p>
+          <p className="text-[10px] font-black uppercase tracking-widest text-lime-700">Đã check-in</p>
           <p className="mt-0.5 text-sm font-semibold text-slate-800">{formatCheckInAt(booking.mentorCheckInAt)}</p>
           {!compact ? (
             <p className="mt-1 text-xs text-slate-500">Buổi: {formatWhen(booking.date, booking.timeSlot)}</p>
@@ -68,8 +68,8 @@ export function AdminMentorCheckInPanel({ booking, mentorAvatar = "", compact = 
       </div>
 
       <div className={`grid gap-4 ${compact ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1 md:grid-cols-2"}`}>
-        <figure className="overflow-hidden rounded-xl border border-emerald-200/80 bg-white shadow-sm">
-          <figcaption className="border-b border-emerald-100 bg-emerald-50/80 px-3 py-2 text-[10px] font-black uppercase tracking-widest text-emerald-800">
+        <figure className="overflow-hidden rounded-xl border border-lime-200/80 bg-white shadow-sm">
+          <figcaption className="border-b border-lime-100 bg-lime-50/80 px-3 py-2 text-[10px] font-black uppercase tracking-widest text-lime-800">
             Ảnh check-in webcam
           </figcaption>
           <a href={checkInUrl} target="_blank" rel="noreferrer" className="block bg-slate-900/5">

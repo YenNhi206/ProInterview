@@ -1,0 +1,78 @@
+/**
+ * Chế độ tối cho trang chỉ viết màu sáng (bg-white, text-slate-900…), chưa có biến thể tối riêng.
+ * Gắn class `pi-dark-remap` lên vỏ trang (Dashboard ứng viên, Chọn HR AI). Chế độ sáng không bị ảnh hưởng.
+ * Cùng cách quy đổi với khu mentor (`mentor-workspace.css`).
+ */
+:root:not([data-workspace-theme="light"]) .pi-dark-remap {
+  --pdr-surface: rgba(24, 17, 60, 0.72);
+  --pdr-border: rgba(255, 255, 255, 0.1);
+  --pdr-text: #ffffff;
+  --pdr-muted: #b6b1d4;
+}
+
+/* Bề mặt sáng → kính tối */
+:root:not([data-workspace-theme="light"]) .pi-dark-remap :is(.bg-white, .bg-slate-50, .bg-slate-100, .bg-gray-50, .bg-gray-100),
+:root:not([data-workspace-theme="light"]) .pi-dark-remap :is([class*="bg-white/"], [class*="bg-slate-50/"], [class*="bg-slate-100/"]),
+:root:not([data-workspace-theme="light"]) .pi-dark-remap :is(.dashboard-glass-soft) {
+  background-color: var(--pdr-surface) !important;
+  border-color: var(--pdr-border) !important;
+}
+:root:not([data-workspace-theme="light"]) .pi-dark-remap :is(.bg-violet-50, .bg-violet-100, .bg-purple-50, [class*="bg-violet-50/"], [class*="bg-violet-100/"], [class~="bg-[#efe9fc]"], [class~="bg-[#f6f3ff]"]) {
+  background-color: rgba(128, 55, 244, 0.16) !important;
+}
+:root:not([data-workspace-theme="light"]) .pi-dark-remap :is(.bg-emerald-50, .bg-lime-50, .bg-green-50, [class*="bg-emerald-50/"], [class*="bg-lime-50/"]) {
+  background-color: rgba(147, 247, 43, 0.12) !important;
+}
+:root:not([data-workspace-theme="light"]) .pi-dark-remap :is(.bg-slate-200, .bg-gray-200) {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+}
+:root:not([data-workspace-theme="light"]) .pi-dark-remap :is([class*="from-white"], [class*="from-emerald-50"], [class*="from-violet-50"], [class*="from-slate-50"]) {
+  background-image: none !important;
+  background-color: var(--pdr-surface) !important;
+}
+:root:not([data-workspace-theme="light"]) .pi-dark-remap :is([class*="border-slate-1"], [class*="border-slate-2"], [class*="border-violet-1"], [class*="border-violet-2"], [class*="border-emerald-2"], [class*="border-gray-2"], [class~="border-[#ddd3f5]"]) {
+  border-color: var(--pdr-border) !important;
+}
+:root:not([data-workspace-theme="light"]) .pi-dark-remap :is([class*="divide-slate-1"], [class*="divide-violet-1"]) > :not(:last-child) {
+  border-color: var(--pdr-border) !important;
+}
+:root:not([data-workspace-theme="light"]) .pi-dark-remap :is(.hover\:bg-slate-50, .hover\:bg-slate-100, .hover\:bg-violet-50, .hover\:bg-white):hover {
+  background-color: rgba(128, 55, 244, 0.14) !important;
+}
+
+/* Chữ tối → chữ sáng */
+:root:not([data-workspace-theme="light"]) .pi-dark-remap :is(.text-slate-950, .text-slate-900, .text-slate-800, .text-gray-900, .text-gray-800, [class~="text-[#1a1b23]"], [class~="text-[#23252f]"], [class~="text-[#0f172a]"], .text-violet-950, .text-violet-900) {
+  color: var(--pdr-text) !important;
+}
+:root:not([data-workspace-theme="light"]) .pi-dark-remap :is(.text-slate-700, .text-gray-700, [class~="text-[#4b4763]"]) {
+  color: #d6d3ea !important;
+}
+:root:not([data-workspace-theme="light"]) .pi-dark-remap :is(.text-slate-600, .text-slate-500, .text-gray-600, .text-gray-500, [class*="text-slate-500/"], [class~="text-[#5b5772]"], [class~="text-[#6b6785]"]) {
+  color: var(--pdr-muted) !important;
+}
+:root:not([data-workspace-theme="light"]) .pi-dark-remap :is(.text-violet-600, .text-violet-700, .text-violet-800, .text-purple-700, [class~="text-[#6d28d9]"], [class~="text-[#8037f4]"]) {
+  color: #c4b5fd !important;
+}
+:root:not([data-workspace-theme="light"]) .pi-dark-remap :is(.text-emerald-600, .text-emerald-700, .text-emerald-800, .text-lime-700, .text-lime-800, [class~="text-[#4b6400]"], [class~="text-[#3f6212]"]) {
+  color: #93f72b !important;
+}
+
+/* Nút / nhãn nền đặc (lime, tím đậm) giữ chữ tối hoặc trắng như thiết kế */
+:root:not([data-workspace-theme="light"]) .pi-dark-remap :is([class~="bg-[#93f72b]"], [class~="bg-[#bff365]"], .bg-lime-400, .bg-lime-300) :is(.text-slate-900, .text-slate-800),
+:root:not([data-workspace-theme="light"]) .pi-dark-remap :is([class~="bg-[#93f72b]"], [class~="bg-[#bff365]"], .bg-lime-400, .bg-lime-300):is(.text-slate-900, .text-slate-800) {
+  color: #131f00 !important;
+}
+
+/* Trang Chọn HR AI (`AIGenderSelection.jsx`) đặt màu bằng style nội tuyến qua các biến dưới đây. */
+.ai-gender-light {
+  --aig-card: rgba(255, 255, 255, 0.92);
+  --aig-text: #0f172a;
+  --aig-muted: #64748b;
+  --aig-lime-text: #4b6400;
+}
+:root:not([data-workspace-theme="light"]) .ai-gender-light {
+  --aig-card: rgba(24, 17, 60, 0.72);
+  --aig-text: #ffffff;
+  --aig-muted: #b6b1d4;
+  --aig-lime-text: #93f72b;
+}

@@ -9,7 +9,8 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   color: #ffffff;
-  background-color: #120b2e !important;
+  /* Trong suốt để nền chung của khu làm việc phủ kín trang; nền đặc chỉ cao bằng nội dung làm trang bị chia hai màu. */
+  background-color: transparent !important;
 }
 
 .admin-shell .font-headline {
@@ -164,7 +165,7 @@
   color: #ffffff !important;
 }
 .admin-shell [data-admin-content] :is(button, a):is([class*="bg-violet-100"], [class*="bg-violet-200"]) {
-  background: linear-gradient(135deg, #7c3aed 0%, #6366f1 100%) !important;
+  background: linear-gradient(135deg, #8037f4 0%, #6d28d9 100%) !important;
   border-color: rgba(167, 139, 250, 0.4) !important;
   color: #ffffff !important;
   box-shadow: 0 4px 14px rgba(124, 58, 237, 0.35) !important;
@@ -369,7 +370,7 @@
   border-radius: 9999px;
   border: 2px solid transparent;
   border-bottom-color: #818cf8;
-  border-left-color: #6366f1;
+  border-left-color: #8037f4;
   animation: spin 1.4s linear infinite reverse;
 }
 
@@ -476,7 +477,7 @@
 
 .admin-shell [data-sidebar="menu-button"][data-active="true"],
 .admin-shell [data-slot="sidebar-menu-button"][data-active="true"] {
-  background: linear-gradient(135deg, #7c3aed 0%, #6366f1 100%) !important;
+  background: linear-gradient(135deg, #8037f4 0%, #6d28d9 100%) !important;
   color: #ffffff !important;
   font-weight: 700 !important;
   border: 1px solid rgba(167, 139, 250, 0.3) !important;
@@ -512,4 +513,52 @@
   border-color: transparent !important;
   box-shadow: none !important;
   transition: none !important;
+}
+
+/* ── Chế độ tối: đổi class màu nhạt (viết cho giao diện sáng) sang tông tím / lime trên nền tối ──
+   Các quy tắc cũ dạng `.admin-shell [data-admin-content] …` không khớp vì hai thuộc tính nằm trên cùng một thẻ
+   (AdminLayout.jsx), nên khối này dùng `[data-admin-content]` làm gốc và liệt kê cả biến thể có độ mờ (/80, /60…). */
+:root:not([data-workspace-theme="light"]) [data-admin-content] :is(.bg-violet-50, .bg-violet-50\/80, .bg-violet-50\/60, .bg-violet-50\/40, .bg-violet-100, .bg-purple-50) {
+  background-color: rgba(128, 55, 244, 0.14) !important;
+  border-color: rgba(167, 139, 250, 0.32) !important;
+}
+:root:not([data-workspace-theme="light"]) [data-admin-content] :is(.bg-lime-50, .bg-lime-50\/80, .bg-lime-50\/60, .bg-lime-100) {
+  background-color: rgba(147, 247, 43, 0.1) !important;
+  border-color: rgba(147, 247, 43, 0.35) !important;
+}
+:root:not([data-workspace-theme="light"]) [data-admin-content] :is(.border-violet-50, .border-violet-100, .border-violet-200) {
+  border-color: rgba(167, 139, 250, 0.32) !important;
+}
+:root:not([data-workspace-theme="light"]) [data-admin-content] :is(.border-lime-50, .border-lime-100, .border-lime-200, .border-lime-300) {
+  border-color: rgba(147, 247, 43, 0.35) !important;
+}
+:root:not([data-workspace-theme="light"]) [data-admin-content] :is(.text-violet-900, .text-violet-950, .text-violet-800\/80) {
+  color: #ddd6fe !important;
+}
+:root:not([data-workspace-theme="light"]) [data-admin-content] :is(.text-lime-600, .text-lime-700, .text-lime-800, .text-lime-800\/80, .text-lime-900, .text-lime-950) {
+  color: #93f72b !important;
+}
+:root:not([data-workspace-theme="light"]) [data-admin-content] :is(.divide-slate-100, .divide-slate-200) > :not(:last-child) {
+  border-color: rgba(255, 255, 255, 0.06) !important;
+}
+/* Rê chuột: nền nhạt (slate / violet / lime -50, -100) thành lớp tím hoặc lime mờ, chữ vẫn đọc được. */
+:root:not([data-workspace-theme="light"]) [data-admin-content] :is(.hover\:bg-slate-50, .hover\:bg-slate-50\/60, .hover\:bg-slate-50\/80, .hover\:bg-slate-100, .hover\:bg-violet-50, .hover\:bg-violet-50\/40, .hover\:bg-violet-100):hover {
+  background-color: rgba(128, 55, 244, 0.12) !important;
+}
+:root:not([data-workspace-theme="light"]) [data-admin-content] :is(.hover\:bg-lime-50, .hover\:bg-lime-100):hover {
+  background-color: rgba(147, 247, 43, 0.16) !important;
+}
+:root:not([data-workspace-theme="light"]) [data-admin-content] :is(.bg-slate-50\/60, .bg-slate-50\/40) {
+  background-color: rgba(255, 255, 255, 0.03) !important;
+  border-color: var(--adm-border) !important;
+}
+:root:not([data-workspace-theme="light"]) [data-admin-content] :is(.bg-\[\#efe9fc\], .bg-\[\#efe9fc\]\/80) {
+  background-color: rgba(128, 55, 244, 0.14) !important;
+}
+:root:not([data-workspace-theme="light"]) [data-admin-content] .border-\[\#ddd3f5\] {
+  border-color: rgba(167, 139, 250, 0.32) !important;
+}
+:root:not([data-workspace-theme="light"]) [data-admin-content] :is(.bg-rose-50\/80, .bg-red-50\/80) {
+  background-color: rgba(244, 63, 94, 0.1) !important;
+  border-color: rgba(244, 63, 94, 0.3) !important;
 }
