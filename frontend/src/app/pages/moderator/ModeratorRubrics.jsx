@@ -20,6 +20,7 @@ import { competenciesApi } from "../../api/competenciesApi.js";
 import { toastApiError, toastApiSuccess } from "../../utils/shared/apiToast.js";
 import { flagLabel, groupReviewFlags, reviewBadgeText, reviewStatusText } from "../../utils/moderator/rubricReview.js";
 import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
+import { ACTION_BTN } from "../../utils/shared/actionButtons.js";
 
 const STATUS_TABS = [
   { id: "pending_review", label: "Chờ duyệt", dot: "bg-amber-500" },
@@ -251,8 +252,9 @@ export function ModeratorRubrics() {
                       <div className="flex items-center justify-end gap-1.5">
                         <button
                           type="button"
+                          data-button-surface="none"
                           onClick={() => openDetail(rubric)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                          className={`${ACTION_BTN.sm} ${ACTION_BTN.secondary}`}
                         >
                           <Eye size={13} />
                           <span>Chi tiết</span>
@@ -262,9 +264,10 @@ export function ModeratorRubrics() {
                           <>
                             <button
                               type="button"
+                              data-button-surface="none"
                               onClick={() => handleApprove(rubric)}
                               disabled={processing}
-                              className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+                              className={`${ACTION_BTN.sm} ${ACTION_BTN.primary}`}
                             >
                               <CheckCircle2 size={13} />
                               <span>Duyệt</span>
@@ -272,9 +275,10 @@ export function ModeratorRubrics() {
 
                             <button
                               type="button"
+                              data-button-surface="none"
                               onClick={() => handleOpenReject(rubric)}
                               disabled={processing}
-                              className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50"
+                              className={`${ACTION_BTN.sm} ${ACTION_BTN.danger}`}
                             >
                               <XCircle size={13} />
                               <span>Từ chối</span>
@@ -359,8 +363,9 @@ export function ModeratorRubrics() {
             <div className="border-t border-slate-100 pt-4 mt-4 flex items-center justify-between">
               <button
                 type="button"
+                data-button-surface="none"
                 onClick={() => setShowDetailModal(false)}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                className={`${ACTION_BTN.md} ${ACTION_BTN.secondary}`}
               >
                 Đóng
               </button>
@@ -369,15 +374,17 @@ export function ModeratorRubrics() {
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
+                    data-button-surface="none"
                     onClick={() => handleOpenReject(selectedRubric)}
-                    className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100"
+                    className={`${ACTION_BTN.md} ${ACTION_BTN.danger}`}
                   >
                     Từ chối
                   </button>
                   <button
                     type="button"
+                    data-button-surface="none"
                     onClick={() => handleApprove(selectedRubric)}
-                    className="rounded-xl bg-emerald-600 px-5 py-2 text-xs font-bold text-white hover:bg-emerald-700"
+                    className={`${ACTION_BTN.md} ${ACTION_BTN.primary}`}
                   >
                     Phê duyệt Rubric
                   </button>
@@ -413,15 +420,17 @@ export function ModeratorRubrics() {
               <div className="flex items-center justify-end gap-3 pt-2">
                 <button
                   type="button"
+                  data-button-surface="none"
                   onClick={() => setShowRejectModal(false)}
-                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                  className={`${ACTION_BTN.md} ${ACTION_BTN.secondary}`}
                 >
                   Hủy
                 </button>
                 <button
                   type="submit"
+                  data-button-surface="none"
                   disabled={processing}
-                  className="rounded-xl bg-rose-600 px-5 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50"
+                  className={`${ACTION_BTN.md} ${ACTION_BTN.danger}`}
                 >
                   {processing ? "Đang xử lý..." : "Xác nhận từ chối"}
                 </button>

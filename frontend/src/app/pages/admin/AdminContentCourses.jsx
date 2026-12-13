@@ -39,6 +39,7 @@ import { getInitials } from "../../utils/auth/auth.js";
 import { PrescreenBadge, PrescreenFlagList, PrescreenPanel } from "../../components/courses/PrescreenFlags.jsx";
 import { sortFlags } from "../../utils/course/prescreenFlags.js";
 import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
+import { ACTION_BTN } from "../../utils/shared/actionButtons.js";
 
 const LEVEL_LABELS = {
   basic: "Cơ bản",
@@ -160,7 +161,7 @@ function CourseModerationModal({ mode, course, busy, onClose, onConfirm }) {
           type="button"
           onClick={onClose}
           disabled={busy}
-          className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+          data-button-surface="none" className={`${ACTION_BTN.md} ${ACTION_BTN.secondary}`}
         >
           Hủy
         </button>
@@ -168,9 +169,7 @@ function CourseModerationModal({ mode, course, busy, onClose, onConfirm }) {
           type="button"
           disabled={busy || (isReject && !reason.trim())}
           onClick={() => onConfirm(reason.trim())}
-          className={`rounded-lg px-4 py-2 text-sm font-bold uppercase text-white disabled:opacity-50 ${
-            isReject ? "bg-red-600 hover:bg-red-700" : "bg-amber-700 hover:bg-amber-800"
-          }`}
+          data-button-surface="none" className={`${ACTION_BTN.md} ${ACTION_BTN.danger}`}
         >
           {busy ? "Đang xử lý…" : isReject ? "Xác nhận từ chối" : "Gỡ khỏi marketplace"}
         </button>
@@ -459,7 +458,7 @@ function CourseReviewCard({ course, busy, onApprove, onReject, onPreview }) {
             type="button"
             disabled={busy}
             onClick={onReject}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-red-800 disabled:opacity-50"
+            data-button-surface="none" className={`${ACTION_BTN.md} ${ACTION_BTN.danger}`}
           >
             <XCircle className="h-4 w-4" />
             {busy ? "Đang xử lý…" : "Từ chối"}
@@ -468,7 +467,7 @@ function CourseReviewCard({ course, busy, onApprove, onReject, onPreview }) {
             type="button"
             disabled={busy}
             onClick={onApprove}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-500 px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-white shadow-sm disabled:opacity-50"
+            data-button-surface="none" className={`${ACTION_BTN.md} ${ACTION_BTN.primary}`}
           >
             <CheckCircle className="h-4 w-4" />
             {busy ? "Đang xử lý…" : "Duyệt & xuất bản"}
@@ -597,7 +596,7 @@ function CourseDetailModal({
               type="button"
               disabled={busy}
               onClick={onReject}
-              className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-bold uppercase text-red-800 disabled:opacity-50"
+              data-button-surface="none" className={`${ACTION_BTN.md} ${ACTION_BTN.danger}`}
             >
               Từ chối
             </button>
@@ -605,7 +604,7 @@ function CourseDetailModal({
               type="button"
               disabled={busy}
               onClick={onApprove}
-              className="rounded-lg bg-emerald-600 px-5 py-2.5 text-xs font-bold uppercase text-white disabled:opacity-50"
+              data-button-surface="none" className={`${ACTION_BTN.md} ${ACTION_BTN.primary}`}
             >
               Duyệt & xuất bản
             </button>
