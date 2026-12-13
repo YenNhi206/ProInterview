@@ -157,7 +157,7 @@ export function ModeratorCompanyQuestions() {
             >
               <span className={`h-2 w-2 rounded-full ${active ? "bg-white" : tab.dot}`} />
               <span>{tab.label}</span>
-              <span className={`rounded-full px-1.5 text-[10px] ${active ? "bg-white/20" : "bg-slate-100 text-slate-500"}`}>
+              <span className={`rounded-full px-1.5 text-[10px] ${active ? "bg-white/20" : "bg-slate-500/10 text-slate-500"}`}>
                 {counts[tab.id] ?? 0}
               </span>
             </button>
@@ -278,7 +278,7 @@ export function ModeratorCompanyQuestions() {
                       </div>
                     </td>
                     <td className="px-5 py-4">
-                      <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+                      <span className="inline-flex items-center gap-1 rounded-md bg-slate-500/10 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
                         <Tag size={11} className="text-slate-400" />
                         {labelOf(q.roleCategory)}
                       </span>

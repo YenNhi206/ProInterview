@@ -214,7 +214,7 @@ export function ModeratorRubrics() {
                   <tr key={rubric._id} className="hover:bg-slate-50/60 transition-colors">
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-2.5">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-100 text-violet-700 font-bold">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-500/10 text-violet-700 font-bold">
                           <Building2 size={16} />
                         </div>
                         <span className="font-bold text-slate-900">{rubric.companyId?.name || "Công ty đối tác"}</span>
@@ -229,7 +229,7 @@ export function ModeratorRubrics() {
                     </td>
 
                     <td className="px-5 py-4">
-                      <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+                      <span className="inline-flex items-center gap-1 rounded-md bg-slate-500/10 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
                         <Tag size={11} className="text-slate-400" />
                         {rubric.roleCategory}
                       </span>
@@ -310,7 +310,7 @@ export function ModeratorRubrics() {
                 </div>
 
                 <div className="text-right">
-                  <span className="rounded-full bg-violet-100 px-3 py-1 text-xs font-bold text-violet-700">
+                  <span className="rounded-full bg-violet-500/10 px-3 py-1 text-xs font-bold text-violet-700">
                     Tổng 100% trọng số
                   </span>
                 </div>
@@ -445,7 +445,7 @@ export function ModeratorRubrics() {
 
 const FLAG_TONE = {
   critical: "border-rose-200 bg-rose-50 text-rose-800",
-  warning: "border-amber-200 bg-amber-50 text-amber-800",
+  warning: "border-amber-500/30 bg-amber-500/10 text-amber-800",
   info: "border-slate-200 bg-white text-slate-600",
 };
 

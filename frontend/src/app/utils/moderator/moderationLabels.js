@@ -32,9 +32,9 @@ export function competencyLabel(id) {
 }
 
 export const QUESTION_STATUS = {
-  pending_review: { label: "Chờ duyệt", className: "bg-amber-50 text-amber-800 border-amber-200" },
-  approved: { label: "Đã duyệt", className: "bg-emerald-50 text-emerald-800 border-emerald-200" },
-  deprecated: { label: "Đã khai tử", className: "bg-slate-100 text-slate-600 border-slate-200" },
+  pending_review: { label: "Chờ duyệt", className: "bg-amber-500/10 text-amber-800 border-amber-500/30" },
+  approved: { label: "Đã duyệt", className: "bg-emerald-500/10 text-emerald-800 border-emerald-500/30" },
+  deprecated: { label: "Đã khai tử", className: "bg-slate-500/10 text-slate-600 border-slate-500/30" },
 };
 
 export const QUESTION_SOURCE = {

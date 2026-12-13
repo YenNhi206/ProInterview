@@ -126,7 +126,7 @@ function ActionPanel({ data, onResolved }) {
             key={a.id}
             type="button"
             onClick={() => setAction(a.id)}
-            className={`${btn} border ${action === a.id ? "border-[#6E35E8] bg-violet-50 text-[#6E35E8]" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}
+            className={`${btn} border ${action === a.id ? "border-[#6E35E8] bg-violet-500/10 text-[#6E35E8]" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}
           >
             {a.label}
           </button>

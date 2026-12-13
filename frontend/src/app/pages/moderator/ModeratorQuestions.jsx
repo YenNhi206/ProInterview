@@ -138,7 +138,7 @@ export function ModeratorQuestions() {
               >
                 {t.label}
                 {n !== undefined && n !== null ? (
-                  <span className={`rounded-md px-1.5 py-0.5 text-[11px] tabular-nums ${active ? "bg-white/20 text-white" : t.id === "pending" && n > 0 ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600"}`}>{n}</span>
+                  <span className={`rounded-md px-1.5 py-0.5 text-[11px] tabular-nums ${active ? "bg-white/20 text-white" : t.id === "pending" && n > 0 ? "bg-amber-500/10 text-amber-800" : "bg-slate-500/10 text-slate-600"}`}>{n}</span>
                 ) : null}
               </button>
             );

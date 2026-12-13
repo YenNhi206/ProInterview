@@ -202,7 +202,7 @@ function ReportRow({ item, open, report, busy, onToggle, onKeep, onHide }) {
         <td className="px-5 py-4">
           <span
             className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
-              high ? "bg-rose-100 text-rose-700" : "bg-slate-100 text-slate-600"
+              high ? "bg-rose-100 text-rose-700" : "bg-slate-500/10 text-slate-600"
             }`}
           >
             {high ? "Cao" : "Bình thường"}
@@ -399,7 +399,7 @@ function JobsTab({ reloadKey, onHide, onChanged }) {
                     <td className="px-5 py-4">
                       <span
                         className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                          job.status === "hidden" ? "bg-slate-200 text-slate-700" : "bg-emerald-100 text-emerald-700"
+                          job.status === "hidden" ? "bg-slate-200 text-slate-700" : "bg-emerald-500/10 text-emerald-700"
                         }`}
                       >
                         {JOB_VISIBILITY_LABEL[job.status] || job.status}

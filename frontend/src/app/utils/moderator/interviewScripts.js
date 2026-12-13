@@ -6,10 +6,10 @@
 import { QUESTION_TYPES_BY_STAGE, STAGES_WITH_DIFFICULTY } from "./questionStructure.js";
 
 export const SCRIPT_STATUS = {
-  draft: { label: "Bản nháp", className: "bg-slate-100 text-slate-700 border-slate-200" },
-  pending_review: { label: "Chờ duyệt", className: "bg-amber-50 text-amber-700 border-amber-200" },
-  approved: { label: "Đang dùng", className: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-  archived: { label: "Đã lưu trữ", className: "bg-slate-50 text-slate-500 border-slate-200" },
+  draft: { label: "Bản nháp", className: "bg-slate-500/10 text-slate-700 border-slate-500/30" },
+  pending_review: { label: "Chờ duyệt", className: "bg-amber-500/10 text-amber-700 border-amber-500/30" },
+  approved: { label: "Đang dùng", className: "bg-emerald-500/10 text-emerald-700 border-emerald-500/30" },
+  archived: { label: "Đã lưu trữ", className: "bg-slate-500/10 text-slate-500 border-slate-500/30" },
 };
 
 export const SALARY_BAND = { basic: "Lương thấp", standard: "Lương trung bình", advanced: "Lương cao" };
