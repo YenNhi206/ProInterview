@@ -52,6 +52,8 @@ before(async () => {
   gov = await import("../services/promptGovernanceService.js");
   runSvc = await import("../services/cvAnalysisRunService.js");
   script = await import("../scripts/activatePromptVersion.js");
+  // 409 khi gỡ ví dụ lần hai / báo sai CV lần hai dựa vào unique index: đợi index dựng xong (CI chậm hơn máy).
+  await Promise.all([PromptVersion.syncIndexes(), AIImprovementProposal.syncIndexes(), Report.syncIndexes()]);
   const { createApp } = await import("../app.js");
   http = await startHttpServer(createApp());
   const stamp = Date.now();
