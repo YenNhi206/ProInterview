@@ -29,9 +29,19 @@ import {
   Hourglass,
 } from "lucide-react";
 import { ReportAiResultDialog } from "../../components/interview/ReportAiResultDialog";
+import { PendingReviewScreen } from "../../components/interview/PendingReviewScreen";
+import { ScrollReveal } from "../../components/shared/ScrollReveal";
 import { CompanyQuestionBadge, CompanyRubricPanel } from "../../components/interview/CompanyRubricPanel";
 import { companyRubricView } from "../../utils/interview/companyRubricFeedback.js";
-import { SHRM_NO_DATA_LABEL, effectiveEvaluation, reportableTargets, shrmLevelCounts } from "../../utils/interview/feedbackModeration.js";
+import {
+  SHRM_NO_DATA_LABEL,
+  averageStarScores,
+  effectiveEvaluation,
+  evaluationSourceBadge,
+  hasStarScores,
+  reportableTargets,
+  shrmLevelCounts,
+} from "../../utils/interview/feedbackModeration.js";
 import { CourseRecommendations } from "../../components/courses/CourseRecommendations";
 import { BehavioralRadarChart, behaviorScoreColor, emotionLabel } from "../../components/interview/BehavioralRadarChart";
 import { getPlans } from "../../utils/auth/auth.js";
@@ -98,6 +108,34 @@ export const QUESTIONS_FEEDBACK = [
   },
 ];
 
+const RESULT_READY_SEEN_KEY = "prointerview_result_ready_seen";
+
+/** Buổi đã hiện màn hình "Đã có kết quả" trên trình duyệt này chưa (chỉ hiện một lần mỗi buổi). */
+function hasSeenResultReady(sessionId) {
+  try {
+    return JSON.parse(localStorage.getItem(RESULT_READY_SEEN_KEY) || "[]").includes(String(sessionId));
+  } catch (_) {
+    return false;
+  }
+}
+
+function markResultReadySeen(sessionId) {
+  try {
+    const seen = JSON.parse(localStorage.getItem(RESULT_READY_SEEN_KEY) || "[]");
+    const next = [String(sessionId), ...seen.filter((id) => id !== String(sessionId))].slice(0, 50);
+    localStorage.setItem(RESULT_READY_SEEN_KEY, JSON.stringify(next));
+  } catch (_) {
+    // localStorage bị chặn: lần sau hiện lại màn hình, không ảnh hưởng xem kết quả
+  }
+}
+
+function formatReviewedDate(value) {
+  const at = value ? new Date(value) : null;
+  return at && !Number.isNaN(at.getTime())
+    ? at.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" })
+    : "";
+}
+
 const STAR_LABELS = ["clarity", "structure", "relevance", "credibility"];
 const STAR_NAMES = {
   clarity: "Clarity (Rõ ràng)",
@@ -154,7 +192,7 @@ function computeTranscriptMetrics(transcript = "", durationSeconds = 0) {
    3 insight cards (điểm mạnh / ưu tiên cải thiện / chiều yếu).
    Chỉ render khi có real feedback từ LLM.
 ──────────────────────────────────────────────────────────────── */
-function CoachingVoicePanel({ overallComment, allQuestions, avgScores }) {
+function CoachingVoicePanel({ overallComment, allQuestions, avgScores, review }) {
   if (!allQuestions?.length) return null;
   const sorted  = [...allQuestions].sort((a, b) => a.overall - b.overall);
   const worstQ  = sorted[0];
@@ -169,8 +207,10 @@ function CoachingVoicePanel({ overallComment, allQuestions, avgScores }) {
           <GraduationCap className="h-4 w-4 text-white" />
         </div>
         <div>
-          <p className="text-sm font-bold text-violet-950">Nhận xét từ HR AI Coach</p>
-          <p className="text-xs text-violet-500">Phân tích theo chuẩn SHRM/DDI Targeted Selection®</p>
+          <p className="text-sm font-bold text-violet-950">{review ? "Nhận xét của chuyên gia" : "Nhận xét từ HR AI Coach"}</p>
+          <p className="text-xs text-violet-500">
+            {review ? "Chuyên gia đã xem lại từng câu trả lời và chốt kết quả" : "Phân tích theo chuẩn SHRM/DDI Targeted Selection®"}
+          </p>
         </div>
       </div>
 
@@ -181,6 +221,28 @@ function CoachingVoicePanel({ overallComment, allQuestions, avgScores }) {
             <Quotes className="absolute left-0 top-0.5 h-5 w-5 text-violet-300" />
             <p className="text-sm leading-relaxed text-violet-900 italic">{overallComment}</p>
           </div>
+        </div>
+      )}
+
+      {/* IV-13: điểm mạnh / cần cải thiện chuyên gia ghi cho cả buổi */}
+      {(review?.strengths?.length > 0 || review?.improvements?.length > 0) && (
+        <div className="grid gap-4 border-b border-violet-100 px-5 py-4 sm:grid-cols-2">
+          {review.strengths?.length > 0 && (
+            <div>
+              <p className="mb-1.5 text-xs font-bold text-green-700">Điểm mạnh</p>
+              <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-violet-900">
+                {review.strengths.map((s) => <li key={s}>{s}</li>)}
+              </ul>
+            </div>
+          )}
+          {review.improvements?.length > 0 && (
+            <div>
+              <p className="mb-1.5 text-xs font-bold text-orange-700">Cần cải thiện</p>
+              <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-violet-900">
+                {review.improvements.map((s) => <li key={s}>{s}</li>)}
+              </ul>
+            </div>
+          )}
         </div>
       )}
 
@@ -359,6 +421,12 @@ export function InterviewFeedback() {
   const [behavioralPerQuestion, setBehavioralPerQuestion] = useState([]);
   /** Câu đang mở hộp thoại "Báo sai" (index trong realFeedback), null = đóng. */
   const [reportingIdx,         setReportingIdx]         = useState(null);
+  /** IV-11: buổi theo kịch bản chưa được moderator chốt kết quả. */
+  const [pendingReview,        setPendingReview]        = useState(false);
+  /** IV-13: nguồn kết quả — `finalized` (chuyên gia đã chốt) hoặc null (buổi cũ, chấm tự động). */
+  const [evaluationSource,     setEvaluationSource]     = useState({ status: null, review: null });
+  /** Buổi chuyên gia vừa chốt, ứng viên mở lần đầu → hiện màn hình "Đã có kết quả" trước khi xem điểm. */
+  const [showResultReady,      setShowResultReady]      = useState(false);
 
   /** Gửi báo sai xong → câu đó hiện "Đang chờ kiểm định" ngay, không cần tải lại. */
   const markReported = (idx, targetType) => {
@@ -376,6 +444,8 @@ export function InterviewFeedback() {
 
     setEvaluating(true);
     setEvalError(null);
+    setPendingReview(false);
+    setShowResultReady(false);
     setRealFeedback(null); // đổi buổi (bấm thông báo khác khi đang ở trang này) thì không giữ điểm buổi cũ
 
     // Buổi không phải của tab (mở từ thông báo): lấy câu hỏi + transcript của đúng buổi đó từ server, và KHÔNG gửi
@@ -423,6 +493,15 @@ export function InterviewFeedback() {
         return evaluateInterviewSession(sessionId, answers, questionsPayload).then((res) => ({ res, qObjs }));
       })
       .then(({ res, qObjs: questionObjects }) => {
+        if (res.success && res.evaluationStatus === "pending_review") {
+          setPendingReview(true);
+          setSessionMeta({
+            position: res.inferredRole || "",
+            duration: res.totalDurationSeconds ? Math.max(1, Math.round(res.totalDurationSeconds / 60)) : 0,
+            overallComment: "",
+          });
+          return;
+        }
         if (!res.success || !res.evaluation?.perQuestion?.length) {
           setEvalError(res.error || "AI chưa trả về kết quả đánh giá. Vui lòng thử lại.");
           return;
@@ -437,8 +516,11 @@ export function InterviewFeedback() {
           suggestion:    evalQ.suggestion,
           ...effectiveEvaluation(evalQ),
           rubric:        companyRubricView(evalQ), // JB-14: chỉ câu doanh nghiệp, câu khác null
+          responseStatus: evalQ.responseStatus ?? null, // IV-10
         }));
         setRealFeedback(mapped);
+        setEvaluationSource({ status: res.evaluationStatus ?? null, review: res.review ?? null });
+        if (res.evaluationStatus === "finalized" && !hasSeenResultReady(sessionId)) setShowResultReady(true);
         if (res.freeQuestionCount) setFreeLimit(res.freeQuestionCount);
         setEvalError(null);
         setSessionMeta({
@@ -501,31 +583,31 @@ export function InterviewFeedback() {
   // Câu thiếu mức SHRM (LLM trả lạ/thiếu) đếm vào `unknown`, hiện "Chưa đủ dữ liệu" (AI-13).
   const shrmDistribution = realFeedback ? shrmLevelCounts(allQuestions) : null;
 
-  const avgScores = STAR_LABELS.reduce((acc, key) => {
-    acc[key] = visibleQuestions.length
-      ? visibleQuestions.reduce((sum, q) => sum + (q.scores?.[key] ?? 0), 0) / visibleQuestions.length
-      : 0;
-    return acc;
-  }, {});
+  // IV-13: bản chốt chế độ manual không có điểm 4 tiêu chí → ẩn phần STAR (không giả 0).
+  const starAverages = averageStarScores(visibleQuestions);
+  const avgScores = starAverages ?? {};
+  const sourceBadge = realFeedback ? evaluationSourceBadge(evaluationSource.status, evaluationSource.review) : null;
+  const expertReviewed = evaluationSource.status === "finalized";
 
   const overallAvg = visibleQuestions.length
     ? visibleQuestions.reduce((sum, q) => sum + q.overall, 0) / visibleQuestions.length
     : 0;
 
-  const weakAreas = realFeedback?.length
+  const starQuestions = allQuestions.filter(hasStarScores);
+  const weakAreas = starQuestions.length
     ? STAR_LABELS
-        .map(key => ({ label: STAR_NAMES[key], avg: allQuestions.reduce((s, q) => s + (q.scores?.[key] || 0), 0) / allQuestions.length }))
+        .map(key => ({ label: STAR_NAMES[key], avg: starQuestions.reduce((s, q) => s + q.scores[key], 0) / starQuestions.length }))
         .sort((a, b) => a.avg - b.avg)
         .slice(0, 3)
         .map(a => `${a.label}, ${a.avg.toFixed(1)}/5`)
     : [];
 
-  const weakScores = realFeedback?.length
+  const weakScores = starQuestions.length
     ? STAR_LABELS
         .map(key => ({
           key,
           label: STAR_NAMES[key],
-          avg: allQuestions.reduce((s, q) => s + (q.scores?.[key] || 0), 0) / allQuestions.length,
+          avg: starQuestions.reduce((s, q) => s + q.scores[key], 0) / starQuestions.length,
         }))
         .sort((a, b) => a.avg - b.avg)
         .slice(0, 3)
@@ -580,6 +662,37 @@ export function InterviewFeedback() {
     );
   }
 
+  if (pendingReview && !realFeedback) {
+    return (
+      <MentorPageShell bottomPad="pb-16">
+        <PendingReviewScreen
+          position={sessionMeta.position}
+          durationMinutes={sessionMeta.duration}
+          onNavigate={navigate}
+        />
+      </MentorPageShell>
+    );
+  }
+
+  if (showResultReady && realFeedback) {
+    return (
+      <MentorPageShell bottomPad="pb-16">
+        <PendingReviewScreen
+          ready
+          position={sessionMeta.position}
+          durationMinutes={sessionMeta.duration}
+          reviewedDate={formatReviewedDate(evaluationSource.review?.reviewedAt)}
+          onNavigate={navigate}
+          onViewResult={() => {
+            markResultReadySeen(sessionId);
+            setShowResultReady(false);
+            window.scrollTo({ top: 0 });
+          }}
+        />
+      </MentorPageShell>
+    );
+  }
+
   if (evalError && !realFeedback) {
     return (
       <MentorPageShell bottomPad="pb-16">
@@ -624,6 +737,7 @@ export function InterviewFeedback() {
 
       <div className={`relative z-10 pb-8 pt-8 sm:pt-10 ${CUSTOMER_SHELL_GUTTER}`}>
         <div className="mx-auto w-full max-w-6xl">
+          <ScrollReveal>
           <header className="mb-6">
             <h1 className="font-headline text-2xl font-extrabold tracking-tight text-white [html[data-workspace-theme=light]_&]:text-violet-950 sm:text-3xl">
               Kết quả phỏng vấn của bạn
@@ -632,22 +746,37 @@ export function InterviewFeedback() {
               {sessionMeta.position || "Phỏng vấn AI"}
               {sessionMeta.duration > 0 ? ` · ${sessionMeta.duration} phút` : ""} ·{" "}
               {isPro ? allQuestions.length : Math.min(freeLimit, allQuestions.length)}/{allQuestions.length} câu hỏi
-              {!isPro && (
+              {!isPro && allQuestions.length > freeLimit && (
                 <span className="ml-2 inline-flex items-center gap-1 rounded-full border border-violet-200 bg-white px-2 py-0.5 text-xs font-semibold text-[#6d28d9]">
-                  <Lock className="h-3 w-3" /> 2 câu bị khóa
+                  <Lock className="h-3 w-3" /> {allQuestions.length - freeLimit} câu bị khóa
                 </span>
               )}
             </p>
+            {sourceBadge && (
+              <p className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold ${
+                    sourceBadge.tone === "success" ? "bg-lime-100 text-lime-900 ring-1 ring-lime-300" : "bg-violet-100 text-violet-800"
+                  }`}
+                >
+                  {sourceBadge.tone === "success" ? <ShieldCheck className="h-3.5 w-3.5" /> : null}
+                  {sourceBadge.label}
+                </span>
+                {sourceBadge.detail ? <span className="text-violet-600">{sourceBadge.detail}</span> : null}
+              </p>
+            )}
           </header>
+          </ScrollReveal>
 
       {/* ── Overall Score Banner ─────────────────────────── */}
+      <ScrollReveal delay={0.1}>
       <div data-on-brand className="rounded-[20px] mb-6 overflow-hidden" style={{ background: "#8037f4" }}>
         {/* Top: big score + STAR */}
         <div className="p-6 text-white">
           <div className="flex flex-col sm:flex-row items-center gap-6">
             <div className="flex-shrink-0 text-center">
               <div className="mb-1 text-sm text-white/80">
-                Tổng điểm{!isPro && <span className="ml-1 text-xs text-white/55">({freeLimit} câu)</span>}
+                Tổng điểm{!isPro && allQuestions.length > freeLimit && <span className="ml-1 text-xs text-white/55">({freeLimit} câu)</span>}
               </div>
               <div style={{ fontSize: "4rem", fontWeight: 800, lineHeight: 1 }}>{overallAvg.toFixed(1)}</div>
               <div className="text-sm text-white/80">/5 sao</div>
@@ -660,8 +789,8 @@ export function InterviewFeedback() {
                 ))}
               </div>
             </div>
-            <div className="hidden sm:block w-px h-24 bg-white/20 flex-shrink-0" />
-            <div className="flex-1 grid grid-cols-2 gap-3 w-full">
+            {starAverages && <div className="hidden sm:block w-px h-24 bg-white/20 flex-shrink-0" />}
+            {starAverages && <div className="flex-1 grid grid-cols-2 gap-3 w-full">
               {STAR_LABELS.map((key) => (
                 <div key={key} className="rounded-xl bg-white/10 px-4 py-3 backdrop-blur-sm">
                   <p className="mb-1 text-xs text-white/80">{STAR_NAMES[key]}</p>
@@ -673,7 +802,7 @@ export function InterviewFeedback() {
                   </div>
                 </div>
               ))}
-            </div>
+            </div>}
           </div>
         </div>
 
@@ -768,18 +897,23 @@ export function InterviewFeedback() {
           </div>
         </div>
       </div>
+      </ScrollReveal>
 
       {/* ── Coaching Voice Panel (real feedback only) ─────────── */}
       {realFeedback && (
+        <ScrollReveal>
         <CoachingVoicePanel
           overallComment={sessionMeta.overallComment}
           allQuestions={allQuestions}
           avgScores={avgScores}
+          review={expertReviewed ? evaluationSource.review ?? {} : null}
         />
+        </ScrollReveal>
       )}
 
       {/* AI overall comment, fallback khi không có realFeedback */}
       {!realFeedback && sessionMeta.overallComment && (
+        <ScrollReveal>
         <div className="mb-6 rounded-md border border-violet-200/80 bg-white [html[data-workspace-theme=light]_&]:bg-violet-50/50 px-5 py-4">
           <div className="mb-2 flex items-center gap-2">
             <ChatTeardropDots className="h-4 w-4 text-violet-600" />
@@ -787,10 +921,12 @@ export function InterviewFeedback() {
           </div>
           <p className="text-sm leading-relaxed text-violet-900">{sessionMeta.overallComment}</p>
         </div>
+        </ScrollReveal>
       )}
 
       {/* ── Behavioral Analysis Section ──────────────────────── */}
       {behavioralSummary && (
+        <ScrollReveal>
         <div className="mb-6 overflow-hidden rounded-2xl border border-violet-200/80 bg-white shadow-sm">
           {/* Header */}
           <div className="border-b border-violet-100 bg-violet-50/60 px-5 py-3.5">
@@ -936,17 +1072,21 @@ export function InterviewFeedback() {
             </div>
           )}
         </div>
+        </ScrollReveal>
       )}
 
       {/* Per-question feedback */}
       <div className="mb-6">
+        <ScrollReveal>
         <h2 className="mb-4 text-base font-bold text-white [html[data-workspace-theme=light]_&]:text-violet-950">
           {realFeedback ? "B." : ""} Phân tích từng câu hỏi
         </h2>
+        </ScrollReveal>
         <div className="space-y-3">
           {/* ── Câu hỏi đã mở khóa ─── */}
           {visibleQuestions.map((item, i) => (
-            <div key={i} className="overflow-hidden rounded-md border border-violet-200/80 bg-white shadow-sm">
+            <ScrollReveal key={i} delay={(i % 3) * 0.06}>
+            <div className="overflow-hidden rounded-md border border-violet-200/80 bg-white shadow-sm">
               <button
                 type="button"
                 onClick={() => setExpandedQ(expandedQ === i ? null : i)}
@@ -1044,7 +1184,11 @@ export function InterviewFeedback() {
                     <div className="mb-4 mt-4 flex items-center gap-2.5 rounded-md border border-dashed border-violet-200 bg-violet-50/30 px-4 py-3">
                       <Microphone className="h-4 w-4 text-violet-400" />
                       <p className="text-xs text-violet-600">
-                        Chưa có ghi âm cho câu này, trả lời bằng giọng nói trong lần phỏng vấn tiếp theo để xem transcript tại đây.
+                        {item.responseStatus === "no_response"
+                          ? "Ứng viên không trả lời câu này."
+                          : item.responseStatus === "skipped"
+                            ? "Bạn đã bỏ qua câu này."
+                            : "Chưa có ghi âm cho câu này, trả lời bằng giọng nói trong lần phỏng vấn tiếp theo để xem transcript tại đây."}
                       </p>
                     </div>
                   )}
@@ -1143,8 +1287,8 @@ export function InterviewFeedback() {
                     </div>
                   </div>
 
-                  {/* ── Điểm số 4 chiều STAR ── */}
-                  <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {/* ── Điểm số 4 chiều STAR (bản chốt manual không có → ẩn) ── */}
+                  {hasStarScores(item) && <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {STAR_LABELS.map((key) => {
                       const sc = item.scores[key];
                       const barPct = `${(sc / 5) * 100}%`;
@@ -1159,7 +1303,7 @@ export function InterviewFeedback() {
                         </div>
                       );
                     })}
-                  </div>
+                  </div>}
 
                   {/* ── Câu trả lời mẫu, Hero element ── */}
                   {item.suggestion && (
@@ -1169,8 +1313,10 @@ export function InterviewFeedback() {
                           <Lightbulb className="h-3.5 w-3.5 text-white" />
                         </div>
                         <div>
-                          <p className="text-xs font-bold text-violet-950">Câu trả lời mẫu từ HR AI</p>
-                          <p className="text-[10px] text-violet-500">Học theo cấu trúc này, thay placeholder bằng kinh nghiệm thực của bạn</p>
+                          <p className="text-xs font-bold text-violet-950">{expertReviewed ? "Nhận xét của chuyên gia" : "Câu trả lời mẫu từ HR AI"}</p>
+                          <p className="text-[10px] text-violet-500">
+                            {expertReviewed ? "Góp ý riêng cho câu trả lời này" : "Học theo cấu trúc này, thay placeholder bằng kinh nghiệm thực của bạn"}
+                          </p>
                         </div>
                       </div>
                       <div className="relative p-4">
@@ -1202,12 +1348,14 @@ export function InterviewFeedback() {
                 </div>
               )}
             </div>
+            </ScrollReveal>
           ))}
 
           {/* ── Câu hỏi bị khóa (non-Pro) ─── */}
           {!isPro && allQuestions.slice(freeLimit).map((item, idx) => {
             const i = freeLimit + idx;
             return (
+              <ScrollReveal key={`locked-${i}`} delay={(idx % 3) * 0.06}>
               <div
                 key={`locked-${i}`}
                 className="relative overflow-hidden rounded-md border border-violet-200/80 bg-white shadow-sm"
@@ -1253,12 +1401,14 @@ export function InterviewFeedback() {
                   </button>
                 </div>
               </div>
+              </ScrollReveal>
             );
           })}
         </div>
 
         {/* ── Banner nâng cấp sau danh sách câu hỏi (non-Pro) ── */}
         {!isPro && (
+          <ScrollReveal>
           <div className="mt-5 flex flex-col items-center gap-4 rounded-md border border-violet-200/80 bg-white [html[data-workspace-theme=light]_&]:bg-violet-50/50 p-5 sm:flex-row">
             <div className="flex-1 text-center sm:text-left">
               <p className="mb-1 text-sm font-bold text-violet-950">Mở khóa phân tích đầy đủ 5/5 câu hỏi</p>
@@ -1275,18 +1425,22 @@ export function InterviewFeedback() {
               Nâng cấp ngay
             </button>
           </div>
+          </ScrollReveal>
         )}
       </div>
 
       {/* ── Lộ trình cải thiện (chỉ khi có real feedback) ─── */}
       {realFeedback && (
+        <ScrollReveal>
         <ActionStepsPanel
           avgScores={avgScores}
           worstQuestion={allQuestions.reduce((min, q) => q.overall < min.overall ? q : min, allQuestions[0])}
         />
+        </ScrollReveal>
       )}
 
       {/* Action buttons */}
+      <ScrollReveal>
       <div className="mb-6 rounded-md border border-violet-200/80 bg-white p-4 shadow-sm sm:p-5">
         <h3 className="mb-3 text-sm font-bold text-violet-950">Tiếp tục luyện tập</h3>
         <div className="flex flex-wrap gap-3">
@@ -1330,7 +1484,9 @@ export function InterviewFeedback() {
           </button>
         </div>
       </div>
+      </ScrollReveal>
 
+      <ScrollReveal>
       <div className="mb-8">
         <CourseRecommendations
           tags={["star-method", "behavioral-interview", "interview-skills"]}
@@ -1348,6 +1504,7 @@ export function InterviewFeedback() {
           position={sessionMeta.position || "Phỏng vấn AI"}
         />
       </div>
+      </ScrollReveal>
         </div>
       </div>
       {reportingIdx !== null && allQuestions[reportingIdx] ? (

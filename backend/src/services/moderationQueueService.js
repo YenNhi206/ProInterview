@@ -4,7 +4,14 @@
  *  - Đọc / nhận / xử lý item: /api/moderator/queue*.
  */
 import mongoose from "mongoose";
-import { ModerationItem, PRIORITY_RANK, HITL_QUEUE_TYPES, QUEUE_ITEM_TYPES, JOB_POST_REPORT_ITEM_TYPE } from "../models/ModerationItem.js";
+import {
+  ModerationItem,
+  PRIORITY_RANK,
+  HITL_QUEUE_TYPES,
+  QUEUE_ITEM_TYPES,
+  JOB_POST_REPORT_ITEM_TYPE,
+  SESSION_REVIEW_ITEM_TYPE,
+} from "../models/ModerationItem.js";
 import { setJobVisibility, closeJobReport } from "./jobPostModerationService.js";
 import { Report } from "../models/Report.js";
 import { InterviewSession } from "../models/InterviewSession.js";
@@ -18,7 +25,9 @@ import { scheduleCompetencyRecompute } from "./competencyProfileService.js";
 export function buildSessionSnapshot(session, questionIndex) {
   const question = session?.questions?.[questionIndex];
   const answer = (session?.answers ?? []).find((a) => a.questionIndex === questionIndex);
-  const evaluation = (session?.feedback?.perQuestion ?? []).find((q) => q.questionIndex === questionIndex) ?? null;
+  // IV-11: buổi mới không có `feedback`; lấy bản chốt, chưa chốt thì bản nháp AI (moderator được xem).
+  const source = session?.feedback?.perQuestion?.length ? session.feedback : session?.finalEvaluation ?? session?.aiDraftEvaluation ?? null;
+  const evaluation = (source?.perQuestion ?? []).find((q) => q.questionIndex === questionIndex) ?? null;
   return {
     questionText: question?.question || answer?.questionText || "",
     transcript: answer?.transcript || "",
@@ -27,7 +36,7 @@ export function buildSessionSnapshot(session, questionIndex) {
           scores: evaluation.scores ?? null,
           overall: evaluation.overall5 ?? null,
           shrmLevel: evaluation.shrmLevel ?? "",
-          promptVersion: session?.feedback?.promptVersion ?? "",
+          promptVersion: source?.promptVersion ?? "",
           ...(answer?.incompleteFields?.length ? { incompleteFields: answer.incompleteFields } : {}),
         }
       : null,
@@ -191,6 +200,10 @@ export async function resolveItem(id, { action, note = "", payload = {} }, moder
     return { ok: false, status: 409, error: "Mục này đang được moderator khác xử lý." };
   }
 
+  // IV-12: buổi cần duyệt chỉ đóng bằng chốt kết quả (ghi finalEvaluation, báo ứng viên).
+  if (item.type === SESSION_REVIEW_ITEM_TYPE) {
+    return { ok: false, status: 400, error: "Buổi phỏng vấn cần duyệt được đóng bằng chốt kết quả (session-reviews/:id/finalize)." };
+  }
   // JB-04: báo cáo tin tuyển dụng chỉ nhận `dismiss` / `hide_job`; item phỏng vấn không nhận `hide_job`.
   const isJobItem = item.type === JOB_POST_REPORT_ITEM_TYPE;
   if (isJobItem && !["dismiss", "hide_job"].includes(action)) {

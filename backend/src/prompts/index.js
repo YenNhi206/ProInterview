@@ -27,6 +27,12 @@ import {
 import {
   RUBRIC_ANCHOR_KEY, RUBRIC_ANCHOR_DEFAULT_VERSION, RUBRIC_ANCHOR_SPEC, RUBRIC_ANCHOR_DEFAULT_TEMPLATE,
 } from "./rubricAnchorPrompt.js";
+import {
+  BANK_QUESTION_GEN_KEY, BANK_QUESTION_GEN_DEFAULT_VERSION, BANK_QUESTION_GEN_SPEC, BANK_QUESTION_GEN_DEFAULT_TEMPLATE,
+} from "./bankQuestionGenPrompt.js";
+import {
+  PROBE_SELECT_KEY, PROBE_SELECT_DEFAULT_VERSION, PROBE_SELECT_SPEC, PROBE_SELECT_DEFAULT_TEMPLATE,
+} from "./probeSelectPrompt.js";
 
 export const PROMPT_REGISTRY = deepFreezeModule({
   [QUESTION_GEN_KEY]: {
@@ -77,6 +83,22 @@ export const PROMPT_REGISTRY = deepFreezeModule({
     spec: RUBRIC_ANCHOR_SPEC,
     default: {
       version: RUBRIC_ANCHOR_DEFAULT_VERSION, template: RUBRIC_ANCHOR_DEFAULT_TEMPLATE, fewShotExamples: [],
+    },
+  },
+  // IV-15: chọn 1 câu đào sâu trong bộ đã duyệt theo câu trả lời (chỉ phân loại, không sinh câu).
+  [PROBE_SELECT_KEY]: {
+    versionPrefix: "probe",
+    spec: PROBE_SELECT_SPEC,
+    default: {
+      version: PROBE_SELECT_DEFAULT_VERSION, template: PROBE_SELECT_DEFAULT_TEMPLATE, fewShotExamples: [],
+    },
+  },
+  // IV-03: Platform Moderator sinh câu nháp mở rộng cho ngân hàng fresher theo kỹ năng, ngoài phiên phỏng vấn.
+  [BANK_QUESTION_GEN_KEY]: {
+    versionPrefix: "bankq",
+    spec: BANK_QUESTION_GEN_SPEC,
+    default: {
+      version: BANK_QUESTION_GEN_DEFAULT_VERSION, template: BANK_QUESTION_GEN_DEFAULT_TEMPLATE, fewShotExamples: [],
     },
   },
 });

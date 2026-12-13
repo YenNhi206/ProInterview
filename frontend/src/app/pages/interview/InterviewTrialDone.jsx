@@ -24,9 +24,9 @@ export function InterviewTrialDone() {
             Cảm ơn bạn đã hoàn thành 3 câu hỏi!
           </h1>
           <p className="mt-3 max-w-md text-sm font-medium leading-relaxed text-slate-600 sm:text-base">
-            Đăng ký miễn phí để lưu lại kết quả buổi phỏng vấn này và mở khoá thêm{" "}
-            <span className="font-semibold text-violet-900">2 câu hỏi cá nhân hoá</span>{" "}
-            được tạo riêng dựa trên CV và câu trả lời của bạn.
+            Đăng ký miễn phí để luyện một buổi phỏng vấn đầy đủ{" "}
+            <span className="font-semibold text-violet-900">5 câu hỏi chấm điểm</span>{" "}
+            chọn theo CV và vị trí ứng tuyển của bạn.
           </p>
 
           <div className="mt-8 flex w-full flex-col gap-3 sm:max-w-sm">

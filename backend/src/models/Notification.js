@@ -14,6 +14,8 @@ export const NOTIFICATION_TYPE_GROUPS = {
   plan: ["plan_upgraded", "plan_expiring"],
   course: ["course_enrolled", "course_completed", "certificate_ready"],
   feedback: ["new_review", "feedback"],
+  /** IV-12: Platform Moderator đã chốt kết quả buổi phỏng vấn AI. */
+  interview: ["interview_feedback_ready"],
   system: ["system"],
   // N-06 — capstone FA26
   /** Lộ trình học: mentor đề xuất, ứng viên chấp nhận / yêu cầu sửa, đã thanh toán, kết quả buổi, hủy. */

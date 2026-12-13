@@ -84,6 +84,54 @@ async function queueStats(range) {
   return { open, inReview, resolvedInPeriod: resolvedRows.length, medianTimeToResolveHours: med === null ? null : Math.round(med * 100) / 100 };
 }
 
+/** Buổi chờ duyệt quá bao lâu thì tính là trễ (trang feedback hứa "thường trong 24 giờ", IV-00). */
+export const SESSION_REVIEW_OVERDUE_HOURS = 24;
+
+/**
+ * IV-14: hàng đợi duyệt buổi phỏng vấn AI (`session_review`) — tách khỏi KPI hàng đợi HITL theo câu.
+ * `changedQuestionRate`: tỉ lệ câu (đã trả lời) trong các buổi chốt trong kỳ có điểm chốt khác điểm AI làm tròn.
+ */
+async function sessionReviewStats(range, now) {
+  const overdueBefore = new Date(now.getTime() - SESSION_REVIEW_OVERDUE_HOURS * 3_600_000);
+  const open = { type: "session_review", status: { $in: ["open", "in_review"] } };
+  const [pending, inReview, overdue, finalizedRows] = await Promise.all([
+    ModerationItem.countDocuments(open),
+    ModerationItem.countDocuments({ type: "session_review", status: "in_review" }),
+    ModerationItem.countDocuments({ ...open, createdAt: { $lt: overdueBefore } }),
+    ModerationItem.find(
+      { type: "session_review", status: "resolved", "resolution.at": { $gte: range.from, $lte: range.to } },
+      { createdAt: 1, "resolution.at": 1, "refs.sessionId": 1 },
+    ).lean(),
+  ]);
+  const hours = finalizedRows.map((r) => Math.max(0, (new Date(r.resolution.at) - new Date(r.createdAt)) / 3_600_000));
+  const med = median(hours);
+
+  const sessions = finalizedRows.length
+    ? await InterviewSession.find(
+        { _id: { $in: finalizedRows.map((r) => r.refs?.sessionId).filter(Boolean) } },
+        { "aiDraftEvaluation.perQuestion.questionIndex": 1, "aiDraftEvaluation.perQuestion.overall5": 1, "finalEvaluation.perQuestion": 1 },
+      ).lean()
+    : [];
+  let compared = 0;
+  let changed = 0;
+  for (const s of sessions) {
+    const ai = new Map((s.aiDraftEvaluation?.perQuestion ?? []).map((q) => [q.questionIndex, Number(q.overall5)]));
+    for (const f of s.finalEvaluation?.perQuestion ?? []) {
+      if (f.responseStatus === "no_response" || !Number.isFinite(ai.get(f.questionIndex))) continue;
+      compared += 1;
+      if (Math.round(ai.get(f.questionIndex)) !== Math.round(Number(f.overall5))) changed += 1;
+    }
+  }
+  return {
+    pending,
+    inReview,
+    overdue24h: overdue,
+    finalizedInPeriod: finalizedRows.length,
+    medianTimeToFinalizeHours: med === null ? null : Math.round(med * 100) / 100,
+    changedQuestionRate: ratio(changed, compared),
+  };
+}
+
 /**
  * Chỉ tính quyết định trên câu do AI sinh: câu moderator tự tạo / bộ dự phòng tĩnh được duyệt sẵn,
  * tính vào sẽ đẩy approvalRate lên giả (vd. sync 40 câu fallback → ~98%).
@@ -116,11 +164,25 @@ async function flagCounts(range) {
   return { aiReports, completedSessions };
 }
 
+/**
+ * Bản AI chấm của một buổi: buổi cũ → `feedback`; buổi theo kịch bản (IV-11) → `aiDraftEvaluation`
+ * (khu moderator được đọc bản nháp). Buổi mới không ghi `feedback` nên đọc mỗi `feedback` thì bỏ sót.
+ */
+const aiEvaluationOf = (s) => (s?.feedback?.perQuestion?.length ? s.feedback : s?.aiDraftEvaluation ?? null);
+
 /** Session có câu được chấm trong kỳ: tổng câu chấm + câu thiếu tiêu chí + override. */
 async function evaluatedSessions(range) {
   return InterviewSession.find(
     { feedbackGeneratedAt: { $gte: range.from, $lte: range.to } },
-    { "feedback.perQuestion.questionIndex": 1, "feedback.perQuestion.overall5": 1, "feedback.promptVersion": 1, "answers.questionIndex": 1, "answers.evaluationIncomplete": 1 },
+    {
+      "feedback.perQuestion.questionIndex": 1,
+      "feedback.perQuestion.overall5": 1,
+      "feedback.promptVersion": 1,
+      "aiDraftEvaluation.perQuestion.questionIndex": 1,
+      "aiDraftEvaluation.promptVersion": 1,
+      "answers.questionIndex": 1,
+      "answers.evaluationIncomplete": 1,
+    },
   ).lean();
 }
 
@@ -173,14 +235,17 @@ async function byCompetency() {
 async function reportPromptVersions(aiReports) {
   const sessionIds = [...new Set(aiReports.map((r) => String(r.targetId)))];
   const sessions = sessionIds.length
-    ? await InterviewSession.find({ _id: { $in: sessionIds } }, { "questions.promptVersion": 1, "feedback.promptVersion": 1 }).lean()
+    ? await InterviewSession.find(
+        { _id: { $in: sessionIds } },
+        { "questions.promptVersion": 1, "feedback.promptVersion": 1, "feedback.perQuestion.questionIndex": 1, "aiDraftEvaluation.promptVersion": 1 },
+      ).lean()
     : [];
   const byId = new Map(sessions.map((s) => [String(s._id), s]));
   return aiReports.map((r) => {
     const s = byId.get(String(r.targetId));
     return r.targetType === "interview_question"
       ? s?.questions?.[r.questionIndex]?.promptVersion || "unknown"
-      : s?.feedback?.promptVersion || "unknown";
+      : aiEvaluationOf(s)?.promptVersion || s?.feedback?.promptVersion || "unknown";
   });
 }
 
@@ -219,8 +284,31 @@ async function rubricStats(range, now) {
 const VERSION_CHANGE_KEYS = ["evaluation", "question_gen"];
 const MAX_VERSION_CHANGES = 10;
 
-/** { sample, corrected, rate } của một version prompt chấm điểm. */
+/**
+ * Câu đã chấm / bị moderator sửa của buổi theo kịch bản (IV-11) đã chốt, prompt chấm nháp là `version`.
+ * "Bị sửa" = điểm chốt khác điểm AI nháp (cùng cách đếm với `sessionReviewStats`); câu không trả lời không tính.
+ */
+async function reviewedEvaluationCorrection(version) {
+  const sessions = await InterviewSession.find(
+    { evaluationStatus: "finalized", "aiDraftEvaluation.promptVersion": version },
+    { "aiDraftEvaluation.perQuestion.questionIndex": 1, "aiDraftEvaluation.perQuestion.overall5": 1, "finalEvaluation.perQuestion": 1 },
+  ).lean();
+  let sample = 0;
+  let corrected = 0;
+  for (const s of sessions) {
+    const ai = new Map((s.aiDraftEvaluation?.perQuestion ?? []).map((q) => [q.questionIndex, Number(q.overall5)]));
+    for (const f of s.finalEvaluation?.perQuestion ?? []) {
+      if (f.responseStatus === "no_response" || !Number.isFinite(ai.get(f.questionIndex))) continue;
+      sample += 1;
+      if (Math.round(ai.get(f.questionIndex)) !== Math.round(Number(f.overall5))) corrected += 1;
+    }
+  }
+  return { sample, corrected };
+}
+
+/** { sample, corrected, rate } của một version prompt chấm điểm (buổi cũ: override; buổi mới: bản chốt khác nháp). */
 async function evaluationCorrection(version) {
+  const reviewed = await reviewedEvaluationCorrection(version);
   const [row] = await InterviewSession.aggregate([
     { $match: { "feedback.promptVersion": version } },
     {
@@ -235,8 +323,8 @@ async function evaluationCorrection(version) {
     },
     { $group: { _id: null, sample: { $sum: "$graded" }, corrected: { $sum: "$corrected" } } },
   ]);
-  const sample = row?.sample ?? 0;
-  const corrected = row?.corrected ?? 0;
+  const sample = (row?.sample ?? 0) + reviewed.sample;
+  const corrected = (row?.corrected ?? 0) + reviewed.corrected;
   return { sample, corrected, rate: ratio(corrected, sample) };
 }
 
@@ -318,7 +406,7 @@ async function promptVersionChanges(range) {
 }
 
 async function computeStats(range, now) {
-  const [bank, queue, decisions, flags, evaluated, overrides, competencies, rubrics, versionChanges] = await Promise.all([
+  const [bank, queue, decisions, flags, evaluated, overrides, competencies, rubrics, versionChanges, sessionReviews] = await Promise.all([
     bankStats(now),
     queueStats(range),
     decisionsInRange(range),
@@ -328,6 +416,7 @@ async function computeStats(range, now) {
     byCompetency(),
     rubricStats(range, now),
     promptVersionChanges(range),
+    sessionReviewStats(range, now),
   ]);
 
   const approvedCount = decisions.approved.length;
@@ -337,10 +426,11 @@ async function computeStats(range, now) {
   let incompleteQuestions = 0;
   const gradedByVersion = new Map();
   for (const s of evaluated) {
-    const n = (s.feedback?.perQuestion ?? []).length;
+    const ai = aiEvaluationOf(s);
+    const n = (ai?.perQuestion ?? []).length;
     gradedQuestions += n;
     incompleteQuestions += (s.answers ?? []).filter((a) => a.evaluationIncomplete).length;
-    const v = s.feedback?.promptVersion || "unknown";
+    const v = ai?.promptVersion || "unknown";
     gradedByVersion.set(v, (gradedByVersion.get(v) ?? 0) + n);
   }
 
@@ -409,6 +499,7 @@ async function computeStats(range, now) {
     weeklyTrend,
     rubrics,
     promptVersionChanges: versionChanges,
+    sessionReviews,
   };
 }
 

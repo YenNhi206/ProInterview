@@ -6,6 +6,7 @@ import { adminApi } from "../../api/adminApi.js";
 import { AdminSepayOverrideAction } from "../../components/admin/AdminSepayOverrideAction.jsx";
 import { StatusPill } from "../../components/admin/AdminStatusPill.jsx";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
+import { ACTION_BTN } from "../../utils/shared/actionButtons.js";
 
 /**
  * LP-11: đối soát chuyển khoản lộ trình học (trả trọn gói, Payment `learning_path`).
@@ -433,13 +434,13 @@ function CancelLearningPathDialog({ row, onClose, onDone }) {
           {reason && !reasonOk && <p className="mt-1 text-[11px] text-rose-600">Lý do ít nhất 5 ký tự.</p>}
         </div>
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+          <button type="button" onClick={onClose} data-button-surface="none" className={`${ACTION_BTN.md} ${ACTION_BTN.secondary}`}>
             Đóng
           </button>
           <button
             type="submit"
             disabled={saving || !preview || !reasonOk}
-            className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50"
+            data-button-surface="none" className={`${ACTION_BTN.md} ${ACTION_BTN.danger}`}
           >
             {saving ? "Đang hủy…" : "Hủy lộ trình"}
           </button>
@@ -490,13 +491,13 @@ function ConfirmRefundDialog({ row, onClose, onDone }) {
           />
         </div>
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+          <button type="button" onClick={onClose} data-button-surface="none" className={`${ACTION_BTN.md} ${ACTION_BTN.secondary}`}>
             Đóng
           </button>
           <button
             type="submit"
             disabled={saving || !refOk}
-            className="rounded-xl bg-[#93f72b] px-4 py-2 text-xs font-bold text-[#131f00] hover:bg-[#a8ff4e] disabled:opacity-50"
+            data-button-surface="none" className={`${ACTION_BTN.md} ${ACTION_BTN.primary}`}
           >
             {saving ? "Đang lưu…" : "Xác nhận"}
           </button>

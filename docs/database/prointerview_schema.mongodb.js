@@ -356,6 +356,17 @@ ensureCollection("interview_scripts", {
   [{ seedId: 1 }, { unique: true, partialFilterExpression: { seedId: { $type: "string" } } }],
 ]);
 
+// IV-18: cấu hình hệ thống Admin chỉnh (khóa và khoảng hợp lệ ở backend/src/config/systemSettings.js)
+ensureCollection("system_settings", {
+  required: ["key", "value"],
+  properties: {
+    key: str,
+    updatedBy: oidOrNull,
+  },
+}, [
+  [{ key: 1 }, { unique: true }],
+]);
+
 // PR-01 / PR-06: hồ sơ ứng viên, năng lực gộp bằng competencyProfileService.
 ensureCollection("candidateprofiles", {
   required: ["userId"],
@@ -551,9 +562,17 @@ ensureCollection("interview_sessions", {
     questionsAllowed: num,
     status: en("in_progress", "completed", "abandoned"),
     questions: { bsonType: "array" },
+    // IV-10: answers[].responseStatus, answers[].interactionEvents; IV-15: answers[].probe (tối đa 1 / câu).
     answers: { bsonType: "array" },
+    // IV-08: kế hoạch buổi theo kịch bản; null ở buổi cũ. IV-15: `plan.probesEnabled`.
+    plan: { bsonType: ["object", "null"] },
+    // IV-11: kết quả do moderator chốt; null ở buổi cũ.
+    evaluationStatus: { enum: ["awaiting_ai", "pending_review", "finalized", null] },
+    aiDraftEvaluation: { bsonType: ["object", "null"] },
+    finalEvaluation: { bsonType: ["object", "null"] },
   },
 }, [
+  [{ evaluationStatus: 1, completedAt: 1 }, { partialFilterExpression: { evaluationStatus: { $type: "string" } } }],
   [{ userId: 1, createdAt: -1 }],
   [{ status: 1 }],
   [{ shareToken: 1 }],
@@ -615,7 +634,7 @@ ensureCollection("reports", {
 ensureCollection("moderation_items", {
   required: ["type"],
   properties: {
-    type: en("question_report", "evaluation_report", "evaluation_incomplete", "course_prescreen", "job_post_report"),
+    type: en("question_report", "evaluation_report", "evaluation_incomplete", "course_prescreen", "job_post_report", "session_review"),
     status: en("open", "in_review", "resolved", "dismissed"),
     priority: en("low", "normal", "high"),
     priorityRank: num,
@@ -636,6 +655,12 @@ ensureCollection("moderation_items", {
   }],
   // JB-04: báo cáo đang mở của một tin tuyển dụng
   [{ "refs.jobPostId": 1, status: 1 }, { partialFilterExpression: { type: "job_post_report" } }],
+  // IV-11: 1 item session_review / buổi phỏng vấn
+  [{ type: 1, "refs.sessionId": 1 }, {
+    unique: true,
+    partialFilterExpression: { type: "session_review" },
+    name: "session_review_per_session",
+  }],
 ]);
 
 // AI-02: bảng đăng ký phiên bản prompt. Chuỗi `version` khớp promptVersion đã ghi ở
@@ -677,6 +702,12 @@ ensureCollection("ai_improvement_proposals", {
     partialFilterExpression: { "evidence.moderationItemIds": { $type: "objectId" } },
     name: "evidence_item_unique",
   }],
+  // IV-14: một cặp (item session_review, câu) chỉ làm bằng chứng một lần
+  [{ "evidence.sessionReviewKeys": 1 }, {
+    unique: true,
+    partialFilterExpression: { "evidence.sessionReviewKeys": { $type: "string" } },
+    name: "evidence_session_review_unique",
+  }],
   [{ target: 1, kind: 1, groupKey: 1 }, {
     unique: true,
     partialFilterExpression: { status: "proposed" },
@@ -703,6 +734,8 @@ ensureCollection("notifications", {
       "application_submitted", "application_status_changed", "company_invite",
       "rubric_approved", "rubric_rejected", "job_post_hidden", "ai_improvement_proposed",
       "mentor_application_submitted", "payout_requested",
+      // IV-12: kết quả phỏng vấn AI đã được chuyên gia chốt
+      "interview_feedback_ready",
     ),
     isRead: bool,
   },

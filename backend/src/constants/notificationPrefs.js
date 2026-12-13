@@ -21,6 +21,8 @@ export const CUSTOMER_NOTIFICATION_PREF_KEYS = [
   "mentor_feedback",
   "streak_reminder",
   "plan_expiring",
+  // IV-12: kết quả phỏng vấn AI đã được chuyên gia chốt.
+  "interview_feedback_ready",
 ];
 
 /** Platform Moderator: đề xuất cải tiến AI do job miner tạo (AI-03). */

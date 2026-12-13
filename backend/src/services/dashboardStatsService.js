@@ -7,6 +7,7 @@ import { Enrollment } from "../models/Enrollment.js";
 import { Activity } from "../models/Activity.js";
 import { computeLearningStreak, toVnDayKey } from "../utils/learningStreak.js";
 import { enforceExpiry } from "../utils/planGuard.js";
+import { visibleEvaluation } from "../utils/sessionEvaluation.js";
 
 const MONGO_ERR = "MongoDB chưa kết nối. Kiểm tra MONGO_URI trong .env.";
 
@@ -27,7 +28,8 @@ export async function getDashboardStats(userId) {
     CVAnalysis.countDocuments({ userId: uid, ...CV_ANALYSIS_DONE_FILTER }),
     InterviewSession.countDocuments({ userId: uid, status: "completed" }),
     InterviewSession.find({ userId: uid, status: "completed" })
-      .select("feedback.overallScore")
+      // IV-11: buổi mới chỉ tính khi moderator đã chốt (`visibleEvaluation`).
+      .select("evaluationStatus feedback.overallScore feedback.perQuestion.questionIndex finalEvaluation.overallScore finalEvaluation.perQuestion.questionIndex")
       .lean()
       .limit(200),
     Booking.countDocuments({ userId: uid }),
@@ -42,7 +44,7 @@ export async function getDashboardStats(userId) {
   let avgInterviewScore = 0;
   if (completedSessions.length) {
     const scores = completedSessions
-      .map((s) => Number(s.feedback?.overallScore))
+      .map((s) => Number(visibleEvaluation(s)?.overallScore))
       .filter((n) => Number.isFinite(n) && n > 0);
     if (scores.length) avgInterviewScore = Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10;
   }

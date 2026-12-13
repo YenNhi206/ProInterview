@@ -190,8 +190,8 @@ export async function getCostDashboard({ days = 14 } = {}) {
 
 /**
  * Cache hit/miss + số lần render baseline thực tế trong tháng — alert nếu > 6 (Task 1.3).
- * Baseline render = video avatar (D-ID hoặc ElevenLabs, AI-16), fromCache=false, metadata.persistVideo=true
- * (persistVideo chỉ được set true cho baseline questions — xem avatarService.js).
+ * Baseline render = video avatar (D-ID hoặc ElevenLabs, AI-16), fromCache=false, `metadata.videoScope: "baseline"` (IV-19).
+ * Trước IV-19 lọc theo `persistVideo`, nhưng câu công ty, ngân hàng fresher và video buổi cũng persist nên cảnh báo đếm sai.
  * @param {number} [days=30] - phạm vi tính hit/miss rate
  */
 const AVATAR_VIDEO_KINDS = [COST_EVENT_KIND.AVATAR_VIDEO_DID, COST_EVENT_KIND.AVATAR_VIDEO_ELEVENLABS];
@@ -212,7 +212,7 @@ export async function getCacheMetrics({ days = 30 } = {}) {
     CostEvent.countDocuments({
       kind:                    { $in: AVATAR_VIDEO_KINDS },
       fromCache:               false,
-      "metadata.persistVideo": true,
+      "metadata.videoScope":   "baseline",
       createdAt:               { $gte: monthStart },
     }),
   ]);

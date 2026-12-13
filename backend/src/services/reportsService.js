@@ -10,6 +10,7 @@ import { Booking } from "../models/Booking.js";
 import { Review } from "../models/Review.js";
 import { Course } from "../models/Course.js";
 import { Notification } from "../models/Notification.js";
+import { visibleEvaluation } from "../utils/sessionEvaluation.js";
 
 const MONGO_ERR = "MongoDB chưa kết nối. Kiểm tra MONGO_URI trong .env.";
 function isMongoReady() {
@@ -119,7 +120,8 @@ async function createAiReport(uid, body) {
     return { ok: false, status: 400, error: "questionIndex không hợp lệ." };
   }
   if (targetType === "interview_evaluation") {
-    const evaluated = (session.feedback?.perQuestion ?? []).some((q) => q.questionIndex === questionIndex);
+    // IV-11: buổi mới chỉ báo được kết quả đã chốt (ứng viên không thấy bản nháp AI).
+    const evaluated = (visibleEvaluation(session)?.perQuestion ?? []).some((q) => q.questionIndex === questionIndex);
     if (!evaluated) return { ok: false, status: 400, error: "Câu này chưa có kết quả chấm điểm." };
   }
 

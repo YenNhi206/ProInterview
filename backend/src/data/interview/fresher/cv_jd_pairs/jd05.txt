@@ -1,0 +1,7 @@
+Thực tập sinh Front-end
+
+Yêu cầu:
+- Biết HTML, CSS, làm giao diện responsive.
+- Biết React là một lợi thế.
+- Hiểu cách gọi API, biết dùng Postman để thử API.
+- Biết thêm Node.js, Express hoặc SQL là điểm cộng.

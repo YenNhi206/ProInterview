@@ -173,23 +173,6 @@ describe("Lịch sử phỏng vấn trên /dashboard (C-09, đề xuất ax)", (
     assert.equal(proItem.score5, 3.2);
     assert.equal(proItem.lockedQuestionCount, 0);
   });
-
-  it("tạo buổi không có inferredRole thì lấy vị trí ứng viên nhập làm tên buổi", async () => {
-    const { User } = await import("../models/User.js");
-    const u = await User.create({
-      name: "Ứng viên vị trí", email: `c09-role-${Date.now()}@test.local`, role: "customer",
-      quota: { interviewUsed: 0, interviewLimit: 5, resetAt: new Date(Date.now() + 10 * 24 * HOUR) },
-    });
-    const withPosition = await call(u, "/api/interviews/sessions", "POST", { hrGender: "female", position: "  Kế toán tổng hợp  " });
-    assert.equal(withPosition.status, 201, withPosition.error);
-    assert.equal((await InterviewSession.findById(withPosition.session._id).lean()).inferredRole, "Kế toán tổng hợp");
-
-    const explicit = await call(u, "/api/interviews/sessions", "POST", { hrGender: "female", position: "Kế toán", inferredRole: "Kế toán thuế" });
-    assert.equal((await InterviewSession.findById(explicit.session._id).lean()).inferredRole, "Kế toán thuế");
-
-    const none = await call(u, "/api/interviews/sessions", "POST", { hrGender: "female" });
-    assert.equal((await InterviewSession.findById(none.session._id).lean()).inferredRole, "");
-  });
 });
 
 describe("Hoàn lượt buổi bỏ dở chưa có câu trả lời (BR-11, đề xuất al)", () => {
@@ -269,7 +252,15 @@ describe("Hoàn lượt buổi bỏ dở chưa có câu trả lời (BR-11, đ�
   it("POST /api/interviews/sessions ghi quotaCharge.resetAt theo kỳ quota lúc trừ lượt", async () => {
     const future = new Date(Date.now() + 10 * 24 * HOUR);
     const u = await userWithUsed(0, future);
-    const res = await call(u, "/api/interviews/sessions", "POST", { hrGender: "female" });
+    // IV-09: buổi chỉ tạo theo kịch bản đã duyệt → seed kịch bản, hồ sơ kỹ năng, câu fresher trước.
+    const log = () => {};
+    const { syncFresherSkills, loadFresherSkillData } = await import("../services/interviewSkillCatalogService.js");
+    const { syncFresherQuestions } = await import("../services/interviewQuestionSeedService.js");
+    const { syncFresherScripts } = await import("../services/interviewScriptService.js");
+    await syncFresherSkills({ log });
+    await syncFresherQuestions({ log });
+    await syncFresherScripts({ log, roles: loadFresherSkillData().roles });
+    const res = await call(u, "/api/interviews/sessions", "POST", { hrGender: "female", roleCategory: "frontend", salary: 12 });
     assert.equal(res.status, 201, res.error);
     const saved = await InterviewSession.findById(res.session._id).lean();
     assert.equal(saved.quotaCharge.resetAt.getTime(), future.getTime());

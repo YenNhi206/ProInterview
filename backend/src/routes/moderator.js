@@ -3,6 +3,7 @@ import { authJwt } from "../middleware/authJwt.js";
 import { requireModerator } from "../middleware/requireRole.js";
 import { moderatorAuditLog } from "../middleware/adminAuditLog.js";
 import { asyncHandler } from "../middleware/asyncHandler.js";
+import { companyQuestionGenLimiter } from "../middleware/rateLimiters.js";
 import { AdminController } from "../controllers/adminController.js";
 import { ModeratorController } from "../controllers/moderatorController.js";
 import { ModeratorRubricController } from "../controllers/moderatorRubricController.js";
@@ -39,6 +40,8 @@ moderatorRouter.patch("/courses/:id/archive", asyncHandler(AdminController.archi
 moderatorRouter.get("/skills", asyncHandler(ModeratorController.listInterviewSkills));
 // IV-04: kịch bản phỏng vấn AI (soạn → gửi duyệt → duyệt / trả lại; lưu trữ).
 moderatorRouter.get("/interview-scripts", asyncHandler(ModeratorController.listInterviewScripts));
+// IV-05: "Thiếu câu theo skill" gom từ `plan.questionGaps`; đứng trước "/:id".
+moderatorRouter.get("/interview-scripts/question-gaps", asyncHandler(ModeratorController.listQuestionGaps));
 moderatorRouter.post("/interview-scripts", asyncHandler(ModeratorController.createInterviewScript));
 moderatorRouter.get("/interview-scripts/:id", asyncHandler(ModeratorController.getInterviewScript));
 moderatorRouter.patch("/interview-scripts/:id", asyncHandler(ModeratorController.updateInterviewScript));
@@ -47,7 +50,11 @@ moderatorRouter.post("/interview-scripts/:id/approve", asyncHandler(ModeratorCon
 moderatorRouter.post("/interview-scripts/:id/return", asyncHandler(ModeratorController.returnInterviewScript));
 moderatorRouter.post("/interview-scripts/:id/archive", asyncHandler(ModeratorController.archiveInterviewScript));
 moderatorRouter.get("/questions", asyncHandler(ModeratorController.listQuestions));
+// Ngân hàng câu theo kịch bản của một vai trò; đứng trước "/questions/:id".
+moderatorRouter.get("/questions/overview", asyncHandler(ModeratorController.getQuestionBankOverview));
 moderatorRouter.post("/questions/bulk", asyncHandler(ModeratorController.bulkQuestions));
+// IV-03: AI sinh câu nháp mở rộng theo kỹ năng (dùng chung giới hạn tần suất với CO-04).
+moderatorRouter.post("/questions/generate", companyQuestionGenLimiter, asyncHandler(ModeratorController.generateBankQuestions));
 moderatorRouter.post("/questions", asyncHandler(ModeratorController.createQuestion));
 moderatorRouter.get("/questions/:id", asyncHandler(ModeratorController.getQuestion));
 moderatorRouter.patch("/questions/:id", asyncHandler(ModeratorController.editQuestion));
@@ -59,6 +66,12 @@ moderatorRouter.get("/queue", asyncHandler(ModeratorController.listQueue));
 moderatorRouter.get("/queue/:id", asyncHandler(ModeratorController.getQueueItem));
 moderatorRouter.patch("/queue/:id/claim", asyncHandler(ModeratorController.claimQueueItem));
 moderatorRouter.patch("/queue/:id/resolve", asyncHandler(ModeratorController.resolveQueueItem));
+
+// ── IV-12: duyệt và chốt kết quả buổi phỏng vấn AI ───────────────────────────
+// `:id` là id ModerationItem `session_review`; nhận buổi bằng PATCH /queue/:id/claim (một buổi một người giữ).
+moderatorRouter.get("/session-reviews", asyncHandler(ModeratorController.listSessionReviews));
+moderatorRouter.get("/session-reviews/:id", asyncHandler(ModeratorController.getSessionReview));
+moderatorRouter.post("/session-reviews/:id/finalize", asyncHandler(ModeratorController.finalizeSessionReview));
 
 // ── JB-04: tin tuyển dụng bị báo cáo, ẩn / bỏ ẩn ────────────────────────────
 // Báo cáo tin nằm trong hàng đợi với `type=job_post_report` (GET /queue?type=job_post_report), xử lý bằng

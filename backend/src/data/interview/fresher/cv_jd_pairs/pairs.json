@@ -1,0 +1,27 @@
+{
+  "purpose": "IV-06: 5 cặp CV/JD mẫu có nhãn ưu tiên gán bằng tay (A: có trong CV và JD; B: JD yêu cầu, CV không có; C: chỉ có trong CV, thuộc vai trò). CV lấy từ ../cv_samples. JD tự soạn; cặp p03 dùng tin tuyển dụng (requiredSkills + description) thay cho chữ JD dán vào. Nhãn chỉ tính kỹ năng có alias trong CV/JD; cách viết diễn giải không có alias (cv03: 'hệ thống quản lý mã nguồn', 'tối ưu ảnh') không tính.",
+  "pairs": [
+    {
+      "id": "p01", "roleCategory": "frontend", "cv": "cv02.txt", "jd": "jd01.txt",
+      "expected": { "A": ["fe_html_css", "fe_react", "js_core", "web_http_api"], "B": [], "C": ["fe_performance", "git"] }
+    },
+    {
+      "id": "p02", "roleCategory": "backend", "cv": "cv05.txt", "jd": "jd02.txt",
+      "expected": { "A": ["be_database", "be_framework", "be_rest_api", "git"], "B": ["be_oop"], "C": ["be_auth_security"] }
+    },
+    {
+      "id": "p03", "roleCategory": "backend", "cv": "cv06.txt",
+      "job": { "requiredSkills": ["Java", "Spring Boot", "MySQL", "Docker"], "description": "Phát triển API cho hệ thống quản lý kho. Ưu tiên ứng viên hiểu bảo mật ứng dụng web." },
+      "expected": { "A": ["be_database", "be_framework", "be_oop", "be_rest_api"], "B": [], "C": ["be_auth_security", "git"] }
+    },
+    {
+      "id": "p04", "roleCategory": "qa_tester", "cv": "cv09.txt", "jd": "jd04.txt",
+      "expected": { "A": ["qa_agile", "qa_api_testing", "qa_bug_report", "qa_test_design"], "B": ["qa_sql"], "C": ["qa_automation", "qa_fundamentals"] }
+    },
+    {
+      "id": "p05", "roleCategory": "frontend", "cv": "cv03.txt", "jd": "jd05.txt",
+      "note": "JD có Node.js, Express, SQL, Postman: không phải kỹ năng Frontend nên không được khớp",
+      "expected": { "A": ["fe_html_css", "web_http_api"], "B": ["fe_react"], "C": ["js_core"] }
+    }
+  ]
+}

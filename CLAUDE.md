@@ -32,13 +32,15 @@ npm run dev                    # nodemon → src/server.js (port 5000)
 npm start                      # node src/server.js (production)
 npm run seed:all               # users dev (chỉ khi collection rỗng) + hồ sơ mentor
 npm run seed:samples           # mentor + khóa học mẫu
-npm run seed:demo-staging      # QA-05: dữ liệu kịch bản demo 8 bước (3 công ty, rubric, câu doanh nghiệp, ứng viên, 5 lượt chấm lại; CP-16: gói luyện công ty FPT/VNG); chạy lại được; staging: đặt TARGET_MONGO_URI
+npm run seed:demo-staging      # QA-05: dữ liệu kịch bản demo 8 bước (3 công ty, rubric, câu doanh nghiệp, ứng viên, 5 lượt chấm lại; CP-16: gói luyện công ty FPT/VNG; IV-16: 1 buổi phỏng vấn AI chờ duyệt + 1 buổi đã chốt); chạy lại được; staging: đặt TARGET_MONGO_URI
 npm run seed:meeting-test      # buổi mentor + vòng doanh nghiệp FPT cùng 08:00–09:00 để test phòng họp (gọi seed:demo-staging trước; MEETING_DATE=DD/MM/YYYY, MEETING_TIME=HH:mm; mặc định hôm nay nếu chưa tới 08:00, ngược lại ngày mai); chạy lại được
 npm run sync:mentor-profiles   # đồng bộ Mentor với User role mentor
 npm run db:prune-fake-mentors  # xóa Mentor không có User tương ứng
 npm run warmup:baseline-videos # làm nóng cache video 3 câu baseline
 npm run warmup:company-videos:dry  # đếm câu công ty đã duyệt cần render video (CO-06, không render)
 npm run warmup:company-videos      # render video câu công ty đã duyệt × 2 giới tính; chạy lại sau khi đổi provider video (AI-15)
+npm run warmup:interview-videos:dry  # IV-19: đếm video câu ngân hàng fresher đã duyệt + lời dẫn chưa có cache, chi phí ước tính (không render)
+npm run warmup:interview-videos      # IV-19: render các video đó × 2 giới tính (`videoScope: interview_bank`); chạy lại sau khi duyệt thêm câu, sửa lời dẫn, đổi provider
 npm run db:sync-booking-indexes:dry  # xem trước thay đổi index Booking (không ghi DB)
 npm run db:sync-booking-indexes      # drop index cũ mentorshipRequestId_1, tạo index mới (LP-02)
 npm run db:migrate-lp-shrm-keys:dry  # xem trước đổi key năng lực tạm của LP-20 sang bộ tiêu chí LP-01 (không ghi DB)
@@ -50,13 +52,15 @@ npm run admin:grant                     # A-04: cấp role admin cho tài khoả
 npm run db:mark-google-verified:dry     # N-01 (BR-01): đếm tài khoản Google chưa đánh dấu `isEmailVerified` (không ghi DB)
 npm run db:mark-google-verified         # ghi `isEmailVerified: true` cho tài khoản có `googleId`; chạy 1 lần trên production sau khi merge
 npm run db:sync-prompt-versions:dry  # xem trước đồng bộ bảng PromptVersion (AI-02, không ghi DB)
-npm run db:sync-prompt-versions      # tạo eval-v1/followup-v1/companyq-v1/prescreen-v1/rubric-v1/rubricreview-v1/anchor-v1 + chuỗi cũ legacy; chạy lại được (chạy lại sau khi merge CO-04, AI-08, JB-07, CO-09, AI-18)
+npm run db:sync-prompt-versions      # tạo eval-v1/followup-v1/companyq-v1/prescreen-v1/rubric-v1/rubricreview-v1/anchor-v1 + chuỗi cũ legacy; chạy lại được (chạy lại sau khi merge CO-04, AI-08, JB-07, CO-09, AI-18, IV-15 `probe-v1`, IV-03 `bankq-v1`)
 npm run db:sync-interview-skills:dry  # IV-01, IV-02, IV-04: kiểm và xem trước đồng bộ Skill/RoleSkillProfile + 78 câu seed QuestionBank + 3 InterviewScript từ data/interview/fresher/ (không ghi DB)
 npm run db:sync-interview-skills      # skill/hồ sơ: upsert theo file; câu seed: chỉ thêm câu chưa có theo seedId, không ghi đè câu moderator đã sửa; kịch bản: chỉ tạo bản 1 approved cho vai trò chưa có; chạy lại được; staging/production: đặt TARGET_MONGO_URI
 npm run interview:skill-coverage      # IV-01: đo recall/precision của bộ khớp alias trên 10 CV mẫu (không cần DB)
 node src/scripts/activatePromptVersion.js <key> <version> [--note "..."]   # đổi bản prompt active, không cần deploy
 npm run db:recompute-competency-profiles:dry  # đếm hồ sơ năng lực cần gộp lại (PR-06, không ghi DB)
 npm run db:recompute-competency-profiles      # gộp lại hồ sơ năng lực theo cách PR-06; chạy 1 lần trên staging/production sau khi merge
+npm run db:backfill-question-usage:dry  # đếm câu ngân hàng cần gộp lại số lần áp dụng từ các buổi đã tạo (không ghi DB)
+npm run db:backfill-question-usage      # ghi `usageCount` / `lastUsedAt` / `sampleSessionIds`; chỉ tăng, chạy lại được; chạy 1 lần trên staging/production sau khi merge
 npm run ai01:sheet / ai01:aggregate           # AI-01: sinh phiếu chấm 20 câu chuẩn / tổng hợp điểm chuẩn từ grades/*.csv
 node src/scripts/backtestAiProposal.js <proposalId|--pending>   # AI-04: chấm bản prompt trước/sau trên AI-01 + 10 câu cũ (gọi LLM thật); job miner tự chạy cho đề xuất mới
 npm run qa:sepay-reconcile           # QA-04: p50/p95 đối soát SePay trên 20 webhook `processed` mới nhất (chỉ đọc); đặt TARGET_MONGO_URI, SINCE, SAMPLE_SIZE
@@ -133,6 +137,7 @@ COST_ALERT_RUBRIC_SCORING_DAILY_USD=  COST_ALERT_RUBRIC_SCORING_DAILY_COUNT=
 COST_ALERT_COURSE_PRESCREEN_DAILY_USD=  COST_ALERT_COURSE_PRESCREEN_DAILY_COUNT=
 LLM_PRESCREEN_MODEL=  ANTHROPIC_PRESCREEN_MODEL=   # model rẻ cho AI sàng lọc khóa học (AI-08); trống → LLM_MODEL / claude-haiku-4-5
 AI_IMPROVEMENT_MIN_EVIDENCE=   # số lượt kiểm duyệt cùng nhóm để miner tạo đề xuất cải tiến AI (AI-03), mặc định 5
+INTERVIEW_PROBES_ENABLED=      # IV-15: `false` tắt câu đào sâu đã duyệt cho buổi Pro mới (mặc định bật)
 ```
 
 Lời gọi LLM cho chấm rubric (JB-07) hoặc sàng lọc khóa (AI-08) truyền `costKind: COST_EVENT_KIND.RUBRIC_SCORING` / `COURSE_PRESCREEN` vào `logGeneration()` (`constants/costEventKinds.js`). Kind không có trong danh sách bị ledger bỏ qua (log `cost_ledger_unknown_kind`).
@@ -144,6 +149,9 @@ Production cần thêm `REFRESH_TOKEN_PEPPER` (server exit nếu thiếu).
 ```env
 VITE_GOOGLE_CLIENT_ID=<giống backend>
 # VITE_API_URL: để trống ở dev (Vite proxy) và trên Vercel (vercel.json rewrite /api → Render)
+# VITE_INTERVIEW_PREGEN_LIMIT: CHỈ dev (`npm run dev`) — số câu đầu buổi được tạo video avatar trước khi vào phòng,
+#   câu sau đọc bằng giọng trình duyệt (tiết kiệm credit D-ID/ElevenLabs khi test). Trống = 3; `0` / `all` = đủ câu.
+#   Bản build production bỏ qua biến này, luôn tạo đủ câu; không đặt biến này trên Vercel.
 ```
 
 `API_BASE_URL` và `apiUrl()` nằm ở `frontend/src/app/api/http.js`.
@@ -177,11 +185,11 @@ Domain nhiều logic có service (auth, bookings, payments, plans, cart, mentor 
 | Vận hành | `/api/admin`, `/api/moderator`, `/api/upload`, `/api/public` |
 | Chỉ dev | `/api/mock` (không mount khi `NODE_ENV=production`) |
 
-`/api/moderator` (`requireModerator` + `adminAuditLog`): duyệt khóa học (`/courses/*`), ngân hàng câu chung (`/questions/*`, chỉ `orgId: null`), duyệt tầng hai câu doanh nghiệp (`/company-questions/*`, CO-16), rubric (`/rubrics/*`), đề xuất cải tiến AI (`/ai-improvements/*`, AI-05), hàng đợi kiểm định (`/queue/*`), KPI chất lượng (`/quality/stats`), `/content/stats`.
+`/api/moderator` (`requireModerator` + `adminAuditLog`): duyệt khóa học (`/courses/*`), ngân hàng câu chung (`/questions/*`, chỉ `orgId: null`), duyệt tầng hai câu doanh nghiệp (`/company-questions/*`, CO-16), rubric (`/rubrics/*`), đề xuất cải tiến AI (`/ai-improvements/*`, AI-05), hàng đợi kiểm định (`/queue/*`), duyệt và chốt buổi phỏng vấn AI (`/session-reviews/*`, IV-12), KPI chất lượng (`/quality/stats`), `/content/stats`.
 
-### Models (`models/`) — 43 schema
+### Models (`models/`) — 44 schema
 
-`User`, `Mentor`, `Booking`, `MentorshipRequest`, `MentorKnowledge`, `Payment`, `PayoutRequest`, `Subscription`, `Coupon`, `SepayWebhookEvent`, `Course`, `Enrollment`, `Cart`, `CartOrder`, `CourseQA`, `Review`, `Report`, `CVAnalysis`, `InterviewSession`, `QuestionBank`, `ModerationItem`, `Notification`, `Activity`, `UserEvent`, `SecurityLog`, `CostEvent`, `Achievement` (di sản: không route/service nào dùng từ khi gỡ `/api/achievements` ngày 25/11/2026), `LearningPath`, `LearningPathSession`, `PromptVersion`, `Company`, `CompanyInvite`, `CompanyRubric`, `CandidateProfile`, `CVDocument`, `JobPost`, `Application`, `AIImprovementProposal`, `CompanyPractice`, `CompanyPracticeRound` (CP-02), `Skill`, `RoleSkillProfile` (IV-01), `InterviewScript` (IV-04). Export qua `models/index.js`. Chi tiết field: `docs/LOGICAL_ERD.md`, `backend/DATABASE.md`.
+`User`, `Mentor`, `Booking`, `MentorshipRequest`, `MentorKnowledge`, `Payment`, `PayoutRequest`, `Subscription`, `Coupon`, `SepayWebhookEvent`, `Course`, `Enrollment`, `Cart`, `CartOrder`, `CourseQA`, `Review`, `Report`, `CVAnalysis`, `InterviewSession`, `QuestionBank`, `ModerationItem`, `Notification`, `Activity`, `UserEvent`, `SecurityLog`, `CostEvent`, `Achievement` (di sản: không route/service nào dùng từ khi gỡ `/api/achievements` ngày 25/11/2026), `LearningPath`, `LearningPathSession`, `PromptVersion`, `Company`, `CompanyInvite`, `CompanyRubric`, `CandidateProfile`, `CVDocument`, `JobPost`, `Application`, `AIImprovementProposal`, `CompanyPractice`, `CompanyPracticeRound` (CP-02), `Skill`, `RoleSkillProfile` (IV-01), `InterviewScript` (IV-04), `SystemSetting` (IV-18). Export qua `models/index.js`. Chi tiết field: `docs/LOGICAL_ERD.md`, `backend/DATABASE.md`.
 
 Plan và quota lưu trên `User` (`plan`, `planExpiresAt`, quota `cvAnalysisUsed`, `interviewUsed`, …).
 
@@ -240,7 +248,7 @@ utils/        theo domain: auth/ (auth.js — authFetch, token; requireAuthLoade
 | Mentor (`MentorArea`) | `/mentor/dashboard`, `schedule`, `requests`, `learning-paths`, `learning-paths/new`, `learning-paths/:pathId/edit`, `finance`, `analytics`, `reviews`, `courses`, `courses/:id/edit`, `meeting-detail/:id`; `/mentor/session-feedback/:sessionId` | như trên |
 | Toàn màn hình | `/checkout`, `/courses/:id/learn`, `/meeting/:sessionId`, `/practice-meeting/:practiceId/:roundId`, `/practice-meeting/guest` (công khai, CP-07), `/company/practices/:practiceId/rounds/:roundId/meeting`, `/login`, `/register`, `/forgot-password`, `/reset-password`, `/verify-email`, `/payment-*` | tùy trang |
 | Admin | `/admin`, `users`, `users/:id`, `mentors`, `mentors/pending`, `mentors/:id`, `bookings`, `bookings/check-ins`, `bookings/:id`, `finance`, `finance/operations`, `transactions`, `payouts`, `course-payments`, `subscription-payments`, `learning-path-payments`, `company-practices` (CP-14), `audit-log`, `analytics`, `content/questions`, `reviews`, `support`, `settings` (`/admin/achievements` chỉ còn redirect về `/admin`) | `adminLoader` |
-| Moderator | `/moderator/queue`, `queue/:id`, `questions`, `company-questions` (CO-16), `job-reports` (JB-17), `rubrics`, `quality`, `ai-improvements` (AI-06), `courses` | `createRoleLoader("moderator")` |
+| Moderator | `/moderator/queue`, `queue/:id`, `session-reviews`, `session-reviews/:id` (IV-12), `questions`, `interview-scripts` (IV-05), `company-questions` (CO-16), `job-reports` (JB-17), `rubrics`, `quality`, `ai-improvements` (AI-06), `courses` | `createRoleLoader("moderator")` |
 
 Các trang admin trong `AdminPlaceholders.jsx` (`users/:id`, `finance`, `transactions`, `payouts`, `content/questions`, `settings`) đều gọi API thật; tên file là di sản cũ.
 
@@ -262,13 +270,13 @@ Các trang admin `/admin/analytics`, `/admin/users`, `/admin/users/:id`, `/admin
 Pipeline pre-generated: ElevenLabs TTS (giọng theo gender) → upload audio Cloudinary → D-ID `/talks` lipsync → poll `status=done` → `result_url`. Thiếu ElevenLabs thì D-ID dùng Azure TTS.
 
 - **Baseline (3 câu cố định, `config/baselineQuestions.js`):** `persistVideo: true`, mirror về Cloudinary (`prointerview/avatar-videos/`), cache Redis dùng chung toàn hệ thống.
-- **Follow-up (2 câu Pro):** `POST /api/ai/interview/pregenerate`, không cache lâu dài.
+- **Câu theo kế hoạch (IV-08):** `POST /api/ai/interview/pregenerate` theo `sessionId` + chỉ số câu. Không còn câu follow-up sinh bằng LLM (IV-09).
 - ⚠️ `result_url` của D-ID là presigned S3 URL hết hạn ~24h. Chỉ link đã mirror Cloudinary mới cache dài (180 ngày); link gốc chỉ cache 1h (`RAW_DID_URL_FALLBACK_TTL`). Không bao giờ cache link tự hết hạn với TTL dài.
 - **Circuit breaker** (`avatarService.js`): mở sau 3 lỗi D-ID liên tiếp, reset sau 5 phút; pregen luôn thử câu đầu trước khi chạy song song.
 - Fallback cuối: Web Speech API (TTS trình duyệt) + ảnh tĩnh.
 - Trạng thái tổng hợp: `GET /api/ai/config`.
-- **Lớp provider (AI-15):** `services/avatarProviders/` (`didProvider`, `elevenLabsVideoProvider`, circuit breaker riêng từng provider), chọn bằng `AVATAR_PROVIDER`. ElevenLabs (`POST /v1/flows/video`, model `creatify-aurora`) nhận ảnh + audio base64, không có Azure TTS dự phòng; `content_url` hết hạn ~1h nên link gốc chỉ cache 30 phút. Cache key có provider + model (D-ID giữ key cũ `did:v3:`); đổi provider thì chạy lại `warmup:baseline-videos` và `warmup:company-videos`. CostEvent video ElevenLabs có kind `avatar_video_elevenlabs`. Bước trong log `avatar_video_timing` đổi tên `videoCreateMs` / `videoRenderMs`, thêm `provider`, `model`.
-- Luồng phỏng vấn: `POST /api/interviews/sessions` (3 câu baseline) → `PATCH /sessions/:id` mỗi câu + `analyze-face` → `POST /sessions/:id/generate-followup-questions` (chỉ Pro) → `complete` → `evaluate`. Đánh giá thiếu trường sau 1 lần retry → `ModerationItem` `evaluation_incomplete`. Route cũ `POST /api/interviews/generate-questions` còn nhưng FE không gọi.
+- **Lớp provider (AI-15):** `services/avatarProviders/` (`didProvider`, `elevenLabsVideoProvider`, circuit breaker riêng từng provider), chọn bằng `AVATAR_PROVIDER`. ElevenLabs (`POST /v1/flows/video`, model `creatify-aurora`) nhận ảnh + audio base64, không có Azure TTS dự phòng; `content_url` hết hạn ~1h nên link gốc chỉ cache 30 phút. Cache key có provider + model (D-ID giữ key cũ `did:v3:`); đổi provider thì chạy lại `warmup:baseline-videos`, `warmup:company-videos` và `warmup:interview-videos`. CostEvent video ElevenLabs có kind `avatar_video_elevenlabs`. CostEvent video ghi `metadata.videoScope` (`baseline` · `company_question` · `interview_bank` · `session`, IV-19); cảnh báo render baseline > 6 / tháng chỉ đếm `baseline`, gọi `generateVideoForQuestion` mới thì truyền `videoScope`. Bước trong log `avatar_video_timing` đổi tên `videoCreateMs` / `videoRenderMs`, thêm `provider`, `model`.
+- Luồng phỏng vấn (IV-08): `GET /api/interviews/roles` → `POST /sessions/plan-preview` (kỹ năng sẽ được hỏi, không trừ lượt) → `POST /api/interviews/sessions` có `roleCategory` (câu theo kịch bản đã duyệt, lưu `plan`) → `POST /api/ai/interview/pregenerate` theo `sessionId` + chỉ số câu (không nhận chữ tự do; video chỉ chứa câu, lời dẫn `transitionLine` phát riêng) → `GET /sessions/:id/room-config` (ngưỡng im lặng + câu nhắc, IV-10) → `PATCH /sessions/:id` mỗi câu (kèm `responseStatus`, `interactionEvents`; xử lý im lặng ở `utils/interview/silenceFlow.js`) + `analyze-face` → `complete` → `evaluate`. Không bao giờ lưu câu hỏi client gửi lên. `roleCategory` bắt buộc (IV-09); không có lời gọi LLM sinh câu hỏi nào từ lúc tạo tới lúc kết thúc buổi. Đánh giá thiếu trường sau 1 lần retry → `ModerationItem` `evaluation_incomplete`. `POST /api/interviews/generate-questions` và `/sessions/:id/generate-followup-questions` trả 410 (IV-09); `generateQuestionsFromText` giữ cho IV-03.
 
 ### Thanh toán
 
@@ -326,7 +334,7 @@ Nguồn sự thật: `backend/src/constants/planCatalog.js`.
 
 1. Trial chỉ 3 câu baseline, chấm điểm nhẹ.
 2. MVP chỉ dùng chuyển khoản + SePay, không tích hợp cổng thanh toán.
-3. Câu hỏi: 3 baseline cố định (free) + 2 follow-up sinh giữa buổi từ CV/JD và câu trả lời thật (Pro).
+3. Câu hỏi: ~~3 baseline cố định (free) + 2 follow-up sinh giữa buổi (Pro)~~ — thay bằng kịch bản đã duyệt từ IV-08/IV-09: Free 5 câu chấm + 1 kết thúc, Pro 7 + 1.
 4. Redis bắt buộc ở production (`cacheService.js` throw, server fail-fast khi thiếu); Sentry + Slack alert + cost ledger (`CostEvent`).
 
 ---
@@ -359,7 +367,7 @@ Công việc hiện tại bám theo đơn đăng ký capstone V4 (`docs/plan/REG
 | Booking của ứng viên (mọi luồng tạo / dời giờ) | Unique index `mentorId + date + timeSlot` chỉ chặn trùng **cùng mentor, cùng giờ bắt đầu**; ứng viên vẫn đặt được 2 mentor chồng giờ, hoặc 19:00 và 19:30 | Gọi `findCandidateBookingConflict` (`services/bookingConflictService.js`) trước khi tạo hoặc đổi giờ booking; trả `candidateConflictMessage` cho ứng viên, `MENTEE_BUSY_MESSAGE` cho mentor (không lộ lịch). Luồng tạo booking mới cũng phải gọi. Hàm này xét cả vòng luyện công ty `proposed` và `scheduled` (`CompanyPracticeRound`, CP-03); HR xếp vòng / ứng viên xác nhận thì truyền `excludeRoundId`. Lịch mentor và lịch gói công ty dùng chung `utils/availability.js` (`dayOfWeek` 0 = Thứ Hai); công ty chưa khai báo lịch thì không giờ nào mở (`openWhenUndeclared: false`). Test tạo nhiều buổi cho cùng ứng viên phải cách nhau ≥ thời lượng buổi |
 | `services/sepayWebhookService.js` | `findPendingTargets` chỉ nhận cart, booking, booking_group, course, subscription, learning_path (LP-10), company_practice (CP-06); `parsePiOrderFromText` chỉ nhận mã `PI…` | Loại thanh toán mới cần target riêng, thêm vào `TRANSFER_REFERENCE_MODELS` (`paymentsService.js`), `PAYMENT_TYPES` (`Payment.js`), `SEPAY_ENTITY_TYPES` (`SepayWebhookEvent.js`), và sinh mã bằng `generatePiOrderRef()` (`utils/orderRef.js`). Mẫu đầy đủ: `services/learningPathPaymentService.js` (bản thứ hai: `companyPracticePaymentService.js`) |
 | `services/mentorshipRequestsService.js` `resolveRequestBooking` | Trước LP-05 chỉ cho tạo booking khi `request.status === "selected"` | Đã sửa ở LP-05: dùng `REQUEST_MENTOR_CHOSEN_STATUSES` (`selected`, `assessing`, `path_proposed`). Thêm status mới sau khi chọn mentor thì thêm vào hằng số này |
-| `controllers/interviewsController.js` `generateFollowUpQuestions` | Trước JB-06 trả `alreadyGenerated` khi `questions.length >= 5` và trả `questions.slice(3)` | Đã sửa ở JB-06: buổi có câu doanh nghiệp có 5 câu từ đầu; xét và trả câu follow-up qua `followUpQuestionsOf()` (theo `questions[].source`). Code mới đọc câu theo vị trí phải dùng `source`, không giả định "3 baseline + 2 follow-up" |
+| `InterviewSession.questions` (phiên cũ và mới) | Phiên trước IV-08 có `source` `baseline` / `llm_followup` / `company` theo vị trí "3 baseline + 2 follow-up"; phiên mới có `source` `plan` / `company`, số câu theo kịch bản. IV-09 đã gỡ `generateFollowUpQuestions` | Đọc câu theo `questions[].source`, không theo vị trí; số câu free xem được dùng `freeQuestionCountOf` |
 | `services/moderationQueueService.js` (`createItemForReport`, `listQueue`, `getQueueItem`, `claimItem`, `resolveItem`) | Đã sửa ở JB-04: `createItemForReport` chỉ nhận report AI (loại khác ném lỗi, trước đây thành `evaluation_report`). Hàng đợi mặc định và KPI hàng đợi chỉ lấy `HITL_QUEUE_TYPES` (3 loại phỏng vấn, AI-08); xem / nhận / xử lý và lọc `type` rõ ràng dùng `QUEUE_ITEM_TYPES` (thêm `job_post_report`, JB-04); `course_prescreen` (AI-08) không đi qua hàng đợi | Loại item mới tạo ở service riêng (mẫu: `jobPostModerationService.js`), thêm vào `MODERATION_ITEM_TYPES`, và quyết định có thêm vào `QUEUE_ITEM_TYPES` không; trang support admin lọc theo `MODERATOR_REPORT_TARGET_TYPES` |
 | `models/QuestionBank.js` | `orgId` đang `ref: "Organization"` (model không tồn tại); `status` đã có `draft`, `rejected`; `roleCategory` đã có index | Đổi ref sang `"Company"`; dùng lại field có sẵn, không thêm field mới |
 | `config/roleCategories.json` | Trước 22/11/2026 mỗi nơi tự đặt `roleCategory` (phỏng vấn AI dùng key của `ROLE_COMPETENCY_MAP`, khu công ty dùng danh sách riêng ở FE) nên câu hỏi, rubric, job không khớp nhau | BE kiểm bằng `isValidRoleCategory` (`services/roleCategories.js`), FE đọc `GET /api/role-categories` (hook `useRoleCategories`). Map sang phỏng vấn AI qua `interviewRole`. Không đặt danh sách vị trí riêng trong code |
@@ -368,7 +376,8 @@ Công việc hiện tại bám theo đơn đăng ký capstone V4 (`docs/plan/REG
 | `CompanyPracticeRound.events` | Lịch sử vòng luyện (ai làm gì, lúc nào, cả việc của ứng viên và việc vào phòng) dùng để chặn ghi vắng sai và xử lý tranh chấp; nhật ký thao tác `adminAuditLog` không thay được vì chỉ ghi người nội bộ / đối tác và bỏ GET | Thêm thao tác mới trên vòng luyện thì gọi `logRoundEvent` (`services/companyPracticeRoundEvents.js`); không `$set` thẳng `events` |
 | `InterviewSession` | Câu baseline 1, 2 có `competencyId` (`communication`, `problem_solving`) từ PR-06, câu 3 để trống; session cũ có `competencyId = ""` thì tra theo nội dung bằng `baselineQuestionByText`; `moderatorOverride` và `evaluationIncomplete` nằm trên `answers[i]`, không nằm trên `feedback.perQuestion[i]`; `shrmLevel` rỗng (`""`) khi LLM trả mức lạ hoặc thiếu (AI-13 đã bỏ fallback `"proficient"`); `feedback.perQuestion[i].badge` khi đó cũng trống | Quy đổi điểm AI sang mức bằng `aiAnswerToLevel(item, { answer })`, không đọc `shrmLevel`; FE hiện mức rỗng là "Chưa đủ dữ liệu" (`shrmLevelCounts`, `SHRM_NO_DATA_LABEL`) |
 | `backend/src/prompts/*.js` (AI-02) | Sửa thẳng chữ prompt trong code: production vẫn chạy bản trong DB, Quality Dashboard không tách được version | Tạo `PromptVersion` mới rồi `activate`; `db:sync-prompt-versions` cảnh báo khi template trong DB khác code ở cùng version. Loader lỗi thì dùng bản mặc định, `promptVersion` ghi theo bản thực sự chạy |
-| `Skill.aliases` / `RoleSkillProfile` (IV-01) | Cùng một alias (`api`, `sql`, `rest`, `express`) thuộc nhiều skill ở nhiều vai trò; tra alias trên toàn bảng `skills` thì CV Backend khớp cả skill QA/Frontend. Sửa skill trực tiếp trong DB thì lần đồng bộ sau ghi đè | Khớp CV/JD qua `buildRoleAliasIndex(profile, skills)` + `matchSkillsInText` (`utils/skillAliasMatcher.js`), chỉ trong kỹ năng của hồ sơ vai trò. Sửa dữ liệu ở `data/interview/fresher/*.json` rồi chạy `db:sync-interview-skills`; đổi alias thì chạy lại `interview:skill-coverage` |
+| `Skill.aliases` / `RoleSkillProfile` (IV-01) | Cùng một alias (`api`, `sql`, `rest`, `express`) thuộc nhiều skill ở nhiều vai trò; tra alias trên toàn bảng `skills` thì CV Backend khớp cả skill QA/Frontend. Sửa skill trực tiếp trong DB thì lần đồng bộ sau ghi đè | Khớp CV/JD cho buổi phỏng vấn qua `matchSkillsForInterview` / `matchCvJdSkills` (`services/interviewSkillMatchingService.js`, IV-06: ưu tiên A/B/C kèm bằng chứng), dựng trên `buildRoleAliasIndex(profile, skills)` (`utils/skillAliasMatcher.js`), chỉ trong kỹ năng của hồ sơ vai trò. Sửa dữ liệu ở `data/interview/fresher/*.json` rồi chạy `db:sync-interview-skills`; đổi alias thì chạy lại `interview:skill-coverage`. Chọn câu cho buổi qua `planInterviewSession` / `buildInterviewPlan` (`services/interviewPlanService.js`, IV-07): hàm thuần nhận `rng` (`utils/seededRng.js`), chỉ câu `approved`, thiếu câu thì ghi `questionGaps`, không tự chọn câu ở nơi khác |
+| `InterviewSession.feedback` / `aiDraftEvaluation` / `finalEvaluation` (IV-11) | Buổi theo kịch bản (`evaluationStatus` khác null) không có `feedback`; AI chấm nháp vào `aiDraftEvaluation` (chỉ moderator xem), kết quả hiện cho ứng viên / mentor / doanh nghiệp là `finalEvaluation` sau khi moderator chốt. Đọc thẳng `feedback.perQuestion` thì bỏ sót buổi mới, đọc `aiDraftEvaluation` thì lộ bản nháp | Đọc kết quả qua `visibleEvaluation(session)` / `VISIBLE_EVALUATION_FILTER` (`utils/sessionEvaluation.js`); trả buổi cho ứng viên qua `candidateSessionView`. Chấm nháp qua `runDraftEvaluation` / `startDraftEvaluation` (`services/interviewEvaluationService.js`); test đợi bằng `settleDraftEvaluations` |
 | Script trong `src/scripts/` được test import | `import "../config/loadEnv.js"` ở đầu file nạp `.env` với `override: true`, ghi đè `JWT_SECRET` và biến của môi trường test → test HTTP lỗi 401 | Nạp `loadEnv` trong `main()` (xem `syncPromptVersions.js`) |
 | `package.json` `test:node` | Liệt kê từng file test; `node --test` chỉ nhận glob từ Node 21 | Cho tới khi xong N-05: thêm file test mới vào script này |
 

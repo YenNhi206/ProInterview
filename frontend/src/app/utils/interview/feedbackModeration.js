@@ -77,3 +77,37 @@ export function shrmLevelCounts(questions = []) {
   }
   return counts;
 }
+
+const STAR_KEYS = ["clarity", "structure", "relevance", "credibility"];
+
+/** Câu có đủ điểm 4 tiêu chí STAR (bản chốt chế độ manual không có, IV-13). */
+export function hasStarScores(item) {
+  return STAR_KEYS.every((k) => typeof item?.scores?.[k] === "number");
+}
+
+/** Trung bình 4 tiêu chí STAR trên các câu có điểm; không câu nào có → null (ẩn phần STAR). */
+export function averageStarScores(questions = []) {
+  const withScores = questions.filter(hasStarScores);
+  if (!withScores.length) return null;
+  return Object.fromEntries(STAR_KEYS.map((k) => [k, withScores.reduce((s, q) => s + q.scores[k], 0) / withScores.length]));
+}
+
+/**
+ * IV-13: nhãn nguồn kết quả ở đầu trang Feedback.
+ * - `finalized` → "Đã được chuyên gia duyệt" (kèm ngày duyệt nếu có).
+ * - `null` (buổi trước 12/2026, quyết định IV-00) → "Chấm tự động (trước 12/2026)".
+ * - Trạng thái khác (chờ duyệt) không có nhãn: trang hiện màn chờ riêng.
+ */
+export function evaluationSourceBadge(evaluationStatus, review = null) {
+  if (evaluationStatus === "finalized") {
+    const at = review?.reviewedAt ? new Date(review.reviewedAt) : null;
+    const date = at && !Number.isNaN(at.getTime())
+      ? at.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" })
+      : "";
+    return { label: "Đã được chuyên gia duyệt", detail: date ? `Duyệt ngày ${date}` : "", tone: "success" };
+  }
+  if (evaluationStatus === null || evaluationStatus === undefined) {
+    return { label: "Chấm tự động (trước 12/2026)", detail: "Kết quả do AI chấm, chưa qua chuyên gia duyệt", tone: "neutral" };
+  }
+  return null;
+}

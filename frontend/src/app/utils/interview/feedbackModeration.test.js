@@ -57,3 +57,24 @@ test("AI-13: shrmLevelCounts đưa mức rỗng / lạ vào unknown", () => {
   );
   assert.equal(SHRM_NO_DATA_LABEL, "Chưa đủ dữ liệu");
 });
+
+import { averageStarScores, evaluationSourceBadge, hasStarScores } from "./feedbackModeration.js";
+
+test("evaluationSourceBadge (IV-13): đã chốt, buổi cũ, đang chờ", () => {
+  const done = evaluationSourceBadge("finalized", { reviewedAt: "2026-12-10T03:00:00.000Z" });
+  assert.equal(done.label, "Đã được chuyên gia duyệt");
+  assert.match(done.detail, /10\/12\/2026/);
+  assert.equal(evaluationSourceBadge("finalized").detail, "");
+  assert.equal(evaluationSourceBadge(null).label, "Chấm tự động (trước 12/2026)");
+  assert.equal(evaluationSourceBadge(undefined).label, "Chấm tự động (trước 12/2026)");
+  assert.equal(evaluationSourceBadge("pending_review"), null);
+});
+
+test("hasStarScores / averageStarScores bỏ câu không có điểm 4 tiêu chí (bản chốt manual)", () => {
+  const full = { scores: { clarity: 4, structure: 2, relevance: 4, credibility: 2 } };
+  assert.equal(hasStarScores(full), true);
+  assert.equal(hasStarScores({ scores: {} }), false);
+  assert.equal(hasStarScores({ scores: null }), false);
+  assert.deepEqual(averageStarScores([full, { scores: null }]), { clarity: 4, structure: 2, relevance: 4, credibility: 2 });
+  assert.equal(averageStarScores([{ scores: null }]), null);
+});

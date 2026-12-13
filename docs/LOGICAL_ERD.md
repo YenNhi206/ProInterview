@@ -3,7 +3,7 @@
 > Cập nhật: 2026-12-03 · nguồn: `backend/src/models/*.js` (43 model).
 > Script tạo DB tương ứng: [database/prointerview_schema.mongodb.js](database/prointerview_schema.mongodb.js).
 > Mức khái niệm (chỉ tên thực thể): [SDD Figure 4.2.1](report/figures/image61.png).
-> Sơ đồ toàn bộ collection: [LOGICAL_ERD.drawio](LOGICAL_ERD.drawio) (cập nhật 03/12/2026: bỏ `MENTOR_PEER_REVIEW` sau khi gỡ model, còn 40 collection) · [LOGICAL_ERD.png](LOGICAL_ERD.png) (ảnh xuất ngày 30/11/2026, còn `MENTOR_PEER_REVIEW`). Các mục Mermaid bên dưới có đủ 43 model; `CompanyPractice`, `CompanyPracticeRound` ở mục A4; `Skill`, `RoleSkillProfile`, `InterviewScript` ở mục A5 (chưa có trong file drawio).
+> Sơ đồ toàn bộ collection: [LOGICAL_ERD.drawio](LOGICAL_ERD.drawio) (cập nhật 03/12/2026: bỏ `MENTOR_PEER_REVIEW` sau khi gỡ model, còn 40 collection) · [LOGICAL_ERD.png](LOGICAL_ERD.png) (ảnh xuất ngày 30/11/2026, còn `MENTOR_PEER_REVIEW`). Các mục Mermaid bên dưới có đủ 44 model; `CompanyPractice`, `CompanyPracticeRound` ở mục A4; `Skill`, `RoleSkillProfile`, `InterviewScript`, `SystemSetting` ở mục A5 (chưa có trong file drawio).
 
 ## Quy ước
 
@@ -488,6 +488,8 @@ erDiagram
     ROLE_SKILL_PROFILE ||..o{ INTERVIEW_SCRIPT : "cùng roleCategory + level (IV-04)"
     INTERVIEW_SCRIPT ||--|{ SCRIPT_STAGE : "«embedded» stages"
     USER |o--o{ INTERVIEW_SCRIPT : "createdBy, approvedBy"
+    INTERVIEW_SCRIPT ||..o{ INTERVIEW_SESSION : "plan.scriptId (IV-08)"
+    USER |o--o{ SYSTEM_SETTING : "updatedBy (IV-18)"
     SKILL ||--o{ PROFILE_SKILL : "skillKey (chuỗi)"
     SKILL {
         ObjectId _id PK
@@ -524,6 +526,12 @@ erDiagram
         int answerTimeSec
         string transitionLineKey
         object difficultyRule "basic|standard|advanced → free[], proExtra[]"
+    }
+    SYSTEM_SETTING {
+        ObjectId _id PK
+        string key "UK, ví dụ interview.silenceCheckAfterSec"
+        mixed value "khoảng hợp lệ ở config/systemSettings.js"
+        ObjectId updatedBy FK "→ USER"
     }
     PROFILE_SKILL {
         string skillKey "→ SKILL.key"
@@ -704,8 +712,9 @@ erDiagram
         ObjectId userId FK "→ USER"
         enum hrGender "male|female"
         string planAtTime
-        int questionsAllowed "3 free / 5 Pro; có câu doanh nghiệp: 5 free / 7 Pro (JB-06)"
+        int questionsAllowed "3 free / 5 Pro; có câu doanh nghiệp: 5 free / 7 Pro (JB-06); buổi theo kịch bản = số câu kế hoạch (IV-08)"
         array companyQuestions "questionId, companyId, jobPostId, rubricId (JB-06)"
+        object plan "scriptId FK → INTERVIEW_SCRIPT, scriptVersion, seed, tier, salaryBand, matchedSkills, skillsToAsk, questionGaps (IV-08), silence {silenceCheckAfterSec, repromptWaitSec, maxReprompts} (IV-18), probesEnabled (IV-15); null ở buổi cũ"
         string inferredRole
         string inferredSeniority
         object competencyProfile
@@ -714,6 +723,9 @@ erDiagram
         int totalDurationSeconds
         string shareToken
         date feedbackGeneratedAt
+        enum evaluationStatus "awaiting_ai|pending_review|finalized|null (IV-11)"
+        object aiDraftEvaluation "AI chấm nháp, chỉ moderator xem"
+        object finalEvaluation "moderator chốt"
     }
     INTERVIEW_QUESTION {
         string id
@@ -738,6 +750,9 @@ erDiagram
         object rubricScoring "status scored|no_answer|failed, rubricId, companyId, promptVersion, model, scoredAt (JB-07)"
         array redFlags
         object behavioralData
+        enum responseStatus "answered|no_response|skipped|null (IV-10)"
+        array interactionEvents "type, at (IV-10)"
+        object probe "key, text, reason, promptVersion, selectedAt, transcript, durationSeconds (IV-15, tối đa 1 / câu)"
     }
     FEEDBACK {
         int overallScore "0-100"
@@ -798,7 +813,7 @@ erDiagram
     }
     MODERATION_ITEM {
         ObjectId _id PK
-        enum type "question_report|evaluation_report|evaluation_incomplete|course_prescreen|job_post_report"
+        enum type "question_report|evaluation_report|evaluation_incomplete|course_prescreen|job_post_report|session_review"
         enum status "open|in_review|resolved|dismissed"
         enum priority "low|normal|high"
         int priorityRank "tự tính"
@@ -810,7 +825,7 @@ erDiagram
         ObjectId refs_userId FK "→ USER"
         object snapshot "questionText, transcript, aiEvaluation"
         ObjectId assignee FK "→ USER (moderator)"
-        object resolution "action dismiss|deprecate_question|edit_question|override_score"
+        object resolution "action dismiss|deprecate_question|edit_question|override_score|hide_job|finalize_session"
     }
     PROMPT_VERSION {
         ObjectId _id PK
@@ -857,7 +872,7 @@ erDiagram
     NOTIFICATION {
         ObjectId _id PK
         ObjectId userId FK "→ USER"
-        enum type "booking_* | payment_* | plan_* | course_* | feedback | system | learning_path_* | application_* | company_invite | rubric_* | job_post_hidden | ai_improvement_proposed | mentor_application_submitted | payout_requested | company_practice_* | new_booking_request | new_review | certificate_ready"
+        enum type "booking_* | payment_* | plan_* | course_* | feedback | system | learning_path_* | application_* | company_invite | rubric_* | job_post_hidden | ai_improvement_proposed | interview_feedback_ready | mentor_application_submitted | payout_requested | company_practice_* | new_booking_request | new_review | certificate_ready"
         string title
         string body
         bool isRead

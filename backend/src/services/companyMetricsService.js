@@ -179,16 +179,34 @@ function assertCompanyId(companyId) {
   if (!mongoose.isValidObjectId(companyId)) throw httpError(400, "Mã doanh nghiệp không hợp lệ.");
 }
 
+/**
+ * IV-11: buổi mới (có `evaluationStatus`) chỉ tính khi moderator đã chốt, điểm rubric lấy từ
+ * `finalEvaluation.perQuestion[].rubricScores` (bản chốt), không lấy bản nháp AI trên `answers`.
+ */
+function withFinalRubricScores(session) {
+  if (!session.evaluationStatus) return session;
+  const finalByIndex = new Map((session.finalEvaluation?.perQuestion ?? []).map((q) => [q.questionIndex, q]));
+  const answers = (session.answers ?? []).map((a) => {
+    const scores = finalByIndex.get(a.questionIndex)?.rubricScores ?? [];
+    return { ...a, rubricScores: scores, rubricScoring: { status: scores.length ? "scored" : "pending" } };
+  });
+  const { finalEvaluation, ...rest } = session;
+  return { ...rest, answers };
+}
+
 async function completedSessionsWithCompany(userId, companyIds) {
-  return InterviewSession.find({
+  const sessions = await InterviewSession.find({
     userId,
     status: "completed",
     "companyQuestions.companyId": { $in: companyIds.map((id) => new mongoose.Types.ObjectId(String(id))) },
+    evaluationStatus: { $in: [null, "finalized"] },
   })
     .select("questions.questionBankId questions.question companyQuestions answers.questionIndex answers.transcript "
-      + "answers.rubricScores answers.rubricScoring completedAt createdAt")
+      + "answers.rubricScores answers.rubricScoring evaluationStatus finalEvaluation.perQuestion.questionIndex "
+      + "finalEvaluation.perQuestion.rubricScores completedAt createdAt")
     .sort({ completedAt: -1, createdAt: -1 })
     .lean();
+  return sessions.map(withFinalRubricScores);
 }
 
 const companyDTO = (c) => (c ? { id: String(c._id), name: c.name, slug: c.slug } : null);

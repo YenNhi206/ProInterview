@@ -1,4 +1,6 @@
 import mongoose from "mongoose";
+import { INTERACTION_EVENT_TYPES, RESPONSE_STATUSES } from "../constants/interviewInteraction.js";
+import { EVALUATION_STATUSES } from "../utils/sessionEvaluation.js";
 
 const { Schema } = mongoose;
 
@@ -33,10 +35,90 @@ const interviewSessionSchema = new Schema(
         // Câu trong QuestionBank (harvest follow-up) — null với câu chưa thu hoạch
         questionBankId: { type: Schema.Types.ObjectId, ref: "QuestionBank", default: null },
         promptVersion:  { type: String, default: "" },
-        // JB-06: nguồn câu. "" = session cũ (trước JB-06), không suy ra được.
-        source: { type: String, enum: ["", "baseline", "company", "llm_followup"], default: "" },
+        // JB-06: nguồn câu. "" = session cũ (trước JB-06), không suy ra được. IV-08: "plan" = câu ngân hàng
+        // do plan builder chọn (buổi theo kịch bản); câu doanh nghiệp vẫn là "company".
+        source: { type: String, enum: ["", "baseline", "company", "llm_followup", "plan"], default: "" },
+        // IV-08: chụp lại cấu trúc câu lúc tạo buổi (câu trong ngân hàng có thể sửa sau đó). Buổi cũ để trống.
+        stage:             { type: String, default: null },
+        questionType:      { type: String, default: null },
+        difficulty:        { type: String, default: null },
+        skillKeys:         { type: [String], default: undefined },
+        skillKey:          { type: String, default: null },
+        skillReason:       { type: String, default: "" },
+        scored:            { type: Boolean, default: undefined },
+        scoreWeight:       { type: Number, default: undefined },
+        answerTimeSec:     { type: Number, default: undefined },
+        transitionLineKey: { type: String, default: "" },
+        // Chữ lời dẫn đọc trước câu (`config/interviewPromptLines.js`); avatar đọc lời dẫn + câu hỏi.
+        transitionLine:    { type: String, default: "" },
       },
     ],
+    // IV-08: kế hoạch buổi theo kịch bản (`services/interviewPlanService.js`). null = buổi cũ (baseline + follow-up).
+    plan: {
+      type: new Schema(
+        {
+          version:       { type: String, default: "" },
+          seed:          { type: Number, required: true },
+          scriptId:      { type: Schema.Types.ObjectId, ref: "InterviewScript", required: true },
+          scriptVersion: { type: Number, required: true },
+          roleCategory:  { type: String, required: true },
+          level:         { type: String, default: "fresher" },
+          tier:          { type: String, enum: ["free", "pro"], required: true },
+          salary:        { type: Number, default: null },
+          salaryBand:    { type: String, enum: ["basic", "standard", "advanced"], required: true },
+          outOfRange:    { type: Boolean, default: false },
+          hasJd:         { type: Boolean, default: false },
+          matchedSkills: {
+            type: [
+              new Schema(
+                {
+                  skillKey: { type: String, required: true },
+                  name:     { type: String, default: "" },
+                  priority: { type: String, enum: ["A", "B", "C"], required: true },
+                  reason:   { type: String, default: "" },
+                  sources:  { type: [String], default: [] },
+                  evidence: {
+                    type: [new Schema({ source: String, field: String, text: String, matched: String }, { _id: false })],
+                    default: [],
+                  },
+                },
+                { _id: false },
+              ),
+            ],
+            default: [],
+          },
+          skillsToAsk: {
+            type: [new Schema({ skillKey: String, name: String, reason: String }, { _id: false })],
+            default: [],
+          },
+          questionGaps: {
+            type: [
+              new Schema(
+                { stage: String, skillKey: { type: String, default: null }, difficulty: { type: String, default: null }, reason: String },
+                { _id: false },
+              ),
+            ],
+            default: [],
+          },
+          // IV-18: ngưỡng xử lý im lặng (spec mục 6.3) chụp lúc tạo buổi; Admin đổi thì chỉ buổi tạo sau áp dụng.
+          // IV-15: buổi được hỏi câu đào sâu (Pro + cờ INTERVIEW_PROBES_ENABLED lúc tạo buổi).
+          probesEnabled: { type: Boolean, default: false },
+          silence: {
+            type: new Schema(
+              {
+                silenceCheckAfterSec: { type: Number, required: true },
+                repromptWaitSec:      { type: Number, required: true },
+                maxReprompts:         { type: Number, required: true },
+              },
+              { _id: false },
+            ),
+            default: null,
+          },
+        },
+        { _id: false },
+      ),
+      default: null,
+    },
     // JB-06 (quyết định JB-06 ngày 23/11/2026): câu doanh nghiệp chèn sau 3 câu baseline, tối đa 2 câu,
     // cùng một doanh nghiệp. Chấm rubric (JB-07) đọc `rubricId` ở đây.
     companyQuestions: {
@@ -78,6 +160,33 @@ const interviewSessionSchema = new Schema(
         durationSeconds: { type: Number, default: 0 },
         recordedAt: { type: Date },
         questionBankId: { type: Schema.Types.ObjectId, ref: "QuestionBank", default: null },
+        // IV-10: kết quả xử lý im lặng (spec mục 6.2). null ở buổi trước IV-10.
+        responseStatus: { type: String, enum: [...RESPONSE_STATUSES, null], default: null },
+        // IV-15: câu đào sâu đã duyệt (tối đa 1 / câu chính); AI chỉ chọn key. Trả lời gộp vào câu chính khi chấm.
+        probe: {
+          type: new Schema(
+            {
+              key: { type: String, required: true },
+              text: { type: String, required: true },
+              reason: { type: String, default: "" },
+              promptVersion: { type: String, default: "" },
+              selectedAt: { type: Date, required: true },
+              transcript: { type: String, default: "" },
+              durationSeconds: { type: Number, default: 0 },
+            },
+            { _id: false },
+          ),
+          default: undefined,
+        },
+        interactionEvents: {
+          type: [
+            new Schema(
+              { type: { type: String, enum: INTERACTION_EVENT_TYPES, required: true }, at: { type: Date, required: true } },
+              { _id: false },
+            ),
+          ],
+          default: undefined,
+        },
         // LLM chấm thiếu tiêu chí (sau retry) → điểm fallback 3 + vào hàng đợi moderator
         evaluationIncomplete: { type: Boolean, default: false },
         incompleteFields:     [{ type: String }],
@@ -249,6 +358,14 @@ const interviewSessionSchema = new Schema(
       default: undefined,
     },
     feedbackGeneratedAt: { type: Date },
+    // IV-11: kết quả do Platform Moderator chốt (`utils/sessionEvaluation.js`). null = buổi cũ (kết quả AI ở `feedback`).
+    evaluationStatus: { type: String, enum: [...EVALUATION_STATUSES, null], default: null },
+    // Bản chấm nháp của AI, cùng shape `feedback` + `evaluatedAt`; perQuestion[i] thêm `evaluationIncomplete`,
+    // `incompleteFields`, `rubricScores` (chụp lúc chấm). Không bao giờ trả cho ứng viên, mentor, doanh nghiệp.
+    aiDraftEvaluation: { type: Schema.Types.Mixed, default: null },
+    // Kết quả đã chốt (IV-12): shape `feedback` + `mode`, `finalizedBy`, `finalizedAt`; perQuestion[i] có thể có
+    // `rubricScores` (điểm rubric câu doanh nghiệp đã chốt).
+    finalEvaluation: { type: Schema.Types.Mixed, default: null },
     // JB-07: khóa ngắn khi đang chấm rubric, để 2 request evaluate cùng lúc không gọi LLM 2 lần.
     rubricScoringClaimedAt: { type: Date, default: null },
 
@@ -264,6 +381,7 @@ interviewSessionSchema.index({ status: 1 });
 // Accumulation queries: tìm sessions cùng role/competency để lấy few-shot examples
 interviewSessionSchema.index({ "competencyProfile.roleCategory": 1, status: 1, createdAt: -1 });
 interviewSessionSchema.index({ "competencyProfile.competencyIds": 1, status: 1 });
+interviewSessionSchema.index({ evaluationStatus: 1, completedAt: 1 }, { partialFilterExpression: { evaluationStatus: { $type: "string" } } });
 
 /** N-07: buổi `in_progress` tạo quá 24 giờ thì coi là bỏ dở. */
 export const INTERVIEW_ABANDON_AFTER_MS = 24 * 60 * 60 * 1000;

@@ -28,12 +28,37 @@ export const moderatorApi = {
   /** @param {{ status?, competencyId?, source?, stage?, questionType?, difficulty?, skillKey?, roleCategory?, q?, sort?, page?, limit? }} params */
   listQuestions: (params = {}) => authedFetch(`/api/moderator/questions${toQuery(params)}`),
   getQuestion: (id) => authedFetch(`/api/moderator/questions/${id}`),
+  /** Ngân hàng câu xếp theo kịch bản của một vai trò: `{ script, scriptInUse, skills, questions[] (có servable) }`. */
+  getQuestionBankOverview: (roleCategory) =>
+    authedFetch(`/api/moderator/questions/overview${toQuery({ roleCategory })}`),
   createQuestion: (body) => authedFetch("/api/moderator/questions", { method: "POST", body: JSON.stringify(body) }),
+  /** IV-03: AI sinh câu nháp mở rộng theo kỹ năng. Body `{ roleCategory, skillKey, difficulty?, count? }` → câu `pending_review`. */
+  generateBankQuestions: (body) =>
+    authedFetch("/api/moderator/questions/generate", { method: "POST", body: JSON.stringify(body) }),
   /** Body: field đã đổi (text, competencyId, stage, questionType, difficulty, skillKeys, answerGuide, …) + reason. */
   editQuestion: (id, patch) =>
     authedFetch(`/api/moderator/questions/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
   /** Danh mục kỹ năng (IV-01) cho bộ lọc / form sửa câu. */
   listInterviewSkills: () => authedFetch("/api/moderator/skills"),
+  // ── Kịch bản phỏng vấn AI (IV-04, IV-05) ──
+  /** @param {{ status?, roleCategory?, level? }} params */
+  listInterviewScripts: (params = {}) => authedFetch(`/api/moderator/interview-scripts${toQuery(params)}`),
+  getInterviewScript: (id) => authedFetch(`/api/moderator/interview-scripts/${id}`),
+  /** Body: `{ roleCategory, title?, stages? }` hoặc `{ fromScriptId }` (chép kịch bản để sửa). */
+  createInterviewScript: (body) =>
+    authedFetch("/api/moderator/interview-scripts", { method: "POST", body: JSON.stringify(body) }),
+  updateInterviewScript: (id, patch) =>
+    authedFetch(`/api/moderator/interview-scripts/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
+  submitInterviewScript: (id) => authedFetch(`/api/moderator/interview-scripts/${id}/submit`, { method: "POST" }),
+  approveInterviewScript: (id, note = "") =>
+    authedFetch(`/api/moderator/interview-scripts/${id}/approve`, { method: "POST", body: JSON.stringify({ note }) }),
+  returnInterviewScript: (id, note) =>
+    authedFetch(`/api/moderator/interview-scripts/${id}/return`, { method: "POST", body: JSON.stringify({ note }) }),
+  archiveInterviewScript: (id, reason) =>
+    authedFetch(`/api/moderator/interview-scripts/${id}/archive`, { method: "POST", body: JSON.stringify({ reason }) }),
+  /** "Thiếu câu theo skill": gom `plan.questionGaps` của các buổi trong `days` ngày. */
+  listQuestionGaps: ({ days, roleCategory } = {}) =>
+    authedFetch(`/api/moderator/interview-scripts/question-gaps${toQuery({ days, roleCategory })}`),
   approveQuestion: (id, note = "") =>
     authedFetch(`/api/moderator/questions/${id}/approve`, { method: "PATCH", body: JSON.stringify({ note }) }),
   deprecateQuestion: (id, reason) =>
@@ -46,6 +71,13 @@ export const moderatorApi = {
   listQueue: (params = {}) => authedFetch(`/api/moderator/queue${toQuery(params)}`),
   getQueueItem: (id) => authedFetch(`/api/moderator/queue/${id}`),
   claimQueueItem: (id) => authedFetch(`/api/moderator/queue/${id}/claim`, { method: "PATCH" }),
+  // ── IV-12: duyệt và chốt buổi phỏng vấn AI (nhận buổi: claimQueueItem) ──
+  /** @param {{ status?, assignee?, page?, limit? }} params */
+  listSessionReviews: (params = {}) => authedFetch(`/api/moderator/session-reviews${toQuery(params)}`),
+  getSessionReview: (id) => authedFetch(`/api/moderator/session-reviews/${id}`),
+  /** Body: `{ mode, generalComment, strengths[], improvements[], perQuestion[{ questionIndex, overall, comment, rubricScores[] }] }`. */
+  finalizeSessionReview: (id, body) =>
+    authedFetch(`/api/moderator/session-reviews/${id}/finalize`, { method: "POST", body: JSON.stringify(body) }),
   /** action: dismiss | deprecate_question | edit_question | override_score */
   resolveQueueItem: (id, { action, note = "", payload }) =>
     authedFetch(`/api/moderator/queue/${id}/resolve`, {

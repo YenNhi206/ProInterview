@@ -43,9 +43,22 @@ export const listQuestionsQuery = Joi.object({
     .trim()
     .custom((v, h) => (v === SHARED_ROLE_FILTER || isValidRoleCategory(v) ? v : h.error("any.invalid"))),
   q: Joi.string().trim().max(200).allow(""),
-  sort: Joi.string().valid("flagCount", "usageCount", "updatedAt").default("updatedAt"),
+  // Tab "Đã áp dụng": câu đã vào ít nhất một buổi phỏng vấn; lọc theo thời điểm duyệt / lần dùng cuối.
+  used: Joi.boolean(),
+  approvedWithinDays: Joi.number().integer().min(1).max(365),
+  usedWithinDays: Joi.number().integer().min(1).max(365),
+  sort: Joi.string().valid("flagCount", "usageCount", "updatedAt", "approvedAt", "lastUsedAt", "createdAt").default("updatedAt"),
   page,
   limit,
+});
+
+/** Ngân hàng câu theo kịch bản của một vai trò (tab "Theo kịch bản" trên /moderator/questions). */
+export const questionBankOverviewQuery = Joi.object({
+  roleCategory: Joi.string()
+    .trim()
+    .required()
+    .custom((v, h) => (isValidRoleCategory(v) ? v : h.error("any.invalid"))),
+  level: Joi.string().valid("fresher").default("fresher"),
 });
 
 export const createQuestionBody = Joi.object({
@@ -98,6 +111,41 @@ export const listQueueQuery = Joi.object({
   assignee: Joi.string().valid("me", "unassigned"),
   page,
   limit,
+});
+
+/** IV-12: danh sách buổi phỏng vấn AI cần duyệt. */
+export const listSessionReviewsQuery = Joi.object({
+  status: Joi.string().valid("open", "in_review", "resolved"),
+  assignee: Joi.string().valid("me", "unassigned"),
+  page,
+  limit,
+});
+const reviewComments = Joi.array().items(Joi.string().trim().min(1).max(500)).max(10).default([]);
+/** IV-12: chốt kết quả buổi; `overall` 0–5 số nguyên theo thang `INTERVIEW_SCRIPTS_FRESHER.md` mục 4. */
+export const finalizeSessionReviewBody = Joi.object({
+  mode: Joi.string().valid("ai_assisted", "manual").default("ai_assisted"),
+  generalComment: Joi.string().trim().min(1).max(3000).required(),
+  strengths: reviewComments,
+  improvements: reviewComments,
+  note: Joi.string().trim().max(1000).allow("").default(""),
+  perQuestion: Joi.array()
+    .items(
+      Joi.object({
+        questionIndex: Joi.number().integer().min(0).max(50).required(),
+        overall: Joi.number().integer().min(0).max(5).required(),
+        comment: Joi.string().trim().max(2000).allow("").default(""),
+        strengths: reviewComments,
+        improvements: reviewComments,
+        rubricScores: Joi.array()
+          .items(Joi.object({ criterionKey: objectId.required(), score: Joi.number().integer().min(0).max(5).required() }))
+          .max(20)
+          .default([]),
+      }),
+    )
+    .min(1)
+    .max(20)
+    .unique("questionIndex")
+    .required(),
 });
 
 export const resolveQueueBody = Joi.object({
@@ -209,6 +257,19 @@ export const createInterviewScriptBody = Joi.object({
   stages: scriptStages,
   fromScriptId: objectId,
 }).or("roleCategory", "fromScriptId");
+/** IV-05: gom `plan.questionGaps` theo N ngày gần nhất. */
+/** IV-03: sinh câu nháp mở rộng cho ngân hàng fresher theo một kỹ năng (3–8 câu). */
+export const generateBankQuestionsBody = Joi.object({
+  roleCategory: roleCategoryKey.required(),
+  skillKey: skillKey.required(),
+  difficulty: Joi.string().valid(...QUESTION_DIFFICULTIES).allow(null).default(null),
+  count: Joi.number().integer().min(3).max(8).default(5),
+});
+
+export const questionGapsQuery = Joi.object({
+  days: Joi.number().integer().min(1).max(365).default(30),
+  roleCategory: roleCategoryKey,
+});
 export const updateInterviewScriptBody = Joi.object({ title: scriptTitle, stages: scriptStages }).or("title", "stages");
 export const approveInterviewScriptBody = Joi.object({ note: Joi.string().trim().max(500).allow("").default("") });
 export const returnInterviewScriptBody = Joi.object({ note: reason.required() });

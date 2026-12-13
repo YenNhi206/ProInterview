@@ -6,25 +6,34 @@ import { getQualityStats } from "../services/moderationQualityService.js";
 import {
   validate,
   listQuestionsQuery,
+  questionBankOverviewQuery,
   listInterviewScriptsQuery,
+  questionGapsQuery,
   createInterviewScriptBody,
   updateInterviewScriptBody,
   approveInterviewScriptBody,
   returnInterviewScriptBody,
   archiveInterviewScriptBody,
   createQuestionBody,
+  generateBankQuestionsBody,
   editQuestionBody,
   approveQuestionBody,
   deprecateQuestionBody,
   bulkQuestionsBody,
   listQueueQuery,
   resolveQueueBody,
+  listSessionReviewsQuery,
+  finalizeSessionReviewBody,
   qualityStatsQuery,
   listModeratorJobsQuery,
   jobVisibilityBody,
   listAiImprovementsQuery,
   reviewAiImprovementBody,
 } from "../dto/moderator.dto.js";
+import { listQuestionGaps } from "../services/interviewQuestionGapService.js";
+import { generateBankQuestionDrafts } from "../services/bankQuestionGenService.js";
+import { getRoleQuestionOverview } from "../services/questionBankOverviewService.js";
+import * as sessionReviewService from "../services/sessionReviewService.js";
 import * as aiImprovementReviewService from "../services/aiImprovementReviewService.js";
 import { listJobsForModerator, setJobVisibility } from "../services/jobPostModerationService.js";
 
@@ -72,9 +81,12 @@ export const ModeratorController = {
   listQuestions: handle(listQuestionsQuery, "query", (q) => questionBankService.listQuestions(q)),
   getQuestion: handle(null, null, (_v, req) => questionBankService.getQuestionDetail(req.params.id), { needsId: true }),
   listInterviewSkills: handle(null, null, () => questionBankService.listInterviewSkills()),
+  // Ngân hàng câu xếp theo kịch bản của một vai trò (tab "Theo kịch bản").
+  getQuestionBankOverview: handle(questionBankOverviewQuery, "query", (q) => getRoleQuestionOverview(q)),
 
   // ── Kịch bản phỏng vấn AI (IV-04) ──
   listInterviewScripts: handle(listInterviewScriptsQuery, "query", (q) => interviewScriptService.listScripts(q)),
+  listQuestionGaps: handle(questionGapsQuery, "query", (q) => listQuestionGaps(q)),
   getInterviewScript: handle(null, null, (_v, req) => interviewScriptService.getScript(req.params.id), { needsId: true }),
   createInterviewScript: handle(createInterviewScriptBody, "body", (b, req) => interviewScriptService.createDraft(b, req.userId), { okStatus: 201 }),
   updateInterviewScript: handle(updateInterviewScriptBody, "body", (b, req) => interviewScriptService.updateDraft(req.params.id, b, req.userId), { needsId: true }),
@@ -83,6 +95,8 @@ export const ModeratorController = {
   returnInterviewScript: handle(returnInterviewScriptBody, "body", (b, req) => interviewScriptService.returnScript(req.params.id, b, req.userId), { needsId: true }),
   archiveInterviewScript: handle(archiveInterviewScriptBody, "body", (b, req) => interviewScriptService.archiveScript(req.params.id, b, req.userId), { needsId: true }),
   createQuestion: handle(createQuestionBody, "body", (b, req) => questionBankService.createQuestion(b, req.userId), { okStatus: 201 }),
+  // IV-03: câu nháp `pending_review`, duyệt ở cùng trang trước khi vào kế hoạch buổi.
+  generateBankQuestions: handle(generateBankQuestionsBody, "body", (b, req) => generateBankQuestionDrafts({ ...b, userId: req.userId }), { okStatus: 201 }),
   editQuestion: handle(editQuestionBody, "body", (b, req) => questionBankService.editQuestion(req.params.id, b, req.userId), { needsId: true }),
   approveQuestion: handle(approveQuestionBody, "body", (b, req) => questionBankService.approveQuestion(req.params.id, b, req.userId), { needsId: true }),
   deprecateQuestion: handle(deprecateQuestionBody, "body", (b, req) => questionBankService.deprecateQuestion(req.params.id, b, req.userId), { needsId: true }),
@@ -93,6 +107,11 @@ export const ModeratorController = {
   getQueueItem: handle(null, null, (_v, req) => moderationQueueService.getQueueItem(req.params.id), { needsId: true }),
   claimQueueItem: handle(null, null, (_v, req) => moderationQueueService.claimItem(req.params.id, req.userId), { needsId: true }),
   resolveQueueItem: handle(resolveQueueBody, "body", (b, req) => moderationQueueService.resolveItem(req.params.id, b, req.userId), { needsId: true }),
+
+  // ── IV-12: duyệt và chốt kết quả buổi phỏng vấn AI (nhận buổi: PATCH /queue/:id/claim) ──
+  listSessionReviews: handle(listSessionReviewsQuery, "query", (q, req) => sessionReviewService.listSessionReviews(q, req.userId)),
+  getSessionReview: handle(null, null, (_v, req) => sessionReviewService.getSessionReview(req.params.id), { needsId: true }),
+  finalizeSessionReview: handle(finalizeSessionReviewBody, "body", (b, req) => sessionReviewService.finalizeSessionReview(req.params.id, b, req.userId), { needsId: true }),
 
   // ── JB-04: tin tuyển dụng (Platform Moderator) ──
   listJobs: handle(listModeratorJobsQuery, "query", (q) => toResult(listJobsForModerator(q))),

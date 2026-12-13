@@ -24,7 +24,6 @@ let hashQuestionText;
 let syncFresherSkills;
 let syncFresherQuestions;
 let loadFresherQuestions;
-let applyDeprecationPolicy;
 let moderator;
 const quiet = () => {};
 
@@ -34,7 +33,6 @@ before(async () => {
   ({ QuestionBank, hashQuestionText } = await import("../models/QuestionBank.js"));
   ({ syncFresherSkills } = await import("../services/interviewSkillCatalogService.js"));
   ({ syncFresherQuestions, loadFresherQuestions } = await import("../services/interviewQuestionSeedService.js"));
-  ({ applyDeprecationPolicy } = await import("../services/questionBankService.js"));
   await QuestionBank.init();
   await syncFresherSkills({ log: quiet });
   const { createApp } = await import("../app.js");
@@ -136,19 +134,6 @@ describe("Đồng bộ câu seed fresher (IV-02)", () => {
     );
     await QuestionBank.create({ text: "Câu không seed thứ nhất cho test", source: "moderator", textHash: hashQuestionText("a") });
     await QuestionBank.create({ text: "Câu không seed thứ hai cho test", source: "moderator", textHash: hashQuestionText("b") });
-  });
-
-  it("buổi kiểu cũ không lấy câu có cấu trúc làm câu thay thế", async () => {
-    await syncFresherQuestions({ log: quiet });
-    const old = "Câu kiểu cũ đã bị khai tử dùng để thử thay thế";
-    await QuestionBank.create({ text: old, source: "llm_followup", status: "deprecated", textHash: hashQuestionText(old), competencyId: "communication" });
-
-    const out = await applyDeprecationPolicy([{ question: old, competencyId: "communication" }]);
-    assert.equal(out.replaced, 0);
-    assert.equal(out.fallback, 1);
-    const picked = await QuestionBank.findById(out.questions[0].questionBankId).lean();
-    assert.equal(picked.stage ?? null, null);
-    assert.equal(picked.seedId, undefined);
   });
 });
 

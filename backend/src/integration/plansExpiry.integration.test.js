@@ -64,7 +64,6 @@ describe("plansService — quota reset + expiry", () => {
     assert.equal(refreshed.planExpiresAt, null);
     assert.equal(refreshed.quota.cvAnalysisLimit, 3);
     assert.equal(refreshed.quota.interviewLimit, 1);
-    assert.equal(refreshed.quota.interviewQuestionsAllowed, 3);
     // used không reset khi hạ gói — tránh lách luật bằng cách để hết hạn rồi nâng cấp lại
     assert.equal(refreshed.quota.cvAnalysisUsed, 30);
   });

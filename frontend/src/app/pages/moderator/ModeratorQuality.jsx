@@ -11,6 +11,23 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import {
+  AlertTriangle,
+  ArrowRight,
+  BarChart3,
+  Building2,
+  ChevronRight,
+  Gauge,
+  GitBranch,
+  Info,
+  Library,
+  Loader2,
+  RefreshCw,
+  Rocket,
+  Undo2,
+  UserCheck,
+  Inbox,
+} from "lucide-react";
 import { moderatorApi } from "../../api/moderatorApi.js";
 import { tryApi } from "../../utils/shared/apiToast.js";
 import { ModeratorPageHeader } from "./ModeratorPageHeader.jsx";
@@ -20,6 +37,7 @@ import {
   changeTitle,
   correctionText,
   promptKeyLabel,
+  rangeFromPreset,
   rateDeltaBadge,
   rubricPendingHint,
   rubricReviewHint,
@@ -36,8 +54,26 @@ const GRID = "rgba(148,163,184,0.22)";
 const TICK = { fill: "#64748b", fontSize: 11, fontWeight: 600 };
 const COMPETENCY_CHART_LIMIT = 10;
 
-const card = "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm";
-const inputClass = "h-[42px] rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800 focus:border-[#6E35E8] focus:outline-none";
+const PANEL = "rounded-[20px] border border-white/10 bg-[#18113c]/80 p-5 backdrop-blur-xl sm:p-6";
+const CELL = "rounded-[12px] border border-white/10 bg-white/[0.03] p-3";
+const INPUT =
+  "h-10 rounded-[12px] border border-white/10 bg-white/[0.04] px-3 text-sm text-white focus:border-violet-400/60 focus:outline-none";
+const BTN_BASE =
+  "inline-flex items-center justify-center gap-2 rounded-full font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#93f72b]";
+
+const TONE = {
+  success: "border-emerald-400/30 bg-emerald-400/10 text-emerald-300",
+  warning: "border-amber-400/30 bg-amber-400/10 text-amber-300",
+  neutral: "border-white/15 bg-white/5 text-slate-300",
+};
+const DELTA_TONE = { better: "success", worse: "warning", same: "neutral" };
+
+const PRESETS = [
+  { id: "7", label: "7 ngày" },
+  { id: "30", label: "30 ngày" },
+  { id: "90", label: "90 ngày" },
+  { id: "custom", label: "Tùy chọn" },
+];
 
 /** Tỉ lệ 0–1 → % cho trục biểu đồ; null giữ null (Recharts vẽ đứt đoạn thay vì về 0 giả). */
 /** Trục % tối thiểu 0–100, nới theo dữ liệu (flagRate có thể > 100% khi 1 phiên bị báo nhiều câu). */
@@ -45,25 +81,80 @@ const PCT_DOMAIN = [0, (max) => Math.max(100, Math.ceil(max / 25) * 25)];
 const pct = (v) => (v === null || v === undefined ? null : Math.round(v * 1000) / 10);
 const pctTooltip = (value) => (value === null || value === undefined ? "—" : `${value}%`);
 
-/** `compact`: giá trị là cụm chữ (vd. "3 mới · 0 đang xử lý") — cỡ nhỏ hơn để không gãy dòng. */
-function Tile({ label, value, hint, compact = false }) {
+function Badge({ tone = "neutral", children }) {
   return (
-    <div className={card}>
-      <p className="text-[11px] font-black uppercase tracking-widest text-slate-500">{label}</p>
-      <p className={`mt-2 font-extrabold tabular-nums text-slate-900 ${compact ? "text-lg leading-snug" : "text-2xl"}`}>{value}</p>
-      {hint ? <p className="mt-1 text-xs text-slate-500">{hint}</p> : null}
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-bold tabular-nums ${TONE[tone] ?? TONE.neutral}`}>
+      {children}
+    </span>
+  );
+}
+
+/** Giải thích cách tính: icon nhỏ, rê chuột / focus mới thấy, để thẻ ít chữ. */
+function HelpTip({ text }) {
+  if (!text) return null;
+  return (
+    <span tabIndex={0} title={text} className="inline-flex shrink-0 cursor-help text-slate-500 hover:text-slate-300 focus-visible:outline-none">
+      <Info size={14} aria-hidden />
+      <span className="sr-only">{text}</span>
+    </span>
+  );
+}
+
+/** Khối nhóm số liệu: icon + tiêu đề + liên kết, nội dung bên dưới. */
+function Group({ icon: Icon, title, subtitle, link, children, className = "" }) {
+  return (
+    <section className={`${PANEL} ${className}`}>
+      <div className="mb-4 flex items-start gap-3">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] border border-violet-400/30 bg-violet-400/10 text-[#c4b5fd]">
+          <Icon size={18} aria-hidden />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-base font-bold text-white">{title}</h2>
+          {subtitle ? <p className="mt-0.5 text-xs font-semibold text-slate-400">{subtitle}</p> : null}
+        </div>
+        {link ? (
+          <Link to={link.to} className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-violet-300 hover:underline">
+            {link.label}
+            <ChevronRight size={14} aria-hidden />
+          </Link>
+        ) : null}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/**
+ * Một chỉ số: nhãn + số lớn + dòng phụ ngắn. `alert`: chỉ số cần chú ý → viền vàng + icon + chữ "Cần xử lý"
+ * (trạng thái không chỉ bằng màu).
+ */
+function Metric({ label, value, sub, help, alert = false, big = false }) {
+  return (
+    <div className={`${CELL} ${alert ? "border-amber-400/40 bg-amber-400/10" : ""}`}>
+      <div className="flex items-center gap-1.5">
+        <p className="min-w-0 flex-1 truncate text-xs font-semibold text-slate-400">{label}</p>
+        <HelpTip text={help} />
+      </div>
+      <p className={`mt-1 font-black text-white ${big ? "text-3xl" : "text-2xl"}`}>{value}</p>
+      {alert ? (
+        <p className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-amber-300">
+          <AlertTriangle size={12} className="shrink-0" aria-hidden />
+          Cần xử lý
+        </p>
+      ) : null}
+      {sub ? <p className="mt-1 text-xs font-semibold text-slate-400">{sub}</p> : null}
     </div>
   );
 }
 
 function ChartCard({ title, subtitle, children, table }) {
   return (
-    <section className={card}>
-      <h3 className="text-sm font-extrabold text-slate-900">{title}</h3>
-      {subtitle ? <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p> : null}
+    <section className={PANEL}>
+      <h3 className="text-base font-bold text-white">{title}</h3>
+      {subtitle ? <p className="mt-0.5 text-xs font-semibold text-slate-400">{subtitle}</p> : null}
       <div className="mt-4 h-72">{children}</div>
       <details className="mt-3">
-        <summary className="cursor-pointer text-xs font-bold text-[#6E35E8]">Xem dạng bảng</summary>
+        <summary className="cursor-pointer text-xs font-bold text-violet-300">Xem dạng bảng</summary>
         <div className="mt-2 overflow-x-auto">{table}</div>
       </details>
     </section>
@@ -71,15 +162,15 @@ function ChartCard({ title, subtitle, children, table }) {
 }
 
 function DataTable({ columns, rows }) {
-  if (!rows.length) return <p className="text-xs text-slate-500">Chưa có dữ liệu.</p>;
+  if (!rows.length) return <p className="text-xs text-slate-400">Chưa có dữ liệu.</p>;
   return (
     <table className="w-full text-left text-xs">
-      <thead className="text-slate-500">
+      <thead className="text-slate-400">
         <tr>{columns.map((c) => <th key={c.key} className={`py-1.5 pr-3 font-bold ${c.numeric ? "text-right" : ""}`}>{c.label}</th>)}</tr>
       </thead>
       <tbody>
         {rows.map((r, i) => (
-          <tr key={i} className="border-t border-slate-100 text-slate-700">
+          <tr key={i} className="border-t border-white/10 text-slate-300">
             {columns.map((c) => (
               <td key={c.key} className={`py-1.5 pr-3 ${c.numeric ? "text-right tabular-nums" : ""}`}>{c.render ? c.render(r) : r[c.key]}</td>
             ))}
@@ -90,112 +181,73 @@ function DataTable({ columns, rows }) {
   );
 }
 
-const DELTA_TONE = {
-  better: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  worse: "border-amber-200 bg-amber-50 text-amber-800",
-  same: "border-[#ddd3f5] bg-[#f6f3fc] text-[#5b5772]",
-};
-
-const ProposalLink = () => (
-  <Link to="/moderator/ai-improvements" className="mt-0.5 block font-semibold text-violet-300 hover:underline">
-    Từ đề xuất cải tiến AI
-  </Link>
-);
-
 function DeltaBadge({ value }) {
   const delta = rateDeltaBadge(value);
-  if (!delta.tone) return <span className="text-slate-500">—</span>;
-  return (
-    <span className={`inline-flex whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-bold tabular-nums ${DELTA_TONE[delta.tone]}`}>
-      {delta.text}
-    </span>
-  );
+  if (!delta.tone) return <span className="text-xs text-slate-500">—</span>;
+  return <Badge tone={DELTA_TONE[delta.tone]}>{delta.text}</Badge>;
 }
 
 /** AI-07: mỗi lần đổi version prompt chấm điểm / sinh câu, tỉ lệ bị sửa của bản trước và bản sau. */
 function VersionChanges({ changes }) {
   return (
-    <section className={card}>
-      <h3 className="text-sm font-extrabold text-slate-900">Tỉ lệ bị sửa trước / sau mỗi lần đổi version</h3>
-      <p className="mt-0.5 text-xs text-slate-500">
-        Chấm điểm: câu bị moderator chấm lại / câu đã chấm. Sinh câu hỏi: câu bị sửa hoặc khai tử / câu đã duyệt hoặc khai tử.
-        Tính trên toàn bộ dữ liệu của từng version, không theo kỳ. Giảm là tốt hơn.
-      </p>
+    <Group
+      icon={GitBranch}
+      title="Lịch sử đổi version prompt"
+      subtitle="Tỉ lệ bị sửa của bản trước và bản sau. Giảm là tốt hơn."
+      link={{ to: "/moderator/ai-improvements", label: "Cải tiến AI" }}
+    >
       {changes.length ? (
-        <>
-        {/* Điện thoại: mỗi lần đổi một khối, không cuộn ngang. */}
-        <ul className="mt-4 space-y-3 sm:hidden">
-          {changes.map((c, i) => (
-            <li key={`m-${c.promptKey}-${c.toVersion}-${c.activatedAt}-${i}`} className="border-t border-slate-100 pt-3 text-xs text-slate-700">
-              <div className="flex items-start justify-between gap-2">
-                <span className="font-semibold text-slate-900">{changeTitle(c)}</span>
-                <DeltaBadge value={c.rateDelta} />
-              </div>
-              <p className="mt-0.5 text-slate-500">
-                {promptKeyLabel(c.promptKey)} · {formatDateTime(c.activatedAt)}
-              </p>
-              <dl className="mt-1.5 grid grid-cols-2 gap-2 tabular-nums">
-                <div>
-                  <dt className="text-slate-500">Bản trước</dt>
-                  <dd>{correctionText(c.before)}</dd>
-                </div>
-                <div>
-                  <dt className="text-slate-500">Bản sau</dt>
-                  <dd>{correctionText(c.after)}</dd>
-                </div>
-              </dl>
-              {c.proposal ? <ProposalLink /> : null}
-            </li>
-          ))}
-        </ul>
-        <div className="mt-4 hidden overflow-x-auto sm:block">
-          <table className="w-full min-w-[720px] text-left text-xs">
-            <thead className="text-slate-500">
-              <tr>
-                <th scope="col" className="py-1.5 pr-3 font-bold">Thời điểm</th>
-                <th scope="col" className="py-1.5 pr-3 font-bold">Prompt</th>
-                <th scope="col" className="py-1.5 pr-3 font-bold">Thay đổi</th>
-                <th scope="col" className="py-1.5 pr-3 text-right font-bold">Bản trước</th>
-                <th scope="col" className="py-1.5 pr-3 text-right font-bold">Bản sau</th>
-                <th scope="col" className="py-1.5 text-right font-bold">Chênh</th>
-              </tr>
-            </thead>
-            <tbody>
-              {changes.map((c, i) => {
-                return (
-                  <tr key={`${c.promptKey}-${c.toVersion}-${c.activatedAt}-${i}`} className="border-t border-slate-100 align-top text-slate-700">
-                    <td className="py-2 pr-3 tabular-nums">{formatDateTime(c.activatedAt)}</td>
-                    <td className="py-2 pr-3">{promptKeyLabel(c.promptKey)}</td>
-                    <td className="py-2 pr-3">
-                      <span className="font-semibold text-slate-900">{changeTitle(c)}</span>
+        <ol className="space-y-2">
+          {changes.map((c, i) => {
+            const rollback = c.change === "rollback";
+            const Icon = rollback ? Undo2 : Rocket;
+            return (
+              <li
+                key={`${c.promptKey}-${c.toVersion}-${c.activatedAt}-${i}`}
+                className={`${CELL} flex flex-col gap-3 sm:flex-row sm:items-center`}
+              >
+                <div className="flex min-w-0 flex-1 items-start gap-3">
+                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 text-slate-300">
+                    <Icon size={16} aria-hidden />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-white">{changeTitle(c)}</p>
+                    <p className="mt-0.5 text-xs font-semibold text-slate-400">
+                      {promptKeyLabel(c.promptKey)} · {formatDateTime(c.activatedAt)}
                       {c.proposal ? (
-                        <ProposalLink />
+                        <>
+                          {" · "}
+                          <Link to="/moderator/ai-improvements" className="text-violet-300 hover:underline">
+                            Từ đề xuất cải tiến AI
+                          </Link>
+                        </>
                       ) : null}
-                    </td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{correctionText(c.before)}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{correctionText(c.after)}</td>
-                    <td className="py-2 text-right">
-                      <DeltaBadge value={c.rateDelta} />
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        </>
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 pl-11 text-xs tabular-nums sm:pl-0">
+                  <span className="text-slate-400">{correctionText(c.before)}</span>
+                  <ArrowRight size={12} className="shrink-0 text-slate-500" aria-hidden />
+                  <span className="font-bold text-white">{correctionText(c.after)}</span>
+                  <DeltaBadge value={c.rateDelta} />
+                </div>
+              </li>
+            );
+          })}
+        </ol>
       ) : (
-        <p className="mt-4 text-sm text-slate-500">Chưa có lần đổi version nào. Duyệt một đề xuất ở trang Cải tiến AI để bắt đầu so sánh.</p>
+        <p className="text-sm text-slate-400">Chưa có lần đổi version nào. Duyệt một đề xuất ở trang Cải tiến AI để bắt đầu so sánh.</p>
       )}
-    </section>
+    </Group>
   );
 }
 
 const EmptyChart = () => (
-  <div className="flex h-full items-center justify-center text-sm text-slate-500">Chưa có dữ liệu trong kỳ.</div>
+  <div className="flex h-full items-center justify-center text-sm text-slate-400">Chưa có dữ liệu trong kỳ.</div>
 );
 
 export function ModeratorQuality() {
+  const [preset, setPreset] = useState("30");
   const [range, setRange] = useState({ from: "", to: "" });
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -215,6 +267,11 @@ export function ModeratorQuality() {
     load();
   }, [load]);
 
+  const choosePreset = (id) => {
+    setPreset(id);
+    if (id !== "custom") setRange(rangeFromPreset(id));
+  };
+
   const weekly = (stats?.weeklyTrend ?? []).map((w) => ({ ...w, flag: pct(w.flagRate), approval: pct(w.approvalRate) }));
   const competencies = stats?.byCompetency ?? [];
   const competencyChart = competencies
@@ -222,83 +279,172 @@ export function ModeratorQuality() {
     .slice(0, COMPETENCY_CHART_LIMIT)
     .map((c) => ({ ...c, name: competencyLabel(c.competencyId) }));
   const versions = (stats?.byPromptVersion ?? []).map((v) => ({ ...v, flag: pct(v.flagRate), approval: pct(v.approvalRate) }));
+  const sr = stats?.sessionReviews;
+  const rb = stats?.rubrics;
 
   return (
     <div className="space-y-5">
-      <ModeratorPageHeader
-        title="Chất lượng AI"
-        subtitle="Mặc định 30 ngày gần nhất. Số liệu được làm mới mỗi 5 phút."
-        actions={<>
-          <label className="flex flex-col gap-1 text-[10px] font-black uppercase tracking-widest text-slate-300">
-            Từ ngày
-            <input type="date" className={inputClass} value={range.from} max={range.to || undefined} onChange={(e) => setRange((r) => ({ ...r, from: e.target.value }))} />
-          </label>
-          <label className="flex flex-col gap-1 text-[10px] font-black uppercase tracking-widest text-slate-300">
-            Đến ngày
-            <input type="date" className={inputClass} value={range.to} min={range.from || undefined} onChange={(e) => setRange((r) => ({ ...r, to: e.target.value }))} />
-          </label>
-          {range.from || range.to ? (
-            <button type="button" className="h-[42px] rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50" onClick={() => setRange({ from: "", to: "" })}>
-              30 ngày gần nhất
-            </button>
-          ) : null}
-        </>}
-      />
+      <ModeratorPageHeader title="Chất lượng AI" subtitle="AI chấm có sát moderator không, và việc kiểm định đang tồn đọng ở đâu." />
 
-      {loading && !stats ? <p className="text-sm text-slate-300">Đang tải…</p> : null}
+      {/* Chọn kỳ */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Chọn kỳ">
+          {PRESETS.map((p) => {
+            const active = preset === p.id;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                data-button-surface="none"
+                onClick={() => choosePreset(p.id)}
+                className={`${BTN_BASE} h-8 px-3 text-xs ${
+                  active ? "is-active border border-[#b8ff78] bg-[#93f72b] text-[#131f00]" : "border border-white/15 bg-white/5 text-slate-300 hover:bg-white/10"
+                }`}
+              >
+                {p.label}
+              </button>
+            );
+          })}
+        </div>
+        {preset === "custom" ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="sr-only" htmlFor="quality-from">Từ ngày</label>
+            <input id="quality-from" type="date" className={INPUT} value={range.from} max={range.to || undefined} onChange={(e) => setRange((r) => ({ ...r, from: e.target.value }))} />
+            <span className="text-xs font-semibold text-slate-400">đến</span>
+            <label className="sr-only" htmlFor="quality-to">Đến ngày</label>
+            <input id="quality-to" type="date" className={INPUT} value={range.to} min={range.from || undefined} onChange={(e) => setRange((r) => ({ ...r, to: e.target.value }))} />
+          </div>
+        ) : null}
+        <span className="ml-auto inline-flex items-center gap-2 text-xs font-semibold text-slate-400">
+          {loading ? <Loader2 size={14} className="animate-spin" aria-hidden /> : null}
+          Làm mới mỗi 5 phút
+          <button
+            type="button"
+            data-button-surface="none"
+            onClick={load}
+            className={`${BTN_BASE} h-8 border border-white/15 bg-white/5 px-3 text-xs text-white hover:border-violet-400/60 hover:bg-white/10`}
+          >
+            <RefreshCw size={14} aria-hidden />
+            Tải lại
+          </button>
+        </span>
+      </div>
+
+      {loading && !stats ? (
+        <div role="status" className="space-y-4">
+          <div className="h-40 animate-pulse rounded-[20px] bg-white/10" />
+          <div className="grid gap-4 lg:grid-cols-3">
+            {[0, 1, 2].map((i) => <div key={i} className="h-44 animate-pulse rounded-[20px] bg-white/10" />)}
+          </div>
+          <span className="sr-only">Đang tải…</span>
+        </div>
+      ) : null}
 
       {stats ? (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Tile label="Tỉ lệ duyệt" value={formatRate(stats.approvalRate)} hint="Duyệt / (duyệt + khai tử) trong kỳ" />
-            <Tile label="Tỉ lệ duyệt sau sửa" value={formatRate(stats.editRate)} hint="Câu duyệt có chỉnh sửa / tổng câu duyệt" />
-            <Tile label="Tỉ lệ bị báo" value={formatRate(stats.flagRate, 1)} hint="Báo cáo AI / phiên hoàn thành" />
-            <Tile label="Chấm thiếu tiêu chí" value={formatRate(stats.incompleteEvalRate, 1)} hint="Câu chấm thiếu / tổng câu được chấm" />
-            <Tile
-              label="Đồng thuận AI – moderator"
-              value={formatRate(stats.aiModeratorAgreement)}
-              hint={`Lệch ≤ 0.5 điểm · ${stats.overrides} lần chấm lại · lệch TB ${stats.meanAbsoluteDiff ?? "—"}`}
-            />
-            <Tile
-              label="Ngân hàng câu hỏi"
-              compact
-              value={`${stats.bank.byStatus.pending_review} chờ duyệt`}
-              hint={`${stats.bank.pendingOver7d} câu chờ quá 7 ngày · ${stats.bank.byStatus.approved} đã duyệt · ${stats.bank.byStatus.deprecated} khai tử`}
-            />
-            <Tile
-              label="Hàng đợi"
-              compact
-              value={`${stats.queue.open} mới · ${stats.queue.inReview} đang xử lý`}
-              hint={`${stats.queue.resolvedInPeriod} mục xử lý xong trong kỳ`}
-            />
-            <Tile label="Thời gian xử lý (trung vị)" value={formatHours(stats.queue.medianTimeToResolveHours)} hint="Từ lúc tạo tới lúc xử lý xong" />
+          {/* 1. AI chấm có đúng không */}
+          <Group icon={Gauge} title="Độ chính xác của AI" subtitle="AI chấm so với moderator chấm lại">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <Metric
+                big
+                label="Đồng thuận AI – moderator"
+                value={formatRate(stats.aiModeratorAgreement)}
+                sub={`${stats.overrides} lần chấm lại · lệch TB ${stats.meanAbsoluteDiff ?? "—"}`}
+                help="Tỉ lệ câu AI chấm lệch ≤ 0,5 điểm so với điểm moderator chấm lại."
+              />
+              <Metric
+                big
+                label="Câu bị sửa điểm khi chốt"
+                value={sr ? formatRate(sr.changedQuestionRate) : "—"}
+                help="Điểm chốt khác điểm AI (làm tròn), không tính câu ứng viên không trả lời."
+              />
+              <Metric
+                big
+                label="Tỉ lệ bị báo"
+                value={formatRate(stats.flagRate, 1)}
+                help="Số báo cáo kết quả AI / số phiên hoàn thành trong kỳ."
+              />
+              <Metric
+                big
+                label="Chấm thiếu tiêu chí"
+                value={formatRate(stats.incompleteEvalRate, 1)}
+                help="Số câu AI chấm thiếu trường / tổng câu được chấm."
+              />
+            </div>
+          </Group>
+
+          {/* 2. Việc đang chờ */}
+          <div className="grid gap-5 lg:grid-cols-3">
+            {sr ? (
+              <Group icon={UserCheck} title="Duyệt buổi phỏng vấn" link={{ to: "/moderator/session-reviews", label: "Mở" }}>
+                <div className="grid grid-cols-2 gap-3">
+                  <Metric label="Chờ duyệt" value={sr.pending} sub={`${sr.inReview} đang có người giữ`} />
+                  <Metric
+                    label="Chờ quá 24 giờ"
+                    value={sr.overdue24h}
+                    alert={sr.overdue24h > 0}
+                    help="Trang kết quả hứa với ứng viên: thường có kết quả trong 24 giờ."
+                  />
+                  <Metric label="Đã chốt trong kỳ" value={sr.finalizedInPeriod} />
+                  <Metric label="Trung vị để chốt" value={formatHours(sr.medianTimeToFinalizeHours)} help="Từ lúc AI chấm xong tới lúc moderator chốt." />
+                </div>
+              </Group>
+            ) : null}
+
+            <Group icon={Inbox} title="Hàng đợi kiểm định" link={{ to: "/moderator/queue", label: "Mở" }}>
+              <div className="grid grid-cols-2 gap-3">
+                <Metric label="Mục mới" value={stats.queue.open} />
+                <Metric label="Đang xử lý" value={stats.queue.inReview} />
+                <Metric label="Xong trong kỳ" value={stats.queue.resolvedInPeriod} />
+                <Metric label="Trung vị xử lý" value={formatHours(stats.queue.medianTimeToResolveHours)} help="Từ lúc tạo mục tới lúc xử lý xong." />
+              </div>
+            </Group>
+
+            {rb ? (
+              <Group icon={Building2} title="Rubric doanh nghiệp" link={{ to: "/moderator/rubrics", label: "Mở" }}>
+                <div className="grid grid-cols-2 gap-3">
+                  <Metric label="Chờ duyệt" value={rb.pendingReview} alert={(rb.pendingOver7d ?? 0) > 0} help={rubricPendingHint(rb)} />
+                  <Metric label="Trung vị duyệt" value={formatHours(rb.medianReviewHours)} help={rubricReviewHint(rb)} />
+                  <Metric label="Duyệt trong kỳ" value={rb.approvedInPeriod} />
+                  <Metric label="Từ chối trong kỳ" value={rb.rejectedInPeriod} />
+                </div>
+              </Group>
+            ) : null}
           </div>
 
-          {stats.rubrics ? (
-            <section aria-labelledby="quality-rubrics" className="space-y-3">
-              <h2 id="quality-rubrics" className="text-lg font-black text-white">Rubric doanh nghiệp</h2>
-              <div className="grid gap-4 sm:grid-cols-3">
-                <Tile label="Rubric chờ duyệt" value={stats.rubrics.pendingReview} hint={rubricPendingHint(stats.rubrics)} />
-                <Tile
-                  label="Đã xử lý trong kỳ"
-                  compact
-                  value={`${stats.rubrics.approvedInPeriod} duyệt · ${stats.rubrics.rejectedInPeriod} từ chối`}
-                  hint="Theo thời điểm Platform Moderator duyệt / từ chối"
-                />
-                <Tile
-                  label="Thời gian duyệt (trung vị)"
-                  value={formatHours(stats.rubrics.medianReviewHours)}
-                  hint={rubricReviewHint(stats.rubrics)}
-                />
-              </div>
-            </section>
-          ) : null}
+          {/* 3. Ngân hàng câu hỏi */}
+          <Group icon={Library} title="Ngân hàng câu hỏi" link={{ to: "/moderator/questions", label: "Mở" }}>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <Metric
+                label="Chờ duyệt"
+                value={stats.bank.byStatus.pending_review}
+                alert={stats.bank.pendingOver7d > 0}
+                sub={stats.bank.pendingOver7d > 0 ? `${stats.bank.pendingOver7d} câu chờ quá 7 ngày` : null}
+              />
+              <Metric label="Tỉ lệ duyệt" value={formatRate(stats.approvalRate)} help="Duyệt / (duyệt + khai tử) trong kỳ." />
+              <Metric label="Duyệt sau khi sửa" value={formatRate(stats.editRate)} help="Câu được duyệt có chỉnh sửa / tổng câu duyệt." />
+              <Metric
+                label="Đã duyệt · khai tử"
+                value={`${stats.bank.byStatus.approved} · ${stats.bank.byStatus.deprecated}`}
+                help="Tổng câu đang ở trạng thái đã duyệt và khai tử."
+              />
+            </div>
+          </Group>
 
+          {/* 4. Prompt */}
           {stats.promptVersionChanges ? <VersionChanges changes={stats.promptVersionChanges} /> : null}
 
+          {/* 5. Xu hướng */}
+          <div className="flex items-center gap-2 pt-1">
+            <BarChart3 size={18} className="text-[#c4b5fd]" aria-hidden />
+            <h2 className="text-lg font-black text-white">Xu hướng</h2>
+          </div>
+
           <ChartCard
-            title="Xu hướng theo tuần"
-            subtitle="Tỉ lệ bị báo và tỉ lệ duyệt, theo tuần bắt đầu thứ Hai"
+            title="Theo tuần"
+            subtitle="Tỉ lệ bị báo và tỉ lệ duyệt, tuần bắt đầu thứ Hai"
             table={
               <DataTable
                 rows={weekly}
@@ -330,7 +476,7 @@ export function ModeratorQuality() {
           <div className="grid gap-5 lg:grid-cols-2">
             <ChartCard
               title="Theo năng lực"
-              subtitle={`Số lần bị báo và số câu khai tử — ${COMPETENCY_CHART_LIMIT} năng lực có vấn đề nhiều nhất`}
+              subtitle={`${COMPETENCY_CHART_LIMIT} năng lực bị báo và khai tử nhiều nhất`}
               table={
                 <DataTable
                   rows={competencies}
@@ -348,7 +494,7 @@ export function ModeratorQuality() {
                   <BarChart data={competencyChart} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 0 }} barGap={2}>
                     <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={GRID} />
                     <XAxis type="number" allowDecimals={false} axisLine={false} tickLine={false} tick={TICK} />
-                    <YAxis type="category" dataKey="name" width={170} axisLine={false} tickLine={false} tick={{ ...TICK, fontSize: 10 }} />
+                    <YAxis type="category" dataKey="name" width={170} axisLine={false} tickLine={false} tick={{ ...TICK, fontSize: 11 }} />
                     <Tooltip cursor={{ fill: "rgba(110,53,232,0.06)" }} />
                     <Legend />
                     <Bar isAnimationActive={false} dataKey="flagCount" name="Bị báo" fill={SERIES_1} radius={[0, 4, 4, 0]} maxBarSize={14} />
@@ -360,7 +506,7 @@ export function ModeratorQuality() {
 
             <ChartCard
               title="Theo phiên bản prompt"
-              subtitle="Chỉ báo prompt drift: tỉ lệ bị báo / tỉ lệ duyệt theo từng version"
+              subtitle="Tỉ lệ bị báo và tỉ lệ duyệt của từng version"
               table={
                 <DataTable
                   rows={versions}

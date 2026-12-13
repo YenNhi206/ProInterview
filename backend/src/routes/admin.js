@@ -15,6 +15,7 @@ import { adminConfirmCompanyPracticeTransfer, listCompanyPracticeTransfersForAdm
 import * as practiceAdmin from "../services/companyPracticeAdminService.js";
 import { cancelLearningPathByAdmin, confirmLearningPathRefund, previewLearningPathCancel } from "../services/learningPathCancelService.js";
 import { getRevenueBySource, resolveRevenuePeriod } from "../services/revenueAnalyticsService.js";
+import { getSystemSettings, systemSettingsSchema, updateSystemSettings } from "../services/systemSettingsService.js";
 
 export const adminRouter = Router();
 
@@ -60,6 +61,15 @@ adminRouter.get("/bookings", asyncHandler(AdminController.getAllBookings));
 adminRouter.get("/bookings/:id", asyncHandler(AdminController.getBookingById));
 adminRouter.get("/system/transaction-support", asyncHandler(AdminController.getTransactionSupport));
 adminRouter.get("/system/overview", asyncHandler(AdminController.getSystemOverview));
+// IV-18: cấu hình hệ thống Admin chỉnh được (ngưỡng im lặng phòng phỏng vấn AI). adminAuditLog ghi PATCH.
+adminRouter.get("/settings", asyncHandler(async (_req, res) => {
+  res.json({ success: true, settings: await getSystemSettings(), schema: systemSettingsSchema() });
+}));
+adminRouter.patch("/settings", asyncHandler(async (req, res) => {
+  const result = await updateSystemSettings(req.body, req.userId);
+  if (!result.ok) return res.status(result.status).json({ success: false, error: result.error });
+  res.json({ success: true, settings: result.settings, schema: systemSettingsSchema() });
+}));
 adminRouter.get("/content/stats", asyncHandler(AdminController.getContentStats));
 adminRouter.get("/content/interview-sessions", asyncHandler(AdminController.getRecentInterviewSessions));
 adminRouter.get("/content/course-media", asyncHandler(AdminController.getCourseMediaOverview));

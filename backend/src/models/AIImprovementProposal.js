@@ -52,6 +52,11 @@ const aiImprovementProposalSchema = new Schema(
 
     evidence: {
       moderationItemIds: [{ type: Schema.Types.ObjectId, ref: "ModerationItem" }],
+      /**
+       * IV-14: bằng chứng từ buổi đã chốt (`session_review`), mỗi phần tử `"<itemId>:<questionIndex>"`.
+       * Một item buổi cho nhiều câu, nên đánh dấu đã dùng theo cặp (item, câu), không theo item.
+       */
+      sessionReviewKeys: { type: [String], default: undefined },
       /** Số lượt chấm lại (`override_score`) hoặc sửa / khai tử câu trong nhóm. */
       overrideCount: { type: Number, default: 0 },
       /** Trung bình (điểm moderator − điểm AI) trên thang 0–5; chỉ có với `evaluation`. */
@@ -95,6 +100,11 @@ aiImprovementProposalSchema.index(
     partialFilterExpression: { "evidence.moderationItemIds": { $type: "objectId" } },
     name: "evidence_item_unique",
   },
+);
+// IV-14: một cặp (item session_review, câu) chỉ làm bằng chứng cho đúng 1 đề xuất.
+aiImprovementProposalSchema.index(
+  { "evidence.sessionReviewKeys": 1 },
+  { unique: true, partialFilterExpression: { "evidence.sessionReviewKeys": { $type: "string" } }, name: "evidence_session_review_unique" },
 );
 // Mỗi nhóm tối đa 1 đề xuất đang chờ duyệt.
 aiImprovementProposalSchema.index(

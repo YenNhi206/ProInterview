@@ -7,6 +7,7 @@ import { Review } from "../models/Review.js";
 import { Course } from "../models/Course.js";
 import { User } from "../models/User.js";
 import { InterviewSession } from "../models/InterviewSession.js";
+import { visibleEvaluation } from "../utils/sessionEvaluation.js";
 import { MentorKnowledge } from "../models/MentorKnowledge.js";
 import { deliverNotification, notifyActiveAdmins } from "./notificationDeliveryService.js";
 import { EARNINGS_HOLD_DAYS } from "./mentorEarningsService.js";
@@ -781,8 +782,10 @@ export async function getMentorAnalytics(userId) {
           userId: { $in: menteeIds },
           status: "completed",
         })
-          .select("userId createdAt completedAt feedback behavioralSummary")
+          .select("userId createdAt completedAt evaluationStatus feedback finalEvaluation behavioralSummary")
           .lean()
+          // IV-11: mentor chỉ thấy kết quả đã chốt; bản nháp AI không bao giờ được select.
+          .then((rows) => rows.map(({ finalEvaluation, ...s }) => ({ ...s, feedback: visibleEvaluation({ ...s, finalEvaluation }) ?? undefined })))
       : [];
   const interviewsByUser = new Map();
   for (const s of interviewRows) {

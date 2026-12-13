@@ -199,7 +199,9 @@ Các nhóm endpoint theo phase (bookings, payments, plans, courses, enrollments,
 | ✅ | GET | `/api/cv/analyses/:id` | `[AUTH]` | Chi tiết |
 | ✅ | DELETE | `/api/cv/analyses/:id` | `[AUTH]` | Xóa |
 | ✅ | GET | `/api/cv/quota` | `[AUTH]` | Quota còn — đồng bộ với `User.quota` |
-| ✅ | POST | `/api/interviews/sessions` | `[AUTH]` | Tạo session phỏng vấn AI |
+| ✅ | GET | `/api/interviews/roles` | `[AUTH]` | Vị trí có kịch bản phỏng vấn đã duyệt + mốc lương (IV-08) |
+| ✅ | POST | `/api/interviews/sessions/plan-preview` | `[AUTH]` | Xem trước kế hoạch buổi: kỹ năng sẽ được hỏi kèm lý do, không trừ lượt (IV-08) |
+| ✅ | POST | `/api/interviews/sessions` | `[AUTH]` | Tạo session phỏng vấn AI. IV-08: có `roleCategory` → câu theo kịch bản đã duyệt; không nhận câu hỏi từ body |
 | ✅ | PATCH | `/api/interviews/sessions/:id` | `[AUTH]` | Cập nhật câu trả lời / transcript |
 | ✅ | POST | `/api/interviews/sessions/:id/complete` | `[AUTH]` | Kết thúc + feedback |
 | ✅ | GET | `/api/interviews/sessions` | `[AUTH]` | Lịch sử (bỏ buổi `abandoned`, chỉ trường hiển thị; khối lịch sử trên `/dashboard`, C-09) |
@@ -410,9 +412,12 @@ Admin list user/mentor trả thêm `isOnline`, `lastSeenAt` (cửa sổ 3 phút 
 
 | BE | Method | Endpoint | Auth |
 |:---|:-------|:---------|:-----|
-| ✅ | POST | `/api/interviews/sessions/:id/evaluate` | `[AUTH]` |
+| ✅ | GET/POST | `/api/moderator/session-reviews`, `/session-reviews/:id`, `/session-reviews/:id/finalize` — IV-12: Platform Moderator duyệt, chốt kết quả buổi; thông báo `interview_feedback_ready` | `[MODERATOR]` |
+| ✅ | POST | `/api/interviews/sessions/:id/evaluate` — IV-11: buổi theo kịch bản chỉ trả kết quả moderator đã chốt; chưa chốt trả `evaluationStatus: pending_review`, AI chấm nháp nền khi `/complete` (item `session_review`) | `[AUTH]` |
+| ✅ | GET | `/api/interviews/sessions/:id/room-config` — ngưỡng im lặng của buổi + câu nhắc đã duyệt + link video câu nhắc đã warmup (`promptVideos`); `PATCH /sessions/:id` nhận `responseStatus`, `interactionEvents` (IV-10) | `[AUTH]` |
+| ✅ | POST/PATCH | `/api/interviews/sessions/:id/probe` — chọn câu đào sâu đã duyệt cho câu vừa trả lời (gói Pro) / lưu câu trả lời đào sâu (IV-15) | `[AUTH]` |
 | ✅ | POST | `/api/interviews/sessions/:id/analyze-face` | `[AUTH]` |
-| ✅ | POST | `/api/interviews/generate-questions` | `[AUTH]` |
+| ⛔ | POST | `/api/interviews/generate-questions`, `/api/interviews/sessions/:id/generate-followup-questions` — trả 410 từ IV-09 | `[AUTH]` |
 | ✅ | POST | `/api/interviews/extract-cv-text` | `[AUTH]` |
 | ✅ | GET | `/api/ai/config` | — |
 | ✅ | POST | `/api/ai/transcribe`, `/api/ai/tts`, `/api/ai/emotion` | `[AUTH]` |
@@ -425,8 +430,11 @@ Admin list user/mentor trả thêm `isOnline`, `lastSeenAt` (cửa sổ 3 phút 
 | ✅ | PATCH | `/api/moderator/ai-improvements/:id` — `approve` bật PromptVersion mới, `reject`, `rollback` bật lại bản trước, `rebase` (AI-05) | `[AUTH][MODERATOR]` |
 | ✅ | POST | `/api/moderator/ai-improvements/:id/backtest` — chạy lại backtest ở nền, 202 (AI-05) | `[AUTH][MODERATOR]` |
 | ✅ | GET · PATCH | `/api/moderator/questions` · `/:id` — lọc và sửa field câu có cấu trúc (`stage`, `questionType`, `difficulty`, `skillKeys`, `answerGuide`, `answerTimeSec`, `scored`, `scoreWeight`); 78 câu seed fresher `platform_seed` (IV-02) | `[AUTH][MODERATOR]` |
+| ✅ | POST | `/api/moderator/questions/generate` — AI sinh câu nháp mở rộng theo kỹ năng ngoài phiên phỏng vấn, chờ duyệt (IV-03) | `[AUTH][MODERATOR]` |
+| ✅ | GET | `/api/moderator/questions/overview` — câu xếp theo kịch bản của một vai trò, độ phủ theo phần; `GET /questions` lọc câu đã áp dụng, sắp theo thời điểm duyệt / lần dùng cuối (tổ chức lại ngân hàng câu, IV-02/IV-05) | `[AUTH][MODERATOR]` |
 | ✅ | GET | `/api/moderator/skills` — danh mục kỹ năng (IV-01) cho bộ lọc câu hỏi (IV-02) | `[AUTH][MODERATOR]` |
 | ✅ | GET · POST · PATCH | `/api/moderator/interview-scripts` · `/:id` — kịch bản phỏng vấn AI theo vai trò, soạn / sửa bản nháp (IV-04) | `[AUTH][MODERATOR]` |
+| ✅ | GET | `/api/moderator/interview-scripts/question-gaps` — thiếu câu theo skill, gom từ `plan.questionGaps` (IV-05); FE `/moderator/interview-scripts` | `[AUTH][MODERATOR]` |
 | ✅ | POST | `/api/moderator/interview-scripts/:id/submit` · `/approve` · `/return` · `/archive` — duyệt bản mới thì bản cũ `archived`; chỉ bản `approved` tạo buổi được (IV-04) | `[AUTH][MODERATOR]` |
 
 ### Upload, mentor, courses, admin
@@ -440,6 +448,7 @@ Admin list user/mentor trả thêm `isOnline`, `lastSeenAt` (cửa sổ 3 phút 
 | ✅ | PATCH | `/api/admin/mentors/:id/reject` | `[ADMIN]` — từ chối hồ sơ mentor |
 | ✅ | PATCH | `/api/admin/mentors/:id/commission` | `[ADMIN]` |
 | ✅ | GET | `/api/admin/system/overview`, `/api/admin/system/transaction-support` | `[ADMIN]` |
+| ✅ | GET · PATCH | `/api/admin/settings` — ngưỡng im lặng phòng phỏng vấn AI, áp dụng cho buổi tạo sau (IV-18) | `[ADMIN]` |
 | ✅ | GET | `/api/admin/content/stats`, `/api/admin/content/interview-sessions`, `/api/admin/content/course-media` | `[ADMIN]` |
 | ✅ | GET | `/api/admin/finance/courses`, `/api/admin/finance/platform-summary` | `[ADMIN]` |
 | ✅ | GET | `/api/admin/interview-metrics` | `[ADMIN]` |

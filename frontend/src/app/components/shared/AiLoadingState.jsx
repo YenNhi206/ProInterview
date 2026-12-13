@@ -84,7 +84,7 @@ export function useRotatingTip(tips, intervalMs = 6000) {
 const INTERVIEW_STEPS = [
   { key: "extracting_cv",        message: "AI đang đọc và hiểu hồ sơ của bạn...",                         weight: 3 },
   { key: "analyzing_role",       message: "Đang phân tích vai trò & năng lực cần có cho vị trí này...",   weight: 5 },
-  { key: "generating_questions", message: "Đang soạn câu hỏi phỏng vấn được cá nhân hóa riêng cho bạn...", weight: 30 },
+  { key: "generating_questions", message: "Đang chọn câu hỏi phù hợp với CV và vị trí của bạn...",           weight: 30 },
   { key: "creating_session",     message: "Đang chuẩn bị phòng phỏng vấn...",                              weight: 3 },
   { key: "pregenerating_videos", message: "Đang dựng hình ảnh & giọng nói cho HR ảo, bước này hơi lâu nhưng rất đáng chờ!", weight: 70 },
 ];

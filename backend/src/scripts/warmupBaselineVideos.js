@@ -25,7 +25,7 @@ async function run() {
 
   for (const gender of ["male", "female"]) {
     console.log(`\n[${gender}] đang pregen...`);
-    const result = await pregenerateSync(questions, { gender, persistVideo: true });
+    const result = await pregenerateSync(questions, { gender, persistVideo: true, videoScope: "baseline" });
     console.log(
       `[${gender}] xong: cacheHits=${result.cacheHits}/${questions.length}, ` +
         `errors=${result.errors.length}, durationMs=${result.durationMs}`,

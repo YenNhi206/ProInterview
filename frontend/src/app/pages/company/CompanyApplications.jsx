@@ -33,6 +33,7 @@ import {
 } from "../../utils/company/applicationReview.js";
 import { PageBreadcrumb } from "../../components/shared/PageBreadcrumb.jsx";
 import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
+import { ACTION_BTN, ACTION_BTN_DARK } from "../../utils/shared/actionButtons.js";
 
 const PAGE_SIZE = 20;
 const STATUS_STYLE = {
@@ -467,8 +468,8 @@ function RejectDialog({ name, busy, onCancel, onConfirm }) {
         />
         <p className="text-right text-[11px] text-slate-500">{note.length}/{APPLICATION_NOTE_MAX}</p>
         <div className="mt-3 flex justify-end gap-2">
-          <button onClick={onCancel} className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800">Hủy</button>
-          <button disabled={busy} onClick={() => onConfirm(note.trim())} className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-500 disabled:opacity-50">
+          <button onClick={onCancel} data-button-surface="none" className={`${ACTION_BTN.sm} ${ACTION_BTN_DARK.secondary}`}>Hủy</button>
+          <button disabled={busy} onClick={() => onConfirm(note.trim())} data-button-surface="none" className={`${ACTION_BTN.sm} ${ACTION_BTN_DARK.danger}`}>
             {busy ? <Loader2 className="size-3.5 animate-spin" /> : <XCircle className="size-3.5" />} Từ chối
           </button>
         </div>
@@ -590,10 +591,10 @@ export function CompanyApplicationDetail() {
         </div>
         {(actions.shortlist || actions.reject) && (
           <div className="flex gap-2">
-            <button disabled={busy} onClick={() => setRejecting(true)} className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/30 px-4 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-500/10 disabled:opacity-50">
+            <button disabled={busy} onClick={() => setRejecting(true)} data-button-surface="none" className={`${ACTION_BTN.md} ${ACTION_BTN_DARK.danger}`}>
               <XCircle className="size-4" /> Từ chối
             </button>
-            <button disabled={busy} onClick={() => decide("shortlisted")} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-emerald-600/20 hover:bg-emerald-500 disabled:opacity-50">
+            <button disabled={busy} onClick={() => decide("shortlisted")} data-button-surface="none" className={`${ACTION_BTN.md} ${ACTION_BTN_DARK.primary}`}>
               {busy ? <Loader2 className="size-4 animate-spin" /> : <BadgeCheck className="size-4" />} Shortlist
             </button>
           </div>

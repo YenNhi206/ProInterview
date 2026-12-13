@@ -14,7 +14,6 @@ import {
   Clock,
   ChevronRight as CaretRight,
   ChevronDown,
-  Lock,
   Zap as Lightning,
   CheckCircle,
   AlertCircle as WarningCircle,
@@ -22,23 +21,36 @@ import {
   MessageCircle as ChatCircle,
   Star,
 } from "lucide-react";
-import { getPlans, getUser, hasAuthCredentials } from "../../utils/auth/auth.js";
+import { getUser, hasAuthCredentials } from "../../utils/auth/auth.js";
 import { hasCameraConsent } from "../../utils/interview/cameraConsent.js";
 import {
   saveAnswer,
   completeInterviewSession,
   analyzeFaceSnapshot,
-  generateFollowUpQuestions,
-  pregenerateInterviewVideos,
+  getInterviewRoomConfig,
+  requestInterviewProbe,
+  saveInterviewProbeAnswer,
 } from "../../api/interviewsApi.js";
+import {
+  COUNTDOWN_VISIBLE_SEC,
+  createSilenceState,
+  finalizeSilence,
+  isNextLocked,
+  isRepeatRequest,
+  normalizeSilenceSettings,
+  silenceReducer,
+  trackLoudness,
+} from "../../utils/interview/silenceFlow.js";
+import { PROBE_ANSWER_LIMIT_SEC, shouldRequestProbe } from "../../utils/interview/probeFlow.js";
 import { trackAction } from "../../utils/analytics/analyticsApi.js";
 import { detectRedFlags, redFlagKey } from "../../utils/interview/redFlagDetector.js";
+import { transitionLineOf, answerTimeLimitOf } from "../../utils/interview/plannedSession.js";
+import { buildInterviewAgenda } from "../../utils/interview/interviewAgenda.js";
 import { useDIDStream } from "../../hooks/useDIDStream";
 import { useFaceAnalysis } from "../../hooks/useFaceAnalysis";
 // AILipSyncAvatar removed — portrait now renders as full-panel img in Nhánh 1/2
 import { MentorPageShell } from "../../components/mentor/MentorPageShell";
 import { InterviewStepBar } from "../../components/interview/InterviewStepBar";
-import { MascotVideo, TIPS } from "../../components/shared/AiLoadingState";
 import { CUSTOMER_SHELL_GUTTER, CUSTOMER_SHELL_MAX } from "../../components/layout/customerShellLayout";
 import {
   CustomerPageHeader,
@@ -49,17 +61,15 @@ import {
 /* ── Session storage keys ────────────────────────────────── */
 const TRANSCRIPT_KEY = "prointerview_transcripts";
 
-/* ── Free limit ──────────────────────────────────────────── */
-const FREE_LIMIT = 3;
-
-/* ── Time pressure (soft limit, chỉ cảnh báo UI, không ép buộc) ──────────
-   Đồng hồ chạy NGAY khi tới lượt trả lời — không tách riêng "thời gian suy nghĩ" như
-   trước, vì phỏng vấn thật không cho khoảng nghỉ đó, ứng viên cần trả lời ngay.
-   "quick" = câu baseline không phải STAR (giới thiệu bản thân, động lực).
-   "star"  = câu hành vi STAR (baseline layer="behavior") + mọi câu follow-up
-             cá nhân hóa (Pro), vì các câu này đòi hỏi trả lời dài/sâu hơn. ── */
+/* ── Thời gian trả lời ──────────────────────────────────────
+   Đồng hồ chạy NGAY khi tới lượt trả lời — không tách riêng "thời gian suy nghĩ", vì phỏng vấn
+   thật không cho khoảng nghỉ đó. Câu theo kịch bản dùng `answerTimeSec` của câu; giá trị dưới đây
+   chỉ cho câu không có (trial): "quick" = câu không phải STAR, "star" = câu hành vi.
+   IV-10: còn ≤ 30 giây thì cảnh báo, hết giờ đọc `time_up` và tự chuyển câu. ── */
 const PRESSURE_LIMITS = { quick: 90, star: 150 };
 const MAX_RETRIES_PER_QUESTION = 1;
+// Nút "Câu tiếp theo" khóa khi avatar đang hỏi; quá mốc này (video / D-ID không báo đọc xong) thì mở lại để buổi không kẹt.
+const ASKING_UNLOCK_AFTER_MS = 90_000;
 
 /* ── HR assets ───────────────────────────────────────────── */
 const HR_IDLE_URLS = {
@@ -243,15 +253,123 @@ function Waveform({ active, color = "#9B6DFF" }) {
   );
 }
 
+/* ── IV-10: video câu nhắc đã warmup (IV-19) ─────────────────
+   Tải sẵn (ẩn) ngay khi vào phòng để lúc cần phát là có ngay; phát đè lên khung HR. `play(key)` trả false khi câu
+   nhắc chưa có video hoặc phát lỗi → phòng đọc bằng giọng trình duyệt. */
+function PromptVideoLayer({ videos, controlRef }) {
+  const elsRef = useRef({});
+  const cancelRef = useRef(null);
+  const [activeKey, setActiveKey] = useState(null);
+
+  useEffect(() => {
+    if (!controlRef) return undefined;
+    const api = {
+      play: (key) => new Promise((resolve) => {
+        const v = elsRef.current[key];
+        if (!v || v.error) { resolve(false); return; }
+        cancelRef.current?.();
+        let finished = false;
+        let guard = null;
+        const finish = (ok) => {
+          if (finished) return;
+          finished = true;
+          clearTimeout(guard);
+          v.removeEventListener("ended", onEnd);
+          v.removeEventListener("error", onErr);
+          v.pause();
+          cancelRef.current = null;
+          setActiveKey(null);
+          resolve(ok);
+        };
+        const onEnd = () => finish(true);
+        const onErr = () => finish(false);
+        v.addEventListener("ended", onEnd);
+        v.addEventListener("error", onErr);
+        const sec = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 15;
+        guard = setTimeout(() => finish(true), sec * 1000 + 3000);
+        cancelRef.current = () => finish(true);
+        setActiveKey(key);
+        try { v.currentTime = 0; } catch (_) { /* bỏ qua */ }
+        v.play().catch(() => finish(false));
+      }),
+      stop: () => cancelRef.current?.(),
+    };
+    controlRef.current = api;
+    return () => {
+      cancelRef.current?.();
+      if (controlRef.current === api) controlRef.current = null;
+    };
+  }, [controlRef]);
+
+  return Object.entries(videos ?? {})
+    .filter(([, url]) => Boolean(url))
+    .map(([key, url]) => (
+      <video
+        key={key}
+        ref={(el) => { if (el) elsRef.current[key] = el; else delete elsRef.current[key]; }}
+        src={url}
+        preload="auto"
+        playsInline
+        className="absolute inset-0 z-20 h-full w-full object-cover object-center"
+        style={{ display: activeKey === key ? "block" : "none" }}
+      />
+    ));
+}
+
 /* ── Full-panel HR Video ─────────────────────────────────── */
-function HRVideoPanel({ questionVideoUrl, hrPhase, onAskingDone, isListening, muted = false }) {
+function HRVideoPanel({ questionVideoUrl, hrPhase, onAskingDone, isListening, muted = false, controlRef = null }) {
   const videoRef  = useRef(null);
   const [videoState, setVideoState] = useState("loading");
+  const [replaying, setReplaying] = useState(false);
   const doneRef = useRef(false);
+  const cancelReplayRef = useRef(null);
+
+  // IV-10: phát lại video câu hỏi đang có trong phòng (ứng viên xin nhắc lại / lần nhắc thứ hai). Video đã tải nên
+  // phát gần như ngay; không gọi API, không render video mới. Trả false khi không phát được → phòng đọc bằng giọng
+  // trình duyệt.
+  useEffect(() => {
+    if (!controlRef) return undefined;
+    const api = {
+      replay: () => new Promise((resolve) => {
+        const v = videoRef.current;
+        if (!v || muted || v.readyState < 2) { resolve(false); return; }
+        cancelReplayRef.current?.();
+        let finished = false;
+        let guard = null;
+        const finish = (ok) => {
+          if (finished) return;
+          finished = true;
+          clearTimeout(guard);
+          v.removeEventListener("ended", onEnd);
+          v.removeEventListener("error", onErr);
+          cancelReplayRef.current = null;
+          setReplaying(false);
+          resolve(ok);
+        };
+        const onEnd = () => finish(true);
+        const onErr = () => finish(false);
+        v.addEventListener("ended", onEnd);
+        v.addEventListener("error", onErr);
+        const sec = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 30;
+        guard = setTimeout(() => finish(true), sec * 1000 + 2000);
+        cancelReplayRef.current = () => { v.pause(); finish(true); };
+        setReplaying(true);
+        try { v.currentTime = 0; } catch (_) { /* bỏ qua */ }
+        v.play().catch(() => finish(false));
+      }),
+      stop: () => cancelReplayRef.current?.(),
+    };
+    controlRef.current = api;
+    return () => {
+      cancelReplayRef.current?.();
+      if (controlRef.current === api) controlRef.current = null;
+    };
+  }, [controlRef, muted]);
 
   useEffect(() => {
     const v = videoRef.current;
     if (!v) return;
+    cancelReplayRef.current?.();
     doneRef.current = false;
     setVideoState("loading");
     const onCanPlay = () => { setVideoState("playing"); v.play().catch(() => {}); };
@@ -315,7 +433,7 @@ function HRVideoPanel({ questionVideoUrl, hrPhase, onAskingDone, isListening, mu
           )}
         </div>
       )}
-      {videoState === "done" && isListening && (
+      {videoState === "done" && isListening && !replaying && (
         <div className="pointer-events-none absolute inset-0" style={{ background: "rgba(0,0,0,0.2)" }}>
           <div className="absolute right-3 top-3">
             <div className="flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold text-white"
@@ -326,7 +444,7 @@ function HRVideoPanel({ questionVideoUrl, hrPhase, onAskingDone, isListening, mu
           </div>
         </div>
       )}
-      {hrPhase === "asking" && videoState === "playing" && (
+      {((hrPhase === "asking" && videoState === "playing") || replaying) && (
         <div className="absolute top-3 right-3 z-10">
           <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold"
             style={{ background: "rgba(110,53,232,0.85)", backdropFilter: "blur(8px)" }}>
@@ -451,72 +569,12 @@ const UserCameraTile = forwardRef(function UserCameraTile({ isRecording, onAudio
   );
 });
 
-/* ── Upgrade Modal ───────────────────────────────────────── */
-function UpgradeModal({ completedCount, totalCount, onUpgrade, onFinish }) {
-  return (
-    <div className="absolute inset-0 z-50 flex items-center justify-center p-6"
-      style={{ background: "rgba(8,6,20,0.93)", backdropFilter: "blur(16px)" }}>
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 rounded-full pointer-events-none"
-        style={{ background: "radial-gradient(ellipse, rgba(110,53,232,0.25) 0%, transparent 70%)" }} />
-      <div className="relative z-10 w-full max-w-md rounded-3xl p-8 text-center"
-        style={{ background: "linear-gradient(160deg,#120d2b 0%,#1a1040 100%)", border: "1.5px solid rgba(139,77,255,0.3)", boxShadow: "0 32px 80px rgba(0,0,0,0.6)" }}>
-        <div className="flex justify-center mb-5">
-          <div className="w-20 h-20 rounded-full flex items-center justify-center"
-            style={{ background: "linear-gradient(135deg,rgba(110,53,232,0.2),rgba(139,77,255,0.1))", border: "2px solid rgba(139,77,255,0.4)" }}>
-            <Lock className="w-9 h-9 text-[#8B4DFF]" />
-          </div>
-        </div>
-        <div className="flex justify-center gap-1 mb-5">
-          {[...Array(completedCount)].map((_, i) => <Star key={i} className="w-5 h-5 text-[#8B4DFF]" />)}
-          {[...Array(totalCount - completedCount)].map((_, i) => <Star key={i} className="w-5 h-5 text-white/15" />)}
-        </div>
-        <h2 className="text-white text-xl font-bold mb-2">Bạn đã hoàn thành {completedCount} câu hỏi miễn phí!</h2>
-        <p className="text-white/50 text-sm leading-relaxed mb-6">
-          Còn <span className="text-[#8B4DFF] font-semibold">{totalCount - completedCount} câu hỏi</span> nữa.
-          Nâng cấp <span className="text-[#8B4DFF] font-semibold">Pro</span> để trả lời đầy đủ và nhận phân tích hành vi toàn diện.
-        </p>
-        <div className="rounded-2xl p-4 mb-6 text-left"
-          style={{ background: "rgba(110,53,232,0.1)", border: "1px solid rgba(139,77,255,0.2)" }}>
-          <p className="text-white/40 text-xs font-semibold uppercase tracking-wide mb-3">Gói Pro bao gồm</p>
-          {[
-            "Phỏng vấn đầy đủ 5 câu hỏi mỗi buổi",
-            "Phân tích eye contact & cảm xúc qua AI",
-            "Phản hồi chi tiết từng câu với điểm số SHRM/DDI",
-            "Không giới hạn số buổi phỏng vấn AI",
-          ].map((item, i) => (
-            <div key={i} className="flex items-center gap-2 mb-2">
-              <div className="w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0"
-                style={{ background: "rgba(110,53,232,0.2)" }}>
-                <div className="w-1.5 h-1.5 rounded-full bg-[#b5e636]" />
-              </div>
-              <p className="text-white/70 text-xs">{item}</p>
-            </div>
-          ))}
-        </div>
-        <button onClick={onUpgrade}
-          className="w-full py-3.5 rounded-2xl font-bold text-sm mb-3 transition-all hover:scale-[1.02]"
-          style={{ background: "linear-gradient(135deg,#6E35E8,#8B4DFF)", color: "#fff", boxShadow: "0 8px 32px rgba(110,53,232,0.45)" }}>
-          <Lightning className="inline w-4 h-4 mr-2 mb-0.5" />
-          Nâng cấp Pro, tiếp tục phỏng vấn
-        </button>
-        <button onClick={onFinish}
-          className="w-full py-3 rounded-2xl text-sm transition-all hover:bg-white/8"
-          style={{ color: "rgba(255,255,255,0.4)", border: "1px solid rgba(255,255,255,0.1)" }}>
-          Kết thúc và xem kết quả {completedCount} câu
-        </button>
-      </div>
-    </div>
-  );
-}
-
 /* ══════════════════════════════════════════════════════════
    MAIN COMPONENT
 ══════════════════════════════════════════════════════════ */
 export default function InterviewRoom() {
   const navigate = useNavigate();
   const location = useLocation();
-  const plans = getPlans();
-  const isPro = plans.starterPro || plans.elitePro;
   // Chỉ bật camera + phân tích khuôn mặt khi user đã đồng ý ở trang /interview (đúng version).
   const [cameraEnabled] = useState(() => hasCameraConsent(getUser()));
 
@@ -534,7 +592,6 @@ export default function InterviewRoom() {
   // Track whether the WebRTC stream was forcibly closed after the max-duration guard.
   // When true, isDIDActive becomes false → TTS fallback takes over (free, no per-minute charge).
   const [didSessionExpired, setDidSessionExpired] = useState(false);
-  const isDIDActive = !didSessionExpired && Boolean(DID_API_KEY) && didStatus !== "error";
 
   // True only when the D-ID WebRTC video element has actually started playing frames.
   // Controls opacity of the video overlay on top of the portrait background.
@@ -565,76 +622,34 @@ export default function InterviewRoom() {
   const trialMode = location.state?.trialMode === true
     || sessionStorage.getItem("prointerview_trial_mode") === "true";
 
-  /* ── Câu hỏi/video "lớn lên" giữa buổi: baseline (biết trước, ≤3 câu) + follow-up cá nhân hóa
-     (sinh sau khi trả lời xong baseline, dựa trên CV/JD + câu trả lời thật — xem
-     triggerFollowUpGeneration). trialMode và free user không bao giờ append gì. ── */
-  const [baseQuestionObjects]              = useState(apiQuestions?.length ? apiQuestions : []);
-  const [followUpQuestionObjects, setFollowUpQuestionObjects] = useState([]);
-  const [followUpVideoUrls,       setFollowUpVideoUrls]       = useState([]);
-
-  const QUESTION_OBJECTS = useMemo(
-    () => (baseQuestionObjects.length ? [...baseQuestionObjects, ...followUpQuestionObjects] : null),
-    [baseQuestionObjects, followUpQuestionObjects],
-  );
+  /* ── Câu của buổi cố định từ lúc tạo (IV-09): buổi theo kịch bản đã duyệt, hoặc 3 câu baseline của trial.
+     Không sinh thêm câu giữa buổi, không khóa câu theo gói. ── */
+  const [QUESTION_OBJECTS] = useState(() => (apiQuestions?.length ? apiQuestions : null));
   const QUESTIONS = useMemo(
     () => (QUESTION_OBJECTS ?? []).map((q) => (typeof q === "string" ? q : q.question)),
     [QUESTION_OBJECTS],
   );
-  const videoUrls = useMemo(
-    () => [...(baseVideoUrls ?? []), ...followUpVideoUrls],
-    [followUpVideoUrls], // eslint-disable-line react-hooks/exhaustive-deps -- baseVideoUrls cố định sau mount
-  );
+  const videoUrls = baseVideoUrls ?? [];
   const hasPregenVideos = Array.isArray(videoUrls) && videoUrls.some(Boolean);
-
-  // JB-06: câu đầu buổi = 3 baseline + tối đa 2 câu doanh nghiệp (server đánh `source`), mọi gói đều trả lời
-  // được. Session cũ không có `source` thì giữ mốc 3 câu như trước.
-  const companyQuestionCount = (apiQuestions ?? []).filter((q) => q?.source === "company").length;
-  const hasSourceTags = (apiQuestions ?? []).some((q) => q?.source);
-  const freeLimit = hasSourceTags
-    ? (apiQuestions ?? []).filter((q) => q?.source !== "llm_followup").length
-    : FREE_LIMIT;
-
-  // Pro user, session mới chưa có câu follow-up lúc mount → còn 2 câu cá nhân hóa cần sinh giữa
-  // buổi (sau câu baseline / câu doanh nghiệp cuối). Free user/trial/session cũ đã có follow-up đều bỏ qua.
-  const [personalizedPending, setPersonalizedPending] = useState(
-    () => isPro && !trialMode && Boolean(resolvedSessionId)
-      && !(apiQuestions ?? []).some((q) => q?.source === "llm_followup")
-      && (apiQuestions?.length ?? 0) <= 3 + companyQuestionCount,
+  // Buổi đã có video tạo sẵn thì không kết nối D-ID stream (effect kết nối bỏ qua): câu thiếu video (ví dụ ngoài giới
+  // hạn `VITE_INTERVIEW_PREGEN_LIMIT`) phải rơi về giọng trình duyệt, không chờ một stream không bao giờ mở.
+  const isDIDActive = !hasPregenVideos && !didSessionExpired && Boolean(DID_API_KEY) && didStatus !== "error";
+  const displayQuestionCount = QUESTIONS.length;
+  // Màn "Sẵn sàng": kịch bản buổi theo phần, thời lượng ước tính (câu không có mốc giờ dùng mốc ngắn).
+  const agenda = useMemo(
+    () => buildInterviewAgenda(QUESTION_OBJECTS ?? [], { defaultAnswerSec: PRESSURE_LIMITS.quick }),
+    [QUESTION_OBJECTS],
   );
-  const followUpInFlightRef = useRef(false);
-  const [generatingFollowUp, setGeneratingFollowUp] = useState(false);
-  // Lỗi sinh câu hỏi follow-up (thường là LLM rate-limit, tự hết sau ~30s). Giữ transcripts tại
-  // thời điểm trigger để nút "Thử lại"/"Xem kết quả" dùng lại đúng dữ liệu.
-  const [followUpError, setFollowUpError] = useState("");
-  const followUpTranscriptsRef = useRef(null);
-  // Progress "creep" + tip xoay vòng — cùng pattern với InterviewLoadingState (setup flow),
-  // vì bước này cũng có thể chờ tới ~150s (sinh câu hỏi LLM + pregen video D-ID/Cloudinary).
-  const [followUpProgress, setFollowUpProgress] = useState(0);
-  const [followUpTipIdx, setFollowUpTipIdx] = useState(0);
-  useEffect(() => {
-    if (!generatingFollowUp) { setFollowUpProgress(0); return; }
-    const interval = setInterval(() => {
-      setFollowUpProgress((prev) => Math.min(prev + 1, 92));
-    }, 1200);
-    return () => clearInterval(interval);
-  }, [generatingFollowUp]);
-  useEffect(() => {
-    if (!generatingFollowUp) return;
-    const interval = setInterval(() => {
-      setFollowUpTipIdx((i) => (i + 1) % TIPS.length);
-    }, 6000);
-    return () => clearInterval(interval);
-  }, [generatingFollowUp]);
-
-  // Lobby/ready screen: trial luôn hiện đúng số câu thật (3, cố định). Flow chính hiện câu đầu buổi + 2 follow-up
-  // ngay cả khi 2 câu follow-up chưa sinh xong — tránh hiểu nhầm "chỉ có 3 câu" cho Pro user.
-  const displayQuestionCount = trialMode ? QUESTIONS.length : freeLimit + 2;
+  const [probesEnabled, setProbesEnabled] = useState(false);
 
   /* ── UI state ─────────────────────────────────────────── */
   const [phase,             setPhase]             = useState("ready");
   const [currentQ,          setCurrentQ]          = useState(0);
   // URL video D-ID pre-generated của câu hỏi hiện tại, null khi không có
   const currentVideoUrl = hasPregenVideos ? (videoUrls[currentQ] ?? null) : null;
+  // IV-08: lời dẫn chuyển phần (câu đầu buổi, câu đầu mỗi phần) đọc bằng giọng trình duyệt trước câu hỏi; video câu
+  // hỏi chỉ chứa câu (cache dùng chung). Video lời dẫn đã duyệt sẽ thay giọng trình duyệt ở IV-10/IV-19.
+  const [transitionDoneQ, setTransitionDoneQ] = useState(-1);
   const [isListening,       setIsListening]       = useState(false);
   const [transcript,        setTranscript]        = useState("");
   const [interimTranscript, setInterimTranscript] = useState("");
@@ -643,9 +658,13 @@ export default function InterviewRoom() {
   const [sttError,          setSttError]          = useState("");
   const [allTranscripts,    setAllTranscripts]    = useState(Array(QUESTIONS.length).fill(""));
   const [hrPhase,           setHrPhase]           = useState("asking");
-  const [showUpgradeModal,  setShowUpgradeModal]  = useState(false);
+  const transitionText    = transitionLineOf(QUESTION_OBJECTS?.[currentQ]);
+  const transitionPending = phase === "question" && hrPhase === "asking" && Boolean(transitionText)
+    && transitionDoneQ !== currentQ && ttsAvailable;
+  // Đang đọc lời dẫn thì chưa phát video câu hỏi (khung avatar giọng trình duyệt hiện trong lúc đọc).
+  const shownVideoUrl = transitionPending ? null : currentVideoUrl;
   const [showStarHints,     setShowStarHints]     = useState(false);
-  // Time-pressure clock (soft limit, xem PRESSURE_LIMITS) — 1 mốc duy nhất, chạy ngay khi
+  // Đồng hồ trả lời (IV-10: hết giờ tự chuyển câu) — 1 mốc duy nhất, chạy ngay khi
   // hrPhase chuyển sang "listening" (tới lượt trả lời), không có giai đoạn suy nghĩ riêng.
   const [answerElapsed,     setAnswerElapsed]     = useState(0);
   // Số lần đã dùng "Ghi lại" cho từng câu hỏi (index khớp QUESTIONS) — cap ở MAX_RETRIES_PER_QUESTION.
@@ -667,6 +686,37 @@ export default function InterviewRoom() {
   const redFlagsPerQRef    = useRef(Array(QUESTIONS.length).fill(null).map(() => []));
   const seenRedFlagKeysRef = useRef(new Set());
   const ttsUtteranceRef    = useRef(null);
+
+  /* ── IV-10: xử lý im lặng (spec mục 6). Ngưỡng và câu nhắc lấy từ server lúc vào phòng (`room-config`). ── */
+  const silenceSettingsRef = useRef(normalizeSilenceSettings(null));
+  const promptLinesRef     = useRef({});
+  const silenceRef         = useRef(createSilenceState(silenceSettingsRef.current));
+  const [silencePhase, setSilencePhase] = useState("asking");
+  const loudSinceRef       = useRef(null);
+  const promptRunRef       = useRef(0);   // tăng mỗi lần đổi câu: chuỗi câu nhắc cũ dừng lại
+  const currentQRef        = useRef(0);
+  const handleNextRef      = useRef(null);
+  const runPromptsRef      = useRef(null);
+  /* ── IV-15: câu đào sâu đã duyệt (gói Pro). Tối đa 1 câu / câu chính; câu trả lời lưu riêng qua `/probe`. ── */
+  const probesRef          = useRef({ enabled: false, stages: [] });
+  const probingRef         = useRef(null); // { qIndex, startedAt, timer } khi đang hỏi câu đào sâu
+  const probeRequestRef    = useRef(false); // đang chờ server chọn câu đào sâu: chặn bấm "Câu tiếp theo" lần hai
+  const [probeRequesting, setProbeRequesting] = useState(false);
+  const [probeText, setProbeText] = useState("");
+  /* ── IV-10: avatar nói lại bằng video đã có (không render mới). Câu nhắc: video warmup; đọc lại câu: video câu. ── */
+  const [promptVideos, setPromptVideos] = useState({});
+  const promptVideoCtrlRef = useRef(null);   // PromptVideoLayer: play(key) / stop()
+  const hrVideoCtrlRef     = useRef(null);   // HRVideoPanel câu hiện tại: replay() / stop()
+  const [promptSpeaking, setPromptSpeaking] = useState(false); // đang phát câu nhắc / đọc lại câu
+  const repeatCooldownUntilRef = useRef(0); // vừa đọc lại xong: bỏ qua đuôi lời xin nhắc lại còn sót
+  const [askingStuck, setAskingStuck] = useState(false); // van an toàn: avatar "đang hỏi" quá lâu thì mở nút
+  const nextLockedRef      = useRef(false);
+  const dispatchSilence = useCallback((action) => {
+    const r = silenceReducer(silenceRef.current, { ...action, now: Date.now() });
+    silenceRef.current = r.state;
+    setSilencePhase(r.state.phase);
+    if (r.effects.length) runPromptsRef.current?.(r.effects);
+  }, []);
   const noopAttachVideo    = useCallback(() => {}, []); // stable no-op cho Nhánh 3 (pure video fallback)
 
   /* ── Camera video ref (shared with FaceMesh hook) ─────── */
@@ -723,12 +773,16 @@ export default function InterviewRoom() {
     if (location.state?.trialMode) {
       sessionStorage.setItem("prointerview_trial_mode", "true");
     }
-    // Cần cho triggerFollowUpGeneration giữa buổi — sống sót qua refresh trang trong phòng.
-    if (location.state?.cvText)   sessionStorage.setItem("prointerview_cv_text", location.state.cvText);
-    if (location.state?.jdText)   sessionStorage.setItem("prointerview_jd_text", location.state.jdText);
-    if (location.state?.position) sessionStorage.setItem("prointerview_position", location.state.position);
-    if (location.state?.field)    sessionStorage.setItem("prointerview_field", location.state.field);
-    if (location.state?.level)    sessionStorage.setItem("prointerview_level", location.state.level);
+    // IV-10: ngưỡng im lặng của buổi + câu nhắc đã duyệt. Lỗi mạng thì giữ ngưỡng mặc định.
+    getInterviewRoomConfig(resolvedSessionId).then((res) => {
+      if (!res.success) return;
+      silenceSettingsRef.current = normalizeSilenceSettings(res.silence);
+      promptLinesRef.current = res.promptLines ?? {};
+      setPromptVideos(res.promptVideos ?? {});
+      probesRef.current = res.probes ?? { enabled: false, stages: [] };
+      setProbesEnabled(Boolean(res.probes?.enabled));
+      silenceRef.current = { ...silenceRef.current, settings: silenceSettingsRef.current };
+    });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ── startListening, dùng chung cho TTS callback và HRVideoPanel fallback ── */
@@ -738,7 +792,10 @@ export default function InterviewRoom() {
     isListeningRef.current  = true;
     setIsListening(true);
     try { recognitionRef.current?.start(); } catch (_) {}
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    // IV-10: bộ đếm im lặng bật khi tới lượt trả lời. Không có cả STT lẫn Web Audio → coi như lỗi micro.
+    if (!recognitionRef.current && !analyserRef.current) dispatchSilence({ type: "mic_unavailable" });
+    dispatchSilence({ type: "start" });
+  }, [dispatchSilence]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ── speakQuestionTTS, Web Speech API đọc câu hỏi AI ── */
   const speakQuestionTTS = useCallback((text, onEnd) => {
@@ -813,6 +870,11 @@ export default function InterviewRoom() {
         }
       }
 
+      // IV-10: biên độ vượt ngưỡng liên tục ≥ 500 ms → đang nói (dừng bộ đếm im lặng).
+      const loud = trackLoudness(loudSinceRef.current, amplitude, silenceThreshRef.current, Date.now());
+      loudSinceRef.current = loud.loudSince;
+      if (loud.speaking) dispatchSilence({ type: "speech" });
+
       const isSilent = amplitude < silenceThreshRef.current;
       if (isSilent && !lastSilentRef.current) {
         silenceStartRef.current = Date.now();
@@ -833,8 +895,8 @@ export default function InterviewRoom() {
   }, [phase]);
 
   /* ── Pressure clock: đếm ngay khi tới lượt trả lời (hrPhase === "listening"), không có
-     giai đoạn "suy nghĩ" riêng — giống áp lực phỏng vấn thật. Soft limit — chỉ dùng để tô
-     màu cảnh báo, không tự động dừng ghi âm hay chuyển câu. ── */
+     giai đoạn "suy nghĩ" riêng — giống áp lực phỏng vấn thật. IV-10: hết giờ thì đọc `time_up`
+     và tự chuyển câu (effect bên dưới). ── */
   useEffect(() => {
     if (phase !== "question" || hrPhase !== "listening") return;
     const id = setInterval(() => setAnswerElapsed((s) => s + 1), 1000);
@@ -860,7 +922,24 @@ export default function InterviewRoom() {
     latencyMsRef.current     = 0;
     firstSpeechRef.current   = false;
     resetFace();
-  }, [currentQ, resetFace]);
+    // IV-10: bộ đếm im lặng mới cho câu này; chuỗi câu nhắc của câu trước dừng lại.
+    currentQRef.current = currentQ;
+    promptRunRef.current += 1;
+    loudSinceRef.current = null;
+    promptVideoCtrlRef.current?.stop();
+    setPromptSpeaking(false);
+    const wasBlocked = silenceRef.current.phase === "mic_blocked";
+    silenceRef.current = createSilenceState(silenceSettingsRef.current);
+    setSilencePhase("asking");
+    if (wasBlocked) dispatchSilence({ type: "mic_unavailable" });
+  }, [currentQ, resetFace, dispatchSilence]);
+
+  /* ── IV-10: nhịp kiểm hạn im lặng (250 ms) ── */
+  useEffect(() => {
+    if (phase !== "question") return;
+    const id = setInterval(() => dispatchSilence({ type: "tick" }), 250);
+    return () => clearInterval(id);
+  }, [phase, dispatchSilence]);
 
   useEffect(() => { transcriptRef.current = transcript; }, [transcript]);
 
@@ -969,17 +1048,28 @@ export default function InterviewRoom() {
   useEffect(() => {
     // HRVideoPanel tự phát audio từ pre-generated video, không cần D-ID TTS
     if (hasPregenVideos) return;
+    if (transitionPending) return;
     if (phase !== "question" || didStatus !== "connected") return;
     if (lastSpokenQRef.current === currentQ) return;
     if (hrPhase !== "asking") return;
     lastSpokenQRef.current = currentQ;
     speakWithText(QUESTIONS[currentQ], startListening, DID_VOICES[hrGender]);
-  }, [phase, didStatus, currentQ, hrPhase]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [phase, didStatus, currentQ, hrPhase, transitionPending]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /* ── IV-08: đọc lời dẫn chuyển phần trước câu hỏi ── */
+  const lastTransitionQRef = useRef(-1);
+  useEffect(() => {
+    if (!transitionPending || lastTransitionQRef.current === currentQ) return;
+    lastTransitionQRef.current = currentQ;
+    const q = currentQ;
+    speakQuestionTTS(transitionText, () => setTransitionDoneQ(q));
+  }, [transitionPending, currentQ, transitionText, speakQuestionTTS]);
 
   /* ── TTS fallback: khi không có pregen video VÀ D-ID không khả dụng ── */
   useEffect(() => {
     // Có video pre-gen cho câu này → HRVideoPanel tự xử lý
     if (currentVideoUrl) return;
+    if (transitionPending) return;
     if (isDIDActive || !ttsAvailable) return;
     if (phase !== "question" || hrPhase !== "asking") return;
     if (lastTTSSpokenQRef.current === currentQ) return;
@@ -990,7 +1080,7 @@ export default function InterviewRoom() {
       window.speechSynthesis?.cancel();
       setTtsSpeaking(false);
     };
-  }, [phase, currentQ, hrPhase, isDIDActive, currentVideoUrl, speakQuestionTTS, startListening]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [phase, currentQ, hrPhase, isDIDActive, currentVideoUrl, transitionPending, speakQuestionTTS, startListening]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ── STT setup ────────────────────────────────────────── */
   useEffect(() => {
@@ -1006,6 +1096,17 @@ export default function InterviewRoom() {
       for (let i = event.resultIndex; i < event.results.length; i++) {
         if (event.results[i].isFinal) finalText += event.results[i][0].transcript;
         else interimText += event.results[i][0].transcript;
+      }
+      // IV-10 (S4): "nhắc lại giúp tôi" khi chưa trả lời gì → phát lại câu hỏi, không ghi vào câu trả lời. Nhận ngay từ
+      // kết quả tạm (Chrome chỉ chốt kết quả sau 1–2 giây im lặng, chờ thì avatar nhắc lại trễ).
+      const heard = finalText || interimText;
+      if (heard && isRepeatRequest(heard) && transcriptRef.current.trim().split(/\s+/).filter(Boolean).length < 3) {
+        setInterimTranscript("");
+        if (Date.now() >= repeatCooldownUntilRef.current) dispatchSilence({ type: "repeat_request" });
+        return;
+      }
+      if ((finalText || interimText).trim() && !isRepeatRequest(finalText || interimText)) {
+        dispatchSilence({ type: "speech" });
       }
       if (finalText) {
         // Track response latency on first speech of this question
@@ -1026,7 +1127,9 @@ export default function InterviewRoom() {
       else setInterimTranscript("");
     };
     recognition.onerror = (e) => {
-      if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+      if (e.error === "not-allowed" || e.error === "service-not-allowed" || e.error === "audio-capture") {
+        // IV-10 (S5): lỗi micro là lỗi kỹ thuật, không tính là im lặng.
+        dispatchSilence({ type: "mic_unavailable" });
         setSttSupported(false);
         setSttError("Trình duyệt chưa cấp quyền microphone.");
         isListeningRef.current = false;
@@ -1043,7 +1146,9 @@ export default function InterviewRoom() {
       isListeningRef.current = false;
       setIsListening(false);
       recognitionRef.current?.stop();
+      dispatchSilence({ type: "mic_muted" });
     } else {
+      dispatchSilence({ type: "mic_unmuted" });
       setSttError("");
       if (!firstSpeechRef.current && !latencyStartRef.current) {
         latencyStartRef.current = Date.now();
@@ -1133,7 +1238,7 @@ export default function InterviewRoom() {
   };
 
   /* ── Persist answer to backend ────────────────────────── */
-  const persistAnswer = (qIndex, updatedTranscripts) => {
+  const persistAnswer = (qIndex, updatedTranscripts, silenceOutcome = null) => {
     const sessionId = resolvedSessionId;
     if (!sessionId || !hasAuthCredentials()) return;
     const durationSeconds = Math.max(0, Math.round((Date.now() - questionStartTimeRef.current) / 1000));
@@ -1147,6 +1252,7 @@ export default function InterviewRoom() {
       durationSeconds,
       behavioralData,
       redFlags: redFlagsPerQRef.current[qIndex] ?? [],
+      ...(silenceOutcome ?? {}),
     }).catch(() => {});
   };
 
@@ -1209,102 +1315,161 @@ export default function InterviewRoom() {
     navigate("/interview/feedback", { state: { sessionId } });
   };
 
-  /* ── Sinh 2 câu hỏi cá nhân hóa giữa buổi (Pro user, sau khi trả lời xong baseline) ──
-     Dùng CV/JD + câu trả lời thật của ứng viên cho 3 câu baseline làm context. Thất bại →
-     hiện lỗi + cho chọn thử lại hoặc kết thúc sớm (KHÔNG tự nhảy sang trang kết quả). ── */
-  const triggerFollowUpGeneration = async (latestTranscripts) => {
-    if (followUpInFlightRef.current) return;
-    followUpInFlightRef.current = true;
-    followUpTranscriptsRef.current = latestTranscripts;
-    setFollowUpError("");
-    setGeneratingFollowUp(true);
+  /* ── Next / end handlers ──────────────────────────────── */
+  /** `byCandidate: false` khi hệ thống tự chuyển câu (hết lượt nhắc, hết giờ). Nút bấm truyền event → tính là ứng viên bấm. */
+  const currentAnswerText = () => (transcriptRef.current + (interimTranscript ? " " + interimTranscript : "")).trim();
 
-    try {
-      const cvText   = location.state?.cvText   ?? sessionStorage.getItem("prointerview_cv_text")   ?? "";
-      const jdText   = location.state?.jdText   ?? sessionStorage.getItem("prointerview_jd_text")   ?? "";
-      const position = location.state?.position ?? sessionStorage.getItem("prointerview_position") ?? "";
-      const field    = location.state?.field    ?? sessionStorage.getItem("prointerview_field")    ?? "";
-      const level    = location.state?.level    ?? sessionStorage.getItem("prointerview_level")    ?? "";
-
-      const baselineAnswers = latestTranscripts.slice(0, baseQuestionObjects.length).map((t, i) => ({
-        questionIndex: i,
-        transcript:    t ?? "",
-      }));
-
-      const qRes = await generateFollowUpQuestions(resolvedSessionId, {
-        cvText, jdText, position, field, level, baselineAnswers,
-      });
-      if (!qRes.success || !qRes.questions?.length) {
-        throw new Error(qRes.error || "Không tạo được câu hỏi cá nhân hóa.");
-      }
-
-      let newVideoUrls = qRes.questions.map(() => null);
-      // 150s (giống Interview.jsx baseline pregen) — D-ID render (≤120s) + mirror Cloudinary (≤30s)
-      // nay đã bật persistVideo cho follow-up, cần budget tương đương baseline thay vì 60s cũ
-      // (quá ngắn, hay timeout sớm khiến follow-up rơi về no-video trước khi mirror xong).
-      const pregenTimeout = new Promise((resolve) => setTimeout(() => resolve({ success: false }), 150_000));
-      const pregenResult = await Promise.race([
-        pregenerateInterviewVideos(qRes.questions.map((q) => q.question), { gender: hrGender }),
-        pregenTimeout,
-      ]);
-      if (pregenResult.success && pregenResult.videoUrls?.some(Boolean)) {
-        newVideoUrls = pregenResult.videoUrls;
-      }
-
-      const addCount = qRes.questions.length;
-      setFollowUpQuestionObjects(qRes.questions);
-      setFollowUpVideoUrls(newVideoUrls);
-      setAllTranscripts((prev) => [...prev, ...Array(addCount).fill("")]);
-      setRetryCounts((prev) => [...prev, ...Array(addCount).fill(0)]);
-      behavioralPerQRef.current.push(...Array(addCount).fill(null));
-      durationPerQRef.current.push(...Array(addCount).fill(0));
-      emotionsRef.current.push(...Array(addCount).fill(null));
-      redFlagsPerQRef.current.push(...Array(addCount).fill(null).map(() => []));
-      setPersonalizedPending(false);
-      setCurrentQ((prev) => prev + 1);
-    } catch (err) {
-      // Trước đây chỗ này gọi thẳng goToFeedback() → user đang chờ thì màn hình tự nhảy ra trang
-      // kết quả, không hiểu chuyện gì xảy ra. Nguyên nhân phổ biến nhất (LLM rate-limit) tự hết
-      // sau vài chục giây, nên để họ tự quyết định thử lại hay kết thúc sớm.
-      setFollowUpError(err?.message || "Không tạo được câu hỏi cá nhân hóa. Vui lòng thử lại.");
-    } finally {
-      setGeneratingFollowUp(false);
-      followUpInFlightRef.current = false;
-    }
+  /** IV-15: lưu câu trả lời đào sâu đang hỏi (nếu có) và thoát chế độ đào sâu. */
+  const finishProbe = () => {
+    const probing = probingRef.current;
+    if (!probing) return false;
+    clearTimeout(probing.timer);
+    probingRef.current = null;
+    setProbeText("");
+    saveInterviewProbeAnswer(resolvedSessionId, {
+      questionIndex: probing.qIndex,
+      transcript: currentAnswerText(),
+      durationSeconds: Math.round((Date.now() - probing.startedAt) / 1000),
+    }).catch(() => {});
+    return true;
   };
 
-  /* ── Next / end handlers ──────────────────────────────── */
-  const handleNextQuestion = () => {
-    isListeningRef.current = false;
-    recognitionRef.current?.abort();
-    setIsListening(false);
-    const updated = saveCurrentTranscript();
-    persistAnswer(currentQ, updated);
-    // Fire-and-forget Vision snapshot BEFORE moving question
-    captureAndAnalyzeFace(currentQ);
-
-    // Free user vừa xong câu baseline cuối — chặn ở đây, KHÔNG bao giờ tốn LLM/D-ID cho 2 câu sau
-    if (!isPro && currentQ >= freeLimit - 1) {
-      setShowUpgradeModal(true);
-      return;
-    }
-
-    // Pro user vừa xong câu cuối đang biết (baseline) — sinh 2 câu cá nhân hóa từ câu trả lời thật
-    if (personalizedPending && currentQ === QUESTIONS.length - 1) {
-      triggerFollowUpGeneration(updated);
-      return;
-    }
-
-    if (currentQ >= QUESTIONS.length - 1) {
-      goToFeedback(updated);
+  const advanceFrom = (qIndex, transcripts) => {
+    if (qIndex >= QUESTIONS.length - 1) {
+      goToFeedback(transcripts);
       return;
     }
     setCurrentQ((prev) => prev + 1);
   };
 
-  const handleEndSession = () => {
+  /** IV-15: đọc câu đào sâu rồi nghe câu trả lời; không có câu (hoặc lỗi) thì sang câu sau như cũ. */
+  const runProbe = async (qIndex, mainTranscript, transcripts) => {
+    setHrPhase("asking");
+    probeRequestRef.current = true;
+    setProbeRequesting(true);
+    let probe = null;
+    try {
+      probe = await requestInterviewProbe(resolvedSessionId, { questionIndex: qIndex, transcript: mainTranscript });
+    } catch (_) {
+      probe = null;
+    } finally {
+      probeRequestRef.current = false;
+      setProbeRequesting(false);
+    }
+    if (!probe || isNavigatingRef.current || currentQRef.current !== qIndex) {
+      if (!isNavigatingRef.current && currentQRef.current === qIndex) advanceFrom(qIndex, transcripts);
+      return;
+    }
+    probingRef.current = { qIndex, startedAt: Date.now(), timer: null };
+    setProbeText(probe.text);
+    setTranscript("");
+    setInterimTranscript("");
+    transcriptRef.current = "";
+    setAnswerElapsed(0);
+    await speakAsync(probe.text);
+    if (probingRef.current?.qIndex !== qIndex) return;
+    probingRef.current.startedAt = Date.now();
+    probingRef.current.timer = setTimeout(() => handleNextRef.current?.({ byCandidate: false }), PROBE_ANSWER_LIMIT_SEC * 1000);
+    setHrPhase("listening");
+    isListeningRef.current = true;
+    setIsListening(true);
+    try { recognitionRef.current?.start(); } catch (_) {}
+  };
+
+  /** Dừng mọi tiếng avatar đang phát (video câu nhắc, video đọc lại, giọng trình duyệt) trước khi rời câu. */
+  const stopAvatarSpeech = () => {
+    promptVideoCtrlRef.current?.stop();
+    hrVideoCtrlRef.current?.stop();
+    window.speechSynthesis?.cancel();
+    setTtsSpeaking(false);
+    setPromptSpeaking(false);
+  };
+
+  const handleNextQuestion = (opts) => {
+    // IV-15: đang chờ server chọn câu đào sâu → bỏ qua lần bấm thêm (tránh lưu lại câu trả lời, hỏi đào sâu hai lần).
+    if (probeRequestRef.current) return;
+    // Avatar còn đang nói thì ứng viên chưa được sang câu (chồng câu hỏi); hệ thống tự chuyển câu vẫn được.
+    if (opts?.byCandidate !== false && nextLockedRef.current) return;
+    stopAvatarSpeech();
+    isListeningRef.current = false;
+    recognitionRef.current?.abort();
+    setIsListening(false);
+    // IV-15: đang ở câu đào sâu → lưu câu trả lời đào sâu rồi sang câu sau (câu chính đã lưu trước đó).
+    if (finishProbe()) {
+      advanceFrom(currentQ, allTranscripts);
+      return;
+    }
     const updated = saveCurrentTranscript();
-    persistAnswer(currentQ, updated);
+    // IV-10: trạng thái trả lời + sự kiện im lặng của câu này.
+    const outcome = finalizeSilence(silenceRef.current, Date.now(), { byCandidate: opts?.byCandidate !== false });
+    silenceRef.current = { ...silenceRef.current, phase: "done" };
+    promptRunRef.current += 1;
+    persistAnswer(currentQ, updated, outcome);
+    // Fire-and-forget Vision snapshot BEFORE moving question
+    captureAndAnalyzeFace(currentQ);
+
+    if (shouldRequestProbe({
+      probes: probesRef.current,
+      question: QUESTION_OBJECTS?.[currentQ],
+      responseStatus: outcome?.responseStatus,
+      transcript: updated[currentQ],
+      trialMode,
+    })) {
+      runProbe(currentQ, updated[currentQ], updated);
+      return;
+    }
+    advanceFrom(currentQ, updated);
+  };
+
+  handleNextRef.current = handleNextQuestion;
+
+  /* ── IV-10: phát câu nhắc / đọc lại câu / chuyển câu theo effects của silenceFlow ──
+     Câu nhắc phát bằng giọng trình duyệt (video câu nhắc đã duyệt: IV-19). Trong lúc phát tạm dừng nhận giọng để
+     không thu tiếng loa vào câu trả lời. Đổi câu giữa chừng thì chuỗi dừng (promptRunRef). */
+  const speakAsync = useCallback((text) => new Promise((resolve) => {
+    if (!text) { resolve(); return; }
+    const guard = setTimeout(resolve, Math.max(4000, text.length * 140));
+    speakQuestionTTS(text, () => { clearTimeout(guard); resolve(); });
+  }), [speakQuestionTTS]);
+
+  runPromptsRef.current = async (effects) => {
+    const run = ++promptRunRef.current;
+    const stillHere = () => promptRunRef.current === run;
+    isListeningRef.current = false;
+    recognitionRef.current?.abort();
+    setPromptSpeaking(true);
+    for (const e of effects) {
+      if (!stillHere()) return;
+      if (e.type === "say") {
+        // Video câu nhắc đã warmup; chưa có video hoặc phát lỗi → giọng trình duyệt.
+        const played = await promptVideoCtrlRef.current?.play(e.key);
+        if (!played && stillHere()) await speakAsync(promptLinesRef.current[e.key]);
+      } else if (e.type === "repeat_question") {
+        // Phát lại video câu đã có (không gọi API tạo video); câu không có video → giọng trình duyệt.
+        const replayed = await hrVideoCtrlRef.current?.replay();
+        if (!replayed && stillHere()) await speakAsync(QUESTIONS[currentQRef.current]);
+      } else if (e.type === "next_question") {
+        handleNextRef.current?.({ byCandidate: false });
+        return;
+      }
+    }
+    if (!stillHere()) return;
+    setPromptSpeaking(false);
+    repeatCooldownUntilRef.current = Date.now() + 1500;
+    if (!silenceRef.current.micMuted) {
+      isListeningRef.current = true;
+      try { recognitionRef.current?.start(); } catch (_) {}
+    }
+    dispatchSilence({ type: "speaking_done" });
+  };
+
+  const handleEndSession = () => {
+    if (finishProbe()) {
+      goToFeedback(allTranscripts);
+      return;
+    }
+    const updated = saveCurrentTranscript();
+    persistAnswer(currentQ, updated, finalizeSilence(silenceRef.current, Date.now()));
     captureAndAnalyzeFace(currentQ);
     goToFeedback(updated);
   };
@@ -1312,14 +1477,34 @@ export default function InterviewRoom() {
   const hasTranscript = transcript.trim().length > 0;
   const wordCount     = transcript.trim().split(/\s+/).filter(Boolean).length;
 
-  // Pressure clock (soft limit, xem PRESSURE_LIMITS ở đầu file) — 1 mốc duy nhất, không tách
+  // Đồng hồ trả lời (xem PRESSURE_LIMITS ở đầu file) — 1 mốc duy nhất, không tách
   // "thời gian suy nghĩ"/"thời gian nói" nữa.
-  const isStarTierQ        = currentQ >= baseQuestionObjects.length || QUESTION_OBJECTS?.[currentQ]?.layer === "behavior";
-  const pressureLimit      = isStarTierQ ? PRESSURE_LIMITS.star : PRESSURE_LIMITS.quick;
+  const isStarTierQ        = QUESTION_OBJECTS?.[currentQ]?.layer === "behavior";
+  // IV-08: câu theo kịch bản có thời gian trả lời riêng (`answerTimeSec`).
+  const pressureLimit      = answerTimeLimitOf(QUESTION_OBJECTS?.[currentQ], isStarTierQ ? PRESSURE_LIMITS.star : PRESSURE_LIMITS.quick);
   const pressureRemaining  = pressureLimit - answerElapsed;
   const isPressureOvertime = pressureRemaining < 0;
-  const pressureUrgent     = !isPressureOvertime && pressureRemaining <= pressureLimit * 0.3;
+  // IV-10: còn ≤ 30 giây thì đồng hồ chuyển sang cảnh báo.
+  const pressureUrgent     = !isPressureOvertime && pressureRemaining <= COUNTDOWN_VISIBLE_SEC;
   const retryUsedUp = (retryCounts[currentQ] ?? 0) >= MAX_RETRIES_PER_QUESTION;
+  // Avatar đang đọc câu hỏi / lời dẫn / câu nhắc → khóa "Câu tiếp theo" (đọc xong vẫn được bỏ qua câu).
+  const nextLocked = phase === "question" && !askingStuck && isNextLocked({ hrPhase, promptSpeaking, probeRequesting });
+  nextLockedRef.current = nextLocked;
+
+  /* ── Van an toàn: avatar ở trạng thái "đang hỏi" quá lâu (video / D-ID không báo xong) thì mở nút để không kẹt buổi ── */
+  useEffect(() => {
+    setAskingStuck(false);
+    if (phase !== "question" || hrPhase !== "asking") return undefined;
+    const t = setTimeout(() => setAskingStuck(true), ASKING_UNLOCK_AFTER_MS);
+    return () => clearTimeout(t);
+  }, [phase, hrPhase, currentQ]);
+
+  /* ── IV-10: hết giờ trả lời → đọc `time_up` rồi tự chuyển câu ── */
+  useEffect(() => {
+    if (phase !== "question" || hrPhase !== "listening" || pressureRemaining > 0) return;
+    if (silenceRef.current.phase === "done") return;
+    dispatchSilence({ type: "time_up" });
+  }, [phase, hrPhase, pressureRemaining, dispatchSilence]);
 
   const hrName     = HR_NAMES[hrGender];
   const hrTitle    = HR_TITLES[hrGender];
@@ -1369,44 +1554,68 @@ export default function InterviewRoom() {
 
                 <div className="flex min-w-0 flex-col gap-4">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-violet-500">Sẵn sàng</p>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-violet-500">Kịch bản buổi phỏng vấn</p>
                     <h3 className="mt-1 text-xl font-bold leading-tight text-violet-950 sm:text-2xl">
                       Phỏng vấn với <span className="text-[#6d28d9]">{hrName}</span>
                     </h3>
-                    <p className="mt-1.5 text-sm leading-relaxed text-violet-600">
-                      Buổi phỏng vấn gồm{" "}
-                      <span className="font-semibold text-violet-900">{displayQuestionCount} câu hỏi</span>
-                      {!isPro && !trialMode && <span className="text-violet-700"> · {freeLimit} câu miễn phí, 2 câu sau cần Pro</span>}.
-                      AI sẽ phân tích giọng nói, ánh mắt và ngôn ngữ cơ thể.
-                    </p>
+                    <div className="mt-2.5 flex flex-wrap gap-2 text-xs font-semibold">
+                      <span className="rounded-full border border-violet-200 bg-violet-50 px-2.5 py-1 text-violet-800">
+                        {agenda.sections.length} phần · {agenda.totalQuestions} câu
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-full border border-violet-200 bg-violet-50 px-2.5 py-1 text-violet-800">
+                        <Clock className="h-3.5 w-3.5" aria-hidden /> Khoảng {agenda.totalMinutes} phút trả lời
+                      </span>
+                      <span className="rounded-full border border-violet-200 bg-violet-50 px-2.5 py-1 text-violet-800">
+                        {agenda.scoredCount} câu được chấm điểm
+                      </span>
+                    </div>
                   </div>
 
-                  <ul className="flex flex-col gap-2">
-                    {Array.from({ length: displayQuestionCount }).map((_, i) => {
-                      const q = QUESTIONS[i];
-                      const isLocked  = !isPro && i >= freeLimit;
-                      const isPending = isPro && i >= freeLimit && !q;
-                      const dimmed = isLocked || isPending;
-                      return (
-                        <li key={i}
-                          className={`flex min-h-[2.5rem] items-center gap-3 rounded-[12px] border px-3 py-2 ${
-                            dimmed ? "border-violet-100 bg-violet-50/40 opacity-65" : "border-violet-200/70 bg-violet-50/30"
-                          }`}>
-                          <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                            dimmed ? "bg-violet-100 text-violet-300" : "bg-violet-200/80 text-[#6d28d9]"
-                          }`}>
-                            {isLocked ? <Lock className="h-3 w-3" /> : i + 1}
-                          </span>
-                          <p className={`min-w-0 flex-1 text-xs leading-snug ${dimmed ? "text-violet-400" : "text-violet-800"}`}>
-                            {isLocked ? "Yêu cầu gói Pro" : isPending ? "Sẽ được tạo từ câu trả lời của bạn" : q}
+                  <ol className="relative flex flex-col gap-4">
+                    {agenda.sections.map((section, si) => (
+                      <li key={`${section.stage ?? "q"}-${si}`} className="relative pl-9">
+                        {si < agenda.sections.length - 1 && (
+                          <span className="absolute top-8 bottom-[-1rem] left-[13px] w-px bg-violet-200" aria-hidden />
+                        )}
+                        <span className="absolute top-0.5 left-0 flex h-7 w-7 items-center justify-center rounded-full bg-[#6d28d9] text-xs font-bold text-white">
+                          {si + 1}
+                        </span>
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                          <p className="text-sm font-bold text-violet-950">
+                            Phần {si + 1}: {section.label}
                           </p>
-                          {isLocked && (
-                            <span className="shrink-0 rounded-full border border-violet-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-[#6d28d9]">Pro</span>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
+                          <p className="text-xs font-medium text-violet-500">~{section.minutes} phút</p>
+                        </div>
+                        {section.hint && <p className="mt-0.5 text-xs text-violet-600">{section.hint}</p>}
+                        <ul className="mt-2 flex flex-col gap-1.5">
+                          {section.questions.map((q) => (
+                            <li key={q.index}
+                              className="flex items-start gap-2.5 rounded-[12px] border border-violet-200/70 bg-violet-50/30 px-3 py-2">
+                              <span className="mt-px shrink-0 text-xs font-bold text-[#6d28d9]">Câu {q.index + 1}</span>
+                              <p className="min-w-0 flex-1 text-xs leading-snug text-violet-800">{q.text}</p>
+                              {!q.scored && (
+                                <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                                  Không chấm điểm
+                                </span>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      </li>
+                    ))}
+                  </ol>
+
+                  <div className="rounded-[12px] border border-violet-200/70 bg-white px-3.5 py-3 text-xs leading-relaxed text-violet-700">
+                    <p className="font-semibold text-violet-900">Trong buổi phỏng vấn</p>
+                    <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                      <li>{hrName} đọc từng câu; bạn trả lời bằng giọng nói rồi bấm "Câu tiếp theo".</li>
+                      <li>Im lặng lâu, {hrName} sẽ nhắc và có thể đọc lại câu hỏi trước khi chuyển câu.</li>
+                      {probesEnabled && (
+                        <li>Gói Pro: sau câu trả lời ở phần CV, kỹ thuật hoặc hành vi, {hrName} có thể hỏi thêm một câu để làm rõ.</li>
+                      )}
+                      {!trialMode && <li>Kết quả được chuyên gia duyệt trước khi gửi cho bạn.</li>}
+                    </ul>
+                  </div>
 
                   <div className="mt-1 flex flex-col gap-2.5 pt-1">
                     <button type="button" onClick={() => setPhase("question")}
@@ -1479,69 +1688,6 @@ export default function InterviewRoom() {
           </div>
         )}
 
-        {showUpgradeModal && (
-          <UpgradeModal
-            completedCount={freeLimit}
-            totalCount={QUESTIONS.length}
-            onUpgrade={() => navigate("/pricing")}
-            onFinish={() => { setShowUpgradeModal(false); goToFeedback(allTranscripts); }}
-          />
-        )}
-
-        {(generatingFollowUp || followUpError) && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-violet-950/40 backdrop-blur-sm">
-            <div className="mx-4 w-full max-w-sm rounded-md bg-white p-6 shadow-2xl sm:p-8">
-              <MascotVideo className="mb-4 mx-auto h-28 aspect-[766/720] overflow-hidden rounded-md sm:h-36" />
-              {followUpError ? (
-                <>
-                  <p className="text-center text-sm font-semibold text-violet-800">
-                    Chưa tạo được câu hỏi nâng cao
-                  </p>
-                  <p className="mt-2 text-center text-xs text-violet-700">{followUpError}</p>
-                  <p className="mt-3 text-center text-xs text-violet-500">
-                    3 câu bạn đã trả lời vẫn được lưu đầy đủ.
-                  </p>
-                  <div className="mt-5 flex flex-col gap-2">
-                    <button
-                      type="button"
-                      onClick={() => triggerFollowUpGeneration(followUpTranscriptsRef.current ?? allTranscripts)}
-                      className="w-full rounded-full bg-[#8037f4] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#6d28d9]"
-                    >
-                      Thử lại
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setFollowUpError("");
-                        setPersonalizedPending(false);
-                        goToFeedback(followUpTranscriptsRef.current ?? allTranscripts);
-                      }}
-                      className="w-full rounded-full border border-violet-200 px-4 py-2.5 text-sm font-medium text-violet-700 transition hover:bg-violet-50"
-                    >
-                      Kết thúc &amp; xem kết quả
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <p className="text-center text-sm font-semibold text-violet-800">
-                    AI đang phân tích câu trả lời của bạn để tạo câu hỏi nâng cao...
-                  </p>
-                  <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-violet-100">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-[#8037f4] to-[#93f72b] transition-all duration-700 ease-out"
-                      style={{ width: `${followUpProgress}%` }}
-                    />
-                  </div>
-                  <div className="mt-4 w-full rounded-md bg-violet-50 px-3 py-2.5 text-center text-xs text-violet-700">
-                    {TIPS[followUpTipIdx]}
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-        )}
-
         {/* Top bar */}
         <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-2">
           <div className="flex items-center gap-2">
@@ -1571,11 +1717,9 @@ export default function InterviewRoom() {
           <div className="flex items-center gap-3">
             <div className="flex gap-1.5">
               {QUESTIONS.map((_, i) => {
-                const locked = !isPro && i >= freeLimit;
                 return (
                   <div key={i} className={`h-1.5 w-7 rounded-full transition-all duration-500 ${
-                    locked ? "bg-white/10"
-                    : i < currentQ ? "bg-[#93f72b]/55"
+                    i < currentQ ? "bg-[#93f72b]/55"
                     : i === currentQ ? "bg-[#93f72b]"
                     : "bg-white/20"
                   }`} />
@@ -1593,7 +1737,20 @@ export default function InterviewRoom() {
               {currentQ + 1}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="line-clamp-2 text-sm leading-snug text-white">{QUESTIONS[currentQ]}</p>
+              {transitionPending && (
+                <p className="mb-1 line-clamp-2 text-xs italic leading-snug text-white/70">{transitionText}</p>
+              )}
+              {probeText ? (
+                <>
+                  <p className="mb-1 line-clamp-1 text-xs leading-snug text-white/60">{QUESTIONS[currentQ]}</p>
+                  <p className="line-clamp-2 text-sm leading-snug text-white">
+                    <span className="mr-1.5 rounded-full bg-white/10 px-1.5 py-0.5 text-[11px] text-white/80">Câu hỏi thêm</span>
+                    {probeText}
+                  </p>
+                </>
+              ) : (
+                <p className="line-clamp-2 text-sm leading-snug text-white">{QUESTIONS[currentQ]}</p>
+              )}
               {QUESTION_OBJECTS && (() => {
                 const layer = QUESTION_OBJECTS[currentQ]?.layer;
                 const layerMap = {
@@ -1666,17 +1823,18 @@ export default function InterviewRoom() {
           }`}>
 
             {/* ── Nhánh 0: D-ID Express pre-generated video (ưu tiên cao nhất) ── */}
-            {currentVideoUrl && (
+            {shownVideoUrl && (
               <HRVideoPanel
-                questionVideoUrl={currentVideoUrl}
+                questionVideoUrl={shownVideoUrl}
                 hrPhase={hrPhase}
                 onAskingDone={startListening}
                 muted={false}
                 isListening={isListening}
+                controlRef={hrVideoCtrlRef}
               />
             )}
             {/* ── Nhánh 1: D-ID WebRTC — portrait full panel + video overlay khi stream sẵn sàng ── */}
-            {!currentVideoUrl && isDIDActive && (
+            {!shownVideoUrl && isDIDActive && (
               <>
                 {/* Portrait fills the entire panel — visible while D-ID connects or when idle */}
                 <img
@@ -1744,7 +1902,7 @@ export default function InterviewRoom() {
 
             {/* ── Nhánh 2: TTS fallback — portrait full panel, subtle glow khi nói ── */}
 
-            {!currentVideoUrl && !isDIDActive && ttsAvailable && (
+            {!shownVideoUrl && !isDIDActive && ttsAvailable && (
               <>
                 {/* Portrait fills the entire panel */}
                 <img
@@ -1785,7 +1943,7 @@ export default function InterviewRoom() {
             )}
 
             {/* ── Nhánh 3: Thuần video fallback (browser không hỗ trợ TTS) ── */}
-            {!currentVideoUrl && !isDIDActive && !ttsAvailable && (
+            {!shownVideoUrl && !isDIDActive && !ttsAvailable && (
               <HRVideoPanel
                 questionVideoUrl={HR_QUESTION_URLS[hrGender][Math.min(currentQ, HR_QUESTION_URLS[hrGender].length - 1)]}
                 hrPhase={hrPhase}
@@ -1794,7 +1952,8 @@ export default function InterviewRoom() {
                 isListening={isListening}
               />
             )}
-            <div className="absolute bottom-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-lg"
+            <PromptVideoLayer videos={promptVideos} controlRef={promptVideoCtrlRef} />
+            <div className="absolute bottom-3 left-3 z-30 flex items-center gap-1.5 px-2.5 py-1 rounded-lg"
               style={{ background: "rgba(0,0,0,0.7)", backdropFilter: "blur(8px)" }}>
               <span className="text-white text-xs font-medium">{hrName}</span>
               <span className="text-white/40 text-xs">· HR AI</span>
@@ -1813,7 +1972,7 @@ export default function InterviewRoom() {
                 thấy thời gian đang chạy trong lúc trả lời (xem PRESSURE_LIMITS ở đầu file). */}
             {hrPhase === "listening" && (
               <div
-                title="Thời gian trả lời (giới hạn mềm)"
+                title="Thời gian trả lời: hết giờ thì tự chuyển câu"
                 className={`pointer-events-none absolute right-3 top-3 flex flex-col items-center rounded-xl px-3 py-1.5 shadow-lg backdrop-blur-sm transition-colors ${
                   isPressureOvertime
                     ? "animate-pulse bg-red-600/90"
@@ -1826,7 +1985,7 @@ export default function InterviewRoom() {
                   {isPressureOvertime ? `+${formatTimer(-pressureRemaining)}` : formatTimer(pressureRemaining)}
                 </span>
                 <span className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-white/85">
-                  {isPressureOvertime ? "Quá thời gian" : "Thời gian trả lời"}
+                  {isPressureOvertime ? "Hết giờ" : pressureUrgent ? "Sắp hết giờ" : "Thời gian trả lời"}
                 </span>
               </div>
             )}
@@ -1873,6 +2032,8 @@ export default function InterviewRoom() {
                       const val = e.target.value;
                       setTranscript(val);
                       transcriptRef.current = val;
+                      // IV-15: câu trả lời đào sâu không ghi đè câu trả lời câu chính.
+                      if (probingRef.current) return;
                       setAllTranscripts((prev) => {
                         const next = [...prev];
                         next[currentQ] = val;
@@ -1902,6 +2063,13 @@ export default function InterviewRoom() {
                 <div className="mt-2 flex items-start gap-1.5 rounded-xl border border-red-500/30 bg-red-500/10 p-2.5">
                   <WarningCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-400" />
                   <p className="text-xs text-red-200">{sttError}</p>
+                </div>
+              )}
+              {/* IV-10 (S5): lỗi micro — chỉ hiện chữ `mic_issue`, không đếm im lặng. */}
+              {silencePhase === "mic_blocked" && !sttError && (
+                <div className="mt-2 flex items-start gap-1.5 rounded-xl border border-amber-400/30 bg-amber-500/10 p-2.5">
+                  <WarningCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-300" />
+                  <p className="text-xs text-amber-100">{promptLinesRef.current.mic_issue || "Hệ thống chưa nhận được âm thanh từ micro. Bạn hãy kiểm tra quyền micro của trình duyệt."}</p>
                 </div>
               )}
             </div>
@@ -1972,15 +2140,17 @@ export default function InterviewRoom() {
             </button>
           </div>
 
-          {currentQ < QUESTIONS.length - 1 || personalizedPending ? (
-            <button type="button" onClick={handleNextQuestion}
-              className="liquid-glass-strong flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold text-white transition-all hover:scale-[1.02]">
-              {!isPro && currentQ === freeLimit - 1 ? <><Lock className="h-4 w-4 text-[#93f72b]" /> Câu tiếp theo</> : <>Câu tiếp theo <CaretRight className="h-4 w-4 text-[#93f72b]" /></>}
+          {currentQ < QUESTIONS.length - 1 ? (
+            <button type="button" onClick={handleNextQuestion} disabled={nextLocked}
+              title={nextLocked ? "Đợi HR nói xong rồi mới sang câu tiếp theo" : undefined}
+              className="liquid-glass-strong flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold text-white transition-all hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100">
+              {nextLocked ? "Đợi HR nói xong" : "Câu tiếp theo"} <CaretRight className="h-4 w-4 text-[#93f72b]" />
             </button>
           ) : (
-            <button type="button" onClick={handleNextQuestion}
-              className="liquid-glass-strong flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold text-white transition-all hover:scale-[1.02]">
-              Hoàn thành <CheckCircle className="h-4 w-4 text-[#93f72b]" />
+            <button type="button" onClick={handleNextQuestion} disabled={nextLocked}
+              title={nextLocked ? "Đợi HR nói xong rồi mới hoàn thành" : undefined}
+              className="liquid-glass-strong flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold text-white transition-all hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100">
+              {nextLocked ? "Đợi HR nói xong" : "Hoàn thành"} <CheckCircle className="h-4 w-4 text-[#93f72b]" />
             </button>
           )}
         </div>

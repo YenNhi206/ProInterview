@@ -8,9 +8,46 @@ const jsonHeaders = {
 };
 
 /**
- * Tạo phiên phỏng vấn AI, attach competencyProfile + questions vào session ngay khi tạo.
+ * IV-08: vị trí có kịch bản phỏng vấn đã duyệt, kèm mốc lương (`salaryBands`).
+ * @returns {{ success, roles?: { key, name, level, salaryBands }[], error? }}
+ */
+export async function getInterviewRoles() {
+  if (!hasAuthCredentials()) return { success: false, error: "Chưa đăng nhập." };
+  try {
+    const res = await authFetch("/api/interviews/roles", { headers: { Accept: "application/json" } });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok || !body.success) return { success: false, error: body.error || `Lỗi ${res.status}` };
+    return { success: true, roles: body.roles ?? [] };
+  } catch {
+    return { success: false, error: "Không kết nối được backend." };
+  }
+}
+
+/**
+ * IV-08: xem trước kế hoạch buổi (không trừ lượt): khoảng lương, kỹ năng sẽ được hỏi kèm lý do, `seed`.
+ * @param {{ roleCategory, salary, cvText?, jdText?, cvId?, jobPostId? }} input
+ */
+export async function previewInterviewPlan(input) {
+  if (!hasAuthCredentials()) return { success: false, error: "Chưa đăng nhập." };
+  try {
+    const res = await authFetch("/api/interviews/sessions/plan-preview", {
+      method: "POST",
+      headers: { ...jsonHeaders },
+      body: JSON.stringify(input),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok || !body.success) return { success: false, error: body.error || `Lỗi ${res.status}` };
+    return { success: true, preview: body.preview };
+  } catch {
+    return { success: false, error: "Không kết nối được backend." };
+  }
+}
+
+/**
+ * Tạo phiên phỏng vấn AI. IV-08: gửi `roleCategory`, `salary`, CV/JD (và `seed` từ bản xem trước) → server chọn câu
+ * theo kịch bản đã duyệt; client không gửi câu hỏi.
  * @param {string} hrGender
- * @param {{ questions?, inferredRole?, inferredSeniority?, competencyProfile?, coverageScore? }} sessionData
+ * @param {{ roleCategory?, salary?, seed?, cvText?, jdText?, cvId?, jobPostId?, position? }} sessionData
  */
 export async function createInterviewSession(hrGender = "female", sessionData = {}) {
   if (!hasAuthCredentials()) return { success: false, error: "Chưa đăng nhập." };
@@ -35,62 +72,8 @@ export async function createInterviewSession(hrGender = "female", sessionData = 
       sessionId: String(id),
       questions: Array.isArray(body.session?.questions) ? body.session.questions : [],
       companyQuestions: Array.isArray(body.session?.companyQuestions) ? body.session.companyQuestions : [],
+      plan: body.session?.plan ?? null,
     };
-  } catch {
-    return { success: false, error: "Không kết nối được backend." };
-  }
-}
-
-/**
- * Sinh 5 câu hỏi phỏng vấn cá nhân hóa từ CV + JD qua LLM.
- * @param {{ cvText?, jdText?, position?, field?, level? }} params
- * @returns {{ success, questions, inferredRole, inferredSeniority, competencyProfile, coverageScore }}
- */
-export async function generateInterviewQuestions({ cvText = "", jdText = "", position = "", field = "", level = "" } = {}) {
-  if (!hasAuthCredentials()) return { success: false, error: "Chưa đăng nhập." };
-  try {
-    const res = await authFetch("/api/interviews/generate-questions", {
-      method: "POST",
-      headers: { ...jsonHeaders },
-      body: JSON.stringify({ cvText, jdText, position, field, level }),
-    });
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok || !body.success) {
-      return { success: false, error: body.error || `Lỗi ${res.status}` };
-    }
-    return {
-      success:           true,
-      questions:         body.questions,
-      inferredRole:      body.inferredRole,
-      inferredSeniority: body.inferredSeniority,
-      competencyProfile: body.competencyProfile,
-      coverageScore:     body.coverageScore,
-    };
-  } catch {
-    return { success: false, error: "Không kết nối được backend." };
-  }
-}
-
-/**
- * Sinh 2 câu hỏi cá nhân hóa GIỮA buổi phỏng vấn — dựa trên CV/JD + câu trả lời thật của
- * ứng viên cho 3 câu baseline. Chỉ Pro user gọi tới (free user dừng ở 3 câu baseline).
- * @param {string} sessionId
- * @param {{ cvText?, jdText?, position?, field?, level?, baselineAnswers: {questionIndex:number, transcript:string}[] }} params
- * @returns {{ success, questions, error? }}
- */
-export async function generateFollowUpQuestions(sessionId, { cvText = "", jdText = "", position = "", field = "", level = "", baselineAnswers = [] } = {}) {
-  if (!hasAuthCredentials() || !sessionId) return { success: false, error: "Thiếu phiên." };
-  try {
-    const res = await authFetch(`/api/interviews/sessions/${encodeURIComponent(sessionId)}/generate-followup-questions`, {
-      method: "POST",
-      headers: { ...jsonHeaders },
-      body: JSON.stringify({ cvText, jdText, position, field, level, baselineAnswers }),
-    });
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok || !body.success) {
-      return { success: false, error: body.error || `Lỗi ${res.status}` };
-    }
-    return { success: true, questions: body.questions ?? [] };
   } catch {
     return { success: false, error: "Không kết nối được backend." };
   }
@@ -156,6 +139,10 @@ export async function evaluateInterviewSession(sessionId, answers = [], question
     }
     return {
       success:               true,
+      // IV-11: `pending_review` = moderator chưa chốt, `evaluation` null; null = buổi cũ (chấm tự động).
+      evaluationStatus:      body.evaluationStatus ?? null,
+      // IV-13: buổi đã chốt — { reviewedAt, mode, strengths[], improvements[] }; buổi cũ null.
+      review:                body.review ?? null,
       evaluation:            body.evaluation,
       overallScore:          body.overallScore,
       generalComment:        body.generalComment,
@@ -175,18 +162,81 @@ export async function evaluateInterviewSession(sessionId, answers = [], question
  * Lưu câu trả lời + behavioral data cho 1 câu hỏi. Fire-and-forget từ client.
  * Route: PATCH /api/interviews/sessions/:id
  * @param {string} sessionId
- * @param {{ questionIndex, questionText, transcript, durationSeconds, behavioralData?, redFlags? }} params
+ * IV-10: kèm `responseStatus` (answered | no_response | skipped) và `interactionEvents[] {type, at}`.
+ * @param {{ questionIndex, questionText, transcript, durationSeconds, behavioralData?, redFlags?, responseStatus?, interactionEvents? }} params
  */
-export async function saveAnswer(sessionId, { questionIndex, questionText, transcript, durationSeconds, behavioralData, redFlags }) {
+export async function saveAnswer(sessionId, { questionIndex, questionText, transcript, durationSeconds, behavioralData, redFlags, responseStatus, interactionEvents }) {
   if (!hasAuthCredentials() || !sessionId) return { success: false };
   try {
     const res = await authFetch(`/api/interviews/sessions/${encodeURIComponent(sessionId)}`, {
       method: "PATCH",
       headers: { ...jsonHeaders },
-      body: JSON.stringify({ questionIndex, questionText, transcript, durationSeconds, behavioralData, redFlags }),
+      body: JSON.stringify({ questionIndex, questionText, transcript, durationSeconds, behavioralData, redFlags, responseStatus, interactionEvents }),
     });
     const body = await res.json().catch(() => ({}));
     return res.ok && body.success ? { success: true } : { success: false };
+  } catch {
+    return { success: false };
+  }
+}
+
+/**
+ * IV-10: ngưỡng im lặng của buổi (chụp lúc tạo, IV-18) và chữ câu nhắc đã duyệt.
+ * @returns {Promise<{ success: boolean, silence?: object, promptLines?: Record<string, string> }>}
+ */
+export async function getInterviewRoomConfig(sessionId) {
+  if (!hasAuthCredentials() || !sessionId) return { success: false };
+  try {
+    const res = await authFetch(`/api/interviews/sessions/${encodeURIComponent(sessionId)}/room-config`, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+    });
+    const body = await res.json().catch(() => ({}));
+    return res.ok && body.success
+      ? {
+        success: true,
+        silence: body.silence,
+        promptLines: body.promptLines,
+        promptVideos: body.promptVideos ?? {},
+        probes: body.probes ?? { enabled: false, stages: [] },
+      }
+      : { success: false };
+  } catch {
+    return { success: false };
+  }
+}
+
+/**
+ * IV-15: xin câu đào sâu đã duyệt cho câu vừa trả lời (gói Pro). `probe: null` khi không hỏi hoặc lỗi:
+ * phòng phỏng vấn đi tiếp câu sau như bình thường.
+ * @returns {Promise<{ key: string, text: string } | null>}
+ */
+export async function requestInterviewProbe(sessionId, { questionIndex, transcript }) {
+  if (!hasAuthCredentials() || !sessionId) return null;
+  try {
+    const res = await authFetch(`/api/interviews/sessions/${encodeURIComponent(sessionId)}/probe`, {
+      method: "POST",
+      headers: { ...jsonHeaders },
+      body: JSON.stringify({ questionIndex, transcript }),
+    });
+    const body = await res.json().catch(() => ({}));
+    return res.ok && body.success && body.probe?.text ? body.probe : null;
+  } catch {
+    return null;
+  }
+}
+
+/** IV-15: lưu câu trả lời cho câu đào sâu. */
+export async function saveInterviewProbeAnswer(sessionId, { questionIndex, transcript, durationSeconds }) {
+  if (!hasAuthCredentials() || !sessionId) return { success: false };
+  try {
+    const res = await authFetch(`/api/interviews/sessions/${encodeURIComponent(sessionId)}/probe`, {
+      method: "PATCH",
+      headers: { ...jsonHeaders },
+      body: JSON.stringify({ questionIndex, transcript, durationSeconds }),
+    });
+    const body = await res.json().catch(() => ({}));
+    return { success: Boolean(res.ok && body.success) };
   } catch {
     return { success: false };
   }
@@ -420,22 +470,24 @@ export async function analyzeEmotion(audioBlob, type = "audio") {
 // ── D-ID Avatar — Pre-generation ─────────────────────────────────────────────
 
 /**
- * Pre-generate tất cả video phỏng vấn trước khi bắt đầu (sync — đợi ~60-90s).
- * Render song song tất cả câu hỏi → D-ID Express API → trả mảng video URLs.
+ * Pre-generate video các câu của buổi phỏng vấn (sync — đợi ~60-90s khi chưa có cache).
+ * IV-08: server đọc câu theo `sessionId` + chỉ số câu, không nhận chữ tự do.
  *
- * @param {string[]} questions - Danh sách câu hỏi text
+ * @param {string} sessionId
  * @param {object} [opts]
+ * @param {number[]} [opts.questionIndexes] - bỏ trống = mọi câu của buổi; `videoUrls[i]` ứng với `questionIndexes[i]`
  * @param {"female"|"male"} [opts.gender="female"]
  * @param {string} [opts.voiceId] - ElevenLabs voice ID override
  * @returns {{ success, videoUrls: string[], errors, durationMs, cacheHits }}
  */
-export async function pregenerateInterviewVideos(questions, opts = {}) {
+export async function pregenerateInterviewVideos(sessionId, opts = {}) {
   if (!hasAuthCredentials()) return { success: false, error: "Chưa đăng nhập." };
+  if (!sessionId) return { success: false, error: "Thiếu phiên." };
   try {
     const res = await authFetch("/api/ai/interview/pregenerate", {
       method:  "POST",
       headers: { ...jsonHeaders },
-      body:    JSON.stringify({ questions, ...opts }),
+      body:    JSON.stringify({ sessionId, ...opts }),
     });
     const body = await res.json().catch(() => ({}));
     if (!res.ok || !body.success) return { success: false, error: body.error ?? `Lỗi ${res.status}` };
@@ -480,17 +532,17 @@ export async function pregenerateBaselineVideos(gender = "male") {
 
 /**
  * Bắt đầu pre-generation job async — trả jobId ngay, dùng pollPregenJob() để theo dõi.
- * @param {string[]} questions
- * @param {object} [opts] - { gender, voiceId }
+ * @param {string} sessionId
+ * @param {object} [opts] - { questionIndexes, gender, voiceId }
  * @returns {{ success, jobId, total, status }}
  */
-export async function startPregenJob(questions, opts = {}) {
+export async function startPregenJob(sessionId, opts = {}) {
   if (!hasAuthCredentials()) return { success: false, error: "Chưa đăng nhập." };
   try {
     const res = await authFetch("/api/ai/interview/pregen/start", {
       method:  "POST",
       headers: { ...jsonHeaders },
-      body:    JSON.stringify({ questions, ...opts }),
+      body:    JSON.stringify({ sessionId, ...opts }),
     });
     const body = await res.json().catch(() => ({}));
     if (!res.ok || !body.success) return { success: false, error: body.error ?? `Lỗi ${res.status}` };

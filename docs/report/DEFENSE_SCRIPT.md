@@ -12,7 +12,7 @@
 | 6 | Kiểm service Python CV/JD | Mở `<CV_ANALYZER_URL>/health` | Trả 200. Nếu lỗi: `/api/cv/analyze*` trả 503, bỏ phần best-fit ở B3 |
 | 7 | Kiểm JaaS | Mở phòng một buổi bất kỳ (ví dụ vòng luyện seed `QA: seed buổi 08:00–09:00`); xem domain phòng là `8x8.vc` | Nếu thấy `meet.jit.si` thì thiếu `JAAS_*` trên Render: phòng bị cắt sau ~5 phút, không vào phòng khi demo |
 | 8 | Kiểm tài khoản Admin | Seed **không** tạo admin. Đăng nhập tài khoản admin production hiện có | Vào được `/admin` |
-| 9 | Nâng gói Pro cho ứng viên | Admin `/admin/users` → mở `candidate.demo@prointerview.vn` → đổi gói Pro | Navbar ứng viên có nhãn Pro (để có 2 câu follow-up) |
+| 9 | Nâng gói Pro cho ứng viên | Admin `/admin/users` → mở `candidate.demo@prointerview.vn` → đổi gói Pro | Navbar ứng viên có nhãn Pro (buổi Pro có 7 + 1 câu và câu đào sâu, IV-15) |
 | 10 | Mở sẵn cửa sổ | Mỗi vai trò một Chrome profile, đã đăng nhập: C, HR-F, HR-V, PM, MT, Admin | Không phải gõ mật khẩu khi demo (sai nhiều lần bị `lockUntil`) |
 | 11 | Mở sẵn video dự phòng | Quay sẵn B3 (phòng phỏng vấn có avatar nói) và B8 (vào phòng vòng luyện) | File mở được offline |
 | 12 | Thiết bị | Micro, camera, tắt thông báo, zoom trình duyệt 110 – 125% | |
@@ -612,8 +612,8 @@ Không. Các buổi nhận `floor(T/n)`, buổi cuối nhận `T − (n−1)·fl
 **12. Có lưu video khuôn mặt không?**
 Không lưu. Ánh mắt và độ ổn định đầu tính trên trình duyệt. Mỗi câu gửi một khung hình sang Google Vision để đọc cảm xúc, chỉ khi đã đồng ý camera; server chỉ lưu điểm số. Chưa có test tự động khẳng định "không có ảnh trong DB, Cloudinary, uploads"; mới có test cổng đồng ý.
 
-**13. Tại sao phỏng vấn free chỉ có 5 câu, Pro mới có follow-up?**
-Câu baseline và câu doanh nghiệp là câu cố định nên dựng video trước và cache được, chi phí gần như 0. Câu follow-up sinh riêng cho từng ứng viên nên phải render video mới mỗi lần (tốn tiền, chậm), chỉ dành cho gói trả phí.
+**13. Free và Pro khác nhau thế nào trong phỏng vấn AI?**
+Từ 12/2026 mọi câu là câu đã duyệt trong kịch bản của vị trí: Free 5 câu chấm + 1 câu kết thúc, Pro 7 + 1, cộng tối đa 2 câu doanh nghiệp. Pro có thêm câu đào sâu: AI chọn 1 trong 5 câu cố định khi câu trả lời thiếu chi tiết, không tự viết câu. Vì câu cố định nên video render trước một lần (`warmup:interview-videos`) và dùng chung, chi phí mỗi buổi gần như 0. Trước 12/2026 Pro có 2 câu follow-up do LLM sinh; đã gỡ ở IV-09. Chi tiết: `SLIDE_AI_INTERVIEW_FLOW.md`.
 
 **14. Theo dõi chi phí AI thế nào?**
 Mỗi lời gọi LLM, TTS, video ghi một `CostEvent` theo loại. Ngưỡng ngày theo loại (ví dụ chấm rubric mặc định 2 USD hoặc 300 lần) vượt thì gửi Slack. Sàng lọc khóa dùng model rẻ riêng (`LLM_PRESCREEN_MODEL`).
