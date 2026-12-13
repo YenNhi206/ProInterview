@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { moderatorApi } from "../../api/moderatorApi.js";
 import { tryApi } from "../../utils/shared/apiToast.js";
 import { ModeratorPageHeader } from "./ModeratorPageHeader.jsx";
@@ -25,6 +25,7 @@ const btnGhost = "inline-flex items-center rounded-xl border border-slate-200 bg
 
 /** IV-12: danh sách buổi phỏng vấn AI chờ Platform Moderator duyệt và chốt kết quả. */
 export function ModeratorSessionReviews() {
+  const navigate = useNavigate();
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [page, setPage] = useState(1);
   const [items, setItems] = useState([]);
@@ -47,6 +48,14 @@ export function ModeratorSessionReviews() {
   useEffect(() => {
     load();
   }, [load]);
+
+  /** Bấm chỗ nào trên dòng cũng mở buổi; Ctrl/Cmd/chuột giữa mở tab mới; đang bôi đen chữ thì không mở. */
+  const openRow = (id) => (e) => {
+    if (window.getSelection?.()?.toString()) return;
+    const url = `/moderator/session-reviews/${id}`;
+    if (e.ctrlKey || e.metaKey || e.button === 1) window.open(url, "_blank", "noopener");
+    else navigate(url);
+  };
 
   const setFilter = (key) => (value) => {
     setPage(1);
@@ -85,10 +94,20 @@ export function ModeratorSessionReviews() {
               {loading && items.length === 0 ? <tr><td colSpan={5} className="px-4 py-8 text-center text-slate-500">Đang tải…</td></tr> : null}
               {!loading && items.length === 0 ? <tr><td colSpan={5} className="px-4 py-8 text-center text-slate-500">Không có buổi nào cần duyệt.</td></tr> : null}
               {items.map((it, index) => (
-                <tr key={it._id} className="border-t border-slate-100 hover:bg-violet-50/40">
+                <tr
+                  key={it._id}
+                  className="cursor-pointer border-t border-slate-100 hover:bg-violet-50/40"
+                  onClick={openRow(it._id)}
+                  onAuxClick={(e) => { if (e.button === 1) openRow(it._id)(e); }}
+                >
                   <td className="px-4 py-3 text-xs font-bold tabular-nums text-slate-500">{(page - 1) * PAGE_SIZE + index + 1}</td>
                   <td className="px-4 py-3">
-                    <Link to={`/moderator/session-reviews/${it._id}`} className="font-medium text-[#6E35E8] hover:underline">
+                    <Link
+                      to={`/moderator/session-reviews/${it._id}`}
+                      className="font-medium text-[#6E35E8] hover:underline"
+                      onClick={(e) => e.stopPropagation()}
+                      onAuxClick={(e) => e.stopPropagation()}
+                    >
                       {it.session?.inferredRole || it.session?.roleCategory || "Buổi phỏng vấn AI"}
                     </Link>
                     {it.session?.tier ? <span className="ml-2 text-xs font-semibold uppercase text-slate-500">{it.session.tier}</span> : null}
