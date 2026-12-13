@@ -12,6 +12,7 @@ import {
   reviewNoteError,
   statRows,
   statusBadge,
+  backtestVerdict,
 } from "./aiImprovements.js";
 
 describe("aiImprovements (AI-06)", () => {
@@ -44,8 +45,23 @@ describe("aiImprovements (AI-06)", () => {
     assert.equal(by.within1.trend, "same");
     assert.equal(by.n.trend, null);
     assert.equal(by.exact.after, "100%");
+    assert.equal(by.mae.delta, "−0,75");
+    assert.equal(by.exact.delta, "+75%");
+    assert.equal(by.within1.delta, "");
+    assert.ok(by.mae.hint.length > 0);
     assert.equal(maeChangeText({ gold: { before: { mae: 0.75 }, after: { mae: 0 } } }), "0,75 → 0");
     assert.equal(maeChangeText(null), "—");
+  });
+
+  it("câu kết luận backtest", () => {
+    assert.equal(backtestVerdict(null).trend, null);
+    assert.equal(backtestVerdict({ status: "running" }).tone, "info");
+    assert.equal(backtestVerdict({ status: "failed", error: "x" }).detail, "x");
+    const better = backtestVerdict({ status: "done", verdict: "better", gold: { before: { mae: 0.5 }, after: { mae: 0.25 } } });
+    assert.equal(better.tone, "success");
+    assert.match(better.detail, /0,5 → 0,25/);
+    assert.equal(backtestVerdict({ status: "done", verdict: "worse" }).trend, "worse");
+    assert.equal(backtestVerdict({ status: "done", verdict: "same" }).trend, "same");
   });
 
   it("ví dụ mới = có ở bản sau, chưa có ở bản trước", () => {

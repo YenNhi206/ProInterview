@@ -28,6 +28,9 @@ export const moderatorApi = {
   /** @param {{ status?, competencyId?, source?, stage?, questionType?, difficulty?, skillKey?, roleCategory?, q?, sort?, page?, limit? }} params */
   listQuestions: (params = {}) => authedFetch(`/api/moderator/questions${toQuery(params)}`),
   getQuestion: (id) => authedFetch(`/api/moderator/questions/${id}`),
+  /** Ngân hàng câu xếp theo kịch bản của một vai trò: `{ script, scriptInUse, skills, questions[] (có servable) }`. */
+  getQuestionBankOverview: (roleCategory) =>
+    authedFetch(`/api/moderator/questions/overview${toQuery({ roleCategory })}`),
   createQuestion: (body) => authedFetch("/api/moderator/questions", { method: "POST", body: JSON.stringify(body) }),
   /** IV-03: AI sinh câu nháp mở rộng theo kỹ năng. Body `{ roleCategory, skillKey, difficulty?, count? }` → câu `pending_review`. */
   generateBankQuestions: (body) =>

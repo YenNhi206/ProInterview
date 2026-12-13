@@ -48,3 +48,17 @@ export function rubricPendingHint(rubrics) {
   if (!rubrics.pendingReview) return "Không có rubric nào đang chờ";
   return `${rubrics.pendingOver7d ?? 0} chờ quá 7 ngày · lâu nhất ${formatHours(rubrics.oldestPendingHours)}`;
 }
+
+const isoDay = (d) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/**
+ * Kỳ nhanh trên `/moderator/quality`: "30" → để trống (server mặc định 30 ngày gần nhất);
+ * "7" / "90" → `from` là ngày cách hôm nay N − 1 ngày (tính cả hôm nay), `to` trống.
+ */
+export function rangeFromPreset(id, today = new Date()) {
+  const days = Number(id);
+  if (!Number.isFinite(days) || days <= 0 || days === 30) return { from: "", to: "" };
+  const from = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (days - 1));
+  return { from: isoDay(from), to: "" };
+}

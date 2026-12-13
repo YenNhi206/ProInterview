@@ -1,14 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
+  AlertTriangle,
   ArrowRight,
   Building2,
+  CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  EyeOff,
+  FileText,
   FlaskConical,
+  Lightbulb,
   Loader2,
+  Minus,
   RefreshCw,
+  ShieldCheck,
   Sparkles,
+  Users,
   X,
 } from "lucide-react";
 import { moderatorApi } from "../../api/moderatorApi.js";
@@ -19,6 +28,7 @@ import {
   AI_IMPROVEMENT_TABS,
   REVIEW_ACTIONS,
   backtestBadge,
+  backtestVerdict,
   confirmText,
   evidenceText,
   formatDateTime,
@@ -53,6 +63,7 @@ const TONE = {
   neutral: "border-white/15 bg-white/5 text-slate-300",
 };
 const TREND = { better: "text-emerald-300", worse: "text-amber-300", same: "text-slate-300" };
+const TREND_TONE = { better: "success", worse: "warning", same: "neutral" };
 
 const BTN_BASE =
   "inline-flex items-center justify-center gap-2 rounded-full font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#93f72b]";
@@ -69,6 +80,24 @@ function Badge({ tone = "neutral", children }) {
       {children}
     </span>
   );
+}
+
+/** "eval-v1 → eval-v3" dạng viên. */
+function VersionFlow({ before, after }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-slate-300">
+      {before || "—"}
+      <ArrowRight size={12} className="shrink-0 text-slate-500" aria-hidden />
+      <span className="text-white">{after || "—"}</span>
+    </span>
+  );
+}
+
+function TrendIcon({ trend, size = 14 }) {
+  if (trend === "better") return <CheckCircle2 size={size} className="shrink-0" aria-hidden />;
+  if (trend === "worse") return <AlertTriangle size={size} className="shrink-0" aria-hidden />;
+  if (trend === "same") return <Minus size={size} className="shrink-0" aria-hidden />;
+  return null;
 }
 
 export function ModeratorAiImprovements() {
@@ -106,7 +135,7 @@ export function ModeratorAiImprovements() {
     <div className="space-y-5">
       <ModeratorPageHeader
         title="Cải tiến AI"
-        subtitle="Đề xuất sửa prompt rút ra từ các lượt kiểm duyệt và rubric doanh nghiệp. Xem bằng chứng và kết quả chấm thử trên bộ 20 câu chuẩn trước khi bật."
+        subtitle="Đề xuất sửa prompt rút ra từ lượt kiểm duyệt và rubric doanh nghiệp. Xem kết quả chấm thử trước khi bật."
       />
 
       <div className="flex flex-wrap items-center gap-2">
@@ -133,140 +162,84 @@ export function ModeratorAiImprovements() {
             );
           })}
         </div>
+        {!firstLoad && !error ? (
+          <span className="text-xs font-semibold tabular-nums text-slate-400">{data.total} đề xuất</span>
+        ) : null}
         <button type="button" data-button-surface="none" onClick={load} className={`${BTN.small} ml-auto`}>
           <RefreshCw size={14} className={loading ? "animate-spin" : ""} aria-hidden />
           Tải lại
         </button>
       </div>
 
-      <section className="rounded-[20px] border border-white/10 bg-[#18113c]/80 backdrop-blur-xl">
-        {error ? (
-          <div role="alert" className="m-5 flex flex-col gap-3 rounded-[12px] border border-red-400/30 bg-red-500/10 p-4 text-sm text-red-300 sm:flex-row sm:items-center">
-            <span className="inline-flex items-center gap-2">
-              <AlertCircle size={16} className="shrink-0" aria-hidden />
-              {error}
-            </span>
-            <button type="button" data-button-surface="none" onClick={load} className={`${BTN.small} sm:ml-auto`}>
-              Thử lại
+      {error ? (
+        <div role="alert" className="flex flex-col gap-3 rounded-[12px] border border-red-400/30 bg-red-500/10 p-4 text-sm text-red-300 sm:flex-row sm:items-center">
+          <span className="inline-flex items-center gap-2">
+            <AlertCircle size={16} className="shrink-0" aria-hidden />
+            {error}
+          </span>
+          <button type="button" data-button-surface="none" onClick={load} className={`${BTN.small} sm:ml-auto`}>
+            Thử lại
+          </button>
+        </div>
+      ) : firstLoad ? (
+        <div role="status" className="space-y-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-24 animate-pulse rounded-[16px] bg-white/10" />
+          ))}
+          <span className="sr-only">Đang tải…</span>
+        </div>
+      ) : data.proposals.length === 0 ? (
+        <section className="flex flex-col items-center rounded-[20px] border border-white/10 bg-[#18113c]/80 px-5 py-12 text-center backdrop-blur-xl">
+          <Sparkles size={36} className="text-[#c4b5fd]" aria-hidden />
+          <h3 className="mt-3 text-base font-bold text-white">Chưa có đề xuất nào</h3>
+          <p className="mt-1 max-w-md text-sm text-slate-400">
+            Hệ thống tự tạo đề xuất mỗi ngày khi một nhóm năng lực có đủ 5 lượt chấm lại, hoặc khi ≥ 3 doanh nghiệp có rubric đã duyệt cho cùng năng lực.
+          </p>
+          {tab !== "all" ? (
+            <button type="button" data-button-surface="none" onClick={() => setTab("all")} className={`${BTN.secondary} mt-4`}>
+              Xem tất cả đề xuất
             </button>
-          </div>
-        ) : firstLoad ? (
-          <div role="status" className="space-y-3 p-5">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="h-14 animate-pulse rounded-[12px] bg-white/10" />
+          ) : null}
+        </section>
+      ) : (
+        <>
+          {loading ? <p className="text-xs font-semibold text-slate-400">Đang tải…</p> : null}
+          <ul className="space-y-3">
+            {data.proposals.map((p) => (
+              <li key={p._id}>
+                <ProposalCard proposal={p} competencyNames={competencyNames} onOpen={() => setOpenId(p._id)} />
+              </li>
             ))}
-            <span className="sr-only">Đang tải…</span>
-          </div>
-        ) : data.proposals.length === 0 ? (
-          <div className="flex flex-col items-center px-5 py-12 text-center">
-            <Sparkles size={36} className="text-[#c4b5fd]" aria-hidden />
-            <h3 className="mt-3 text-base font-bold text-white">Chưa có đề xuất nào</h3>
-            <p className="mt-1 max-w-md text-sm text-slate-400">
-              Hệ thống tự tạo đề xuất mỗi ngày khi một nhóm năng lực có đủ 5 lượt chấm lại, hoặc khi ≥ 3 doanh nghiệp có rubric đã duyệt cho cùng năng lực.
-            </p>
-            {tab !== "all" ? (
-              <button type="button" data-button-surface="none" onClick={() => setTab("all")} className={`${BTN.secondary} mt-4`}>
-                Xem tất cả đề xuất
+          </ul>
+          {totalPages > 1 ? (
+            <div className="flex items-center justify-end gap-2 text-xs font-semibold text-slate-400">
+              <button
+                type="button"
+                data-button-surface="none"
+                aria-label="Trang trước"
+                disabled={page <= 1}
+                onClick={() => setPage((n) => n - 1)}
+                className={`${BTN_BASE} h-10 w-10 border border-white/15 bg-white/5 text-white`}
+              >
+                <ChevronLeft size={16} aria-hidden />
               </button>
-            ) : null}
-          </div>
-        ) : (
-          <>
-            {loading ? <p className="px-5 pt-3 text-xs font-semibold text-slate-400">Đang tải…</p> : null}
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] text-left text-sm">
-                <thead className="border-b border-white/10 text-xs font-black uppercase tracking-wider text-slate-500">
-                  <tr>
-                    <th scope="col" className="px-5 py-3">Nhóm</th>
-                    <th scope="col" className="px-3 py-3">Bằng chứng</th>
-                    <th scope="col" className="px-3 py-3">Version</th>
-                    <th scope="col" className="px-3 py-3">Backtest AI-01</th>
-                    <th scope="col" className="px-3 py-3">Trạng thái</th>
-                    <th scope="col" className="px-5 py-3 text-right">
-                      <span className="sr-only">Thao tác</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/10">
-                  {data.proposals.map((p) => {
-                    const bt = backtestBadge(p.backtest);
-                    const st = statusBadge(p.status);
-                    return (
-                      <tr key={p._id} className="align-top">
-                        <td className="px-5 py-3">
-                          <p className="font-bold text-white">{groupLabel(p, competencyNames)}</p>
-                          <p className="mt-0.5 text-xs font-semibold text-slate-400">
-                            {kindLabel(p.kind)} · {targetLabel(p.target)}
-                          </p>
-                        </td>
-                        <td className="px-3 py-3 text-slate-300">
-                          <span className="inline-flex items-center gap-1.5">
-                            {p.kind === "rubric_anchor" ? <Building2 size={14} className="shrink-0 text-[#c4b5fd]" aria-hidden /> : null}
-                            {evidenceText(p)}
-                          </span>
-                          <p className="mt-0.5 text-xs font-semibold text-slate-400">{formatDateTime(p.createdAt)}</p>
-                        </td>
-                        <td className="px-3 py-3">
-                          <span className="inline-flex items-center gap-1.5 font-semibold tabular-nums text-slate-300">
-                            {p.before?.version || "—"}
-                            <ArrowRight size={14} className="shrink-0 text-slate-500" aria-hidden />
-                            {p.after?.version || "—"}
-                          </span>
-                        </td>
-                        <td className="px-3 py-3">
-                          <Badge tone={bt.tone}>
-                            {bt.running ? <Loader2 size={12} className="animate-spin" aria-hidden /> : null}
-                            {bt.label}
-                          </Badge>
-                          {p.backtest?.status === "done" ? (
-                            <p className="mt-1 text-xs font-semibold tabular-nums text-slate-400">Lệch TB {maeChangeText(p.backtest)}</p>
-                          ) : null}
-                        </td>
-                        <td className="px-3 py-3">
-                          <Badge tone={st.tone}>{st.label}</Badge>
-                          {isAutoRejected(p) ? <p className="mt-1 text-xs font-semibold text-slate-400">Hệ thống tự loại</p> : null}
-                        </td>
-                        <td className="px-5 py-3 text-right">
-                          <button type="button" data-button-surface="none" onClick={() => setOpenId(p._id)} className={BTN.small}>
-                            Xem chi tiết
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+              <span className="tabular-nums">
+                Trang {page}/{totalPages}
+              </span>
+              <button
+                type="button"
+                data-button-surface="none"
+                aria-label="Trang sau"
+                disabled={page >= totalPages}
+                onClick={() => setPage((n) => n + 1)}
+                className={`${BTN_BASE} h-10 w-10 border border-white/15 bg-white/5 text-white`}
+              >
+                <ChevronRight size={16} aria-hidden />
+              </button>
             </div>
-            {totalPages > 1 ? (
-              <div className="flex items-center justify-end gap-2 border-t border-white/10 px-5 py-3 text-xs font-semibold text-slate-400">
-                <button
-                  type="button"
-                  data-button-surface="none"
-                  aria-label="Trang trước"
-                  disabled={page <= 1}
-                  onClick={() => setPage((n) => n - 1)}
-                  className={`${BTN_BASE} h-10 w-10 border border-white/15 bg-white/5 text-white`}
-                >
-                  <ChevronLeft size={16} aria-hidden />
-                </button>
-                <span className="tabular-nums">
-                  Trang {page}/{totalPages}
-                </span>
-                <button
-                  type="button"
-                  data-button-surface="none"
-                  aria-label="Trang sau"
-                  disabled={page >= totalPages}
-                  onClick={() => setPage((n) => n + 1)}
-                  className={`${BTN_BASE} h-10 w-10 border border-white/15 bg-white/5 text-white`}
-                >
-                  <ChevronRight size={16} aria-hidden />
-                </button>
-              </div>
-            ) : null}
-          </>
-        )}
-      </section>
+          ) : null}
+        </>
+      )}
 
       {openId ? (
         <ProposalDialog
@@ -277,6 +250,60 @@ export function ModeratorAiImprovements() {
         />
       ) : null}
     </div>
+  );
+}
+
+/** Một đề xuất trong danh sách: cả thẻ bấm được để mở chi tiết. */
+function ProposalCard({ proposal: p, competencyNames, onOpen }) {
+  const bt = backtestBadge(p.backtest);
+  const st = statusBadge(p.status);
+  const done = p.backtest?.status === "done";
+  const KindIcon = p.kind === "rubric_anchor" ? Building2 : Sparkles;
+  return (
+    <button
+      type="button"
+      data-button-surface="none"
+      onClick={onOpen}
+      className="group flex w-full flex-col gap-4 rounded-[16px] border border-white/10 bg-[#18113c]/80 p-4 text-left backdrop-blur-xl transition-colors hover:border-violet-400/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#93f72b] sm:flex-row sm:items-center sm:p-5"
+    >
+      <div className="flex min-w-0 flex-1 items-start gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] border border-violet-400/30 bg-violet-400/10 text-[#c4b5fd]">
+          <KindIcon size={18} aria-hidden />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="truncate text-base font-bold text-white">{groupLabel(p, competencyNames)}</p>
+            <Badge tone={st.tone}>{st.label}</Badge>
+          </div>
+          <p className="mt-0.5 text-xs font-semibold text-slate-400">
+            {kindLabel(p.kind)} · {targetLabel(p.target)}
+          </p>
+          <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-400">
+            <span className="text-slate-300">{evidenceText(p)}</span>
+            <span aria-hidden>·</span>
+            <span>{formatDateTime(p.createdAt)}</span>
+            {isAutoRejected(p) ? (
+              <>
+                <span aria-hidden>·</span>
+                <span>Hệ thống tự loại</span>
+              </>
+            ) : null}
+          </p>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3 sm:shrink-0 sm:justify-end">
+        <VersionFlow before={p.before?.version} after={p.after?.version} />
+        <div className="flex flex-col items-start gap-1 sm:items-end">
+          <Badge tone={bt.tone}>
+            {bt.running ? <Loader2 size={12} className="animate-spin" aria-hidden /> : <TrendIcon trend={done ? p.backtest.verdict : null} size={12} />}
+            {bt.label}
+          </Badge>
+          {done ? <span className="text-[11px] font-semibold tabular-nums text-slate-400">Lệch TB {maeChangeText(p.backtest)}</span> : null}
+        </div>
+        <ChevronRight size={18} className="hidden shrink-0 text-slate-500 transition-transform group-hover:translate-x-0.5 sm:block" aria-hidden />
+      </div>
+    </button>
   );
 }
 
@@ -374,6 +401,7 @@ function ProposalDialog({ id, competencyNames, onClose, onChanged }) {
   const actions = detail?.actions ?? {};
   const bt = p?.backtest;
   const running = isBacktestRunning(bt);
+  const hasFooter = p && (pending || p.status === "proposed" || actions.rebase || actions.reject || actions.rollback || actions.approve);
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4" onClick={() => !busy && onClose()}>
@@ -382,19 +410,25 @@ function ProposalDialog({ id, competencyNames, onClose, onChanged }) {
         aria-modal="true"
         aria-labelledby="ai-improvement-title"
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-t-[24px] border border-white/10 bg-[#18113c] p-5 sm:rounded-[24px] sm:p-6"
+        className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-t-[24px] border border-white/10 bg-[#18113c] sm:rounded-[24px]"
       >
-        <div className="flex items-start gap-3">
+        {/* Đầu hộp thoại */}
+        <div className="flex items-start gap-3 border-b border-white/10 p-5 sm:px-6">
           <div className="min-w-0 flex-1">
-            <h2 id="ai-improvement-title" className="text-lg font-black text-white">
-              {p ? `${kindLabel(p.kind)}: ${groupLabel(p, competencyNames)}` : "Đề xuất cải tiến AI"}
+            {p ? (
+              <p className="text-xs font-black uppercase tracking-wider text-slate-500">
+                {kindLabel(p.kind)} · {targetLabel(p.target)}
+              </p>
+            ) : null}
+            <h2 id="ai-improvement-title" className="mt-1 text-lg font-black text-white sm:text-xl">
+              {p ? groupLabel(p, competencyNames) : "Đề xuất cải tiến AI"}
             </h2>
             {p ? (
-              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <div className="mt-2 flex flex-wrap items-center gap-2">
                 <Badge tone={statusBadge(p.status).tone}>{statusBadge(p.status).label}</Badge>
-                <Badge tone="info">{targetLabel(p.target)}</Badge>
+                <VersionFlow before={p.before?.version} after={p.after?.version} />
                 <span className="text-xs font-semibold text-slate-400">
-                  Đang chạy: <span className="tabular-nums text-slate-300">{detail.activeVersion}</span>
+                  Đang chạy <span className="tabular-nums text-slate-300">{detail.activeVersion}</span>
                 </span>
               </div>
             ) : null}
@@ -411,41 +445,63 @@ function ProposalDialog({ id, competencyNames, onClose, onChanged }) {
           </button>
         </div>
 
-        {error ? (
-          <div role="alert" className="mt-4 flex flex-col gap-3 rounded-[12px] border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-300 sm:flex-row sm:items-center">
-            <span>{error}</span>
-            <button type="button" data-button-surface="none" onClick={fetchDetail} className={`${BTN.small} sm:ml-auto`}>
-              Thử lại
-            </button>
-          </div>
-        ) : !p ? (
-          <div role="status" className="mt-4 space-y-3">
-            <div className="h-16 animate-pulse rounded-[12px] bg-white/10" />
-            <div className="h-40 animate-pulse rounded-[12px] bg-white/10" />
-            <span className="sr-only">Đang tải…</span>
-          </div>
-        ) : (
-          <div className="mt-5 space-y-5">
-            {p.summary ? <p className="text-sm leading-relaxed text-slate-300">{p.summary}</p> : null}
+        {/* Nội dung */}
+        <div className="min-h-0 flex-1 overflow-y-auto p-5 sm:px-6">
+          {error ? (
+            <div role="alert" className="flex flex-col gap-3 rounded-[12px] border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-300 sm:flex-row sm:items-center">
+              <span>{error}</span>
+              <button type="button" data-button-surface="none" onClick={fetchDetail} className={`${BTN.small} sm:ml-auto`}>
+                Thử lại
+              </button>
+            </div>
+          ) : !p ? (
+            <div role="status" className="space-y-3">
+              <div className="h-20 animate-pulse rounded-[16px] bg-white/10" />
+              <div className="h-24 animate-pulse rounded-[16px] bg-white/10" />
+              <div className="h-48 animate-pulse rounded-[16px] bg-white/10" />
+              <span className="sr-only">Đang tải…</span>
+            </div>
+          ) : (
+            <div className="space-y-6">
+              <VerdictCard backtest={bt} />
 
-            <EvidenceBlock proposal={p} />
+              <Section icon={Lightbulb} title="Vì sao có đề xuất">
+                {p.summary ? <p className="mb-3 text-sm leading-relaxed text-slate-300">{p.summary}</p> : null}
+                <EvidenceStrip proposal={p} />
+              </Section>
 
-            <BacktestBlock backtest={bt} competencyNames={competencyNames} />
+              {bt?.status === "done" ? (
+                <Section
+                  icon={FlaskConical}
+                  title="Kết quả chấm thử"
+                  aside={bt.ranAt ? <span className="text-xs font-semibold tabular-nums text-slate-400">{formatDateTime(bt.ranAt)}</span> : null}
+                >
+                  <BacktestResult backtest={bt} competencyNames={competencyNames} />
+                </Section>
+              ) : null}
 
-            <ExamplesBlock proposal={p} />
+              <ExamplesBlock proposal={p} />
 
-            {p.review?.at ? (
-              <div className="rounded-[12px] border border-white/10 bg-white/[0.03] p-3 text-sm">
-                <p className="text-xs font-black uppercase tracking-wider text-slate-500">Xử lý</p>
-                <p className="mt-1 text-slate-300">
-                  {isAutoRejected(p) ? "Hệ thống" : p.review.by?.name || "Platform Moderator"} · {formatDateTime(p.review.at)}
-                </p>
-                {p.review.note ? <p className="mt-1 text-slate-400">{p.review.note}</p> : null}
-              </div>
-            ) : null}
+              {p.review?.at ? (
+                <Section icon={ShieldCheck} title="Đã xử lý">
+                  <div className="rounded-[12px] border border-white/10 bg-white/[0.03] p-3 text-sm">
+                    <p className="font-semibold text-slate-300">
+                      {isAutoRejected(p) ? "Hệ thống" : p.review.by?.name || "Platform Moderator"}
+                      <span className="text-slate-400"> · {formatDateTime(p.review.at)}</span>
+                    </p>
+                    {p.review.note ? <p className="mt-1 text-slate-400">{p.review.note}</p> : null}
+                  </div>
+                </Section>
+              ) : null}
+            </div>
+          )}
+        </div>
 
+        {/* Thao tác */}
+        {hasFooter ? (
+          <div className="border-t border-white/10 bg-white/[0.02] p-4 sm:px-6">
             {pending ? (
-              <div className="rounded-[16px] border border-white/10 bg-white/[0.03] p-4">
+              <div>
                 <p className="text-sm font-bold text-white">{REVIEW_ACTIONS[pending].label}?</p>
                 <p className="mt-1 text-sm text-slate-400">{confirmText(pending, p, detail.activeVersion)}</p>
                 {REVIEW_ACTIONS[pending].needsNote ? (
@@ -455,7 +511,7 @@ function ProposalDialog({ id, competencyNames, onClose, onChanged }) {
                     </label>
                     <textarea
                       id="ai-improvement-note"
-                      rows={4}
+                      rows={3}
                       value={note}
                       maxLength={1000}
                       onChange={(e) => setNote(e.target.value)}
@@ -469,7 +525,7 @@ function ProposalDialog({ id, competencyNames, onClose, onChanged }) {
                     {actionError}
                   </p>
                 ) : null}
-                <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <div className="mt-3 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                   <button type="button" data-button-surface="none" disabled={busy} onClick={() => setPending("")} className={BTN.secondary}>
                     Hủy
                   </button>
@@ -486,19 +542,21 @@ function ProposalDialog({ id, competencyNames, onClose, onChanged }) {
                 </div>
               </div>
             ) : (
-              <div className="space-y-2">
+              <div className="space-y-3">
                 {actionError ? (
                   <p role="alert" className="text-xs text-red-300">
                     {actionError}
                   </p>
                 ) : null}
                 {actions.rebase ? (
-                  <p className="rounded-[12px] border border-amber-400/30 bg-amber-400/10 p-3 text-sm text-amber-300">
-                    Prompt đang chạy {detail.activeVersion}, khác bản gốc {p.before?.version} của đề xuất (một đề xuất khác đã được bật).
-                    Dựng lại đề xuất trên bản đang chạy rồi backtest lại trước khi duyệt.
+                  <p className="flex items-start gap-2 rounded-[12px] border border-amber-400/30 bg-amber-400/10 p-3 text-sm text-amber-300">
+                    <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden />
+                    <span>
+                      Prompt đang chạy {detail.activeVersion}, khác bản gốc {p.before?.version} của đề xuất. Dựng lại trên bản đang chạy rồi chấm thử lại trước khi duyệt.
+                    </span>
                   </p>
                 ) : null}
-                <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
+                <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:items-center">
                   {p.status === "proposed" ? (
                     <button
                       type="button"
@@ -509,227 +567,287 @@ function ProposalDialog({ id, competencyNames, onClose, onChanged }) {
                       title={running ? "Backtest đang chạy" : undefined}
                     >
                       {running ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <FlaskConical size={16} aria-hidden />}
-                      {running ? "Đang backtest…" : bt ? "Backtest lại" : "Chạy backtest"}
+                      {running ? "Đang chấm thử…" : bt ? "Chấm thử lại" : "Chấm thử"}
                     </button>
                   ) : null}
-                  {actions.rebase ? (
-                    <button type="button" data-button-surface="none" disabled={busy || running} onClick={() => startAction("rebase")} className={BTN.secondary}>
-                      Dựng lại
-                    </button>
-                  ) : null}
-                  {actions.reject ? (
-                    <button type="button" data-button-surface="none" disabled={busy} onClick={() => startAction("reject")} className={BTN.danger}>
-                      Từ chối
-                    </button>
-                  ) : null}
-                  {actions.rollback ? (
-                    <button type="button" data-button-surface="none" disabled={busy} onClick={() => startAction("rollback")} className={BTN.danger}>
-                      Rollback
-                    </button>
-                  ) : null}
-                  {actions.approve ? (
-                    <button
-                      type="button"
-                      data-button-surface="none"
-                      disabled={busy || running}
-                      onClick={() => startAction("approve")}
-                      className={BTN.primary}
-                      title={running ? "Đợi backtest xong" : undefined}
-                    >
-                      Duyệt và bật
-                    </button>
-                  ) : null}
+                  <div className="flex flex-col-reverse gap-2 sm:ml-auto sm:flex-row">
+                    {actions.rebase ? (
+                      <button type="button" data-button-surface="none" disabled={busy || running} onClick={() => startAction("rebase")} className={BTN.secondary}>
+                        Dựng lại
+                      </button>
+                    ) : null}
+                    {actions.reject ? (
+                      <button type="button" data-button-surface="none" disabled={busy} onClick={() => startAction("reject")} className={BTN.danger}>
+                        Từ chối
+                      </button>
+                    ) : null}
+                    {actions.rollback ? (
+                      <button type="button" data-button-surface="none" disabled={busy} onClick={() => startAction("rollback")} className={BTN.danger}>
+                        Rollback
+                      </button>
+                    ) : null}
+                    {actions.approve ? (
+                      <button
+                        type="button"
+                        data-button-surface="none"
+                        disabled={busy || running}
+                        onClick={() => startAction("approve")}
+                        className={BTN.primary}
+                        title={running ? "Đợi chấm thử xong" : undefined}
+                      >
+                        Duyệt và bật
+                      </button>
+                    ) : null}
+                  </div>
                 </div>
               </div>
             )}
           </div>
-        )}
+        ) : null}
       </div>
     </div>
   );
 }
 
-function SectionTitle({ children }) {
-  return <h3 className="mb-3 text-base font-bold text-white">{children}</h3>;
+function Section({ icon: Icon, title, aside, children }) {
+  return (
+    <section>
+      <div className="mb-3 flex items-center gap-2">
+        <Icon size={18} className="shrink-0 text-[#c4b5fd]" aria-hidden />
+        <h3 className="text-base font-bold text-white">{title}</h3>
+        {aside ? <span className="ml-auto">{aside}</span> : null}
+      </div>
+      {children}
+    </section>
+  );
 }
 
-function EvidenceBlock({ proposal: p }) {
-  const e = p.evidence ?? {};
-  const items =
-    p.kind === "rubric_anchor"
-      ? [
-          { label: "Doanh nghiệp", value: e.companyCount ?? 0 },
-          { label: "Rubric đã duyệt", value: e.rubricIds?.length ?? 0 },
-          { label: "Vị trí", value: (e.roleCategories ?? []).join(", ") || "—" },
-          { label: "Tên công ty đã ẩn", value: (e.redactedInInput ?? 0) + (e.redactedInOutput ?? 0) },
-        ]
-      : [
-          { label: "Lượt kiểm duyệt", value: e.overrideCount ?? e.moderationItemIds?.length ?? 0 },
-          {
-            label: "Điểm moderator − AI",
-            value: Number.isFinite(e.avgScoreDelta) ? `${e.avgScoreDelta > 0 ? "+" : ""}${e.avgScoreDelta.toLocaleString("vi-VN")}` : "—",
-          },
-          { label: "Bản trước", value: p.before?.version || "—" },
-          { label: "Bản sau", value: p.after?.version || "—" },
-        ];
+/** Kết luận chấm thử ở đầu hộp thoại: một dòng để moderator quyết nhanh. */
+function VerdictCard({ backtest }) {
+  const v = backtestVerdict(backtest);
+  const running = isBacktestRunning(backtest);
+  const Icon = running ? Loader2 : v.trend ? null : v.tone === "error" ? AlertCircle : FlaskConical;
   return (
-    <div>
-      <SectionTitle>Bằng chứng</SectionTitle>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {items.map((it) => (
-          <div key={it.label} className="rounded-[12px] border border-white/10 bg-white/[0.03] p-3">
-            <p className="text-xs font-black uppercase tracking-wider text-slate-500">{it.label}</p>
-            <p className="mt-1 break-words text-xl font-black tabular-nums text-white">{it.value}</p>
+    <div role={running ? "status" : undefined} className={`flex items-start gap-3 rounded-[16px] border p-4 ${TONE[v.tone] ?? TONE.neutral}`}>
+      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10">
+        {Icon ? <Icon size={18} className={running ? "animate-spin" : ""} aria-hidden /> : <TrendIcon trend={v.trend} size={18} />}
+      </span>
+      <div className="min-w-0">
+        <p className="text-sm font-bold">{v.title}</p>
+        <p className="mt-0.5 text-sm text-slate-300">{v.detail}</p>
+      </div>
+    </div>
+  );
+}
+
+function EvidenceStrip({ proposal: p }) {
+  const e = p.evidence ?? {};
+  const isAnchor = p.kind === "rubric_anchor";
+  const items = isAnchor
+    ? [
+        { icon: Building2, label: "Doanh nghiệp đồng ý", value: e.companyCount ?? 0 },
+        { icon: ShieldCheck, label: "Rubric đã duyệt", value: e.rubricIds?.length ?? 0 },
+        { icon: EyeOff, label: "Tên công ty đã ẩn", value: (e.redactedInInput ?? 0) + (e.redactedInOutput ?? 0) },
+      ]
+    : [
+        { icon: Users, label: "Lượt kiểm duyệt", value: e.overrideCount ?? e.moderationItemIds?.length ?? 0 },
+        {
+          icon: FlaskConical,
+          label: "Điểm moderator − AI",
+          value: Number.isFinite(e.avgScoreDelta) ? `${e.avgScoreDelta > 0 ? "+" : ""}${e.avgScoreDelta.toLocaleString("vi-VN")}` : "—",
+        },
+      ];
+  const roles = isAnchor ? e.roleCategories ?? [] : [];
+  return (
+    <div className="rounded-[12px] border border-white/10 bg-white/[0.03]">
+      <div className={`grid divide-white/10 ${items.length === 3 ? "grid-cols-3" : "grid-cols-2"} divide-x`}>
+        {items.map(({ icon: Icon, label, value }) => (
+          <div key={label} className="flex items-center gap-3 p-3">
+            <Icon size={18} className="hidden shrink-0 text-[#c4b5fd] sm:block" aria-hidden />
+            <div className="min-w-0">
+              <p className="text-xl font-black tabular-nums text-white">{value}</p>
+              <p className="text-xs font-semibold text-slate-400">{label}</p>
+            </div>
           </div>
         ))}
       </div>
-    </div>
-  );
-}
-
-function StatTable({ caption, side }) {
-  const rows = statRows(side);
-  return (
-    <div className="overflow-x-auto rounded-[12px] border border-white/10">
-      <table className="w-full text-sm">
-        <caption className="px-3 pt-3 text-left text-xs font-black uppercase tracking-wider text-slate-500">{caption}</caption>
-        <thead className="text-xs font-semibold text-slate-400">
-          <tr>
-            <th scope="col" className="px-3 py-2 text-left font-semibold">Chỉ số</th>
-            <th scope="col" className="px-2 py-2 text-right font-semibold">Trước</th>
-            <th scope="col" className="px-3 py-2 text-right font-semibold">Sau</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-white/10">
-          {rows.map((r) => (
-            <tr key={r.key}>
-              <td className="px-3 py-2 text-slate-300">{r.label}</td>
-              <td className="px-3 py-2 text-right tabular-nums text-slate-300">{r.before}</td>
-              <td className={`px-3 py-2 text-right font-bold tabular-nums ${TREND[r.trend] ?? "text-slate-300"}`}>{r.after}</td>
-            </tr>
+      {roles.length ? (
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-white/10 p-3">
+          <span className="mr-1 text-xs font-semibold text-slate-400">Vị trí</span>
+          {roles.map((r) => (
+            <Badge key={r} tone="info">
+              {r}
+            </Badge>
           ))}
-        </tbody>
-      </table>
+        </div>
+      ) : null}
     </div>
   );
 }
 
-function BacktestBlock({ backtest: bt, competencyNames }) {
-  const badge = backtestBadge(bt);
-  const [showItems, setShowItems] = useState(false);
+/** Bảng so sánh một bộ câu: chỉ số | trước → sau | chênh. */
+function CompareCard({ title, subtitle, side }) {
+  const rows = statRows(side).filter((r) => r.key !== "n");
   return (
-    <div>
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <h3 className="text-base font-bold text-white">Chấm thử trước / sau</h3>
-        <Badge tone={badge.tone}>
-          {badge.running ? <Loader2 size={12} className="animate-spin" aria-hidden /> : null}
-          {badge.label}
-        </Badge>
-        {bt?.ranAt ? <span className="text-xs font-semibold text-slate-400">{formatDateTime(bt.ranAt)}</span> : null}
+    <div className="rounded-[12px] border border-white/10 bg-white/[0.03]">
+      <div className="flex items-baseline justify-between gap-2 border-b border-white/10 px-3 py-2.5">
+        <p className="text-sm font-bold text-white">{title}</p>
+        {subtitle ? <p className="shrink-0 text-xs font-semibold tabular-nums text-slate-400">{subtitle}</p> : null}
       </div>
-
-      {!bt ? (
-        <p className="text-sm text-slate-400">Chưa có kết quả. Bấm "Chạy backtest" để chấm bộ 20 câu chuẩn bằng cả hai bản (khoảng 1–2 phút).</p>
-      ) : bt.status === "running" ? (
-        <p className="text-sm text-slate-400">Đang chấm bộ 20 câu chuẩn bằng cả hai bản, kết quả tự hiện khi xong.</p>
-      ) : bt.status === "failed" ? (
-        <p role="alert" className="rounded-[12px] border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-300">
-          {bt.error || "Backtest lỗi."}
-        </p>
-      ) : bt.status === "not_applicable" ? (
-        <p className="text-sm text-slate-400">{bt.reason || "Không backtest được loại đề xuất này."}</p>
-      ) : (
-        <div className="space-y-3">
-          <p className="text-sm text-slate-400">
-            Mức LP-01 (0–4) quy từ điểm AI, so với điểm chuẩn nhóm chấm ({bt.dataset}). Lệch càng nhỏ càng tốt.
-          </p>
-          <div className="grid gap-3 md:grid-cols-2">
-            <StatTable caption={`Bộ 20 câu chuẩn (${bt.beforeVersion} → ${bt.afterVersion})`} side={bt.gold} />
-            {bt.old?.withReference ? (
-              <StatTable caption={`Câu trả lời cũ có điểm moderator (${bt.old.withReference})`} side={bt.old} />
-            ) : (
-              <div className="rounded-[12px] border border-white/10 bg-white/[0.03] p-3 text-sm text-slate-400">
-                <p className="text-xs font-black uppercase tracking-wider text-slate-500">Câu trả lời cũ</p>
-                <p className="mt-2">
-                  {bt.old?.count ? `${bt.old.count} câu, chưa câu nào có điểm moderator để so.` : "Không có câu trả lời cũ cùng năng lực."}
-                </p>
-              </div>
-            )}
+      <dl className="divide-y divide-white/10">
+        {rows.map((r) => (
+          <div key={r.key} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 py-2.5">
+            <dt className="text-sm text-slate-300" title={r.hint}>
+              {r.label}
+            </dt>
+            <dd className="flex items-center justify-end gap-2 tabular-nums">
+              <span className="text-sm text-slate-400">{r.before}</span>
+              <ArrowRight size={12} className="shrink-0 text-slate-500" aria-hidden />
+              <span className={`min-w-[3rem] text-right text-sm font-bold ${TREND[r.trend] ?? "text-white"}`}>{r.after}</span>
+              <span className="w-16 text-right">
+                {r.delta ? <Badge tone={TREND_TONE[r.trend] ?? "neutral"}>{r.delta}</Badge> : <span className="text-xs text-slate-500">—</span>}
+              </span>
+            </dd>
           </div>
-          {bt.old?.count ? (
-            <p className="text-xs font-semibold text-slate-400">
-              {bt.old.count} câu trả lời cũ: điểm đổi trung bình {Number.isFinite(bt.old.meanAbsChange) ? bt.old.meanAbsChange.toLocaleString("vi-VN") : "—"} mức giữa hai bản.
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+function BacktestResult({ backtest: bt, competencyNames }) {
+  const [showItems, setShowItems] = useState(false);
+  const goldN = bt.gold?.after?.n ?? bt.gold?.before?.n;
+  return (
+    <div className="space-y-3">
+      <p className="text-xs font-semibold text-slate-400">
+        Mức 0–4 quy từ điểm AI, so với điểm chuẩn nhóm chấm ({bt.dataset}). Rê chuột lên tên chỉ số để xem giải thích.
+      </p>
+      <div className="grid gap-3 md:grid-cols-2">
+        <CompareCard title="Bộ câu chuẩn" subtitle={Number.isFinite(goldN) ? `${goldN} câu chấm được` : ""} side={bt.gold} />
+        {bt.old?.withReference ? (
+          <CompareCard title="Câu trả lời cũ có điểm moderator" subtitle={`${bt.old.withReference} câu`} side={bt.old} />
+        ) : (
+          <div className="flex flex-col justify-center rounded-[12px] border border-white/10 bg-white/[0.03] p-4 text-sm text-slate-400">
+            <p className="text-sm font-bold text-white">Câu trả lời cũ</p>
+            <p className="mt-1">
+              {bt.old?.count ? `${bt.old.count} câu, chưa câu nào có điểm moderator để so.` : "Không có câu trả lời cũ cùng năng lực."}
             </p>
-          ) : null}
-          {bt.items?.length ? (
-            <div>
-              <button
-                type="button"
-                data-button-surface="none"
-                aria-expanded={showItems}
-                onClick={() => setShowItems((v) => !v)}
-                className="text-sm font-bold text-violet-300 hover:underline"
-              >
-                {showItems ? "Ẩn điểm từng câu" : `Xem điểm từng câu (${bt.items.length})`}
-              </button>
-              {showItems ? (
-                <div className="mt-2 overflow-x-auto rounded-[12px] border border-white/10">
-                  <table className="w-full min-w-[420px] text-sm">
-                    <thead className="text-xs font-semibold text-slate-400">
-                      <tr>
-                        <th scope="col" className="px-3 py-2 text-left font-semibold">Câu</th>
-                        <th scope="col" className="px-3 py-2 text-left font-semibold">Năng lực</th>
-                        <th scope="col" className="px-3 py-2 text-right font-semibold">Chuẩn</th>
-                        <th scope="col" className="px-3 py-2 text-right font-semibold">Trước</th>
-                        <th scope="col" className="px-3 py-2 text-right font-semibold">Sau</th>
+          </div>
+        )}
+      </div>
+      {bt.old?.count ? (
+        <p className="text-xs font-semibold text-slate-400">
+          Trên {bt.old.count} câu trả lời cũ, điểm đổi trung bình{" "}
+          {Number.isFinite(bt.old.meanAbsChange) ? bt.old.meanAbsChange.toLocaleString("vi-VN") : "—"} mức giữa hai bản.
+        </p>
+      ) : null}
+      {bt.items?.length ? (
+        <div>
+          <button
+            type="button"
+            data-button-surface="none"
+            aria-expanded={showItems}
+            onClick={() => setShowItems((v) => !v)}
+            className="inline-flex items-center gap-1.5 text-sm font-bold text-violet-300 hover:underline"
+          >
+            <ChevronDown size={16} className={`shrink-0 transition-transform ${showItems ? "rotate-180" : ""}`} aria-hidden />
+            {showItems ? "Ẩn điểm từng câu" : `Xem điểm từng câu (${bt.items.length})`}
+          </button>
+          {showItems ? (
+            <div className="mt-2 overflow-x-auto rounded-[12px] border border-white/10">
+              <table className="w-full min-w-[420px] text-sm">
+                <thead className="text-xs font-semibold text-slate-400">
+                  <tr>
+                    <th scope="col" className="px-3 py-2 text-left font-semibold">Câu</th>
+                    <th scope="col" className="px-3 py-2 text-left font-semibold">Năng lực</th>
+                    <th scope="col" className="px-3 py-2 text-right font-semibold">Chuẩn</th>
+                    <th scope="col" className="px-3 py-2 text-right font-semibold">Trước</th>
+                    <th scope="col" className="px-3 py-2 text-right font-semibold">Sau</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/10 tabular-nums">
+                  {bt.items.map((it) => {
+                    const off = (v) => (Number.isFinite(v) ? Math.abs(v - it.gold) : null);
+                    const tone = (v) => (off(v) === null ? "text-slate-500" : off(v) <= 0.5 ? "text-emerald-300" : off(v) <= 1 ? "text-slate-300" : "text-amber-300");
+                    const fmt = (v) => (Number.isFinite(v) ? v.toLocaleString("vi-VN") : "—");
+                    return (
+                      <tr key={it.id}>
+                        <td className="px-3 py-2 text-slate-300">{it.id}</td>
+                        <td className="px-3 py-2 text-slate-300">{competencyNames[it.competencyId] ?? it.competencyId}</td>
+                        <td className="px-3 py-2 text-right font-bold text-white">{it.gold}</td>
+                        <td className={`px-3 py-2 text-right ${tone(it.before)}`}>{fmt(it.before)}</td>
+                        <td className={`px-3 py-2 text-right font-bold ${tone(it.after)}`}>{fmt(it.after)}</td>
                       </tr>
-                    </thead>
-                    <tbody className="divide-y divide-white/10 tabular-nums">
-                      {bt.items.map((it) => {
-                        const off = (v) => (Number.isFinite(v) ? Math.abs(v - it.gold) : null);
-                        const tone = (v) => (off(v) === null ? "text-slate-500" : off(v) <= 0.5 ? "text-emerald-300" : off(v) <= 1 ? "text-slate-300" : "text-amber-300");
-                        const fmt = (v) => (Number.isFinite(v) ? v.toLocaleString("vi-VN") : "—");
-                        return (
-                          <tr key={it.id}>
-                            <td className="px-3 py-2 text-slate-300">{it.id}</td>
-                            <td className="px-3 py-2 text-slate-300">{competencyNames[it.competencyId] ?? it.competencyId}</td>
-                            <td className="px-3 py-2 text-right font-bold text-white">{it.gold}</td>
-                            <td className={`px-3 py-2 text-right ${tone(it.before)}`}>{fmt(it.before)}</td>
-                            <td className={`px-3 py-2 text-right font-bold ${tone(it.after)}`}>{fmt(it.after)}</td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              ) : null}
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           ) : null}
         </div>
-      )}
+      ) : null}
     </div>
   );
+}
+
+/** "Mức 0: …\nMức 1: …" → [{ level: "0", text }]; dòng không theo mẫu giữ nguyên, không có số mức. */
+function anchorLevels(output) {
+  return String(output ?? "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const m = line.match(/^Mức\s*(\d+)\s*:\s*(.*)$/);
+      return m ? { level: m[1], text: m[2] } : { level: "•", text: line };
+    });
 }
 
 function ExamplesBlock({ proposal }) {
   const examples = newExamples(proposal);
   if (!examples.length) return null;
   return (
-    <div>
-      <SectionTitle>Nội dung thêm vào prompt ({examples.length})</SectionTitle>
-      <div className="space-y-2">
-        {examples.map((e, i) => (
-          <div key={i} className="rounded-[12px] border border-white/10 bg-white/[0.03] p-3 text-sm">
-            <p className="text-xs font-black uppercase tracking-wider text-slate-500">
-              {isAnchorExample(e) ? "Ví dụ neo 0–5 (đã ẩn tên doanh nghiệp)" : `Ví dụ ${i + 1}`}
-            </p>
-            <p className="mt-1 whitespace-pre-line break-words text-slate-300">{e.input}</p>
-            <p className="mt-2 text-xs font-bold text-slate-400">{isAnchorExample(e) ? "Mô tả từng mức" : "Kết quả chuẩn"}</p>
-            <p className="mt-1 whitespace-pre-line break-words font-medium text-white">{formatExampleOutput(e)}</p>
-            {e.note && !isAnchorExample(e) ? <p className="mt-2 text-xs text-slate-400">Ghi chú moderator: {e.note}</p> : null}
-          </div>
-        ))}
+    <Section icon={FileText} title={`Nội dung thêm vào prompt (${examples.length})`}>
+      <div className="space-y-3">
+        {examples.map((e, i) => {
+          const anchor = isAnchorExample(e);
+          return (
+            <div key={i} className="overflow-hidden rounded-[12px] border border-white/10 bg-white/[0.03] text-sm">
+              <div className="flex items-center gap-2 border-b border-white/10 px-3 py-2">
+                <Badge tone="info">{anchor ? "Ví dụ neo 0–5" : `Ví dụ ${i + 1}`}</Badge>
+                {anchor ? <span className="text-xs font-semibold text-slate-400">Đã ẩn tên doanh nghiệp</span> : null}
+              </div>
+              {anchor ? (
+                <div className="p-3">
+                  <p className="text-xs leading-relaxed text-slate-400">{e.input}</p>
+                  <ol className="mt-3 space-y-2">
+                    {anchorLevels(e.output).map(({ level, text }, j) => (
+                      <li key={j} className="flex items-start gap-3">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-violet-400/30 bg-violet-400/10 text-xs font-black tabular-nums text-violet-200">
+                          {level}
+                        </span>
+                        <p className="min-w-0 flex-1 break-words pt-1 text-slate-300">{text}</p>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              ) : (
+                <div className="grid md:grid-cols-2 md:divide-x md:divide-white/10">
+                  <div className="p-3">
+                    <p className="text-xs font-black uppercase tracking-wider text-slate-500">Câu trả lời</p>
+                    <p className="mt-1 whitespace-pre-line break-words text-slate-300">{e.input}</p>
+                  </div>
+                  <div className="border-t border-white/10 p-3 md:border-t-0">
+                    <p className="text-xs font-black uppercase tracking-wider text-slate-500">Kết quả chuẩn</p>
+                    <p className="mt-1 whitespace-pre-line break-words font-medium text-white">{formatExampleOutput(e)}</p>
+                    {e.note ? <p className="mt-2 text-xs text-slate-400">Ghi chú moderator: {e.note}</p> : null}
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
-    </div>
+    </Section>
   );
 }

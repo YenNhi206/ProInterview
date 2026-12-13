@@ -57,6 +57,8 @@ npm run interview:skill-coverage      # IV-01: đo recall/precision của bộ k
 node src/scripts/activatePromptVersion.js <key> <version> [--note "..."]   # đổi bản prompt active, không cần deploy
 npm run db:recompute-competency-profiles:dry  # đếm hồ sơ năng lực cần gộp lại (PR-06, không ghi DB)
 npm run db:recompute-competency-profiles      # gộp lại hồ sơ năng lực theo cách PR-06; chạy 1 lần trên staging/production sau khi merge
+npm run db:backfill-question-usage:dry  # đếm câu ngân hàng cần gộp lại số lần áp dụng từ các buổi đã tạo (không ghi DB)
+npm run db:backfill-question-usage      # ghi `usageCount` / `lastUsedAt` / `sampleSessionIds`; chỉ tăng, chạy lại được; chạy 1 lần trên staging/production sau khi merge
 npm run ai01:sheet / ai01:aggregate           # AI-01: sinh phiếu chấm 20 câu chuẩn / tổng hợp điểm chuẩn từ grades/*.csv
 node src/scripts/backtestAiProposal.js <proposalId|--pending>   # AI-04: chấm bản prompt trước/sau trên AI-01 + 10 câu cũ (gọi LLM thật); job miner tự chạy cho đề xuất mới
 npm run qa:sepay-reconcile           # QA-04: p50/p95 đối soát SePay trên 20 webhook `processed` mới nhất (chỉ đọc); đặt TARGET_MONGO_URI, SINCE, SAMPLE_SIZE

@@ -183,6 +183,9 @@ describe("IV-08 — tạo buổi theo kịch bản", () => {
     assert.ok(s.questions.every((q) => q.source === "plan" && q.questionBankId));
     const approved = await QuestionBank.countDocuments({ _id: { $in: s.questions.map((q) => q.questionBankId) }, status: "approved", orgId: null });
     assert.equal(approved, 6);
+    // Ngân hàng câu: mỗi câu của buổi được ghi nhận đã áp dụng (tab "Đã áp dụng" trên /moderator/questions).
+    const used = await QuestionBank.find({ _id: { $in: s.questions.map((q) => q.questionBankId) } }).lean();
+    assert.ok(used.every((q) => q.usageCount >= 1 && q.lastUsedAt && q.sampleSessionIds.map(String).includes(String(s._id))));
     assert.equal(s.plan.tier, "free");
     assert.equal(s.plan.salaryBand, "standard");
     assert.equal(s.plan.scriptVersion, 1);

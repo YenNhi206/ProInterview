@@ -43,9 +43,22 @@ export const listQuestionsQuery = Joi.object({
     .trim()
     .custom((v, h) => (v === SHARED_ROLE_FILTER || isValidRoleCategory(v) ? v : h.error("any.invalid"))),
   q: Joi.string().trim().max(200).allow(""),
-  sort: Joi.string().valid("flagCount", "usageCount", "updatedAt").default("updatedAt"),
+  // Tab "Đã áp dụng": câu đã vào ít nhất một buổi phỏng vấn; lọc theo thời điểm duyệt / lần dùng cuối.
+  used: Joi.boolean(),
+  approvedWithinDays: Joi.number().integer().min(1).max(365),
+  usedWithinDays: Joi.number().integer().min(1).max(365),
+  sort: Joi.string().valid("flagCount", "usageCount", "updatedAt", "approvedAt", "lastUsedAt", "createdAt").default("updatedAt"),
   page,
   limit,
+});
+
+/** Ngân hàng câu theo kịch bản của một vai trò (tab "Theo kịch bản" trên /moderator/questions). */
+export const questionBankOverviewQuery = Joi.object({
+  roleCategory: Joi.string()
+    .trim()
+    .required()
+    .custom((v, h) => (isValidRoleCategory(v) ? v : h.error("any.invalid"))),
+  level: Joi.string().valid("fresher").default("fresher"),
 });
 
 export const createQuestionBody = Joi.object({

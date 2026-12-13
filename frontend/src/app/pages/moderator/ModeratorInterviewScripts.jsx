@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, ArrowDown, ArrowUp, Archive, CheckCircle2, Copy, Pencil, Plus, RefreshCw, Send, Trash2, Undo2 } from "lucide-react";
+import { Link } from "react-router";
+import { AlertTriangle, ArrowDown, ArrowUp, Archive, CheckCircle2, Copy, Library, Pencil, Plus, RefreshCw, Send, Trash2, Undo2 } from "lucide-react";
 import { moderatorApi } from "../../api/moderatorApi.js";
 import { toastApiError, tryApi } from "../../utils/shared/apiToast.js";
 import { ModeratorPageHeader } from "./ModeratorPageHeader.jsx";
@@ -46,8 +47,8 @@ const DAYS_OPTIONS = [
 const DEFAULT_NEW_STAGES = ["opening", "cv_experience", "technical", "behavioral", "closing"].reduce((acc, s) => addStage(acc, s), []);
 
 function StatusBadge({ status }) {
-  const s = SCRIPT_STATUS[status] ?? { label: status, className: "bg-slate-100 text-slate-600 border-slate-200" };
-  return <span className={`inline-flex rounded-md border px-2 py-0.5 text-[11px] font-bold ${s.className}`}>{s.label}</span>;
+  const s = SCRIPT_STATUS[status] ?? { label: status, className: "bg-slate-500/10 text-slate-600 border-slate-500/30" };
+  return <span className={`inline-flex whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-bold ${s.className}`}>{s.label}</span>;
 }
 
 /** Ô ghi chú (trả lại / lưu trữ bắt buộc ≥ 3 ký tự; duyệt không bắt buộc). */
@@ -242,7 +243,7 @@ function StagesView({ stages }) {
             <span className="text-sm font-black text-slate-900">{s.order}. {stageLabel(s.stage)}</span>
             <span className="text-slate-600">{s.stage === "company" ? "Tối đa" : "Số câu"}: Free {s.questionCount?.free} · Pro {s.questionCount?.pro}</span>
             <span className="text-slate-600">{s.answerTimeSec} giây/câu</span>
-            {s.scored === false ? <span className="rounded bg-slate-100 px-1.5 py-0.5 font-bold text-slate-500">Không chấm điểm</span> : null}
+            {s.scored === false ? <span className="rounded bg-slate-500/10 px-1.5 py-0.5 font-bold text-slate-500">Không chấm điểm</span> : null}
             {s.transitionLineKey ? <span className="text-slate-400">Lời dẫn: {TRANSITION_LINES.find((t) => t.value === s.transitionLineKey)?.label ?? s.transitionLineKey}</span> : null}
           </div>
           {s.difficultyRule ? (
@@ -386,6 +387,9 @@ function ScriptDetail({ id, roleLabel, onChanged, onSelect }) {
               {can.return ? <button type="button" className={btnDanger} onClick={() => setMode("return")}><Undo2 className="size-3.5" /> Trả lại</button> : null}
               {can.copy ? <button type="button" className={btnGhost} disabled={busy} onClick={copy}><Copy className="size-3.5" /> Chép thành bản nháp</button> : null}
               {can.archive ? <button type="button" className={btnDanger} onClick={() => setMode("archive")}><Archive className="size-3.5" /> Lưu trữ</button> : null}
+              <Link to={`/moderator/questions?role=${encodeURIComponent(script.roleCategory)}`} className={`${btnGhost} ml-auto`}>
+                <Library className="size-3.5" /> Xem câu hỏi theo kịch bản
+              </Link>
             </>
           )}
         </div>
@@ -489,7 +493,7 @@ export function ModeratorInterviewScripts() {
               const sum = scriptQuestionSummary(s.stages);
               return (
                 <button key={s._id} type="button" onClick={() => setSelectedId(s._id)}
-                  className={`block w-full px-4 py-3 text-left transition-colors hover:bg-slate-50 ${selectedId === s._id ? "bg-violet-50" : ""}`}>
+                  className={`block w-full px-4 py-3 text-left transition-colors hover:bg-slate-50 ${selectedId === s._id ? "bg-violet-500/10" : ""}`}>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-bold text-slate-900">{roleLabel(s.roleCategory)} <span className="font-mono text-xs text-violet-700">v{s.version}</span></span>
                     <StatusBadge status={s.status} />

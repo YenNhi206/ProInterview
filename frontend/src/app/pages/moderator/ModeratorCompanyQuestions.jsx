@@ -4,6 +4,7 @@ import { companyApi } from "../../api/companyApi.js";
 import { tryApi, toastApiSuccess } from "../../utils/shared/apiToast.js";
 import { useRoleCategories } from "../../hooks/useRoleCategories.js";
 import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
+import { ACTION_BTN } from "../../utils/shared/actionButtons.js";
 
 /**
  * CO-16: Platform Moderator duyệt tầng hai câu hỏi doanh nghiệp (`pending_platform_review` → `approved` | `rejected`).
@@ -156,7 +157,7 @@ export function ModeratorCompanyQuestions() {
             >
               <span className={`h-2 w-2 rounded-full ${active ? "bg-white" : tab.dot}`} />
               <span>{tab.label}</span>
-              <span className={`rounded-full px-1.5 text-[10px] ${active ? "bg-white/20" : "bg-slate-100 text-slate-500"}`}>
+              <span className={`rounded-full px-1.5 text-[10px] ${active ? "bg-white/20" : "bg-slate-500/10 text-slate-500"}`}>
                 {counts[tab.id] ?? 0}
               </span>
             </button>
@@ -193,7 +194,7 @@ export function ModeratorCompanyQuestions() {
             type="button"
             disabled={processing}
             onClick={() => approve(selectedIds)}
-            className="ml-auto inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+            data-button-surface="none" className={`ml-auto ${ACTION_BTN.sm} ${ACTION_BTN.primary}`}
           >
             <CheckCircle2 size={13} /> Duyệt đã chọn
           </button>
@@ -201,7 +202,7 @@ export function ModeratorCompanyQuestions() {
             type="button"
             disabled={processing}
             onClick={() => openReject(selectedIds)}
-            className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-3 py-1.5 font-bold text-white hover:bg-rose-700 disabled:opacity-50"
+            data-button-surface="none" className={`${ACTION_BTN.sm} ${ACTION_BTN.danger}`}
           >
             <XCircle size={13} /> Từ chối đã chọn
           </button>
@@ -277,7 +278,7 @@ export function ModeratorCompanyQuestions() {
                       </div>
                     </td>
                     <td className="px-5 py-4">
-                      <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+                      <span className="inline-flex items-center gap-1 rounded-md bg-slate-500/10 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
                         <Tag size={11} className="text-slate-400" />
                         {labelOf(q.roleCategory)}
                       </span>
@@ -293,7 +294,7 @@ export function ModeratorCompanyQuestions() {
                             type="button"
                             disabled={processing}
                             onClick={() => approve([q._id])}
-                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+                            data-button-surface="none" className={`${ACTION_BTN.sm} ${ACTION_BTN.primary}`}
                           >
                             <CheckCircle2 size={13} />
                             <span>Duyệt</span>
@@ -302,7 +303,7 @@ export function ModeratorCompanyQuestions() {
                             type="button"
                             disabled={processing}
                             onClick={() => openReject([q._id])}
-                            className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50"
+                            data-button-surface="none" className={`${ACTION_BTN.sm} ${ACTION_BTN.danger}`}
                           >
                             <XCircle size={13} />
                             <span>Từ chối</span>
@@ -371,14 +372,14 @@ export function ModeratorCompanyQuestions() {
                 <button
                   type="button"
                   onClick={() => setRejectTarget(null)}
-                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                  data-button-surface="none" className={`${ACTION_BTN.md} ${ACTION_BTN.secondary}`}
                 >
                   Hủy
                 </button>
                 <button
                   type="submit"
                   disabled={processing || !rejectReason.trim()}
-                  className="rounded-xl bg-rose-600 px-5 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50"
+                  data-button-surface="none" className={`${ACTION_BTN.md} ${ACTION_BTN.danger}`}
                 >
                   {processing ? "Đang xử lý..." : "Xác nhận từ chối"}
                 </button>

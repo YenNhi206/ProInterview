@@ -50,6 +50,8 @@ moderatorRouter.post("/interview-scripts/:id/approve", asyncHandler(ModeratorCon
 moderatorRouter.post("/interview-scripts/:id/return", asyncHandler(ModeratorController.returnInterviewScript));
 moderatorRouter.post("/interview-scripts/:id/archive", asyncHandler(ModeratorController.archiveInterviewScript));
 moderatorRouter.get("/questions", asyncHandler(ModeratorController.listQuestions));
+// Ngân hàng câu theo kịch bản của một vai trò; đứng trước "/questions/:id".
+moderatorRouter.get("/questions/overview", asyncHandler(ModeratorController.getQuestionBankOverview));
 moderatorRouter.post("/questions/bulk", asyncHandler(ModeratorController.bulkQuestions));
 // IV-03: AI sinh câu nháp mở rộng theo kỹ năng (dùng chung giới hạn tần suất với CO-04).
 moderatorRouter.post("/questions/generate", companyQuestionGenLimiter, asyncHandler(ModeratorController.generateBankQuestions));

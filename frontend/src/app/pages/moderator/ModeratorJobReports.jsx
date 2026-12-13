@@ -4,6 +4,7 @@ import { moderatorApi } from "../../api/moderatorApi.js";
 import { tryApi } from "../../utils/shared/apiToast.js";
 import { hideReasonError, isSafeEvidenceUrl, jobReportReasonLabel, JOB_VISIBILITY_LABEL } from "../../utils/moderator/jobReports.js";
 import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
+import { ACTION_BTN } from "../../utils/shared/actionButtons.js";
 
 /**
  * JB-17: Platform Moderator xử lý báo cáo tin tuyển dụng, tách khỏi hàng đợi phỏng vấn `/moderator/queue`.
@@ -201,7 +202,7 @@ function ReportRow({ item, open, report, busy, onToggle, onKeep, onHide }) {
         <td className="px-5 py-4">
           <span
             className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
-              high ? "bg-rose-100 text-rose-700" : "bg-slate-100 text-slate-600"
+              high ? "bg-rose-100 text-rose-700" : "bg-slate-500/10 text-slate-600"
             }`}
           >
             {high ? "Cao" : "Bình thường"}
@@ -222,7 +223,7 @@ function ReportRow({ item, open, report, busy, onToggle, onKeep, onHide }) {
               type="button"
               disabled={busy}
               onClick={onKeep}
-              className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+              data-button-surface="none" className={`${ACTION_BTN.sm} ${ACTION_BTN.primary}`}
             >
               <Eye size={13} /> Giữ tin
             </button>
@@ -230,7 +231,7 @@ function ReportRow({ item, open, report, busy, onToggle, onKeep, onHide }) {
               type="button"
               disabled={busy}
               onClick={onHide}
-              className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50"
+              data-button-surface="none" className={`${ACTION_BTN.sm} ${ACTION_BTN.danger}`}
             >
               <EyeOff size={13} /> Ẩn tin
             </button>
@@ -398,7 +399,7 @@ function JobsTab({ reloadKey, onHide, onChanged }) {
                     <td className="px-5 py-4">
                       <span
                         className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                          job.status === "hidden" ? "bg-slate-200 text-slate-700" : "bg-emerald-100 text-emerald-700"
+                          job.status === "hidden" ? "bg-slate-200 text-slate-700" : "bg-emerald-500/10 text-emerald-700"
                         }`}
                       >
                         {JOB_VISIBILITY_LABEL[job.status] || job.status}
@@ -423,7 +424,7 @@ function JobsTab({ reloadKey, onHide, onChanged }) {
                           type="button"
                           disabled={busyId === job.id}
                           onClick={() => onHide({ kind: "job", id: job.id, title: job.title })}
-                          className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50"
+                          data-button-surface="none" className={`${ACTION_BTN.sm} ${ACTION_BTN.danger}`}
                         >
                           <EyeOff size={13} /> Ẩn tin
                         </button>
@@ -493,14 +494,14 @@ function HideJobDialog({ target, onClose, onDone }) {
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+              data-button-surface="none" className={`${ACTION_BTN.md} ${ACTION_BTN.secondary}`}
             >
               Hủy
             </button>
             <button
               type="submit"
               disabled={saving || Boolean(error)}
-              className="rounded-xl bg-rose-600 px-5 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50"
+              data-button-surface="none" className={`${ACTION_BTN.md} ${ACTION_BTN.danger}`}
             >
               {saving ? "Đang xử lý..." : "Ẩn tin"}
             </button>

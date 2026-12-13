@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { changeTitle, correctionText, promptKeyLabel, rateDeltaBadge, rubricPendingHint, rubricReviewHint } from "./qualityAi07.js";
+import { changeTitle, correctionText, promptKeyLabel, rangeFromPreset, rateDeltaBadge, rubricPendingHint, rubricReviewHint } from "./qualityAi07.js";
 
 describe("qualityAi07 (AI-07)", () => {
   it("tỉ lệ bị sửa kèm số đếm", () => {
@@ -27,5 +27,13 @@ describe("qualityAi07 (AI-07)", () => {
     assert.equal(rubricPendingHint({ pendingReview: 0 }), "Không có rubric nào đang chờ");
     assert.equal(rubricPendingHint({ pendingReview: 2, pendingOver7d: 1, oldestPendingHours: 240 }), "1 chờ quá 7 ngày · lâu nhất 240 giờ");
     assert.equal(rubricReviewHint({ reviewedInPeriod: 4, withoutSubmitTime: 1 }), "4 rubric đã xử lý trong kỳ · 1 rubric gửi trước khi có mốc gửi duyệt, không tính");
+  });
+
+  it("kỳ nhanh", () => {
+    const today = new Date(2026, 11, 13);
+    assert.deepEqual(rangeFromPreset("30", today), { from: "", to: "" });
+    assert.deepEqual(rangeFromPreset("7", today), { from: "2026-12-07", to: "" });
+    assert.deepEqual(rangeFromPreset("90", today), { from: "2026-09-15", to: "" });
+    assert.deepEqual(rangeFromPreset("custom", today), { from: "", to: "" });
   });
 });

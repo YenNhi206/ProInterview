@@ -62,10 +62,10 @@ function QuestionReview({ q, row, setRow, mode, editable }) {
           Câu {q.questionIndex + 1}. {q.question}
         </h3>
         <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
-          {q.stage ? <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-600">{q.stage}</span> : null}
+          {q.stage ? <span className="rounded-full bg-slate-500/10 px-2 py-0.5 text-slate-600">{q.stage}</span> : null}
           {q.company ? <span className="rounded-full bg-teal-50 px-2 py-0.5 text-teal-700">{q.company.name || "Câu doanh nghiệp"}</span> : null}
           {q.responseStatus ? (
-            <span className={`rounded-full px-2 py-0.5 ${answered ? "bg-lime-50 text-lime-800" : "bg-amber-50 text-amber-800"}`}>
+            <span className={`rounded-full px-2 py-0.5 ${answered ? "bg-lime-500/10 text-lime-800" : "bg-amber-500/10 text-amber-800"}`}>
               {RESPONSE_STATUS_LABEL[q.responseStatus] ?? q.responseStatus}
             </span>
           ) : null}
