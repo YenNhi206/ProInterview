@@ -84,10 +84,10 @@ export function coverageLevel(available, need) {
 }
 
 export const COVERAGE = {
-  ok: { label: "Đủ câu", className: "border-emerald-200 bg-emerald-50 text-emerald-700" },
-  thin: { label: "Ít câu", className: "border-amber-200 bg-amber-50 text-amber-800" },
-  missing: { label: "Thiếu câu", className: "border-red-200 bg-red-50 text-red-700" },
-  none: { label: "Không cần câu", className: "border-slate-200 bg-slate-50 text-slate-500" },
+  ok: { label: "Đủ câu", className: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700" },
+  thin: { label: "Ít câu", className: "border-amber-500/30 bg-amber-500/10 text-amber-800" },
+  missing: { label: "Thiếu câu", className: "border-red-500/30 bg-red-500/10 text-red-700" },
+  none: { label: "Không cần câu", className: "border-slate-400/40 bg-slate-500/10 text-slate-500" },
 };
 
 const WORST = ["missing", "thin", "ok", "none"];

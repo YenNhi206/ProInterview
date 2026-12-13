@@ -29,7 +29,7 @@ function QuestionRow({ q, selected, onSelect, showSkill, skillName, showCompeten
     <button
       type="button"
       onClick={() => onSelect(q._id)}
-      className={`flex w-full flex-col gap-1.5 px-4 py-3 text-left transition-colors hover:bg-violet-50/50 sm:flex-row sm:items-start sm:gap-4 ${selected ? "bg-violet-50" : ""} ${q.status === "deprecated" ? "opacity-60" : ""}`}
+      className={`flex w-full flex-col gap-1.5 px-4 py-3 text-left transition-colors hover:bg-violet-50/50 sm:flex-row sm:items-start sm:gap-4 ${selected ? "bg-violet-500/10" : ""} ${q.status === "deprecated" ? "opacity-60" : ""}`}
     >
       <div className="min-w-0 flex-1">
         <p className="line-clamp-2 text-sm font-medium text-slate-900">{q.text}</p>
@@ -294,7 +294,7 @@ export function ScriptBankView({ roles, roleCategory, onRoleChange, roleLabel, s
                   <p className="text-sm font-semibold text-slate-700">Vai trò này chưa có kịch bản phỏng vấn.</p>
                 )}
                 {!data.scriptInUse ? (
-                  <p className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">
+                  <p className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-800">
                     <AlertTriangle className="size-3.5" /> Chưa có kịch bản đang dùng: vai trò này chưa tạo được buổi phỏng vấn{script ? ", đang hiện bản mới nhất" : ""}.
                   </p>
                 ) : null}

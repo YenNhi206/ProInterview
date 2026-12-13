@@ -13,25 +13,35 @@ export const inputClass = "w-full rounded-xl border border-slate-200 bg-white px
 export const labelClass = "block text-xs font-bold text-slate-600";
 export const sectionTitle = "text-[11px] font-black uppercase tracking-widest text-slate-500";
 
+/**
+ * Màu huy hiệu dùng dạng `bg-*-500/10`: theme sáng (`mentor-workspace-light.css`) biến mọi ô `bg-*-50` thành thẻ
+ * (nền trắng, viền, bóng) nên huy hiệu nhỏ bị phình và xuống dòng.
+ */
+const BADGE_TONE = {
+  pending_review: "border-amber-500/30 bg-amber-500/10 text-amber-700",
+  approved: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700",
+  deprecated: "border-slate-400/40 bg-slate-500/10 text-slate-600",
+};
+
 export function StatusBadge({ status }) {
-  const s = QUESTION_STATUS[status] ?? { label: status, className: "bg-slate-100 text-slate-600 border-slate-200" };
-  return <span className={`inline-flex shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-bold ${s.className}`}>{s.label}</span>;
+  const s = { label: QUESTION_STATUS[status]?.label ?? status, className: BADGE_TONE[status] ?? BADGE_TONE.deprecated };
+  return <span className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-bold leading-5 ${s.className}`}>{s.label}</span>;
 }
 
 const DIFFICULTY_CLASS = {
-  basic: "bg-sky-50 text-sky-700",
-  standard: "bg-violet-50 text-violet-700",
-  advanced: "bg-rose-50 text-rose-700",
+  basic: "bg-sky-500/10 text-sky-700",
+  standard: "bg-violet-500/10 text-violet-700",
+  advanced: "bg-rose-500/10 text-rose-700",
 };
 
 export function DifficultyChip({ difficulty }) {
   if (!difficulty) return null;
-  return <span className={`inline-flex rounded-md px-1.5 py-0.5 text-[10px] font-bold ${DIFFICULTY_CLASS[difficulty] ?? "bg-slate-100 text-slate-600"}`}>{difficultyLabel(difficulty)}</span>;
+  return <span className={`inline-flex whitespace-nowrap rounded-md px-1.5 py-0.5 text-[10px] font-bold ${DIFFICULTY_CLASS[difficulty] ?? "bg-slate-100 text-slate-600"}`}>{difficultyLabel(difficulty)}</span>;
 }
 
 export function CoverageBadge({ level, children }) {
   const c = COVERAGE[level] ?? COVERAGE.none;
-  return <span className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-bold ${c.className}`}>{children ?? c.label}</span>;
+  return <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-bold ${c.className}`}>{children ?? c.label}</span>;
 }
 
 /** Ô nhập lý do bắt buộc (sửa / khai tử) — xác nhận chỉ bật khi đã có lý do. */

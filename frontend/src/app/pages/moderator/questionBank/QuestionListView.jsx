@@ -62,21 +62,21 @@ const COLUMNS = {
   ],
   approved: [
     { label: "Duyệt lúc", render: (q) => <Time value={q.review?.at} sub={reviewerOf(q) ?? (q.source === "platform_seed" ? "Câu nền" : null)} /> },
-    { label: "Áp dụng", align: "right", render: (q) => <Usage q={q} /> },
+    { label: "Áp dụng", align: "center", render: (q) => <Usage q={q} /> },
   ],
   used: [
-    { label: "Số buổi", align: "right", render: (q) => <span className="font-bold tabular-nums text-slate-900">{q.usageCount ?? 0}</span> },
+    { label: "Số buổi", align: "center", render: (q) => <span className="font-bold tabular-nums text-slate-900">{q.usageCount ?? 0}</span> },
     { label: "Lần dùng cuối", render: (q) => <Time value={q.lastUsedAt} sub={formatAgo(q.lastUsedAt)} /> },
-    { label: "Cờ", align: "right", render: (q) => <Flags q={q} /> },
+    { label: "Cờ", align: "center", render: (q) => <Flags q={q} /> },
   ],
   deprecated: [
     { label: "Khai tử lúc", render: (q) => <Time value={q.deprecation?.at} /> },
-    { label: "Lý do", render: (q) => <span className="line-clamp-2 text-xs text-slate-600">{q.deprecation?.reason || "—"}</span> },
+    { label: "Lý do", render: (q) => <span className="line-clamp-2 block w-56 whitespace-normal text-xs text-slate-600">{q.deprecation?.reason || "—"}</span> },
   ],
   all: [
     { label: "Trạng thái", render: (q) => <StatusBadge status={q.status} /> },
-    { label: "Cờ", align: "right", render: (q) => <Flags q={q} /> },
-    { label: "Dùng", align: "right", render: (q) => <span className="tabular-nums text-slate-700">{q.usageCount ?? 0}</span> },
+    { label: "Cờ", align: "center", render: (q) => <Flags q={q} /> },
+    { label: "Dùng", align: "center", render: (q) => <span className="tabular-nums text-slate-700">{q.usageCount ?? 0}</span> },
   ],
 };
 
@@ -224,7 +224,7 @@ export function QuestionListView({ tabId, filters, setFilters, roleOptions, skil
               <tr>
                 <th className="w-10 px-3 py-3"><input type="checkbox" aria-label="Chọn tất cả" checked={allChecked} onChange={toggleAll} /></th>
                 <th className="px-3 py-3">Câu hỏi</th>
-                {columns.map((c) => <th key={c.label} className={`px-3 py-3 ${c.align === "right" ? "text-right" : ""}`}>{c.label}</th>)}
+                {columns.map((c) => <th key={c.label} className={`w-px whitespace-nowrap px-4 py-3 ${c.align === "center" ? "text-center" : ""}`}>{c.label}</th>)}
               </tr>
             </thead>
             <tbody>
@@ -254,7 +254,7 @@ export function QuestionListView({ tabId, filters, setFilters, roleOptions, skil
                       {r.competencyId ? <span>· {competencyLabel(r.competencyId)}</span> : null}
                     </div>
                   </td>
-                  {columns.map((c) => <td key={c.label} className={`px-3 py-3 ${c.align === "right" ? "text-right" : ""}`}>{c.render(r)}</td>)}
+                  {columns.map((c) => <td key={c.label} className={`w-px whitespace-nowrap px-4 py-3 ${c.align === "center" ? "text-center" : ""}`}>{c.render(r)}</td>)}
                 </tr>
               ))}
             </tbody>

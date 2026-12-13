@@ -191,7 +191,7 @@ function StructureEditor({ draft, setDraft, skills, roleCategory }) {
                   type="button"
                   aria-pressed={on}
                   onClick={() => toggleSkill(s.key)}
-                  className={`rounded-lg border px-2 py-1 text-[11px] font-semibold ${on ? "border-[#6E35E8] bg-violet-50 text-[#6E35E8]" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}
+                  className={`rounded-lg border px-2 py-1 text-[11px] font-semibold ${on ? "border-[#6E35E8] bg-violet-500/10 text-[#6E35E8]" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}
                 >
                   {s.name}
                 </button>
