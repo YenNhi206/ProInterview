@@ -11,34 +11,66 @@ participant ":MentorEarningsService" as E
 database ":Booking" as B
 database ":Mentor" as M
 
+activate A
 A -> P : handleCompleteSession()
+activate P
 P -> R : PATCH /api/bookings/:id/complete()
+activate R
 R -> C : completeForMentor(req, res)
+activate C
 C -> S : completeMentorBooking(mentorUserId, id)
+activate S
 S -> B : findOne({ _id: id, mentorId })
+activate B
 B --> S : return booking | null
-note right of S : Không ở confirmed / in_progress, chưa qua giờ bắt đầu 15 phút hoặc chưa check-in → 400 Bad Request
+deactivate B
 S -> S : hasOpenNoShowDispute(bookingId)
-note right of S : Học viên đã báo mentor vắng mặt, Admin đang xem xét → 409 Conflict
+alt Không ở confirmed / in_progress, chưa qua giờ bắt đầu 15 phút hoặc chưa check-in (400)\nHọc viên đã báo mentor vắng mặt, Admin đang xem xét (409)
+autonumber 8 1 "0'.1'"
+S --> C : return { ok: false, status: 400 | 409 }
+C --> P : return 400 | 409
+P --> A : hiển thị thông báo lỗi
+else Không có tranh chấp vắng mặt
+autonumber 8 1 "0'.2'"
 S -> B : save({ status: "completed", completedAt })
+activate B
 B --> S : return booking
+deactivate B
 S -> E : tryCreditMentorForCompletedBooking(bookingId)
+activate E
 opt paymentStatus = paid, chưa ghi thu nhập và net > 0
-  E -> M : updateOne({ _id: mentorId }, { $inc: { "finance.clearingBalance": net, "finance.totalEarned": net } })
-  note right of E
-  net = mentorNetFromBooking(booking),
-  tức totalAmount − platformFee
-  end note
+E -> M : updateOne({ _id: mentorId }, { $inc: { "finance.clearingBalance": net, "finance.totalEarned": net } })
+activate M
+note right of E
+net = mentorNetFromBooking(booking),
+tức totalAmount − platformFee
+end note
 end
+deactivate M
 E --> S : return { ok: true, credited: net }
+deactivate E
 S --> C : return { ok: true, booking }
+deactivate S
 C --> P : return 200 OK
+deactivate C
+deactivate R
+deactivate P
 A -> P2 : handleSubmit()
+activate P2
 P2 -> R : PATCH /api/bookings/:id/notes(body)
+activate R
 R -> C : updateNotesForMentor(req, res)
+activate C
 C -> S : updateMentorNotes(mentorUserId, id, body)
+activate S
 S -> B : save({ mentorNotes: notes })
+activate B
 B --> S : return booking
+deactivate B
 S --> C : return { ok: true, booking }
+deactivate S
 C --> P2 : return 200 OK
+deactivate C
+deactivate R
+end
 @enduml

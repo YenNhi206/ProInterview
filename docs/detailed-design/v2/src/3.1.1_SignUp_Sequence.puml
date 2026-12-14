@@ -9,19 +9,40 @@ participant ":AuthService" as S
 participant ":EmailService" as E
 database ":User" as DB
 
+activate A
 A -> P : handleRegister(e)
+activate P
 P -> R : POST /api/auth/register(body)
+activate R
 R -> C : register(req, res)
+activate C
 C -> S : registerUser(body)
-note right of S : Invalid input: thiếu họ tên / email / mật khẩu, email sai định dạng, mật khẩu không đủ độ dài → 400 Bad Request\nrole = mentor → 403 Forbidden
+activate S
 S -> DB : findOne({ email })
+activate DB
 DB --> S : return user | null
-note right of S : Email already exists → 409 Conflict
+deactivate DB
+alt Invalid input: thiếu họ tên / email / mật khẩu, email sai định dạng, mật khẩu không đủ độ dài (400)\nrole = mentor (403)\nEmail already exists (409)
+autonumber 7 1 "0'.1'"
+S --> C : return { ok: false, status: 400 | 403 | 409 }
+C --> P : return 400 | 403 | 409
+P --> A : hiển thị thông báo lỗi
+else Email chưa tồn tại
+autonumber 7 1 "0'.2'"
 S -> DB : create({ email, passwordHash, name, role, emailVerificationTokenHash, isEmailVerified: false })
+activate DB
 DB --> S : return newUser
+deactivate DB
 S -> E : sendVerificationEmail(email, name, verifyUrl)
+activate E
 E --> S : return
+deactivate E
 S --> C : return { ok: true }
+deactivate S
 C --> P : return 201 Created
+deactivate C
+deactivate R
 P --> A : chuyển tới /login?registered=1
+deactivate P
+end
 @enduml

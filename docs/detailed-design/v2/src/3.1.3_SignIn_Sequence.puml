@@ -8,26 +8,42 @@ participant ":AuthController" as C
 participant ":AuthService" as S
 database ":User" as DB
 
+activate A
 A -> P : handleLogin(e)
+activate P
 P -> R : POST /api/auth/login(body)
+activate R
 R -> C : login(req, res)
+activate C
 C -> S : loginUser(body, req)
-note right of S : Invalid input: thiếu email hoặc mật khẩu → 400 Bad Request
+activate S
 S -> DB : findOne({ email })
+activate DB
 DB --> S : return user | null
-note right of S : Email không tồn tại hoặc tài khoản chưa có mật khẩu → 401 Unauthorized\nlockUntil > now (đang tạm khóa do sai nhiều lần) → 429 Too Many Requests\nisActive = false → 403 Forbidden
-alt Sai mật khẩu: failedLoginAttempts + 1, đủ 5 lần thì lockUntil = now + 15 phút
-  S -> DB : save()
-  S --> C : return { ok: false, status: 401 }
-  C --> P : return 401 Unauthorized
+deactivate DB
+alt Invalid input: thiếu email hoặc mật khẩu (400)\nEmail không tồn tại hoặc tài khoản chưa có mật khẩu (401)\nlockUntil > now (đang tạm khóa do sai nhiều lần) (429)\nisActive = false (403)\nSai mật khẩu: failedLoginAttempts + 1, đủ 5 lần thì lockUntil = now + 15 phút (401)
+autonumber 7 1 "0'.1'"
+S -> DB : save()
+activate DB
+deactivate DB
+S --> C : return { ok: false, status: 400 | 401 | 429 | 403 }
+C --> P : return 400 | 401 | 429 | 403
+P --> A : hiển thị thông báo lỗi
 else Mật khẩu đúng: failedLoginAttempts = 0, lockUntil = null, ghi lastLoginAt
-  S -> S : pushNewSession(user, req)
-  S --> S : return { refreshToken }
-  S -> DB : save()
-  S -> S : issueAccessToken(user)
-  S --> S : return { ok: true, token, user }
-  S --> C : return { ok: true, token, refreshToken, user }
-  C --> P : return 200 OK
-  P --> A : chuyển tới trang chủ theo role
+autonumber 7 1 "0'.2'"
+S -> S : pushNewSession(user, req)
+S --> S : return { refreshToken }
+S -> DB : save()
+activate DB
+deactivate DB
+S -> S : issueAccessToken(user)
+S --> S : return { ok: true, token, user }
+S --> C : return { ok: true, token, refreshToken, user }
+deactivate S
+C --> P : return 200 OK
+deactivate C
+deactivate R
+P --> A : chuyển tới trang chủ theo role
+deactivate P
 end
 @enduml

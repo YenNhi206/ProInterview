@@ -8,20 +8,39 @@ participant ":CompanyPracticeCompanyService" as S
 database ":JobPost" as JP
 database ":CompanyRubric" as CR
 
+activate A
 A -> P : save(enabled)
+activate P
 P -> R : PUT /api/company/jobs/:id/practice-program(body)
+activate R
 R -> S : savePracticeProgram(companyId, userId, jobId, body)
+activate S
 S -> JP : findOne({ _id: jobId, companyId })
+activate JP
 JP --> S : return job | null
-note right of S : Không tìm thấy tin tuyển dụng của công ty → 404 Not Found
+deactivate JP
 opt Có vòng gắn rubricId
-  S -> CR : find({ _id: { $in: rubricIds }, companyId })
-  CR --> S : return rubrics
+S -> CR : find({ _id: { $in: rubricIds }, companyId })
+activate CR
+CR --> S : return rubrics
+deactivate CR
 end
-note right of S : Invalid input: quá 10 vòng, thời lượng ngoài 15–240 phút, ngày / giờ sai định dạng; bật bán khi tin closed / hidden, giá ≤ 0 hoặc chưa có vòng; rubric không thuộc công ty, chưa approved hoặc khác roleCategory → 400 Bad Request
+alt Không tìm thấy tin tuyển dụng của công ty (404)\nInvalid input: quá 10 vòng, thời lượng ngoài 15–240 phút, ngày / giờ sai định dạng; bật bán khi tin closed / hidden, giá ≤ 0 hoặc chưa có vòng; rubric không thuộc công ty, chưa approved hoặc khác roleCategory (400)
+autonumber 8 1 "0'.1'"
+S --> R : throw httpError(404 | 400)
+R --> P : return 404 | 400
+P --> A : hiển thị thông báo lỗi
+else Quy trình hợp lệ
+autonumber 8 1 "0'.2'"
 S -> JP : findOneAndUpdate({ _id, companyId }, { $set: { practiceProgram: { enabled, price, rounds, availableSlots, blockedDates, recurringSchedule, updatedBy } } })
+activate JP
 JP --> S : return updatedJob
+deactivate JP
 S --> R : return program
+deactivate S
 R --> P : return 200 OK
+deactivate R
 P --> A : hiện "Đã lưu và đang mở bán gói luyện" / "Đã lưu (chưa mở bán)"
+deactivate P
+end
 @enduml

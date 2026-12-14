@@ -8,22 +8,37 @@ participant ":CvBestFitService" as S
 participant ":CvAnalyzer" as E
 database ":CVDocument" as DB
 
+activate A
 A -> P : run()
+activate P
 P -> R : POST /api/cv/best-fit({ cvIds, jdText })
-note right of R : Hết lượt phân tích CV: quota.cvAnalysisUsed >= cvAnalysisLimit → 403 Forbidden
+activate R
 R -> S : bestFitCvs(userId, body)
-note right of S : Invalid input: cvIds không đủ 2–5 CV khác nhau, jdText ngoài 30–20.000 ký tự → 400 Bad Request
+activate S
 S -> DB : find({ _id: { $in: cvIds }, userId })
+activate DB
 DB --> S : return cvs
-note right of S : Có CV không tồn tại hoặc không thuộc ứng viên → 404 Not Found
+deactivate DB
 loop Mỗi CV đã chọn
-  S -> S : readCvFile(cv)
-  S --> S : return buffer | null
+S -> S : readCvFile(cv)
+S --> S : return buffer | null
 end
 S -> E : POST /best-fit(jd_text, items, files)
+activate E
 E --> S : return { ranking, mode, elapsed_ms }
-note right of S : Python không kết nối, quá thời gian hoặc trả dữ liệu lỗi → 502 / 503 / 504
+deactivate E
+alt Hết lượt phân tích CV: quota.cvAnalysisUsed >= cvAnalysisLimit (403)\nInvalid input: cvIds không đủ 2–5 CV khác nhau, jdText ngoài 30–20.000 ký tự (400)\nCó CV không tồn tại hoặc không thuộc ứng viên (404)\nPython không kết nối, quá thời gian hoặc trả dữ liệu lỗi (502, 503, 504)
+autonumber 10 1 "0'.1'"
+S --> R : throw httpError(403 | 400 | 404 | 502 | 503 | 504)
+R --> P : return 403 | 400 | 404 | 502 | 503 | 504
+P --> A : hiển thị thông báo lỗi
+else Có bảng xếp hạng
+autonumber 10 1 "0'.2'"
 S --> R : return { ranking, bestCvId, mode, jdSource }
+deactivate S
 R --> P : return 200 OK { bestFit }
+deactivate R
 P --> A : hiển thị bảng xếp hạng CV, đánh dấu CV phù hợp nhất
+deactivate P
+end
 @enduml

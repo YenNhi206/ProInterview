@@ -12,29 +12,61 @@ participant ":BookingConflictService" as BC
 participant ":CompanyPracticeRoundEvents" as EV
 database ":CompanyPracticeRound" as CPR
 
+activate H
 H -> P1 : submit(e)
+activate P1
 P1 -> R1 : POST /api/company/practices/:id/rounds/:rid/schedule({ date, timeSlot, note })
+activate R1
 R1 -> S : proposeRoundSchedule(companyId, userId, practiceId, roundId, body)
+activate S
 S -> CPR : exists({ _id: { $ne: roundId }, jobPostId, date, timeSlot, status: { $in: ["proposed", "scheduled"] } })
+activate CPR
 CPR --> S : return round | null
+deactivate CPR
 S -> BC : findCandidateBookingConflict(candidateId, { date, timeSlot, durationMinutes, excludeRoundId })
+activate BC
 BC --> S : return conflict | null
-note right of S : Invalid input / Invalid state / Trùng lịch: ngày giờ sai định dạng hoặc cách hiện tại < 60 phút (400); gói chưa active, vòng không ở open / proposed, ứng viên đã từ chối giờ này, giờ đã xếp cho ứng viên khác cùng tin hoặc ứng viên trùng lịch (409) → 400 Bad Request / 409 Conflict
+deactivate BC
+alt Invalid input / Invalid state / Trùng lịch: ngày giờ sai định dạng hoặc cách hiện tại < 60 phút (400); gói chưa active, vòng không ở open / proposed, ứng viên đã từ chối giờ này, giờ đã xếp cho ứng viên khác cùng tin hoặc ứng viên trùng lịch (409)
+autonumber 8 1 "0'.1'"
+S --> R1 : throw httpError(400 | 409)
+R1 --> P1 : return 400 | 409
+P1 --> H : hiển thị thông báo lỗi
+else Hợp lệ, không trùng
+autonumber 8 1 "0'.2'"
 S -> CPR : findOneAndUpdate({ _id, status }, { $set: { status: "proposed", date, timeSlot, proposedAt, proposedBy } })
+activate CPR
 CPR --> S : return round
+deactivate CPR
 S -> EV : logRoundEvent(roundId, { type: "proposed", actorRole: "company", date, timeSlot })
+activate EV
 EV --> S : return
+deactivate EV
 S --> R1 : return round
+deactivate S
 R1 --> P1 : return 200 OK
+deactivate R1
 A -> P2 : send(accept = true)
+activate P2
 P2 -> R2 : POST /api/company-practices/:id/rounds/:rid/respond({ accept: true })
+activate R2
 R2 -> S : respondRoundSchedule(userId, practiceId, roundId, body)
+activate S
 S -> BC : findCandidateBookingConflict(userId, { date, timeSlot, durationMinutes, excludeRoundId })
+activate BC
 BC --> S : return null (không trùng)
+deactivate BC
 S -> CPR : findOneAndUpdate({ _id, status: "proposed", date, timeSlot }, { $set: { status: "scheduled", scheduledAt } })
+activate CPR
 CPR --> S : return round
+deactivate CPR
 S -> EV : logRoundEvent(roundId, { type: "confirmed", actorRole: "candidate", date, timeSlot })
+activate EV
 EV --> S : return
+deactivate EV
 S --> R2 : return round
+deactivate S
 R2 --> P2 : return 200 OK
+deactivate R2
+end
 @enduml

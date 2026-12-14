@@ -12,27 +12,52 @@ database ":LearningPath" as LP
 database ":LearningPathSession" as LPS
 database ":Booking" as B
 
+activate A
 A -> P : submit()
+activate P
 P -> R : POST /api/learning-paths/:id/sessions/:sid/schedule(body)
+activate R
 R -> S : scheduleLearningPathSession(actor, pathId, sessionId, body)
+activate S
 S -> LP : findById(pathId)
+activate LP
 LP --> S : return path | null
+deactivate LP
 S -> LPS : find({ pathId })
+activate LPS
 LPS --> S : return sessions
+deactivate LPS
 S -> U : checkSessionSchedulable(path, sessions, sessionId)
+activate U
 U -> U : findSchedulableSession(path, sessions)
 U --> S : return { ok, session } | { ok: false, reason }
-note right of S : Lộ trình không thuộc ứng viên / không có buổi (404); lộ trình chưa active, buổi trước chưa đạt (409) → 404 Not Found | 409 Conflict
-note right of S : Giờ đã qua / khung giờ mentor không mở / sai định dạng ngày giờ → 400 Bad Request
+deactivate U
 S -> BC : findCandidateBookingConflict(candidateId, { date, timeSlot, durationMinutes })
+activate BC
 BC --> S : return conflict | null
-note right of S : Ứng viên trùng lịch / mentor đã có lịch giờ đó / mentor tạm ngưng → 409 Conflict
+deactivate BC
+alt Lộ trình không thuộc ứng viên / không có buổi (404); lộ trình chưa active, buổi trước chưa đạt (409)\nGiờ đã qua / khung giờ mentor không mở / sai định dạng ngày giờ (400)\nỨng viên trùng lịch / mentor đã có lịch giờ đó / mentor tạm ngưng (409)
+autonumber 13 1 "0'.1'"
+S --> R : throw httpError(404 | 409 | 400)
+R --> P : return 404 | 409 | 400
+P --> A : hiển thị thông báo lỗi
+else Không trùng lịch
+autonumber 13 1 "0'.2'"
 S -> LPS : findOneAndUpdate({ _id: sessionId, status: "planned", bookingId: null }, { $set: { status: "scheduled", bookingId } })
+activate LPS
 LPS --> S : return claimed
+deactivate LPS
 S -> B : create({ _id: bookingId, learningPathId, learningPathSessionId, status: "confirmed", paymentStatus: "paid", paymentMethod: "learning_path", totalAmount: shareAmount, platformFee })
+activate B
 B --> S : return booking
+deactivate B
 S -> N : deliverNotification(mentor.userId, { type: "booking_confirmed" })
+activate N
 N --> S : return
+deactivate N
 S --> R : return { learningPath, booking }
+deactivate S
 R --> P : return 201 Created
+deactivate R
+end
 @enduml

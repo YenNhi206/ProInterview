@@ -11,29 +11,58 @@ participant ":CompetencyProfileService" as CP
 database ":LearningPath" as LP
 database ":LearningPathSession" as LPS
 
+activate A
 A -> P : submit()
+activate P
 P -> R : PATCH /api/learning-paths/:id/sessions/:sid/outcome(body)
+activate R
 R -> S : recordLearningPathSessionOutcome(actor, pathId, sessionId, body)
+activate S
 S -> LP : findById(pathId)
+activate LP
 LP --> S : return path | null
+deactivate LP
 S -> LPS : findOne({ _id: sessionId, pathId })
+activate LPS
 LPS --> S : return session | null
-note right of S : Không phải mentor của lộ trình / không có buổi (404); lộ trình chưa active, buổi chưa scheduled hoặc đã có kết quả, booking của buổi chưa completed (409) → 404 Not Found | 409 Conflict\nInvalid input: thiếu đạt / chưa đạt, nhận xét dưới 10 ký tự, chưa đạt mà không có điểm cần cải thiện, chấm năng lực không gắn với buổi → 400 Bad Request
+deactivate LPS
+alt Không phải mentor của lộ trình / không có buổi (404); lộ trình chưa active, buổi chưa scheduled hoặc đã có kết quả, booking của buổi chưa completed (409)\nInvalid input: thiếu đạt / chưa đạt, nhận xét dưới 10 ký tự, chưa đạt mà không có điểm cần cải thiện, chấm năng lực không gắn với buổi (400)
+autonumber 8 1 "0'.1'"
+S --> R : throw httpError(404 | 409 | 400)
+R --> P : return 404 | 409 | 400
+P --> A : hiển thị thông báo lỗi
+else Hợp lệ
+autonumber 8 1 "0'.2'"
 S -> CF : suggestOutcome(scoreByKey, session.shrmKeys)
+activate CF
 CF --> S : return "passed" | "not_passed" | null
+deactivate CF
 S -> LPS : findOneAndUpdate({ _id, status: "scheduled", bookingId }, { $set: { status: "done", outcome, doneAt, feedback: { summary, strengths, improvements, scores, suggestedOutcome } } })
+activate LPS
 LPS --> S : return done
+deactivate LPS
 alt nextStep = FREE_RETAKE (chưa đạt lần đầu)
-  S -> LPS : create({ pathId, order, attempt: attempt + 1, retakeOf, shrmKeys, shareAmount: 0, status: "planned" })
-  LPS --> S : return retakeSession
+S -> LPS : create({ pathId, order, attempt: attempt + 1, retakeOf, shrmKeys, shareAmount: 0, status: "planned" })
+activate LPS
+LPS --> S : return retakeSession
+deactivate LPS
 else nextStep = COMPLETE_PATH (đạt buổi cuối)
-  S -> LP : updateOne({ _id, status: "active" }, { $set: { status: "completed", completedAt } })
-  LP --> S : return
+S -> LP : updateOne({ _id, status: "active" }, { $set: { status: "completed", completedAt } })
+activate LP
+LP --> S : return
+deactivate LP
 end
 S -> N : deliverNotification(candidateId, { type: "learning_path_session_result" })
+activate N
 N --> S : return
+deactivate N
 S -> CP : scheduleCompetencyRecompute(candidateId)
+activate CP
 CP --> S : return (gộp hồ sơ năng lực chạy nền)
+deactivate CP
 S --> R : return { learningPath, nextStep, suggestedOutcome }
+deactivate S
 R --> P : return 200 OK
+deactivate R
+end
 @enduml

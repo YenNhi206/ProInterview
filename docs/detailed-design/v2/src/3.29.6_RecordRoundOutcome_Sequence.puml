@@ -11,29 +11,59 @@ database ":CompanyPractice" as CP
 database ":CompanyPracticeRound" as CPR
 database ":Company" as CO
 
+activate H
 H -> P : submit(e)
+activate P
 P -> R : PATCH /api/company/practices/:id/rounds/:rid/outcome({ outcome, interviewerName, feedback, rubricScores })
+activate R
 R -> S : recordRoundOutcome(companyId, userId, practiceId, roundId, body)
+activate S
 S -> CP : findOne({ _id: practiceId, companyId })
+activate CP
 CP --> S : return practice | null
+deactivate CP
 S -> CPR : findOne({ _id: roundId, practiceId })
+activate CPR
 CPR --> S : return round | null
-note right of S : Not found / Invalid state: không tìm thấy gói / vòng của công ty (404); gói chưa active, vòng chưa scheduled hoặc chưa tới giờ bắt đầu (409) → 404 Not Found / 409 Conflict\nInvalid input: outcome không phải passed / not_passed, thiếu tên người phỏng vấn, nhận xét < 10 ký tự, chấm rubric thiếu tiêu chí hoặc điểm ngoài 0–5 → 400 Bad Request
+deactivate CPR
+alt Not found / Invalid state: không tìm thấy gói / vòng của công ty (404); gói chưa active, vòng chưa scheduled hoặc chưa tới giờ bắt đầu (409)\nInvalid input: outcome không phải passed / not_passed, thiếu tên người phỏng vấn, nhận xét < 10 ký tự, chấm rubric thiếu tiêu chí hoặc điểm ngoài 0–5 (400)
+autonumber 8 1 "0'.1'"
+S --> R : throw httpError(404 | 409 | 400)
+R --> P : return 404 | 409 | 400
+P --> H : hiển thị thông báo lỗi
+else Hợp lệ
+autonumber 8 1 "0'.2'"
 S -> CPR : findOneAndUpdate({ _id, status: "scheduled" }, { $set: { status: "done", outcome, interviewerName, feedback, rubricScores, doneAt } })
+activate CPR
 CPR --> S : return round
+deactivate CPR
 S -> EV : logRoundEvent(roundId, { type: "outcome_recorded", actorRole: "company", detail })
+activate EV
 EV --> S : return
+deactivate EV
 S -> E : tryCreditCompanyForRound(roundId)
+activate E
 E -> CO : updateOne({ _id: companyId }, { $inc: { "finance.clearingBalance": net, "finance.totalEarned": net } })
+activate CO
 CO --> E : return { modifiedCount: 1 }
+deactivate CO
 E --> S : return { ok: true, credited: net }
+deactivate E
 S -> CPR : findOneAndUpdate({ practiceId, order: order + 1, status: "locked" }, { $set: { status: "open" } })
+activate CPR
 CPR --> S : return nextRound | null
+deactivate CPR
 opt Vòng cuối: không còn vòng locked / open / proposed / scheduled
-  S -> CP : updateOne({ _id, status: "active" }, { $set: { status: "completed", completedAt } })
-  CP --> S : return
+S -> CP : updateOne({ _id, status: "active" }, { $set: { status: "completed", completedAt } })
+activate CP
+CP --> S : return
+deactivate CP
 end
 S --> R : return practice
+deactivate S
 R --> P : return 200 OK
+deactivate R
 P --> H : hiện "Đã ghi kết quả vòng"
+deactivate P
+end
 @enduml

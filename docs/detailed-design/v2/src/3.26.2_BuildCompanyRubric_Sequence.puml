@@ -11,33 +11,63 @@ participant ":RubricReviewService" as RV
 database ":CompanyRubric" as DB
 database ":QuestionBank" as Q
 
+activate A
 A -> P : save(andSubmit = true)
+activate P
 P -> R : POST /api/company/rubrics(body)
+activate R
 R -> C : createRubric(req, res)
+activate C
 C -> RC : isValidRoleCategory(roleCategory)
+activate RC
 RC --> C : return true | false
-note right of C : Thiếu tiêu đề / roleCategory không có trong danh sách → 400 Bad Request
+deactivate RC
 C -> DB : findOne({ companyId, roleCategory }).sort({ version: -1 })
+activate DB
 DB --> C : return maxVersionDoc | null
+deactivate DB
 loop Mỗi tiêu chí
-  C -> CF : isValidCompetencyKey(shrmKey)
-  CF --> C : return true | false
+C -> CF : isValidCompetencyKey(shrmKey)
+activate CF
+CF --> C : return true | false
+deactivate CF
 end
 opt Tiêu chí có gắn câu hỏi
-  C -> Q : countDocuments({ _id: { $in: questionIds }, orgId: companyId, status: { $in: COMPANY_REVIEWED_STATUSES } })
-  Q --> C : return owned
+C -> Q : countDocuments({ _id: { $in: questionIds }, orgId: companyId, status: { $in: COMPANY_REVIEWED_STATUSES } })
+activate Q
+Q --> C : return owned
+deactivate Q
 end
-note right of C : Tiêu chí không hợp lệ: quá 10 tiêu chí, trọng số ngoài 1–100, năng lực ngoài bộ tiêu chí, câu hỏi không phải câu đã duyệt của công ty → 400 Bad Request
 C -> DB : create({ companyId, title, roleCategory, version: max + 1, status: "draft", criteria })
+activate DB
 DB --> C : return rubric
+deactivate DB
 C --> P : return 201 Created
+deactivate C
+deactivate R
 P -> R : POST /api/company/rubrics/:id/submit()
+activate R
 R -> C : submitRubric(req, res)
+activate C
 C -> DB : findById(id)
+activate DB
 DB --> C : return rubric | null
-note right of C : Không tìm thấy (404) / rubric không ở draft hoặc rejected (409) → 404 Not Found / 409 Conflict\nChưa có tiêu chí / tổng trọng số khác 100% / thiếu mô tả đủ 6 mức (0–5) → 400 Bad Request
+deactivate DB
+alt Thiếu tiêu đề / roleCategory không có trong danh sách (400)\nTiêu chí không hợp lệ: quá 10 tiêu chí, trọng số ngoài 1–100, năng lực ngoài bộ tiêu chí, câu hỏi không phải câu đã duyệt của công ty (400)\nKhông tìm thấy (404) / rubric không ở draft hoặc rejected (409)\nChưa có tiêu chí / tổng trọng số khác 100% / thiếu mô tả đủ 6 mức (0–5) (400)
+autonumber 19 1 "0'.1'"
+C --> P : return 400 | 404 | 409
+P --> A : hiển thị thông báo lỗi
+else Tổng trọng số = 100% và đủ mô tả mức
+autonumber 19 1 "0'.2'"
 C -> DB : save() { status: "pending_review", submittedAt }
+activate DB
 DB --> C : return rubric
-C ->> RV : scheduleRubricReview(rubricId, userId)
+deactivate DB
+C -> RV : scheduleRubricReview(rubricId, userId)
+activate RV
+deactivate RV
 C --> P : return 200 OK
+deactivate C
+deactivate R
+end
 @enduml

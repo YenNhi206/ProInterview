@@ -11,29 +11,64 @@ participant ":CompetencyProfileService" as CP
 database ":ModerationItem" as MI
 database ":InterviewSession" as IS
 
+activate A
 A -> P : claim()
+activate P
 P -> R : PATCH /api/moderator/queue/:id/claim()
+activate R
 R -> C : claimQueueItem(req, res)
+activate C
 C -> Q : claimItem(id, moderatorId)
+activate Q
 Q -> MI : findOneAndUpdate({ _id, status: { $nin: ["resolved", "dismissed"] }, assignee: { $in: [null, moderatorId] } }, { $set: { assignee: moderatorId, status: "in_review" } })
+activate MI
 MI --> Q : return item
+deactivate MI
 Q --> C : return { ok: true, item }
+deactivate Q
 C --> P : return 200 OK
+deactivate C
+deactivate R
+deactivate P
 A -> P : finalize()
+activate P
 P -> R : POST /api/moderator/session-reviews/:id/finalize(body: { mode, perQuestion, generalComment, strengths, improvements, note })
+activate R
 R -> C : finalizeSessionReview(req, res)
+activate C
 C -> S : finalizeSessionReview(itemId, body, moderatorId)
+activate S
 S -> MI : findOne({ _id: itemId, type: "session_review" })
+activate MI
 MI --> S : return item | null
+deactivate MI
 S -> IS : findById(item.refs.sessionId)
+activate IS
 IS --> S : return session | null
-note right of S : Not found / chưa nhận buổi (assignee khác) / buổi không ở pending_review / thiếu điểm câu được chấm → 400 Bad Request | 404 Not Found | 409 Conflict
+deactivate IS
+alt Not found / chưa nhận buổi (assignee khác) / buổi không ở pending_review / thiếu điểm câu được chấm (400, 404, 409)
+autonumber 17 1 "0'.1'"
+S --> C : return { ok: false, status: 400 | 404 | 409 }
+C --> P : return 400 | 404 | 409
+P --> A : hiển thị thông báo lỗi
+else Hợp lệ
+autonumber 17 1 "0'.2'"
 S -> IS : updateOne({ _id, evaluationStatus: "pending_review" }, { $set: { evaluationStatus: "finalized", finalEvaluation } })
+activate IS
 IS --> S : return { modifiedCount }
+deactivate IS
 S -> MI : findOneAndUpdate({ _id, status: "in_review", assignee: moderatorId }, { $set: { status: "resolved", resolution: { action: "finalize_session" } } })
+activate MI
 MI --> S : return item
+deactivate MI
 S -> CP : scheduleCompetencyRecompute(session.userId)
+activate CP
 CP --> S : return (gộp lại hồ sơ năng lực chạy nền)
+deactivate CP
 S --> C : return { ok: true, item, finalEvaluation }
+deactivate S
 C --> P : return 200 OK
+deactivate C
+deactivate R
+end
 @enduml

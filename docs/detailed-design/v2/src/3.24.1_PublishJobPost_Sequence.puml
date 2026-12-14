@@ -11,29 +11,61 @@ participant ":CompetencyFramework" as CF
 database ":CompanyRubric" as RB
 database ":JobPost" as DB
 
+activate A
 A -> P : save(andPublish = true)
+activate P
 P -> R : POST /api/company/jobs(body)
+activate R
 R -> C : create(req, res)
+activate C
 C -> S : createCompanyJob(companyId, userId, body)
+activate S
 S -> RC : isValidRoleCategory(roleCategory)
+activate RC
+deactivate RC
 S -> CF : isValidCompetencyKey(shrmKey)
+activate CF
 opt Có chọn rubricId
-  S -> RB : findOne({ _id: rubricId, companyId })
-  RB --> S : return rubric | null
+deactivate CF
+S -> RB : findOne({ _id: rubricId, companyId })
+activate RB
+RB --> S : return rubric | null
+deactivate RB
 end
-note right of S : Invalid input: thiếu tiêu đề / cấp độ, roleCategory hoặc năng lực ngoài danh sách, hạn nhận hồ sơ đã qua, rubric không thuộc công ty / chưa approved / khác roleCategory → 400 Bad Request
 S -> DB : create({ ...input, companyId, status: "draft", createdBy })
+activate DB
 DB --> S : return job
+deactivate DB
 S --> C : return jobDTO
+deactivate S
 C --> P : return 201 Created
+deactivate C
+deactivate R
 P -> R : PATCH /api/company/jobs/:id/status({ status: "published" })
+activate R
 R -> C : changeStatus(req, res)
+activate C
 C -> S : changeCompanyJobStatus(companyId, userId, jobId, body)
+activate S
 S -> DB : findOne({ _id: jobId, companyId })
+activate DB
 DB --> S : return job | null
-note right of S : Tin không còn ở bản nháp / chưa đủ điều kiện đăng (mô tả < 50 ký tự, chưa có năng lực yêu cầu) → 409 Conflict / 400 Bad Request
+deactivate DB
+alt Invalid input: thiếu tiêu đề / cấp độ, roleCategory hoặc năng lực ngoài danh sách, hạn nhận hồ sơ đã qua, rubric không thuộc công ty / chưa approved / khác roleCategory (400)\nTin không còn ở bản nháp / chưa đủ điều kiện đăng (mô tả < 50 ký tự, chưa có năng lực yêu cầu) (409, 400)
+autonumber 18 1 "0'.1'"
+S --> C : throw httpError(400 | 409)
+C --> P : return 400 | 409
+P --> A : hiển thị thông báo lỗi
+else Bản nháp đủ điều kiện
+autonumber 18 1 "0'.2'"
 S -> DB : findOneAndUpdate({ _id, companyId, status: "draft" }, { status: "published", publishedAt })
+activate DB
 DB --> S : return updatedJob
+deactivate DB
 S --> C : return jobDTO
+deactivate S
 C --> P : return 200 OK
+deactivate C
+deactivate R
+end
 @enduml

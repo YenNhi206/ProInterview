@@ -9,24 +9,45 @@ participant ":PublicJobsService" as J
 participant ":MentorshipDocumentsService" as D
 database ":MentorshipRequest" as DB
 
+activate A
 A -> P : submitNew(event)
+activate P
 P -> R : POST /api/mentorship-requests(body)
+activate R
 R -> S : createRequest(actor, body, files)
-note right of S : Tài khoản là Mentor (chỉ mentee được đăng yêu cầu) → 403 Forbidden\nInvalid input: thiếu vị trí / mô tả, sai loại buổi, thiếu CV hoặc JD, một tài liệu chọn hai nguồn → 400 Bad Request
+activate S
 S -> DB : countDocuments({ userId, status: "open" })
+activate DB
 DB --> S : return openCount
+deactivate DB
 opt Có gắn jobPostId
-  S -> J : findPublicJob(jobPostId)
-  J --> S : return job | null
+S -> J : findPublicJob(jobPostId)
+activate J
+J --> S : return job | null
+deactivate J
 end
-note right of S : openCount >= 10 / tin tuyển dụng đã đóng → 400 Bad Request
+alt Tài khoản là Mentor (chỉ mentee được đăng yêu cầu) (403)\nInvalid input: thiếu vị trí / mô tả, sai loại buổi, thiếu CV hoặc JD, một tài liệu chọn hai nguồn (400)\nopenCount >= 10 / tin tuyển dụng đã đóng (400)
+autonumber 8 1 "0'.1'"
+S --> R : throw httpError(403 | 400)
+R --> P : return 403 | 400
+P --> A : hiển thị thông báo lỗi
+else Hợp lệ
+autonumber 8 1 "0'.2'"
 opt Chọn CV / JD đã lưu (cvSource, jdSource)
-  S -> D : readOwnedDocument(userId, source, kind)
-  D --> S : return file
+S -> D : readOwnedDocument(userId, source, kind)
+activate D
+D --> S : return file
+deactivate D
 end
 S -> DB : create({ userId, title, position, description, sessionType, budget, jobPostId, cvName, jdName, cvData, jdData })
+activate DB
 DB --> S : return request (status: "open")
+deactivate DB
 S --> R : return request
+deactivate S
 R --> P : return 201 Created
+deactivate R
 P --> A : chuyển tới trang chi tiết yêu cầu
+deactivate P
+end
 @enduml

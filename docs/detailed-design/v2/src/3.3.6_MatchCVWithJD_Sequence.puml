@@ -8,18 +8,36 @@ participant ":CvAnalysisRunService" as S
 participant ":CvAnalyzer" as E
 database ":CVAnalysis" as DB
 
+activate A
 A -> P : handleAnalyze()
+activate P
 P -> R : POST /api/cv/analyze/suggestions(resume, jd)
-note right of R : Hết lượt phân tích CV: quota.cvAnalysisUsed >= cvAnalysisLimit → 403 Forbidden\nThiếu file CV hoặc file JD → 400 Bad Request
+activate R
 R -> S : startAnalysisRun({ userId, endpoint: "/analyze/suggestions", cvFileName, jdFileName })
+activate S
 S -> DB : create({ userId, mode: "jd", status: "processing", tier: "suggestions", planAtTime })
+activate DB
 DB --> S : return cvAnalysis
+deactivate DB
 S --> R : return analysisId
+deactivate S
 R -> E : POST /analyze/suggestions(resume, jd)
+activate E
 E --> R : return { status, data: { match, scores, suggestions }, promptVersion }
+deactivate E
 R -> S : finishAnalysisRun(analysisId, { userId, ok, durationMs, raw, promptVersion })
+activate S
 S --> R : return { ok, quotaExceeded }
-note right of R : quotaExceeded: hết lượt giữa chừng, bản ghi chuyển failed → 403 Forbidden\nPython lỗi hoặc không phản hồi: bản ghi chuyển failed → hiển thị lỗi phân tích
+deactivate S
+alt Hết lượt phân tích CV: quota.cvAnalysisUsed >= cvAnalysisLimit (403)\nThiếu file CV hoặc file JD (400)\nquotaExceeded: hết lượt giữa chừng, bản ghi chuyển failed (403)\nPython lỗi hoặc không phản hồi: bản ghi chuyển failed (502, 503)
+autonumber 11 1 "0'.1'"
+R --> P : return 403 | 400 | 502 | 503
+P --> A : hiển thị lỗi phân tích
+else Thành công: bản ghi completed với result.match, trừ 1 lượt, quotaCharged = true
+autonumber 11 1 "0'.2'"
 R --> P : return 200 OK { match, scores, suggestions, analysisId }
+deactivate R
 P --> A : chuyển tới /cv-analysis/jd/result
+deactivate P
+end
 @enduml

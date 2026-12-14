@@ -8,30 +8,60 @@ participant ":ApplicationsService" as S
 participant ":NotificationDeliveryService" as N
 database ":Application" as DB
 
+activate A
 A -> P : load()
+activate P
 P -> R : GET /api/company/applications/:id()
+activate R
 R -> S : getCompanyApplication(companyId, userId, appId)
+activate S
 S -> DB : findOne({ _id: appId, companyId, "consent.given": true })
+activate DB
 DB --> S : return app | null
+deactivate DB
 opt Đơn đang ở submitted (mở lần đầu)
-  S -> DB : findOneAndUpdate({ _id, status: "submitted" }, { status: "viewed", viewedAt, $push: history })
-  DB --> S : return updatedApp
-  S -> N : deliverNotification(candidateId, { type: "application_status_changed" })
-  N --> S : return
+S -> DB : findOneAndUpdate({ _id, status: "submitted" }, { status: "viewed", viewedAt, $push: history })
+activate DB
+DB --> S : return updatedApp
+deactivate DB
+S -> N : deliverNotification(candidateId, { type: "application_status_changed" })
+activate N
+N --> S : return
+deactivate N
 end
 S --> R : return applicationDTO
+deactivate S
 R --> P : return 200 OK
+deactivate R
+deactivate P
 A -> P : decide(status, note)
+activate P
 P -> R : PATCH /api/company/applications/:id/status({ status, note })
+activate R
 R -> S : changeCompanyApplicationStatus(companyId, userId, appId, body)
-note right of S : status không thuộc viewed / shortlisted / rejected → 400 Bad Request
+activate S
 S -> DB : findOne({ _id: appId, companyId, "consent.given": true })
+activate DB
 DB --> S : return current | null
-note right of S : Không tìm thấy đơn (404) / đơn đã shortlisted, rejected hoặc withdrawn (409) → 404 Not Found / 409 Conflict
+deactivate DB
+alt status không thuộc viewed / shortlisted / rejected (400)\nKhông tìm thấy đơn (404) / đơn đã shortlisted, rejected hoặc withdrawn (409)
+autonumber 17 1 "0'.1'"
+S --> R : throw httpError(400 | 404 | 409)
+R --> P : return 400 | 404 | 409
+P --> A : hiển thị thông báo lỗi
+else Đơn đang submitted hoặc viewed
+autonumber 17 1 "0'.2'"
 S -> DB : findOneAndUpdate({ _id, status: { $in: from } }, { status, decidedAt, $push: history })
+activate DB
 DB --> S : return updatedApp
+deactivate DB
 S -> N : deliverNotification(candidateId, { type: "application_status_changed" })
+activate N
 N --> S : return
+deactivate N
 S --> R : return applicationDTO
+deactivate S
 R --> P : return 200 OK
+deactivate R
+end
 @enduml

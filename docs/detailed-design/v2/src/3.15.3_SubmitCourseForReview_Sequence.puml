@@ -9,20 +9,40 @@ participant ":CoursePrescreenService" as S
 database ":Course" as CO
 database ":Mentor" as M
 
+activate A
 A -> P : onSubmitClick()
+activate P
 P -> P : submitUpdate(payload)
 P -> R : PATCH /api/courses/:id/publish(payload)
+activate R
 R -> C : publish(req, res)
+activate C
 C -> CO : findById(id)
+activate CO
 CO --> C : return course | null
-note right of C : Không tìm thấy khóa học → 404 Not Found
+deactivate CO
 C -> M : findOne({ userId })
+activate M
 M --> C : return mentor | null
-note right of C : Không phải mentor sở hữu khóa học → 403 Forbidden\nLink media không hợp lệ / thiếu tiêu đề hoặc bài học → 400 Bad Request
+deactivate M
+alt Không tìm thấy khóa học (404)\nKhông phải mentor sở hữu khóa học (403)\nLink media không hợp lệ / thiếu tiêu đề hoặc bài học (400)
+autonumber 9 1 "0'.1'"
+C --> P : return 404 | 403 | 400
+P --> A : hiển thị thông báo lỗi
+else Hợp lệ: draft thì status = pending_review; published thì lưu pendingUpdate, status = pending_update
+autonumber 9 1 "0'.2'"
 C -> CO : save()
+activate CO
 CO --> C : return course
+deactivate CO
 C -> S : schedulePrescreen(course._id, userId)
+activate S
 S --> C : return (AI sàng lọc chạy nền)
+deactivate S
 C --> P : return 200 OK
+deactivate C
+deactivate R
 P --> A : thông báo "Đã gửi duyệt", chuyển tới /mentor/courses
+deactivate P
+end
 @enduml
