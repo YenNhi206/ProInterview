@@ -11,22 +11,33 @@ class "CourseLearning" <<Page>> {
 }
 
 class "CoursesRouter" <<Router>> {
+  +coursesRouter: Router
+  -CoursesController: CoursesController
   +GET /api/courses/:id/lessons/:lessonId(): Response
 }
 
 class "EnrollmentsRouter" <<Router>> {
+  +enrollmentsRouter: Router
+  -EnrollmentController: EnrollmentController
   +PATCH /api/enrollments/:id/progress(body: ProgressBody): Response
 }
 
 class "CoursesController" <<Controller>> {
+  -Course: Model<Course>
+  -Enrollment: Model<Enrollment>
   +getLessonContent(req: Request, res: Response): Promise<void>
 }
 
 class "EnrollmentController" <<Controller>> {
+  -Enrollment: Model<Enrollment>
+  -Course: Model<Course>
   +updateProgress(req: Request, res: Response): Promise<void>
 }
 
 class "CompetencyProfileService" <<Service>> {
+  +COMPETENCY_PROFILE_VERSION: String = "pr06-v1"
+  +LEVEL_WEIGHTS: Object
+  -CandidateProfile: Model<CandidateProfile>
   +scheduleCompetencyRecompute(userId: ObjectId): Promise<void> | null
 }
 

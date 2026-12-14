@@ -10,16 +10,22 @@ class "AdminCompanies" <<Page>> {
 }
 
 class "AdminRouter" <<Router>> {
+  +adminRouter: Router
+  -AdminCompanyController: AdminCompanyController
   +POST /api/admin/companies(body: CompanyBody): Response
   +POST /api/admin/companies/:id/invites(body: InviteBody): Response
 }
 
 class "AdminCompanyController" <<Controller>> {
+  -companyService: CompanyService
   +create(req: Request, res: Response): Promise<void>
   +inviteModerator(req: Request, res: Response): Promise<void>
 }
 
 class "CompanyService" <<Service>> {
+  -Company: Model<Company>
+  -CompanyInvite: Model<CompanyInvite>
+  -User: Model<User>
   +createCompany(data: CompanyBody): Promise<Company>
   +inviteCompanyModerator(companyId: String, email: String, invitedByUserId: ObjectId): Promise<InviteResult>
   -assertNoOtherModerator(companyId: String, email: String): Promise<void>

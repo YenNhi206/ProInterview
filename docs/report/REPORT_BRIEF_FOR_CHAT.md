@@ -24,7 +24,7 @@ DIAGRAM REQUEST
 ```
 
 **What the coding agent returns:**
-- A **PlantUML file** (`.puml`, editable) in `docs/detailed-design/v2/src/`, black and white, using the shared `_style_class.iuml` / `_style_seq.iuml`. Since 14/12/2026 the main flows are drawn this way (`docs/detailed-design/v2/README.md`); the old draw.io files are in `docs/detailed-design/archive/`.
+- A **PlantUML file** (`.puml`, editable) in `docs/detailed-design/v2/src/`, black and white, using the shared `_style_class.iuml` / `_style_seq.iuml`. Since 14/12/2026 the main flows are drawn this way (`docs/detailed-design/v2/README.md`); editable black-and-white draw.io copies of the same 36 main flows (one file per module, a Class page and a Sequence page per flow) are in `docs/detailed-design/v2/drawio/`; the old draw.io files are in `docs/detailed-design/archive/`.
 - A **PNG** to paste into the report, where it can be rendered locally.
 - A short legend that lists the class, method and route names used in the diagram, so the text can use the same names.
 
@@ -580,7 +580,7 @@ Earlier draft numbers for NFR-01, 02 and 04 were simulated and have been removed
 
 | Report section | Existing source | State |
 |:--|:--|:--|
-| IV.3.1–3.30 class + sequence (main flows) | `docs/detailed-design/v2/` (36 use cases, PlantUML + PNG/SVG) | Redrawn 14/12/2026 from code; replaces `docs/detailed-design/archive/3.x_*.drawio` in the report |
+| IV.3.1–3.30 class + sequence (main flows) | `docs/detailed-design/v2/` (36 use cases, PlantUML + PNG/SVG; draw.io copies in `v2/drawio/`, 17 files) | Redrawn 14/12/2026 from code; replaces `docs/detailed-design/archive/3.x_*.drawio` in the report |
 | 3.22 Candidate Profile | `_archive/3.22_Candidate_Profile.drawio` (4 functions) | Drawn before implementation; needs re-check against the code (aggregation rules changed in PR-06) |
 | 3.23 CV Portfolio | `_archive/3.23_CV_Portfolio.drawio` (3 functions) | Needs re-check |
 | 3.24 Job Posts & Applications | `_archive/3.24_*.drawio` (6 functions) + Mermaid sequences in `docs/report/SDD.md` | The draw.io version is **outdated**: "Practice for Job Post" was replaced by company questions inside the AI interview. The Mermaid sequences match the code |

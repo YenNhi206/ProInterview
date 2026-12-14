@@ -10,21 +10,28 @@ class "Checkout" <<Page>> {
 }
 
 class "PaymentsRouter" <<Router>> {
+  +paymentsRouter: Router
+  -PaymentsController: PaymentsController
   +POST /api/payments/subscription/transfer-pending(body: SubscriptionTransferBody): Response
 }
 
 class "PaymentsController" <<Controller>> {
+  -paymentsService: PaymentsService
   +subscriptionTransferPending(req: Request, res: Response): Promise<void>
 }
 
 class "PaymentsService" <<Service>> {
+  -Payment: Model<Payment>
   +createSubscriptionTransferPending(userId: String, body: SubscriptionTransferBody): Promise<TransferPendingResult>
   +recordTransferPending(input: TransferPendingInput): Promise<LedgerResult>
 }
 
 class "CouponService" <<Service>> {
+  -Coupon: Model<Coupon>
+  +COUPON_RESERVED_ERROR: String
+  +COUPON_USED_ERROR: String
   +validateCoupon(input: CouponCheckInput): Promise<CouponCheckResult>
-  +reserveCouponUsage(couponId: ObjectId, userId: String, meta: Object): Promise<ReserveResult>
+  +reserveCouponUsage(couponId: ObjectId, userId: ObjectId, meta: Object): Promise<ReserveResult>
 }
 
 class "Payment" <<Entity>> {

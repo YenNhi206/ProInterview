@@ -9,14 +9,20 @@ class "MentorshipRequests" <<Page>> {
 }
 
 class "MentorshipRequestsRouter" <<Router>> {
+  +mentorshipRequestsRouter: Router
+  -service: MentorshipRequestsService
   +POST /api/mentorship-requests/:id/offers/:offerId/select(): Response
 }
 
 class "MentorshipRequestsService" <<Service>> {
+  -MentorshipRequest: Model<MentorshipRequest>
+  -Mentor: Model<Mentor>
   +selectOffer(actor: Actor, requestId: String, offerId: String): Promise<MentorshipRequest>
 }
 
 class "NotificationDeliveryService" <<Service>> {
+  -Notification: Model<Notification>
+  -User: Model<User>
   +deliverNotification(userId: ObjectId, payload: Object): Promise<Object>
 }
 

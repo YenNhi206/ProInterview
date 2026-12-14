@@ -16,22 +16,32 @@ class "MentorSessionFeedback" <<Page>> {
 }
 
 class "BookingsRouter" <<Router>> {
+  +bookingsRouter: Router
+  -BookingsController: BookingsController
   +PATCH /api/bookings/:id/complete(): Response
   +PATCH /api/bookings/:id/notes(body: MentorNotesBody): Response
 }
 
 class "BookingsController" <<Controller>> {
+  -bookingsService: BookingsService
   +completeForMentor(req: Request, res: Response): Promise<void>
   +updateNotesForMentor(req: Request, res: Response): Promise<void>
 }
 
 class "BookingsService" <<Service>> {
+  -OPEN_REPORT_STATUSES: Array<String>
+  -Booking: Model<Booking>
+  -Mentor: Model<Mentor>
+  -Report: Model<Report>
   +completeMentorBooking(mentorUserId: String, rawId: String): Promise<BookingResult>
   +hasOpenNoShowDispute(bookingId: ObjectId): Promise<Boolean>
   +updateMentorNotes(mentorUserId: String, rawId: String, body: MentorNotesBody): Promise<BookingResult>
 }
 
 class "MentorEarningsService" <<Service>> {
+  +EARNINGS_HOLD_DAYS: Number = 7
+  -Booking: Model<Booking>
+  -Mentor: Model<Mentor>
   +tryCreditMentorForCompletedBooking(bookingId: ObjectId): Promise<CreditResult>
 }
 
@@ -53,7 +63,7 @@ class "Mentor" <<Entity>> {
   +userId: ObjectId
   +finance.clearingBalance: Number
   +finance.totalEarned: Number
-  +updateOne(filter: Object, update: Object): Promise<UpdateResult>
+  +updateOne(filter: Object, update: Object, options: Object): Promise<UpdateResult>
 }
 
 "MentorMeetingDetail" ..> "BookingsRouter" : Uses

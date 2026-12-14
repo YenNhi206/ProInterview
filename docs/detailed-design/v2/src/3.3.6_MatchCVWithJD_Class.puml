@@ -8,15 +8,25 @@ class "CVAnalysis" as CVAnalysisPage <<Page>> {
 }
 
 class "CvMatchRouter" <<Router>> {
+  -CV_ANALYZER_URL: String
+  +cvMatchRouter: Router
+  -upload: Multer
   +POST /api/cv/analyze/suggestions(body: AnalyzeJdForm): Response
 }
 
 class "CvAnalysisRunService" <<Service>> {
+  +CV_ENDPOINT_TIER: Object
+  -MAX_ERROR_LEN: Number = 500
+  -CVAnalysis: Model<CVAnalysis>
+  -User: Model<User>
   +startAnalysisRun(params: StartRunParams): Promise<String>
   +finishAnalysisRun(analysisId: String, result: RunResult): Promise<FinishRunResult>
 }
 
 class "CvAnalyzer" <<External>> {
+  -PROMPT_VERSION_HEADER: String = "X-Prompt-Version"
+  +app: FastAPI
+  -cv_cache: Cache
   +POST /analyze/suggestions(resume: File, jd: File): MatchSuggestionsResult
 }
 

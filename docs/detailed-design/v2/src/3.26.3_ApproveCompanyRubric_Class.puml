@@ -10,11 +10,14 @@ class "ModeratorRubrics" <<Page>> {
 }
 
 class "ModeratorRouter" <<Router>> {
+  +moderatorRouter: Router
+  -ModeratorRubricController: ModeratorRubricController
   +POST /api/moderator/rubrics/:id/approve(body: ReviewCommentBody): Response
   +POST /api/moderator/rubrics/:id/reject(body: ReviewCommentBody): Response
 }
 
 class "ModeratorRubricController" <<Controller>> {
+  -CompanyRubric: Model<CompanyRubric>
   +approve(req: Request, res: Response): Promise<void>
   +reject(req: Request, res: Response): Promise<void>
 }

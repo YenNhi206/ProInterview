@@ -14,26 +14,41 @@ class "Checkout" <<Page>> {
 }
 
 class "JobsRouter" <<Router>> {
+  +jobsRouter: Router
   +POST /api/jobs/:id/practice(body: PurchasePracticeBody): Response
 }
 
 class "CompanyPracticesRouter" <<Router>> {
+  +companyPracticesRouter: Router
+  -payments: CompanyPracticePaymentService
   +POST /api/company-practices/:id/checkout(): Response
 }
 
 class "CompanyPracticeService" <<Service>> {
+  -DUPLICATE_MESSAGE: String
+  -CVDocument: Model<CVDocument>
+  -CompanyPractice: Model<CompanyPractice>
+  -CompanyPracticeRound: Model<CompanyPracticeRound>
   +purchaseCompanyPractice(userId: ObjectId, jobId: String, body: PurchasePracticeBody): Promise<CandidatePracticeDTO>
 }
 
 class "PublicJobsService" <<Service>> {
+  -COMPANY_PUBLIC_FIELDS: String
+  -JobPost: Model<JobPost>
+  -Company: Model<Company>
   +findPublicJob(jobId: ObjectId): Promise<JobPost | null>
 }
 
 class "CompanyPracticePaymentService" <<Service>> {
+  +COMPANY_PRACTICE_PAYMENT_TYPE: String = "company_practice"
+  -PAID_STATUSES: Array<String>
+  -CompanyPractice: Model<CompanyPractice>
+  -Payment: Model<Payment>
   +checkoutCompanyPractice(userId: ObjectId, practiceId: String): Promise<CheckoutResult>
 }
 
 class "PaymentsService" <<Service>> {
+  -Payment: Model<Payment>
   +recordTransferPending(input: TransferPendingInput): Promise<LedgerResult>
 }
 

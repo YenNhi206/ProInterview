@@ -11,20 +11,30 @@ class "Interview" <<Page>> {
 }
 
 class "InterviewsRouter" <<Router>> {
+  +interviewsRouter: Router
+  -InterviewsController: InterviewsController
   +POST /api/interviews/sessions/plan-preview(body: PlanInputBody): Response
   +POST /api/interviews/sessions(body: CreateSessionBody): Response
 }
 
 class "InterviewsController" <<Controller>> {
+  -InterviewSession: Model<InterviewSession>
+  -User: Model<User>
   +previewPlan(req: Request, res: Response): Promise<void>
   +createSession(req: Request, res: Response): Promise<void>
 }
 
 class "InterviewPlanService" <<Service>> {
+  +PLAN_TIERS: Array<String>
+  +RECENT_SESSION_LIMIT: Number = 3
+  +PLAN_VERSION: String = "iv07-v1"
+  -QuestionBank: Model<QuestionBank>
   +prepareInterviewSession(input: PlanInput): Promise<PlanResult>
 }
 
 class "InterviewScriptService" <<Service>> {
+  +NO_APPROVED_SCRIPT_ERROR: String
+  -InterviewScript: Model<InterviewScript>
   +getApprovedScript(roleCategory: String, level: String): Promise<ScriptResult>
 }
 
@@ -33,7 +43,7 @@ class "User" <<Entity>> {
   +planExpiresAt: Date
   +quota: Object
   +findById(id: ObjectId): Promise<User | null>
-  +findOneAndUpdate(filter: Object, update: Object): Promise<User | null>
+  +findOneAndUpdate(filter: Object, update: Object, options: Object): Promise<User | null>
 }
 
 class "QuestionBank" <<Entity>> {

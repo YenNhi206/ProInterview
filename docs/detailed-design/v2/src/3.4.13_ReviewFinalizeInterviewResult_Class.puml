@@ -9,24 +9,36 @@ class "ModeratorSessionReview" <<Page>> {
 }
 
 class "ModeratorRouter" <<Router>> {
+  +moderatorRouter: Router
+  -ModeratorController: ModeratorController
   +PATCH /api/moderator/queue/:id/claim(): Response
   +POST /api/moderator/session-reviews/:id/finalize(body: FinalizeSessionBody): Response
 }
 
 class "ModeratorController" <<Controller>> {
+  -moderationQueueService: ModerationQueueService
+  -sessionReviewService: SessionReviewService
   +claimQueueItem(req: Request, res: Response): Promise<void>
   +finalizeSessionReview(req: Request, res: Response): Promise<void>
 }
 
 class "ModerationQueueService" <<Service>> {
+  -CLOSED: Array<String>
+  -ModerationItem: Model<ModerationItem>
   +claimItem(id: ObjectId, moderatorId: ObjectId): Promise<ClaimResult>
 }
 
 class "SessionReviewService" <<Service>> {
+  -notFound: Object
+  -ModerationItem: Model<ModerationItem>
+  -InterviewSession: Model<InterviewSession>
   +finalizeSessionReview(itemId: ObjectId, body: FinalizeSessionBody, moderatorId: ObjectId): Promise<FinalizeResult>
 }
 
 class "CompetencyProfileService" <<Service>> {
+  +COMPETENCY_PROFILE_VERSION: String = "pr06-v1"
+  +LEVEL_WEIGHTS: Object
+  -CandidateProfile: Model<CandidateProfile>
   +scheduleCompetencyRecompute(userId: ObjectId): Promise<void> | null
 }
 
@@ -36,7 +48,7 @@ class "ModerationItem" <<Entity>> {
   +assignee: ObjectId
   +refs: Object
   +resolution: Object
-  +findOneAndUpdate(filter: Object, update: Object, opts: Object): Promise<ModerationItem | null>
+  +findOneAndUpdate(filter: Object, update: Object, options: Object): Promise<ModerationItem | null>
   +findOne(filter: Object): Promise<ModerationItem | null>
 }
 

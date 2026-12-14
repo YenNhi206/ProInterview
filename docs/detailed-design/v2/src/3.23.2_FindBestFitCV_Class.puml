@@ -9,15 +9,24 @@ class "CvBestFit" <<Page>> {
 }
 
 class "CvMatchRouter" <<Router>> {
+  +cvMatchRouter: Router
   +POST /api/cv/best-fit(body: BestFitBody): Response
 }
 
 class "CvBestFitService" <<Service>> {
+  +BEST_FIT_LIMITS: Object
+  -PYTHON_TIMEOUT_MS: Number = 60000
+  -MAX_FILE_BYTES: Number = 5 * 1024 * 1024
+  -CVDocument: Model<CVDocument>
   +bestFitCvs(userId: ObjectId, body: BestFitBody): Promise<BestFitResult>
   +readCvFile(cv: CVDocument): Promise<Buffer | null>
 }
 
 class "CvAnalyzer" <<External>> {
+  -MIN_CVS: Number = 2
+  -MAX_CVS: Number = 5
+  +app: FastAPI
+  -cv_cache: Cache
   +POST /best-fit(jd_text: String, items: String, files: File[]): BestFitRanking
 }
 

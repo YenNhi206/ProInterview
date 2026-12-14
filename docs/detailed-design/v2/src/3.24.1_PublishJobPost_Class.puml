@@ -8,25 +8,35 @@ class "CompanyJobs" <<Page>> {
 }
 
 class "CompanyRouter" <<Router>> {
+  +companyRouter: Router
+  -CompanyJobsController: CompanyJobsController
   +POST /api/company/jobs(body: JobPostBody): Response
   +PATCH /api/company/jobs/:id/status(body: JobStatusBody): Response
 }
 
 class "CompanyJobsController" <<Controller>> {
+  -jobPosts: JobPostsService
   +create(req: Request, res: Response): Promise<void>
   +changeStatus(req: Request, res: Response): Promise<void>
 }
 
 class "JobPostsService" <<Service>> {
+  +JOB_POST_MIN_DESCRIPTION: Number = 50
+  -createInput: Joi.ObjectSchema
+  -JobPost: Model<JobPost>
+  -CompanyRubric: Model<CompanyRubric>
   +createCompanyJob(companyId: ObjectId, userId: ObjectId, body: JobPostBody): Promise<JobPostDTO>
   +changeCompanyJobStatus(companyId: ObjectId, userId: ObjectId, jobId: String, body: JobStatusBody): Promise<JobPostDTO>
 }
 
 class "RoleCategories" <<Service>> {
+  -BY_KEY: Map<String, Object>
   +isValidRoleCategory(key: String): Boolean
 }
 
 class "CompetencyFramework" <<Service>> {
+  -COMPETENCY_BY_KEY: Map<String, Object>
+  -DEPRECATED_KEYS: Set<String>
   +isValidCompetencyKey(key: String, options: Object): Boolean
 }
 
@@ -53,7 +63,7 @@ class "JobPost" <<Entity>> {
   +createdBy: ObjectId
   +create(doc: Object): Promise<JobPost>
   +findOne(filter: Object): Promise<JobPost | null>
-  +findOneAndUpdate(filter: Object, update: Object): Promise<JobPost | null>
+  +findOneAndUpdate(filter: Object, update: Object, options: Object): Promise<JobPost | null>
 }
 
 "CompanyJobs" ..> "CompanyRouter" : Uses

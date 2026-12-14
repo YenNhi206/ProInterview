@@ -9,20 +9,29 @@ class "Cart" <<Page>> {
 }
 
 class "CartRouter" <<Router>> {
+  +cartRouter: Router
   +POST /api/cart/checkout(body: CartCheckoutBody): Response
 }
 
 class "CartService" <<Service>> {
+  -Cart: Model<Cart>
+  -CartOrder: Model<CartOrder>
+  -Course: Model<Course>
+  -Enrollment: Model<Enrollment>
   +checkoutCart(userId: String, body: CartCheckoutBody): Promise<CartOrderView>
   +getCart(userId: String): Promise<CartView>
 }
 
 class "CouponService" <<Service>> {
+  -Coupon: Model<Coupon>
+  +COUPON_RESERVED_ERROR: String
+  +COUPON_USED_ERROR: String
   +validateCoupon(input: CouponCheckInput): Promise<CouponCheckResult>
-  +reserveCouponUsage(couponId: String, userId: String, ref: CouponReservationRef): Promise<ReserveResult>
+  +reserveCouponUsage(couponId: ObjectId, userId: ObjectId, meta: Object): Promise<ReserveResult>
 }
 
 class "PaymentsService" <<Service>> {
+  -Payment: Model<Payment>
   +recordTransferPending(input: TransferPendingInput): Promise<LedgerResult>
 }
 

@@ -9,26 +9,39 @@ class "CompanyQuestions" <<Page>> {
 }
 
 class "CompanyRouter" <<Router>> {
+  +companyRouter: Router
+  -CompanyWorkspaceController: CompanyWorkspaceController
   +POST /api/company/questions/generate(body: GenerateQuestionsBody): Response
 }
 
 class "CompanyWorkspaceController" <<Controller>> {
+  -ROLE_CATEGORY_ERROR: String
   +generateQuestions(req: Request, res: Response): Promise<void>
 }
 
 class "RoleCategories" <<Service>> {
+  -BY_KEY: Map<String, Object>
   +isValidRoleCategory(key: String): Boolean
 }
 
 class "CompanyQuestionGenService" <<Service>> {
+  +COMPANY_QUESTION_COUNT: Object
+  -EXISTING_IN_PROMPT: Number = 30
+  -QuestionBank: Model<QuestionBank>
   +generateCompanyQuestionDrafts(params: GenerateParams): Promise<GenerateResult>
 }
 
 class "PromptVersionService" <<Service>> {
+  +PROMPT_CACHE_TTL_MS: Number = 60000
+  -cache: Map<String, Object>
+  -PromptVersion: Model<PromptVersion>
   +getActivePrompt(key: String): Promise<ActivePrompt>
 }
 
 class "LLMProvider" <<External>> {
+  -RETRYABLE_STATUS: Set<Number>
+  -MAX_RETRY_WAIT_MS: Number = 25000
+  -LLM_TOTAL_BUDGET_MS: Number = 60000
   +callLLM(system: String, user: String, opts: Object): Promise<String>
 }
 

@@ -9,18 +9,29 @@ class "MentorshipRequests" <<Page>> {
 }
 
 class "MentorshipRequestsRouter" <<Router>> {
+  +mentorshipRequestsRouter: Router
+  -service: MentorshipRequestsService
   +POST /api/mentorship-requests(body: FormData): Response
 }
 
 class "MentorshipRequestsService" <<Service>> {
+  -requestInput: Joi.ObjectSchema
+  -MentorshipRequest: Model<MentorshipRequest>
   +createRequest(actor: Actor, body: CreateRequestBody, files: UploadFiles): Promise<MentorshipRequest>
 }
 
 class "PublicJobsService" <<Service>> {
+  -COMPANY_PUBLIC_FIELDS: String
+  -JobPost: Model<JobPost>
+  -Company: Model<Company>
   +findPublicJob(jobId: ObjectId): Promise<JobPost | null>
 }
 
 class "MentorshipDocumentsService" <<Service>> {
+  -MAX_BYTES: Number = 5 * 1024 * 1024
+  -MentorshipRequest: Model<MentorshipRequest>
+  -CVAnalysis: Model<CVAnalysis>
+  -Booking: Model<Booking>
   +readOwnedDocument(userId: ObjectId, token: String, kind: String): Promise<UploadFile>
 }
 

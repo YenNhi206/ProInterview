@@ -7,18 +7,28 @@ class "CompanyPracticeDetail" <<Page>> {
 }
 
 class "CompanyRouter" <<Router>> {
+  +companyRouter: Router
+  -practiceOutcome: CompanyPracticeOutcomeService
   +PATCH /api/company/practices/:id/rounds/:rid/outcome(body: RoundOutcomeBody): Response
 }
 
 class "CompanyPracticeOutcomeService" <<Service>> {
+  -CompanyPractice: Model<CompanyPractice>
+  -CompanyPracticeRound: Model<CompanyPracticeRound>
+  -CompanyRubric: Model<CompanyRubric>
   +recordRoundOutcome(companyId: ObjectId, userId: ObjectId, practiceId: String, roundId: String, body: RoundOutcomeBody): Promise<CompanyPracticeDTO>
 }
 
 class "CompanyPracticeRoundEvents" <<Service>> {
+  +ROUND_EVENT_LIMIT: Number = 300
+  -CompanyPracticeRound: Model<CompanyPracticeRound>
   +logRoundEvent(roundId: ObjectId, event: RoundEvent): Promise<void>
 }
 
 class "CompanyPracticeEarningsService" <<Service>> {
+  +PRACTICE_EARNINGS_HOLD_DAYS: Number = 3
+  -Company: Model<Company>
+  -CompanyPracticeRound: Model<CompanyPracticeRound>
   +tryCreditCompanyForRound(roundId: ObjectId): Promise<CreditResult>
 }
 

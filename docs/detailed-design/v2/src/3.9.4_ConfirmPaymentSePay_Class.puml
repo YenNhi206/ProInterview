@@ -2,20 +2,27 @@
 !include _style_class.iuml
 
 class "PaymentsRouter" <<Router>> {
+  +paymentsRouter: Router
+  -PaymentsController: PaymentsController
   +POST /api/payments/webhook/sepay(body: SepayWebhookBody): Response
 }
 
 class "PaymentsController" <<Controller>> {
+  -sepayWebhookService: SepayWebhookService
   +webhookSepay(req: Request, res: Response): Promise<void>
 }
 
 class "SepayWebhookService" <<Service>> {
+  -MONGO_ERR: String
+  -SepayWebhookEvent: Model<SepayWebhookEvent>
+  -Payment: Model<Payment>
   +handleSepayWebhook(body: SepayWebhookBody, authHeader: String): Promise<SepayResult>
   +verifySepayAuthorization(headerValue: String): Boolean
   -findPendingTargets(orderRef: String): Promise<Array>
 }
 
 class "PaymentsService" <<Service>> {
+  -Payment: Model<Payment>
   +confirmSubscriptionTransferByAdmin(paymentId: String, options: Object): Promise<ConfirmResult>
 }
 

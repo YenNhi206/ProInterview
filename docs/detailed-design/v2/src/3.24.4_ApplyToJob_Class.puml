@@ -9,18 +9,27 @@ class "JobDetail" <<Page>> {
 }
 
 class "JobsRouter" <<Router>> {
+  +jobsRouter: Router
   +POST /api/jobs/:id/apply(body: ApplyBody): Response
 }
 
 class "ApplicationsService" <<Service>> {
+  -Application: Model<Application>
+  -CVDocument: Model<CVDocument>
+  -User: Model<User>
   +applyToJob(userId: ObjectId, jobId: String, body: ApplyBody): Promise<ApplicationDTO>
 }
 
 class "PublicJobsService" <<Service>> {
+  -COMPANY_PUBLIC_FIELDS: String
+  -JobPost: Model<JobPost>
+  -Company: Model<Company>
   +findPublicJob(jobId: ObjectId): Promise<JobPost | null>
 }
 
 class "NotificationDeliveryService" <<Service>> {
+  -Notification: Model<Notification>
+  -User: Model<User>
   +deliverNotification(userId: ObjectId, payload: Object): Promise<Object>
 }
 

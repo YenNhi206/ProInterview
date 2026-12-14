@@ -8,10 +8,16 @@ class "CompanyPracticeProgram" <<Page>> {
 }
 
 class "CompanyRouter" <<Router>> {
+  +companyRouter: Router
+  -practiceCompany: CompanyPracticeCompanyService
   +PUT /api/company/jobs/:id/practice-program(body: PracticeProgramBody): Response
 }
 
 class "CompanyPracticeCompanyService" <<Service>> {
+  +PRACTICE_SELLABLE_JOB_STATUSES: Array<String>
+  -programSchema: Joi.ObjectSchema
+  -JobPost: Model<JobPost>
+  -CompanyRubric: Model<CompanyRubric>
   +savePracticeProgram(companyId: ObjectId, userId: ObjectId, jobId: String, body: PracticeProgramBody): Promise<PracticeProgramDTO>
 }
 
