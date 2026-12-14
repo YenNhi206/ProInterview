@@ -12,38 +12,64 @@ participant ":PaymentsService" as PS
 database ":Mentor" as M
 database ":Booking" as B
 
+activate A
 A -> P : handlePay()
+activate P
 P -> R : POST /api/bookings(body)
+activate R
 R -> C : create(req, res)
+activate C
 C -> S : createBooking(userId, body)
+activate S
 S -> M : findOne({ $or: [{ publicId }, { _id }] })
+activate M
 M --> S : return mentor | null
-note right of S : Mentor không tồn tại / không có tài khoản mentor hoạt động → 404 Not Found
+deactivate M
 S -> S : mentorSlotClosedReason(mentor, date, timeSlot)
-note right of S : Mentor tạm ngưng / chưa duyệt, ngày giờ sai, ngoài lịch rảnh hoặc ở quá khứ → 400 Bad Request
 S -> B : findOne({ mentorId, date, timeSlot, status: ["pending", "confirmed", "in_progress"] })
+activate B
 B --> S : return dupBooking | null
+deactivate B
 S -> BC : findCandidateBookingConflict(userId, { date, timeSlot, durationMinutes })
+activate BC
 BC --> S : return conflict | null
-note right of S : Khung giờ đã có người đặt / ứng viên trùng lịch khác → 409 Conflict
+deactivate BC
+alt Mentor không tồn tại / không có tài khoản mentor hoạt động (404)\nMentor tạm ngưng / chưa duyệt, ngày giờ sai, ngoài lịch rảnh hoặc ở quá khứ (400)\nKhung giờ đã có người đặt / ứng viên trùng lịch khác (409)
+autonumber 12 1 "0'.1'"
+S --> C : return { ok: false, status: 404 | 400 | 409 }
+C --> P : return 404 | 400 | 409
+P --> A : hiển thị thông báo lỗi
+else Khung giờ trống
+autonumber 12 1 "0'.2'"
 note right of S
 price = sessionTypes[sessionType].price,
 không có thì pricePerHour; trừ ưu đãi gói
 và coupon; platformFee theo tỷ lệ của mentor
 end note
 opt Có couponCode
-  S -> CS : reserveCouponUsage(couponId, userId, { referenceModel: "Booking", referenceId: bookingId, expiresAt })
-  CS --> S : return { ok } | { ok: false, status: 400 }
-  note right of S
-  Mã đang giữ cho đơn chờ CK khác hoặc đã dùng:
-  trả 400, không tạo booking
-  end note
+S -> CS : reserveCouponUsage(couponId, userId, { referenceModel: "Booking", referenceId: bookingId, expiresAt })
+activate CS
+CS --> S : return { ok } | { ok: false, status: 400 }
+deactivate CS
+note right of S
+Mã đang giữ cho đơn chờ CK khác hoặc đã dùng:
+trả 400, không tạo booking
+end note
 end
 S -> B : create({ _id: bookingId, userId, mentorId, date, timeSlot, sessionType, price, platformFee, totalAmount, status: "pending", paymentStatus: "pending", paymentRef })
+activate B
 B --> S : return booking
+deactivate B
 S -> PS : recordTransferPending({ userId, type: "booking", referenceId: booking._id, amount: totalAmount, paymentExpiresAt })
+activate PS
 PS --> S : return { ok: true, paymentId }
+deactivate PS
 S --> C : return { ok: true, booking }
+deactivate S
 C --> P : return 201 Created
+deactivate C
+deactivate R
 P --> A : hiển thị QR chuyển khoản với mã PI…
+deactivate P
+end
 @enduml

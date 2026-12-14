@@ -11,27 +11,55 @@ database ":LearningPathSession" as LPS
 database ":Booking" as B
 database ":MentorshipRequest" as MR
 
+activate A
 A -> P : onPropose()
+activate P
 P -> R : POST /api/learning-paths(body)
+activate R
 R -> S : createLearningPathDraft(actor, body)
+activate S
 S -> CF : isValidCompetencyKey(shrmKey)
+activate CF
 CF --> S : return true | false
-note right of S : Invalid input: mã năng lực ngoài bộ LP-01, quá 12 buổi, thiếu tên buổi, giá ngoài 0–100.000.000 → 400 Bad Request
+deactivate CF
 S -> LP : create({ candidateId, mentorId, mentorshipRequestId, goal, totalAmount, status: "draft" })
+activate LP
 LP --> S : return path
+deactivate LP
 S -> LPS : insertMany(sessions: { pathId, order, attempt: 1, title, objectives, shrmKeys, shareAmount: 0 })
+activate LPS
 LPS --> S : return sessions
+deactivate LPS
 S --> R : return learningPath (draft)
+deactivate S
 R --> P : return 201 Created
+deactivate R
 P -> R : POST /api/learning-paths/:id/propose()
+activate R
 R -> S : proposeLearningPath(actor, pathId)
+activate S
 S -> B : findOne({ _id: assessmentId, sessionType: "assessment" })
+activate B
 B --> S : return assessment | null
-note right of S : Chưa có buổi / giá trọn gói < 10.000đ / buổi đánh giá 0đ chưa completed → 400 Bad Request
+deactivate B
+alt Invalid input: mã năng lực ngoài bộ LP-01, quá 12 buổi, thiếu tên buổi, giá ngoài 0–100.000.000 (400)\nChưa có buổi / giá trọn gói < 10.000đ / buổi đánh giá 0đ chưa completed (400)
+autonumber 16 1 "0'.1'"
+S --> R : throw httpError(400)
+R --> P : return 400 Bad Request
+P --> A : hiển thị thông báo lỗi
+else Đủ điều kiện gửi
+autonumber 16 1 "0'.2'"
 S -> LP : findOneAndUpdate({ _id, status, version }, { $set: { status: "proposed", proposedAt, platformFeeRate, jobSnapshot } })
+activate LP
 LP --> S : return updated | null
+deactivate LP
 S -> MR : updateOne({ _id: mentorshipRequestId, status: { $in: ["selected", "assessing"] } }, { $set: { status: "path_proposed" } })
+activate MR
 MR --> S : return
+deactivate MR
 S --> R : return learningPath (proposed)
+deactivate S
 R --> P : return 200 OK
+deactivate R
+end
 @enduml

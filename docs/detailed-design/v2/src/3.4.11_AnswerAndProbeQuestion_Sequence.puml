@@ -9,37 +9,67 @@ participant ":InterviewProbeService" as S
 participant ":LLMProvider" as L
 database ":InterviewSession" as DB
 
+activate A
 A -> P : handleNextQuestion(opts)
+activate P
 P -> R : PATCH /api/interviews/sessions/:id(body: { questionIndex, transcript, durationSeconds, behavioralData, responseStatus, interactionEvents })
+activate R
 R -> C : updateAnswer(req, res)
+activate C
 C -> DB : findOneAndUpdate({ _id, userId, status: "in_progress", "answers.questionIndex": questionIndex }, { $set: { "answers.$.transcript", "answers.$.responseStatus", "answers.$.interactionEvents" } })
+activate DB
 DB --> C : return session | null
+deactivate DB
 opt Chưa có câu trả lời cho questionIndex
-  C -> DB : findOneAndUpdate({ _id, userId, status: "in_progress" }, { $push: { answers: { questionIndex, transcript, responseStatus, interactionEvents } } })
-  DB --> C : return session
+C -> DB : findOneAndUpdate({ _id, userId, status: "in_progress" }, { $push: { answers: { questionIndex, transcript, responseStatus, interactionEvents } } })
+activate DB
+DB --> C : return session
+deactivate DB
 end
 C --> P : return 200 OK
+deactivate C
+deactivate R
 opt Buổi bật câu đào sâu (Pro), câu thuộc cv_experience / technical / behavioral, responseStatus = "answered"
-  P -> R : POST /api/interviews/sessions/:id/probe(body: { questionIndex, transcript })
-  R -> C : selectProbe(req, res)
-  C -> S : selectProbeForAnswer({ sessionId, userId, questionIndex, transcript })
-  S -> DB : findOne({ _id: sessionId, userId })
-  DB --> S : return session
-  S -> L : callLLM(system, user, opts)
-  L --> S : return { key, reason }
-  opt AI chọn được câu đào sâu đã duyệt (key ≠ "none")
-    S -> DB : updateOne({ _id, status: "in_progress", answers: { $elemMatch: { questionIndex } } }, { $set: { "answers.$.probe": probe } })
-    DB --> S : return
-    S --> C : return { ok: true, probe: { key, text } }
-    C --> P : return 200 OK (probe)
-    note over A, C : HR đọc câu đào sâu; ứng viên trả lời rồi bấm "Câu tiếp theo"\n(handleNextQuestion → finishProbe)
-    P -> R : PATCH /api/interviews/sessions/:id/probe(body: { questionIndex, transcript, durationSeconds })
-    R -> C : saveProbeAnswer(req, res)
-    C -> S : saveProbeAnswer({ sessionId, userId, questionIndex, transcript, durationSeconds })
-    S -> DB : updateOne({ _id, userId, status: "in_progress", answers: { $elemMatch: { questionIndex, probe: { $exists: true } } } }, { $set: { "answers.$.probe.transcript", "answers.$.probe.durationSeconds" } })
-    DB --> S : return { matchedCount }
-    S --> C : return { ok: true }
-    C --> P : return 200 OK
-  end
+P -> R : POST /api/interviews/sessions/:id/probe(body: { questionIndex, transcript })
+activate R
+R -> C : selectProbe(req, res)
+activate C
+C -> S : selectProbeForAnswer({ sessionId, userId, questionIndex, transcript })
+activate S
+S -> DB : findOne({ _id: sessionId, userId })
+activate DB
+DB --> S : return session
+deactivate DB
+S -> L : callLLM(system, user, opts)
+activate L
+L --> S : return { key, reason }
+deactivate L
+opt AI chọn được câu đào sâu đã duyệt (key ≠ "none")
+S -> DB : updateOne({ _id, status: "in_progress", answers: { $elemMatch: { questionIndex } } }, { $set: { "answers.$.probe": probe } })
+activate DB
+DB --> S : return
+deactivate DB
+S --> C : return { ok: true, probe: { key, text } }
+deactivate S
+C --> P : return 200 OK (probe)
+deactivate C
+deactivate R
+note over A, C : HR đọc câu đào sâu; ứng viên trả lời rồi bấm "Câu tiếp theo"\n(handleNextQuestion → finishProbe)
+P -> R : PATCH /api/interviews/sessions/:id/probe(body: { questionIndex, transcript, durationSeconds })
+activate R
+R -> C : saveProbeAnswer(req, res)
+activate C
+C -> S : saveProbeAnswer({ sessionId, userId, questionIndex, transcript, durationSeconds })
+activate S
+S -> DB : updateOne({ _id, userId, status: "in_progress", answers: { $elemMatch: { questionIndex, probe: { $exists: true } } } }, { $set: { "answers.$.probe.transcript", "answers.$.probe.durationSeconds" } })
+activate DB
+DB --> S : return { matchedCount }
+deactivate DB
+S --> C : return { ok: true }
+deactivate S
+C --> P : return 200 OK
+deactivate C
+deactivate R
+end
 end
 @enduml

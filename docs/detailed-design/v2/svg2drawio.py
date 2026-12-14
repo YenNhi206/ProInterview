@@ -247,6 +247,7 @@ FRAME = ("shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;recursiveResize=
 SEPARATOR = "edgeStyle=none;html=1;endArrow=none;startArrow=none;dashed=1;dashPattern=2 2;" + BLACK
 DB_HEAD = ("shape=cylinder3;html=1;boundedLbl=1;backgroundOutline=1;size=7;fillColor=#FFFFFF;" + BLACK + FONT +
            "fontSize=11;verticalLabelPosition=bottom;verticalAlign=top;labelBackgroundColor=#FFFFFF;spacingTop=-2;")
+ACTIVATION = "html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;fillColor=#FFFFFF;" + BLACK
 NOTE = ("shape=note;size=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;" + BLACK + FONT +
         "fontSize=11;align=left;verticalAlign=top;spacingLeft=4;spacingTop=2;")
 
@@ -270,9 +271,14 @@ def convert_sequence(svg_path):
     seps = []
     notes = []
     loose = []
+    bars = []  # thanh kích hoạt
     for e in main:
         t = tag(e)
         cls = e.get("class") or ""
+        if t == "g" and "participant-head" not in cls:
+            for rr in e.findall(SVG + "rect"):
+                if abs(num(rr.get("width")) - 10) < 0.01:
+                    bars.append(tuple(num(rr.get(k)) for k in ("x", "y", "width", "height")))
         if t == "g" and e.find(SVG + "title") is not None and e.find(SVG + "line") is not None:
             l = e.find(SVG + "line")
             lifelines.append((num(l.get("x1")), num(l.get("y1")), num(l.get("y2"))))
@@ -283,6 +289,8 @@ def convert_sequence(svg_path):
         elif t == "rect" and "stroke-width:1.5" in (e.get("style") or ""):
             key = tuple(round(num(e.get(k)), 1) for k in ("x", "y", "width", "height"))
             frames[key] = key
+        elif t == "rect" and abs(num(e.get("width")) - 10) < 0.01:
+            bars.append(tuple(num(e.get(k)) for k in ("x", "y", "width", "height")))
         elif t == "path" and "stroke-width:1.5" in (e.get("style") or ""):
             tabs.append(bbox(nums(e.get("d"))))
         elif t == "path":
@@ -293,20 +301,6 @@ def convert_sequence(svg_path):
             seps.append((num(e.get("x1")), num(e.get("x2")), num(e.get("y1"))))
         elif t == "text":
             loose.append(Text(e))
-
-    # Khung alt/opt/loop/par (vẽ trước để nằm dưới cùng).
-    frame_label = {}
-    for tb in tabs:
-        kw = [t for t in loose if t.bold and tb[0] <= t.x <= tb[2] and tb[1] <= t.y <= tb[3] + 2]
-        if kw:
-            frame_label[(round(tb[0], 1), round(tb[1], 1))] = (kw[0].s, tb[2] - tb[0], tb[3] - tb[1])
-            loose.remove(kw[0])
-    for (x, y, w, h) in sorted(frames.values(), key=lambda k: (k[1], k[0])):
-        kw, tw, th = frame_label.get((x, y), ("", 50, 15))
-        page.vertex(esc(kw), FRAME + f"width={tw:.2f};height={th:.2f};", x, y, w, h)
-
-    for x1, x2, y in seps:
-        page.edge("", SEPARATOR, src_pt=(x1, y), tgt_pt=(x2, y))
 
     # Lifeline.
     for hd in heads:
@@ -343,6 +337,24 @@ def convert_sequence(svg_path):
         ll = min(lifelines, key=lambda l: abs(l[0] - cx))
         page.vertex(esc(name), LIFELINE + extra, x, y, w, ll[2] - y)
 
+    # Thanh kích hoạt.
+    for x, y, w, h in bars:
+        page.vertex("", ACTIVATION, x, y, w, h)
+
+    # Khung alt/opt/loop/par (vẽ sau lifeline và thanh kích hoạt để chữ ở thẻ alt không bị che).
+    frame_label = {}
+    for tb in tabs:
+        kw = [t for t in loose if t.bold and tb[0] <= t.x <= tb[2] and tb[1] <= t.y <= tb[3] + 2]
+        if kw:
+            frame_label[(round(tb[0], 1), round(tb[1], 1))] = (kw[0].s, tb[2] - tb[0], tb[3] - tb[1])
+            loose.remove(kw[0])
+    for (x, y, w, h) in sorted(frames.values(), key=lambda k: (k[1], k[0])):
+        kw, tw, th = frame_label.get((x, y), ("", 50, 15))
+        page.vertex(esc(kw), FRAME + f"width={tw:.2f};height={th:.2f};", x, y, w, h)
+
+    for x1, x2, y in seps:
+        page.edge("", SEPARATOR, src_pt=(x1, y), tgt_pt=(x2, y))
+
     # Message.
     for m in messages:
         lines = [(num(l.get("x1")), num(l.get("y1")), num(l.get("x2")), num(l.get("y2")), is_dashed(l))
@@ -360,7 +372,7 @@ def convert_sequence(svg_path):
             arrow = "endArrow=open;endFill=0;"
         st = MSG + arrow + ("dashed=1;dashPattern=2 2;" if dashed else "")
         raw = [Text(t) for t in m.findall(SVG + "text")]
-        numbers = [t for t in raw if re.fullmatch(r"\d+\.", t.s.strip())]
+        numbers = [t for t in raw if re.fullmatch(r"\d+\.(\d+)?", t.s.strip())]
         texts = merge_lines([t for t in raw if t not in numbers])
         if numbers and texts:
             texts[0]["text"] = numbers[0].s.strip() + " " + texts[0]["text"]

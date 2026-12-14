@@ -10,40 +10,65 @@ database ":SepayWebhookEvent" as EV
 database ":Payment" as PAY
 database ":User" as U
 
+activate A
 A -> R : POST /api/payments/webhook/sepay(body)
+activate R
 R -> C : webhookSepay(req, res)
+activate C
 C -> S : handleSepayWebhook(body, authHeader)
+activate S
 S -> S : verifySepayAuthorization(authHeader)
-note right of S : API key không hợp lệ → 401 Unauthorized
+alt API key không hợp lệ (401)
+autonumber 5 1 "0'.1'"
+S --> C : return { ok: false, status: 401 }
+C --> A : return 401 Unauthorized
+else API key hợp lệ
+autonumber 5 1 "0'.2'"
 S -> EV : findOne({ sepayId })
+activate EV
 EV --> S : return event | null
+deactivate EV
 note right of S : Giao dịch đã xử lý / tiền ra / nội dung không có mã PI → 200 OK
 S -> S : findPendingTargets(orderRef)
 S -> PAY : find({ type: "subscription", provider: "transfer", status: "pending" })
+activate PAY
 note right
 Cùng lượt còn tìm CartOrder, Booking, Enrollment,
 Payment learning_path (cả buổi bổ sung) /
 company_practice theo mã PI
 end note
 PAY --> S : return pendingPayments
+deactivate PAY
 note right of S : Không đơn nào khớp số tiền / khớp nhiều đơn (ghi log unmatched) → 200 OK
 S -> PS : confirmSubscriptionTransferByAdmin(paymentId, { force: true, forceNote })
+activate PS
 note right
 Loại khác: cart, booking, course, learning_path,
 company_practice gọi hàm xác nhận tương ứng
 end note
 PS -> PAY : updateOne({ _id: paymentId }, { status: "success", paidAt })
+activate PAY
 PAY --> PS : return result
+deactivate PAY
 PS -> U : findOneAndUpdate({ _id, plan, planExpiresAt }, { plan, planExpiresAt, quota } | { $push: { planQueue } })
+activate U
 note right
 applyPurchasedPlan: chưa có gói trả phí còn hạn hoặc cùng gói
 thì kích hoạt / gia hạn; khác gói đang còn hạn thì xếp vào
 planQueue, bắt đầu khi gói hiện tại hết hạn
 end note
 U --> PS : return user
+deactivate U
 PS --> S : return { ok: true, payment }
+deactivate PS
 S -> EV : findOneAndUpdate({ sepayId }, { status: "processed", entityType, entityId })
+activate EV
 EV --> S : return event
+deactivate EV
 S --> C : return { ok: true, confirmed: true }
+deactivate S
 C --> A : return 200 OK
+deactivate C
+deactivate R
+end
 @enduml

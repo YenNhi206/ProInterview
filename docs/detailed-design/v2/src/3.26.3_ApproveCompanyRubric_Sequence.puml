@@ -7,27 +7,59 @@ participant ":ModeratorRouter" as R
 participant ":ModeratorRubricController" as C
 database ":CompanyRubric" as DB
 
+activate A
 alt Phê duyệt rubric
-  A -> P : handleApprove(rubric)
-  P -> R : POST /api/moderator/rubrics/:id/approve({ comment })
-  R -> C : approve(req, res)
-  C -> DB : findById(id)
-  DB --> C : return rubric | null
-  note right of C : Không tìm thấy rubric → 404 Not Found
-  C -> DB : updateMany({ companyId, roleCategory, _id: { $ne: id }, status: "approved" }, { status: "archived" })
-  DB --> C : return result
-  C -> DB : save() { status: "approved", moderationNote: { reviewedBy, reviewedAt, comment } }
-  DB --> C : return rubric
-  C --> P : return 200 OK
+autonumber 1 1 "0'.1'"
+A -> P : handleApprove(rubric)
+activate P
+P -> R : POST /api/moderator/rubrics/:id/approve({ comment })
+activate R
+R -> C : approve(req, res)
+activate C
+C -> DB : findById(id)
+activate DB
+DB --> C : return rubric | null
+deactivate DB
+alt Không tìm thấy rubric (404)
+C --> P : return 404 Not Found
+P --> A : hiển thị thông báo lỗi
+else Tìm thấy rubric
+C -> DB : updateMany({ companyId, roleCategory, _id: { $ne: id }, status: "approved" }, { status: "archived" })
+activate DB
+DB --> C : return result
+deactivate DB
+C -> DB : save() { status: "approved", moderationNote: { reviewedBy, reviewedAt, comment } }
+activate DB
+DB --> C : return rubric
+deactivate DB
+C --> P : return 200 OK
+deactivate C
+deactivate R
+end
+deactivate P
 else Trả lại rubric
-  A -> P : handleRejectConfirm(e)
-  P -> R : POST /api/moderator/rubrics/:id/reject({ comment })
-  R -> C : reject(req, res)
-  C -> DB : findById(id)
-  DB --> C : return rubric | null
-  note right of C : Không tìm thấy rubric → 404 Not Found\nThiếu lý do từ chối (comment rỗng) → 400 Bad Request
-  C -> DB : save() { status: "rejected", moderationNote: { reviewedBy, reviewedAt, comment } }
-  DB --> C : return rubric
-  C --> P : return 200 OK
+autonumber 1 1 "0'.2'"
+A -> P : handleRejectConfirm(e)
+activate P
+P -> R : POST /api/moderator/rubrics/:id/reject({ comment })
+activate R
+R -> C : reject(req, res)
+activate C
+C -> DB : findById(id)
+activate DB
+DB --> C : return rubric | null
+deactivate DB
+alt Không tìm thấy rubric (404)\nThiếu lý do từ chối (comment rỗng) (400)
+C --> P : return 404 | 400
+P --> A : hiển thị thông báo lỗi
+else Có lý do
+C -> DB : save() { status: "rejected", moderationNote: { reviewedBy, reviewedAt, comment } }
+activate DB
+DB --> C : return rubric
+deactivate DB
+C --> P : return 200 OK
+deactivate C
+deactivate R
+end
 end
 @enduml

@@ -8,31 +8,67 @@ participant ":LearningPathsService" as S
 participant ":NotificationDeliveryService" as N
 database ":LearningPath" as LP
 
+activate A
 alt Chấp nhận lộ trình
-  A -> P : run(() => acceptLearningPath(id, version), message)
-  P -> R : POST /api/learning-paths/:id/accept(body)
-  R -> S : acceptLearningPath(actor, pathId, body)
-  S -> LP : findById(pathId)
-  LP --> S : return path | null
-  note right of S : Lộ trình không ở 'proposed' / version khác bản đang xem → 409 Conflict
-  S -> LP : findOneAndUpdate({ _id, status: "proposed", version }, { $set: { status: "pending_payment", acceptedAt } })
-  LP --> S : return updated
-  S -> N : deliverNotification(mentor.userId, { type: "learning_path_accepted" })
-  N --> S : return
-  S --> R : return learningPath (pending_payment)
-  R --> P : return 200 OK
+autonumber 1 1 "0'.1'"
+A -> P : run(() => acceptLearningPath(id, version), message)
+activate P
+P -> R : POST /api/learning-paths/:id/accept(body)
+activate R
+R -> S : acceptLearningPath(actor, pathId, body)
+activate S
+S -> LP : findById(pathId)
+activate LP
+LP --> S : return path | null
+deactivate LP
+alt Lộ trình không ở "proposed" / version khác bản đang xem (409)
+S --> R : throw httpError(409)
+R --> P : return 409 Conflict
+P --> A : hiển thị thông báo lỗi
+else Đúng bản đang chờ phản hồi
+S -> LP : findOneAndUpdate({ _id, status: "proposed", version }, { $set: { status: "pending_payment", acceptedAt } })
+activate LP
+LP --> S : return updated
+deactivate LP
+S -> N : deliverNotification(mentor.userId, { type: "learning_path_accepted" })
+activate N
+N --> S : return
+deactivate N
+S --> R : return learningPath (pending_payment)
+deactivate S
+R --> P : return 200 OK
+deactivate R
+end
+deactivate P
 else Yêu cầu sửa lộ trình
-  A -> P : run(() => requestLearningPathRevision(id, note), message)
-  P -> R : POST /api/learning-paths/:id/request-revision(body)
-  R -> S : requestLearningPathRevision(actor, pathId, body)
-  S -> LP : findById(pathId)
-  LP --> S : return path | null
-  note right of S : Ghi chú dưới 5 ký tự (400) / lộ trình không ở 'proposed' (409) → 400 Bad Request | 409 Conflict
-  S -> LP : findOneAndUpdate({ _id, status: "proposed", version }, { $set: { status: "revision_requested", revisionNote: note } })
-  LP --> S : return updated
-  S -> N : deliverNotification(mentor.userId, { type: "learning_path_revision_requested" })
-  N --> S : return
-  S --> R : return learningPath (revision_requested)
-  R --> P : return 200 OK
+autonumber 1 1 "0'.2'"
+A -> P : run(() => requestLearningPathRevision(id, note), message)
+activate P
+P -> R : POST /api/learning-paths/:id/request-revision(body)
+activate R
+R -> S : requestLearningPathRevision(actor, pathId, body)
+activate S
+S -> LP : findById(pathId)
+activate LP
+LP --> S : return path | null
+deactivate LP
+alt Ghi chú dưới 5 ký tự (400) / lộ trình không ở "proposed" (409)
+S --> R : throw httpError(400 | 409)
+R --> P : return 400 | 409
+P --> A : hiển thị thông báo lỗi
+else Hợp lệ
+S -> LP : findOneAndUpdate({ _id, status: "proposed", version }, { $set: { status: "revision_requested", revisionNote: note } })
+activate LP
+LP --> S : return updated
+deactivate LP
+S -> N : deliverNotification(mentor.userId, { type: "learning_path_revision_requested" })
+activate N
+N --> S : return
+deactivate N
+S --> R : return learningPath (revision_requested)
+deactivate S
+R --> P : return 200 OK
+deactivate R
+end
 end
 @enduml

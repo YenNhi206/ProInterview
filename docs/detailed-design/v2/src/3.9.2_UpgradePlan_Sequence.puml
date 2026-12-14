@@ -9,27 +9,49 @@ participant ":PaymentsService" as S
 participant ":CouponService" as CS
 database ":Payment" as DB
 
+activate A
 A -> P : handlePay()
+activate P
 P -> R : POST /api/payments/subscription/transfer-pending(body)
+activate R
 R -> C : subscriptionTransferPending(req, res)
+activate C
 C -> S : createSubscriptionTransferPending(userId, body)
-note right of S : Invalid input: thiếu orderNum, planKey / billing không có trong planCatalog → 400 Bad Request
+activate S
 opt Có couponCode
-  S -> CS : validateCoupon({ code, userId, type: "subscription", amount })
-  CS --> S : return { ok, coupon, discountAmount }
+S -> CS : validateCoupon({ code, userId, type: "subscription", amount })
+activate CS
+CS --> S : return { ok, coupon, discountAmount }
+deactivate CS
 end
-note right of S : Mã giảm giá không hợp lệ hoặc amount client khác giá planCatalog trừ giảm giá → 400 Bad Request
 S -> DB : findOne({ userId, type: "subscription", provider: "transfer", status: "pending" })
+activate DB
 DB --> S : return pendingPayment | null
+deactivate DB
 opt Có couponCode
-  S -> CS : reserveCouponUsage(couponId, userId, { referenceModel: "Subscription", referenceId, expiresAt })
-  CS --> S : return { ok } | { ok: false, status: 400 }
+S -> CS : reserveCouponUsage(couponId, userId, { referenceModel: "Subscription", referenceId, expiresAt })
+activate CS
+CS --> S : return { ok } | { ok: false, status: 400 }
+deactivate CS
 end
-note right of S : Mã đang được giữ cho đơn chờ CK khác hoặc đã dùng → 400 Bad Request
+alt Invalid input: thiếu orderNum, planKey / billing không có trong planCatalog (400)\nMã giảm giá không hợp lệ hoặc amount client khác giá planCatalog trừ giảm giá (400)\nMã đang được giữ cho đơn chờ CK khác hoặc đã dùng (400)
+autonumber 11 1 "0'.1'"
+S --> C : return { ok: false, status: 400 }
+C --> P : return 400 Bad Request
+P --> A : hiển thị thông báo lỗi
+else Giữ được mã hoặc không dùng mã
+autonumber 11 1 "0'.2'"
 S -> S : recordTransferPending({ userId, type: "subscription", referenceId, amount, providerRef: orderNum, planKey, billing, paymentExpiresAt })
 S -> DB : save({ status: "pending", provider: "transfer", providerRef, providerResponse: { plan, billing } })
+activate DB
 DB --> S : return payment
+deactivate DB
 S --> C : return { ok: true, paymentId, providerRef, amount, paymentExpiresAt }
+deactivate S
 C --> P : return 201 Created
+deactivate C
+deactivate R
 P --> A : hiển thị QR VietQR, số tiền và nội dung CK mã PI…
+deactivate P
+end
 @enduml

@@ -10,30 +10,58 @@ participant ":PaymentsService" as PS
 database ":CartOrder" as O
 database ":Enrollment" as E
 
+activate A
 A -> P : checkout()
+activate P
 P -> R : POST /api/cart/checkout(body)
+activate R
 R -> S : checkoutCart(userId, { couponCode })
+activate S
 S -> O : findOne({ userId, active: true })
+activate O
 O --> S : return previousOrder | null
+deactivate O
 note right of S : Đã có đơn giỏ hàng đang chờ chuyển khoản → 200 OK
 S -> S : getCart(userId)
-note right of S : Giỏ trống / có khóa không còn mở bán → 400 Bad Request\nKhóa đang chờ thanh toán riêng / khóa vừa thay đổi → 409 Conflict
+alt Giỏ trống / có khóa không còn mở bán (400)\nKhóa đang chờ thanh toán riêng / khóa vừa thay đổi (409)
+autonumber 7 1 "0'.1'"
+S --> R : throw Error(statusCode: 400 | 409)
+R --> P : return 400 | 409
+P --> A : hiển thị thông báo lỗi
+else Hợp lệ
+autonumber 7 1 "0'.2'"
 opt Có couponCode
-  S -> CS : validateCoupon({ code, userId, type: "enrollment", amount: totalAmount })
-  CS --> S : return { ok, coupon, discountAmount }
-  S -> CS : reserveCouponUsage(couponId, userId, { referenceModel: "CartOrder", referenceId: orderId, expiresAt })
-  CS --> S : return { ok: true }
+S -> CS : validateCoupon({ code, userId, type: "enrollment", amount: totalAmount })
+activate CS
+CS --> S : return { ok, coupon, discountAmount }
+deactivate CS
+S -> CS : reserveCouponUsage(couponId, userId, { referenceModel: "CartOrder", referenceId: orderId, expiresAt })
+activate CS
+CS --> S : return { ok: true }
+deactivate CS
 end
 S -> O : create({ _id: orderId, userId, items, couponCode, orderRef: generatePiOrderRef(), totalAmount, paymentExpiresAt })
+activate O
 O --> S : return order
+deactivate O
 loop Mỗi khóa học trong đơn
-  S -> E : create({ userId, courseId, cartOrderId, pricePaid, paymentRef: orderRef-i, paymentStatus: "pending" })
-  E --> S : return enrollment
-  S -> PS : recordTransferPending({ userId, type: "course", referenceModel: "Enrollment", referenceId, amount })
-  PS --> S : return { ok: true, paymentId }
+S -> E : create({ userId, courseId, cartOrderId, pricePaid, paymentRef: orderRef-i, paymentStatus: "pending" })
+activate E
+E --> S : return enrollment
+deactivate E
+S -> PS : recordTransferPending({ userId, type: "course", referenceModel: "Enrollment", referenceId, amount })
+activate PS
+PS --> S : return { ok: true, paymentId }
+deactivate PS
 end
 S -> O : save({ status: "pending" })
+activate O
+deactivate O
 S --> R : return order
+deactivate S
 R --> P : return 200 OK
+deactivate R
 P --> A : hiển thị 1 QR cho cả đơn, nội dung CK là orderRef PI…
+deactivate P
+end
 @enduml

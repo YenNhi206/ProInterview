@@ -10,31 +10,59 @@ participant ":NotificationDeliveryService" as N
 database ":User" as U
 database ":Mentor" as M
 
+activate A
 A -> P : handleApplyMentor(options)
+activate P
 P -> R : POST /api/mentors/apply(body)
+activate R
 R -> C : apply(req, res)
+activate C
 C -> S : applyForMentor(userId, body)
+activate S
 S -> U : findById(userId)
+activate U
 U --> S : return user | null
-note right of S : Không có user hoặc user.isActive = false → 404 Not Found\nrole = admin / thiếu giới thiệu, kỹ năng, kinh nghiệm làm việc hoặc mức phí mong muốn → 400 Bad Request
+deactivate U
+alt Không có user hoặc user.isActive = false (404)\nrole = admin / thiếu giới thiệu, kỹ năng, kinh nghiệm làm việc hoặc mức phí mong muốn (400)
+autonumber 7 1 "0'.1'"
+S --> C : return { ok: false, status: 404 | 400 }
+C --> P : return 404 | 400
+P --> A : hiển thị thông báo lỗi
+else Valid input
+autonumber 7 1 "0'.2'"
 S -> U : save()
+activate U
 U --> S : return user
+deactivate U
 S -> M : findOne({ userId })
+activate M
 M --> S : return mentor | null
+deactivate M
 alt Chưa có hồ sơ mentor
-  S -> M : create({ userId, publicId, ...profile, adminReview: { status: "pending" }, isActive: false })
-  M --> S : return mentor
+S -> M : create({ userId, publicId, ...profile, adminReview: { status: "pending" }, isActive: false })
+activate M
+M --> S : return mentor
+deactivate M
 else Đã có hồ sơ: chưa duyệt thì về pending và nhận giá mới, đã duyệt thì giữ trạng thái duyệt và giá
-  S -> M : save()
-  M --> S : return mentor
+S -> M : save()
+activate M
+M --> S : return mentor
+deactivate M
 end
 S -> S : ensureMentorPendingNotification(userId)
 S --> S : return notification
 opt Hồ sơ trước đó chưa được duyệt
-  S -> N : notifyActiveAdmins({ type: "mentor_application_submitted", title, body, metadata })
-  N --> S : return deliveredCount
+S -> N : notifyActiveAdmins({ type: "mentor_application_submitted", title, body, metadata })
+activate N
+N --> S : return deliveredCount
+deactivate N
 end
 S --> C : return { ok: true, mentor }
+deactivate S
 C --> P : return 200 OK
+deactivate C
+deactivate R
 P --> A : hiển thị "Đã gửi hồ sơ mentor, chờ admin duyệt"
+deactivate P
+end
 @enduml

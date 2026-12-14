@@ -10,21 +10,45 @@ participant ":PayoutService" as PO
 database ":Mentor" as M
 database ":PayoutRequest" as PR
 
+activate A
 A -> P : handleWithdraw()
+activate P
 P -> R : POST /api/mentor/payout(body)
+activate R
 R -> C : payout(req, res)
+activate C
 C -> S : requestPayout(userId, body)
+activate S
 S -> M : findOne({ userId })
+activate M
 M --> S : return mentor | null
-note right of S : Không có hồ sơ mentor → 404 Not Found\namount < 100.000đ, vượt availableBalance hoặc chưa có tài khoản nhận tiền hợp lệ → 400 Bad Request
+deactivate M
 S -> PO : createMentorPayout(mentorId, amount)
+activate PO
 PO -> M : updateOne({ _id: mentorId, "finance.availableBalance": { $gte: amount } }, { $inc: { "finance.availableBalance": -amount, "finance.pendingBalance": amount } }, { session })
+activate M
 M --> PO : return { modifiedCount }
-note right of PO : modifiedCount = 0 (số dư vừa bị trừ bởi yêu cầu khác) → 409 Conflict
+deactivate M
+alt Không có hồ sơ mentor (404)\namount < 100.000đ, vượt availableBalance hoặc chưa có tài khoản nhận tiền hợp lệ (400)\nmodifiedCount = 0 (số dư vừa bị trừ bởi yêu cầu khác) (409)
+autonumber 10 1 "0'.1'"
+PO --> S : throw Error(statusCode: 404 | 400 | 409)
+S --> C : return { ok: false, status: 404 | 400 | 409 }
+C --> P : return 404 | 400 | 409
+P --> A : hiển thị thông báo lỗi
+else Đã chuyển số dư sang pendingBalance
+autonumber 10 1 "0'.2'"
 PO -> PR : create([{ mentorId, amount, payoutAccount, status: "pending" }], { session })
+activate PR
 PR --> PO : return [payout]
+deactivate PR
 PO --> S : return payout
+deactivate PO
 S --> C : return { ok: true, payout }
+deactivate S
 C --> P : return 201 Created
+deactivate C
+deactivate R
 P --> A : thông báo đã gửi yêu cầu, thêm dòng rút tiền "pending"
+deactivate P
+end
 @enduml

@@ -12,35 +12,67 @@ participant ":LLMProvider" as L
 database ":InterviewSession" as IS
 database ":ModerationItem" as MI
 
+activate A
 A -> P : handleEndSession()
+activate P
 P -> R : POST /api/interviews/sessions/:id/complete(body: { answers, totalDurationSeconds, behavioralSummary })
+activate R
 R -> C : completeSession(req, res)
+activate C
 C -> IS : findOne({ _id: id, userId })
+activate IS
 IS --> C : return session | null
-note right of C : Session not found → 404 Not Found\nPhiên đã bị đánh bỏ dở (abandoned) → 409 Conflict
+deactivate IS
+alt Session not found (404)\nPhiên đã bị đánh bỏ dở (abandoned) (409)
+autonumber 6 1 "0'.1'"
+C --> P : return 404 | 409
+P --> A : hiển thị thông báo lỗi
+else Phiên in_progress
+autonumber 6 1 "0'.2'"
 C -> IS : save() (status: "completed", completedAt, answers bù từ body)
+activate IS
 IS --> C : return session
+deactivate IS
 C -> S : startDraftEvaluation(session._id)
+activate S
 S --> C : return run (Promise chạy nền, không chờ)
+deactivate S
 C --> P : return 200 OK (evaluationStatus: "awaiting_ai")
+deactivate C
+deactivate R
 note over C, Q : AI chấm nháp chạy nền (startDraftEvaluation → runDraftEvaluation(sessionId))
 S -> IS : updateOne({ _id, status: "completed", evaluationStatus: "awaiting_ai", feedbackGeneratedAt: null }, { $set: { feedbackGeneratedAt: now } })
+activate IS
 IS --> S : return { modifiedCount }
+deactivate IS
 opt Giữ được khóa chấm (modifiedCount = 1)
-  S -> IS : findById(sessionId)
-  IS --> S : return session
-  par Chấm SHRM/DDI từng câu
-    S -> Q : evaluateTranscripts({ questions, answers, userId, sessionId })
-    Q -> L : callLLM(systemPrompt, qaBlocks, opts)
-    L --> Q : return rawContent
-    Q --> S : return evalResult
-  else Chấm rubric câu doanh nghiệp (JB-07)
-    S -> RS : scoreCompanyRubrics(session, { userId })
-    RS --> S : return { scored, failed }
-  end
-  S -> IS : save() (aiDraftEvaluation, evaluationStatus: "pending_review")
-  IS --> S : return session
-  S -> MI : findOneAndUpdate({ type: "session_review", "refs.sessionId": session._id }, { $setOnInsert: { status: "open", priority: "normal", snapshot } }, { upsert: true })
-  MI --> S : return item
+S -> IS : findById(sessionId)
+activate IS
+IS --> S : return session
+deactivate IS
+par Chấm SHRM/DDI từng câu
+S -> Q : evaluateTranscripts({ questions, answers, userId, sessionId })
+activate Q
+Q -> L : callLLM(systemPrompt, qaBlocks, opts)
+activate L
+L --> Q : return rawContent
+deactivate L
+Q --> S : return evalResult
+deactivate Q
+else Chấm rubric câu doanh nghiệp (JB-07)
+S -> RS : scoreCompanyRubrics(session, { userId })
+activate RS
+RS --> S : return { scored, failed }
+deactivate RS
+end
+S -> IS : save() (aiDraftEvaluation, evaluationStatus: "pending_review")
+activate IS
+IS --> S : return session
+deactivate IS
+S -> MI : findOneAndUpdate({ type: "session_review", "refs.sessionId": session._id }, { $setOnInsert: { status: "open", priority: "normal", snapshot } }, { upsert: true })
+activate MI
+MI --> S : return item
+deactivate MI
+end
 end
 @enduml

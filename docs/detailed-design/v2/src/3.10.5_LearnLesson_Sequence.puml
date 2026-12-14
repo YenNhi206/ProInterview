@@ -11,33 +11,61 @@ participant ":CompetencyProfileService" as CP
 database ":Course" as CO
 database ":Enrollment" as E
 
+activate A
 A -> P : loadLesson()
+activate P
 P -> R1 : GET /api/courses/:id/lessons/:lessonId()
+activate R1
 R1 -> C1 : getLessonContent(req, res)
+activate C1
 C1 -> CO : findById(courseId)
+activate CO
 CO --> C1 : return course | null
-note right of C1 : Khóa học / bài học không tồn tại → 404 Not Found
+deactivate CO
 opt Bài học không miễn phí (isFree = false)
-  C1 -> E : findOne({ userId, courseId })
-  E --> C1 : return enrollment | null
+C1 -> E : findOne({ userId, courseId })
+activate E
+E --> C1 : return enrollment | null
+deactivate E
 end
-note right of C1 : Chưa ghi danh hoặc chưa thanh toán khóa học → 403 Forbidden
 C1 --> P : return 200 OK
+deactivate C1
+deactivate R1
 P --> A : hiển thị video / tài liệu bài học
+deactivate P
 A -> P : markComplete()
+activate P
 P -> R2 : PATCH /api/enrollments/:id/progress(body)
+activate R2
 R2 -> C2 : updateProgress(req, res)
+activate C2
 C2 -> E : findOne({ _id: enrollmentId, userId })
+activate E
 E --> C2 : return enrollment | null
-note right of C2 : Không tìm thấy ghi danh của người dùng → 404 Not Found\nChưa thanh toán khóa học → 403 Forbidden
+deactivate E
 C2 -> CO : findById(enrollment.courseId)
+activate CO
 CO --> C2 : return course
-note right of C2 : lessonId sai hoặc bài học không thuộc khóa học → 400 Bad Request
+deactivate CO
+alt Khóa học / bài học không tồn tại (404)\nChưa ghi danh hoặc chưa thanh toán khóa học (403)\nKhông tìm thấy ghi danh của người dùng (404)\nChưa thanh toán khóa học (403)\nlessonId sai hoặc bài học không thuộc khóa học (400)
+autonumber 17 1 "0'.1'"
+C2 --> P : return 404 | 403 | 400
+P --> A : hiển thị thông báo lỗi
+else Bài học hợp lệ
+autonumber 17 1 "0'.2'"
 C2 -> E : save({ completedLessons, lastLessonId, progressPercent, completedAt })
+activate E
 E --> C2 : return enrollment
+deactivate E
 opt Vừa đạt 100% tiến độ
-  C2 -> CP : scheduleCompetencyRecompute(userId)
+C2 -> CP : scheduleCompetencyRecompute(userId)
+activate CP
 end
+deactivate CP
 C2 --> P : return 200 OK
+deactivate C2
+deactivate R2
 P --> A : đánh dấu bài đã học, mở chứng chỉ khi học hết
+deactivate P
+end
 @enduml

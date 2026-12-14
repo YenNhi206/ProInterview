@@ -9,22 +9,41 @@ participant ":NotificationDeliveryService" as N
 database ":MentorshipRequest" as DB
 database ":Mentor" as M
 
+activate A
 A -> P : action(() => selectMentorshipOffer(id, offerId), message)
+activate P
 P -> R : POST /api/mentorship-requests/:id/offers/:offerId/select()
+activate R
 R -> S : selectOffer(actor, requestId, offerId)
-note right of S : Tài khoản là Mentor (chỉ mentee được chọn đề nghị) → 403 Forbidden
+activate S
 S -> DB : findById(requestId)
+activate DB
 DB --> S : return request | null
-note right of S : Không tìm thấy yêu cầu / đề nghị offerId → 404 Not Found
+deactivate DB
 S -> M : findOne({ _id: offer.mentorId, isActive: true, isVerified: true })
+activate M
 M --> S : return mentor | null
-note right of S : Mentor không còn khả dụng → 409 Conflict
+deactivate M
 S -> DB : findOneAndUpdate({ _id, userId, status: "open", offer pending }, { $set: { status: "selected", selectedOfferId, selectedMentorId } })
+activate DB
 DB --> S : return updated | null
-note right of S : updated = null: yêu cầu không còn mở / đề nghị đã rút → 409 Conflict
+deactivate DB
+alt Tài khoản là Mentor (chỉ mentee được chọn đề nghị) (403)\nKhông tìm thấy yêu cầu / đề nghị offerId (404)\nMentor không còn khả dụng (409)\nupdated = null: yêu cầu không còn mở / đề nghị đã rút (409)
+autonumber 10 1 "0'.1'"
+S --> R : throw httpError(403 | 404 | 409)
+R --> P : return 403 | 404 | 409
+P --> A : hiển thị thông báo lỗi
+else Chọn thành công
+autonumber 10 1 "0'.2'"
 S -> N : deliverNotification(mentor.userId, { type: "system", title: "Bạn được chọn làm mentor" })
+activate N
 N --> S : return
+deactivate N
 S --> R : return request (status: "selected")
+deactivate S
 R --> P : return 200 OK
+deactivate R
 P --> A : hiện "Đã chọn Mentor"
+deactivate P
+end
 @enduml

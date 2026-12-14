@@ -14,28 +14,60 @@ database ":CVDocument" as CV
 database ":CompanyPractice" as CP
 database ":CompanyPracticeRound" as CPR
 
+activate A
 A -> P1 : submit(e)
+activate P1
 P1 -> R1 : POST /api/jobs/:id/practice({ cvId, consent: true })
+activate R1
 R1 -> S1 : purchaseCompanyPractice(userId, jobId, body)
+activate S1
 S1 -> S2 : findPublicJob(jobId)
+activate S2
 S2 --> S1 : return { job, company } | null
+deactivate S2
 S1 -> CV : findOne({ _id: cvId, userId })
+activate CV
 CV --> S1 : return cv | null
+deactivate CV
 S1 -> CP : exists({ candidateId, jobPostId, status: { $in: ["pending_payment", "active"] } })
+activate CP
 CP --> S1 : return practice | null
-note right of S1 : Invalid input / Not found / Duplicate: chưa đồng ý chia sẻ, chưa chọn CV, tin chưa mở bán gói, CV không hợp lệ (400); tin không còn mở, CV không thuộc ứng viên (404); đã có gói chưa hoàn tất cho tin này (409) → 400 Bad Request / 404 Not Found / 409 Conflict
+deactivate CP
+alt Invalid input / Not found / Duplicate: chưa đồng ý chia sẻ, chưa chọn CV, tin chưa mở bán gói, CV không hợp lệ (400); tin không còn mở, CV không thuộc ứng viên (404); đã có gói chưa hoàn tất cho tin này (409)
+autonumber 10 1 "0'.1'"
+S1 --> R1 : throw httpError(400 | 404 | 409)
+R1 --> P1 : return 400 | 404 | 409
+P1 --> A : hiển thị thông báo lỗi
+else Hợp lệ
+autonumber 10 1 "0'.2'"
 S1 -> CP : create([{ candidateId, companyId, jobPostId, cvId, consent, roundsSnapshot, totalAmount, platformFeeRate, status: "pending_payment" }])
+activate CP
 CP --> S1 : return practice
+deactivate CP
 S1 -> CPR : insertMany([{ practiceId, order, name, durationMinutes, status: "locked", shareAmount, platformFee }])
+activate CPR
 CPR --> S1 : return rounds
+deactivate CPR
 S1 --> R1 : return practice
+deactivate S1
 R1 --> P1 : return 201 Created
+deactivate R1
+deactivate P1
 A -> P2 : handlePay({ silent: true })
+activate P2
 P2 -> R2 : POST /api/company-practices/:id/checkout()
+activate R2
 R2 -> S3 : checkoutCompanyPractice(userId, practiceId)
+activate S3
 S3 -> S4 : recordTransferPending({ userId, type: "company_practice", referenceId: practiceId, amount: totalAmount, providerRef: orderRef, paymentExpiresAt })
+activate S4
 S4 --> S3 : return { ok: true }
+deactivate S4
 S3 --> R2 : return { practice, payment }
+deactivate S3
 R2 --> P2 : return 200 OK
+deactivate R2
 P2 --> A : hiện QR + mã PI, chờ chuyển khoản
+deactivate P2
+end
 @enduml

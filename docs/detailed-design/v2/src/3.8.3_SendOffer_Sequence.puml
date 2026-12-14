@@ -7,17 +7,33 @@ participant ":MentorshipRequestsRouter" as R
 participant ":MentorshipRequestsService" as S
 database ":MentorshipRequest" as DB
 
+activate A
 A -> P : submitOffer(event)
+activate P
 P -> R : POST /api/mentorship-requests/:id/offers(body)
+activate R
 R -> S : sendOffer(actor, requestId, body)
-note right of S : Tài khoản không phải Mentor đã duyệt → 403 Forbidden\nInvalid input: lời nhắn dưới 20 ký tự, thiếu lịch rảnh → 400 Bad Request
+activate S
 S -> DB : findById(requestId)
+activate DB
 DB --> S : return request | null
-note right of S : Không tìm thấy yêu cầu → 404 Not Found\nYêu cầu do chính Mentor này đăng → 403 Forbidden
+deactivate DB
 S -> DB : findOneAndUpdate({ _id, status: "open", "offers.mentorId": { $ne: mentorId }, "offers.49": { $exists: false } }, { $push: { offers: { mentorId, message, availability, priceEstimate } } })
+activate DB
 DB --> S : return updated | null
-note right of S : updated = null: yêu cầu đã đóng / đã gửi đề nghị trước đó / đủ 50 đề nghị → 409 Conflict
+deactivate DB
+alt Tài khoản không phải Mentor đã duyệt (403)\nInvalid input: lời nhắn dưới 20 ký tự, thiếu lịch rảnh (400)\nKhông tìm thấy yêu cầu (404)\nYêu cầu do chính Mentor này đăng (403)\nupdated = null: yêu cầu đã đóng / đã gửi đề nghị trước đó / đủ 50 đề nghị (409)
+autonumber 8 1 "0'.1'"
+S --> R : throw httpError(403 | 400 | 404 | 409)
+R --> P : return 403 | 400 | 404 | 409
+P --> A : hiển thị thông báo lỗi
+else Gửi đề nghị thành công
+autonumber 8 1 "0'.2'"
 S --> R : return updated
+deactivate S
 R --> P : return 201 Created
+deactivate R
 P --> A : hiện "Đã gửi đề nghị"
+deactivate P
+end
 @enduml
