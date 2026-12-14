@@ -17,30 +17,22 @@ R -> C : completeForMentor(req, res)
 C -> S : completeMentorBooking(mentorUserId, id)
 S -> B : findOne({ _id: id, mentorId })
 B --> S : return booking | null
-alt Không ở confirmed / in_progress, chưa qua giờ bắt đầu 15 phút hoặc chưa check-in
-  S --> C : return { ok: false, status: 400 }
-  C --> P : return 400 Bad Request
-else Hợp lệ
-  S -> S : hasOpenNoShowDispute(bookingId)
-  alt Học viên đã báo mentor vắng mặt, Admin đang xem xét
-    S --> C : return { ok: false, status: 409 }
-    C --> P : return 409 Conflict
-  else Không có tranh chấp vắng mặt
-    S -> B : save({ status: "completed", completedAt })
-    B --> S : return booking
-    S -> E : tryCreditMentorForCompletedBooking(bookingId)
-    opt paymentStatus = paid, chưa ghi thu nhập và net > 0
-      E -> M : updateOne({ _id: mentorId }, { $inc: { "finance.clearingBalance": net, "finance.totalEarned": net } })
-      note right of E
-        net = mentorNetFromBooking(booking),
-        tức totalAmount − platformFee
-      end note
-    end
-    E --> S : return { ok: true, credited: net }
-    S --> C : return { ok: true, booking }
-    C --> P : return 200 OK
-  end
+note right of S : Không ở confirmed / in_progress, chưa qua giờ bắt đầu 15 phút hoặc chưa check-in → 400 Bad Request
+S -> S : hasOpenNoShowDispute(bookingId)
+note right of S : Học viên đã báo mentor vắng mặt, Admin đang xem xét → 409 Conflict
+S -> B : save({ status: "completed", completedAt })
+B --> S : return booking
+S -> E : tryCreditMentorForCompletedBooking(bookingId)
+opt paymentStatus = paid, chưa ghi thu nhập và net > 0
+  E -> M : updateOne({ _id: mentorId }, { $inc: { "finance.clearingBalance": net, "finance.totalEarned": net } })
+  note right of E
+  net = mentorNetFromBooking(booking),
+  tức totalAmount − platformFee
+  end note
 end
+E --> S : return { ok: true, credited: net }
+S --> C : return { ok: true, booking }
+C --> P : return 200 OK
 A -> P2 : handleSubmit()
 P2 -> R : PATCH /api/bookings/:id/notes(body)
 R -> C : updateNotesForMentor(req, res)

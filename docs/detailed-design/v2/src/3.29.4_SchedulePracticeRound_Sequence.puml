@@ -19,26 +19,22 @@ S -> CPR : exists({ _id: { $ne: roundId }, jobPostId, date, timeSlot, status: { 
 CPR --> S : return round | null
 S -> BC : findCandidateBookingConflict(candidateId, { date, timeSlot, durationMinutes, excludeRoundId })
 BC --> S : return conflict | null
-alt Invalid input / Invalid state / Trùng lịch: ngày giờ sai định dạng hoặc cách hiện tại < 60 phút (400); gói chưa active, vòng không ở open / proposed, ứng viên đã từ chối giờ này, giờ đã xếp cho ứng viên khác cùng tin hoặc ứng viên trùng lịch (409)
-  S --> R1 : throw httpError(400 | 409)
-  R1 --> P1 : return 400 Bad Request / 409 Conflict
-else Hợp lệ, không trùng
-  S -> CPR : findOneAndUpdate({ _id, status }, { $set: { status: "proposed", date, timeSlot, proposedAt, proposedBy } })
-  CPR --> S : return round
-  S -> EV : logRoundEvent(roundId, { type: "proposed", actorRole: "company", date, timeSlot })
-  EV --> S : return
-  S --> R1 : return round
-  R1 --> P1 : return 200 OK
-  A -> P2 : send(accept = true)
-  P2 -> R2 : POST /api/company-practices/:id/rounds/:rid/respond({ accept: true })
-  R2 -> S : respondRoundSchedule(userId, practiceId, roundId, body)
-  S -> BC : findCandidateBookingConflict(userId, { date, timeSlot, durationMinutes, excludeRoundId })
-  BC --> S : return null (không trùng)
-  S -> CPR : findOneAndUpdate({ _id, status: "proposed", date, timeSlot }, { $set: { status: "scheduled", scheduledAt } })
-  CPR --> S : return round
-  S -> EV : logRoundEvent(roundId, { type: "confirmed", actorRole: "candidate", date, timeSlot })
-  EV --> S : return
-  S --> R2 : return round
-  R2 --> P2 : return 200 OK
-end
+note right of S : Invalid input / Invalid state / Trùng lịch: ngày giờ sai định dạng hoặc cách hiện tại < 60 phút (400); gói chưa active, vòng không ở open / proposed, ứng viên đã từ chối giờ này, giờ đã xếp cho ứng viên khác cùng tin hoặc ứng viên trùng lịch (409) → 400 Bad Request / 409 Conflict
+S -> CPR : findOneAndUpdate({ _id, status }, { $set: { status: "proposed", date, timeSlot, proposedAt, proposedBy } })
+CPR --> S : return round
+S -> EV : logRoundEvent(roundId, { type: "proposed", actorRole: "company", date, timeSlot })
+EV --> S : return
+S --> R1 : return round
+R1 --> P1 : return 200 OK
+A -> P2 : send(accept = true)
+P2 -> R2 : POST /api/company-practices/:id/rounds/:rid/respond({ accept: true })
+R2 -> S : respondRoundSchedule(userId, practiceId, roundId, body)
+S -> BC : findCandidateBookingConflict(userId, { date, timeSlot, durationMinutes, excludeRoundId })
+BC --> S : return null (không trùng)
+S -> CPR : findOneAndUpdate({ _id, status: "proposed", date, timeSlot }, { $set: { status: "scheduled", scheduledAt } })
+CPR --> S : return round
+S -> EV : logRoundEvent(roundId, { type: "confirmed", actorRole: "candidate", date, timeSlot })
+EV --> S : return
+S --> R2 : return round
+R2 --> P2 : return 200 OK
 @enduml

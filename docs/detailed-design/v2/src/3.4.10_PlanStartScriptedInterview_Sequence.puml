@@ -27,20 +27,13 @@ S -> SS : getApprovedScript(roleCategory, "fresher")
 SS --> S : return { ok, script } | { ok: false, status: 409 }
 S -> QB : find({ status: "approved", orgId: null, seniority: "fresher", roleCategory })
 QB --> S : return questions
-alt Invalid input / chưa có kịch bản đã duyệt / thiếu hồ sơ kỹ năng / câu vừa bị gỡ duyệt
-  S --> C : return { ok: false, status: 400 | 409 }
-  C --> P : return 400 Bad Request | 409 Conflict
-else Kế hoạch hợp lệ
-  S --> C : return { ok: true, plan, questions, companyQuestions }
-  C -> U : findOneAndUpdate({ _id: userId, quota.interviewUsed < quota.interviewLimit }, { $inc: { "quota.interviewUsed": 1 } })
-  U --> C : return user | null
-  alt Hết lượt phỏng vấn
-    C --> P : return 403 Forbidden
-  else Còn lượt
-    C -> IS : create({ userId, questions, plan, questionsAllowed, status: "in_progress", evaluationStatus: "awaiting_ai" })
-    IS --> C : return session
-    C --> P : return 201 Created
-    P --> A : chuyển tới /interview/room
-  end
-end
+note right of S : Invalid input / chưa có kịch bản đã duyệt / thiếu hồ sơ kỹ năng / câu vừa bị gỡ duyệt → 400 Bad Request | 409 Conflict
+S --> C : return { ok: true, plan, questions, companyQuestions }
+C -> U : findOneAndUpdate({ _id: userId, quota.interviewUsed < quota.interviewLimit }, { $inc: { "quota.interviewUsed": 1 } })
+U --> C : return user | null
+note right of C : Hết lượt phỏng vấn → 403 Forbidden
+C -> IS : create({ userId, questions, plan, questionsAllowed, status: "in_progress", evaluationStatus: "awaiting_ai" })
+IS --> C : return session
+C --> P : return 201 Created
+P --> A : chuyển tới /interview/room
 @enduml

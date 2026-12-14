@@ -23,23 +23,19 @@ S1 -> CV : findOne({ _id: cvId, userId })
 CV --> S1 : return cv | null
 S1 -> CP : exists({ candidateId, jobPostId, status: { $in: ["pending_payment", "active"] } })
 CP --> S1 : return practice | null
-alt Invalid input / Not found / Duplicate: chưa đồng ý chia sẻ, chưa chọn CV, tin chưa mở bán gói, CV không hợp lệ (400); tin không còn mở, CV không thuộc ứng viên (404); đã có gói chưa hoàn tất cho tin này (409)
-  S1 --> R1 : throw httpError(400 | 404 | 409)
-  R1 --> P1 : return 400 Bad Request / 404 Not Found / 409 Conflict
-else Hợp lệ
-  S1 -> CP : create([{ candidateId, companyId, jobPostId, cvId, consent, roundsSnapshot, totalAmount, platformFeeRate, status: "pending_payment" }])
-  CP --> S1 : return practice
-  S1 -> CPR : insertMany([{ practiceId, order, name, durationMinutes, status: "locked", shareAmount, platformFee }])
-  CPR --> S1 : return rounds
-  S1 --> R1 : return practice
-  R1 --> P1 : return 201 Created
-  A -> P2 : handlePay({ silent: true })
-  P2 -> R2 : POST /api/company-practices/:id/checkout()
-  R2 -> S3 : checkoutCompanyPractice(userId, practiceId)
-  S3 -> S4 : recordTransferPending({ userId, type: "company_practice", referenceId: practiceId, amount: totalAmount, providerRef: orderRef, paymentExpiresAt })
-  S4 --> S3 : return { ok: true }
-  S3 --> R2 : return { practice, payment }
-  R2 --> P2 : return 200 OK
-  P2 --> A : hiện QR + mã PI, chờ chuyển khoản
-end
+note right of S1 : Invalid input / Not found / Duplicate: chưa đồng ý chia sẻ, chưa chọn CV, tin chưa mở bán gói, CV không hợp lệ (400); tin không còn mở, CV không thuộc ứng viên (404); đã có gói chưa hoàn tất cho tin này (409) → 400 Bad Request / 404 Not Found / 409 Conflict
+S1 -> CP : create([{ candidateId, companyId, jobPostId, cvId, consent, roundsSnapshot, totalAmount, platformFeeRate, status: "pending_payment" }])
+CP --> S1 : return practice
+S1 -> CPR : insertMany([{ practiceId, order, name, durationMinutes, status: "locked", shareAmount, platformFee }])
+CPR --> S1 : return rounds
+S1 --> R1 : return practice
+R1 --> P1 : return 201 Created
+A -> P2 : handlePay({ silent: true })
+P2 -> R2 : POST /api/company-practices/:id/checkout()
+R2 -> S3 : checkoutCompanyPractice(userId, practiceId)
+S3 -> S4 : recordTransferPending({ userId, type: "company_practice", referenceId: practiceId, amount: totalAmount, providerRef: orderRef, paymentExpiresAt })
+S4 --> S3 : return { ok: true }
+S3 --> R2 : return { practice, payment }
+R2 --> P2 : return 200 OK
+P2 --> A : hiện QR + mã PI, chờ chuyển khoản
 @enduml

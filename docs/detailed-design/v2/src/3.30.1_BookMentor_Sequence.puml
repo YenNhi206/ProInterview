@@ -18,44 +18,32 @@ R -> C : create(req, res)
 C -> S : createBooking(userId, body)
 S -> M : findOne({ $or: [{ publicId }, { _id }] })
 M --> S : return mentor | null
-alt Mentor không tồn tại / không có tài khoản mentor hoạt động
-  S --> C : return { ok: false, status: 404 }
-  C --> P : return 404 Not Found
-else Mentor tồn tại
-  S -> S : mentorSlotClosedReason(mentor, date, timeSlot)
-  alt Mentor tạm ngưng / chưa duyệt, ngày giờ sai, ngoài lịch rảnh hoặc ở quá khứ
-    S --> C : return { ok: false, status: 400 }
-    C --> P : return 400 Bad Request
-  else Khung giờ nằm trong lịch rảnh
-    S -> B : findOne({ mentorId, date, timeSlot, status: ["pending", "confirmed", "in_progress"] })
-    B --> S : return dupBooking | null
-    S -> BC : findCandidateBookingConflict(userId, { date, timeSlot, durationMinutes })
-    BC --> S : return conflict | null
-    alt Khung giờ đã có người đặt / ứng viên trùng lịch khác
-      S --> C : return { ok: false, status: 409 }
-      C --> P : return 409 Conflict
-    else Khung giờ trống
-      note right of S
-        price = sessionTypes[sessionType].price,
-        không có thì pricePerHour; trừ ưu đãi gói
-        và coupon; platformFee theo tỷ lệ của mentor
-      end note
-      opt Có couponCode
-        S -> CS : reserveCouponUsage(couponId, userId, { referenceModel: "Booking", referenceId: bookingId, expiresAt })
-        CS --> S : return { ok } | { ok: false, status: 400 }
-        note right of S
-          Mã đang giữ cho đơn chờ CK khác hoặc đã dùng:
-          trả 400, không tạo booking
-        end note
-      end
-      S -> B : create({ _id: bookingId, userId, mentorId, date, timeSlot, sessionType, price, platformFee, totalAmount, status: "pending", paymentStatus: "pending", paymentRef })
-      B --> S : return booking
-      S -> PS : recordTransferPending({ userId, type: "booking", referenceId: booking._id, amount: totalAmount, paymentExpiresAt })
-      PS --> S : return { ok: true, paymentId }
-      S --> C : return { ok: true, booking }
-      C --> P : return 201 Created
-      P --> A : hiển thị QR chuyển khoản với mã PI…
-    end
-  end
+note right of S : Mentor không tồn tại / không có tài khoản mentor hoạt động → 404 Not Found
+S -> S : mentorSlotClosedReason(mentor, date, timeSlot)
+note right of S : Mentor tạm ngưng / chưa duyệt, ngày giờ sai, ngoài lịch rảnh hoặc ở quá khứ → 400 Bad Request
+S -> B : findOne({ mentorId, date, timeSlot, status: ["pending", "confirmed", "in_progress"] })
+B --> S : return dupBooking | null
+S -> BC : findCandidateBookingConflict(userId, { date, timeSlot, durationMinutes })
+BC --> S : return conflict | null
+note right of S : Khung giờ đã có người đặt / ứng viên trùng lịch khác → 409 Conflict
+note right of S
+price = sessionTypes[sessionType].price,
+không có thì pricePerHour; trừ ưu đãi gói
+và coupon; platformFee theo tỷ lệ của mentor
+end note
+opt Có couponCode
+  S -> CS : reserveCouponUsage(couponId, userId, { referenceModel: "Booking", referenceId: bookingId, expiresAt })
+  CS --> S : return { ok } | { ok: false, status: 400 }
+  note right of S
+  Mã đang giữ cho đơn chờ CK khác hoặc đã dùng:
+  trả 400, không tạo booking
+  end note
 end
+S -> B : create({ _id: bookingId, userId, mentorId, date, timeSlot, sessionType, price, platformFee, totalAmount, status: "pending", paymentStatus: "pending", paymentRef })
+B --> S : return booking
+S -> PS : recordTransferPending({ userId, type: "booking", referenceId: booking._id, amount: totalAmount, paymentExpiresAt })
+PS --> S : return { ok: true, paymentId }
+S --> C : return { ok: true, booking }
+C --> P : return 201 Created
+P --> A : hiển thị QR chuyển khoản với mã PI…
 @enduml

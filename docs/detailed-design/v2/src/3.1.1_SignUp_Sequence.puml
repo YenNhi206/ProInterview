@@ -13,26 +13,15 @@ A -> P : handleRegister(e)
 P -> R : POST /api/auth/register(body)
 R -> C : register(req, res)
 C -> S : registerUser(body)
-alt Invalid input: thiếu họ tên / email / mật khẩu, email sai định dạng, mật khẩu không đủ độ dài
-  S --> C : return { ok: false, status: 400 }
-  C --> P : return 400 Bad Request
-else role = mentor
-  S --> C : return { ok: false, status: 403 }
-  C --> P : return 403 Forbidden
-else Valid input
-  S -> DB : findOne({ email })
-  DB --> S : return user | null
-  alt Email already exists
-    S --> C : return { ok: false, status: 409 }
-    C --> P : return 409 Conflict
-  else Email chưa tồn tại
-    S -> DB : create({ email, passwordHash, name, role, emailVerificationTokenHash, isEmailVerified: false })
-    DB --> S : return newUser
-    S -> E : sendVerificationEmail(email, name, verifyUrl)
-    E --> S : return
-    S --> C : return { ok: true }
-    C --> P : return 201 Created
-    P --> A : chuyển tới /login?registered=1
-  end
-end
+note right of S : Invalid input: thiếu họ tên / email / mật khẩu, email sai định dạng, mật khẩu không đủ độ dài → 400 Bad Request\nrole = mentor → 403 Forbidden
+S -> DB : findOne({ email })
+DB --> S : return user | null
+note right of S : Email already exists → 409 Conflict
+S -> DB : create({ email, passwordHash, name, role, emailVerificationTokenHash, isEmailVerified: false })
+DB --> S : return newUser
+S -> E : sendVerificationEmail(email, name, verifyUrl)
+E --> S : return
+S --> C : return { ok: true }
+C --> P : return 201 Created
+P --> A : chuyển tới /login?registered=1
 @enduml

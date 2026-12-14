@@ -13,23 +13,15 @@ P -> R : PUT /api/company/jobs/:id/practice-program(body)
 R -> S : savePracticeProgram(companyId, userId, jobId, body)
 S -> JP : findOne({ _id: jobId, companyId })
 JP --> S : return job | null
-alt Không tìm thấy tin tuyển dụng của công ty
-  S --> R : throw httpError(404)
-  R --> P : return 404 Not Found
-else Tìm thấy tin
-  opt Có vòng gắn rubricId
-    S -> CR : find({ _id: { $in: rubricIds }, companyId })
-    CR --> S : return rubrics
-  end
-  alt Invalid input: quá 10 vòng, thời lượng ngoài 15–240 phút, ngày / giờ sai định dạng; bật bán khi tin closed / hidden, giá ≤ 0 hoặc chưa có vòng; rubric không thuộc công ty, chưa approved hoặc khác roleCategory
-    S --> R : throw httpError(400)
-    R --> P : return 400 Bad Request
-  else Quy trình hợp lệ
-    S -> JP : findOneAndUpdate({ _id, companyId }, { $set: { practiceProgram: { enabled, price, rounds, availableSlots, blockedDates, recurringSchedule, updatedBy } } })
-    JP --> S : return updatedJob
-    S --> R : return program
-    R --> P : return 200 OK
-    P --> A : hiện "Đã lưu và đang mở bán gói luyện" / "Đã lưu (chưa mở bán)"
-  end
+note right of S : Không tìm thấy tin tuyển dụng của công ty → 404 Not Found
+opt Có vòng gắn rubricId
+  S -> CR : find({ _id: { $in: rubricIds }, companyId })
+  CR --> S : return rubrics
 end
+note right of S : Invalid input: quá 10 vòng, thời lượng ngoài 15–240 phút, ngày / giờ sai định dạng; bật bán khi tin closed / hidden, giá ≤ 0 hoặc chưa có vòng; rubric không thuộc công ty, chưa approved hoặc khác roleCategory → 400 Bad Request
+S -> JP : findOneAndUpdate({ _id, companyId }, { $set: { practiceProgram: { enabled, price, rounds, availableSlots, blockedDates, recurringSchedule, updatedBy } } })
+JP --> S : return updatedJob
+S --> R : return program
+R --> P : return 200 OK
+P --> A : hiện "Đã lưu và đang mở bán gói luyện" / "Đã lưu (chưa mở bán)"
 @enduml

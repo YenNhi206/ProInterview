@@ -17,17 +17,12 @@ P -> R : POST /api/interviews/sessions/:id/complete(body: { answers, totalDurati
 R -> C : completeSession(req, res)
 C -> IS : findOne({ _id: id, userId })
 IS --> C : return session | null
-alt Session not found
-  C --> P : return 404 Not Found
-else Phiên đã bị đánh bỏ dở (abandoned)
-  C --> P : return 409 Conflict
-else Phiên in_progress
-  C -> IS : save() (status: "completed", completedAt, answers bù từ body)
-  IS --> C : return session
-  C -> S : startDraftEvaluation(session._id)
-  S --> C : return run (Promise chạy nền, không chờ)
-  C --> P : return 200 OK (evaluationStatus: "awaiting_ai")
-end
+note right of C : Session not found → 404 Not Found\nPhiên đã bị đánh bỏ dở (abandoned) → 409 Conflict
+C -> IS : save() (status: "completed", completedAt, answers bù từ body)
+IS --> C : return session
+C -> S : startDraftEvaluation(session._id)
+S --> C : return run (Promise chạy nền, không chờ)
+C --> P : return 200 OK (evaluationStatus: "awaiting_ai")
 note over C, Q : AI chấm nháp chạy nền (startDraftEvaluation → runDraftEvaluation(sessionId))
 S -> IS : updateOne({ _id, status: "completed", evaluationStatus: "awaiting_ai", feedbackGeneratedAt: null }, { $set: { feedbackGeneratedAt: now } })
 IS --> S : return { modifiedCount }

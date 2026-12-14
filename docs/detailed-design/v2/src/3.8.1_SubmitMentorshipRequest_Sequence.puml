@@ -12,32 +12,21 @@ database ":MentorshipRequest" as DB
 A -> P : submitNew(event)
 P -> R : POST /api/mentorship-requests(body)
 R -> S : createRequest(actor, body, files)
-alt Tài khoản là Mentor (chỉ mentee được đăng yêu cầu)
-  S --> R : throw httpError(403)
-  R --> P : return 403 Forbidden
-else Invalid input: thiếu vị trí / mô tả, sai loại buổi, thiếu CV hoặc JD, một tài liệu chọn hai nguồn
-  S --> R : throw httpError(400)
-  R --> P : return 400 Bad Request
-else Valid input
-  S -> DB : countDocuments({ userId, status: "open" })
-  DB --> S : return openCount
-  opt Có gắn jobPostId
-    S -> J : findPublicJob(jobPostId)
-    J --> S : return job | null
-  end
-  alt openCount >= 10 / tin tuyển dụng đã đóng
-    S --> R : throw httpError(400)
-    R --> P : return 400 Bad Request
-  else Hợp lệ
-    opt Chọn CV / JD đã lưu (cvSource, jdSource)
-      S -> D : readOwnedDocument(userId, source, kind)
-      D --> S : return file
-    end
-    S -> DB : create({ userId, title, position, description, sessionType, budget, jobPostId, cvName, jdName, cvData, jdData })
-    DB --> S : return request (status: "open")
-    S --> R : return request
-    R --> P : return 201 Created
-    P --> A : chuyển tới trang chi tiết yêu cầu
-  end
+note right of S : Tài khoản là Mentor (chỉ mentee được đăng yêu cầu) → 403 Forbidden\nInvalid input: thiếu vị trí / mô tả, sai loại buổi, thiếu CV hoặc JD, một tài liệu chọn hai nguồn → 400 Bad Request
+S -> DB : countDocuments({ userId, status: "open" })
+DB --> S : return openCount
+opt Có gắn jobPostId
+  S -> J : findPublicJob(jobPostId)
+  J --> S : return job | null
 end
+note right of S : openCount >= 10 / tin tuyển dụng đã đóng → 400 Bad Request
+opt Chọn CV / JD đã lưu (cvSource, jdSource)
+  S -> D : readOwnedDocument(userId, source, kind)
+  D --> S : return file
+end
+S -> DB : create({ userId, title, position, description, sessionType, budget, jobPostId, cvName, jdName, cvData, jdData })
+DB --> S : return request (status: "open")
+S --> R : return request
+R --> P : return 201 Created
+P --> A : chuyển tới trang chi tiết yêu cầu
 @enduml

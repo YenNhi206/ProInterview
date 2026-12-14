@@ -16,32 +16,25 @@ R -> C : apply(req, res)
 C -> S : applyForMentor(userId, body)
 S -> U : findById(userId)
 U --> S : return user | null
-alt Không có user hoặc user.isActive = false
-  S --> C : return { ok: false, status: 404 }
-  C --> P : return 404 Not Found
-else role = admin / thiếu giới thiệu, kỹ năng, kinh nghiệm làm việc hoặc mức phí mong muốn
-  S --> C : return { ok: false, status: 400 }
-  C --> P : return 400 Bad Request
-else Valid input
-  S -> U : save()
-  U --> S : return user
-  S -> M : findOne({ userId })
-  M --> S : return mentor | null
-  alt Chưa có hồ sơ mentor
-    S -> M : create({ userId, publicId, ...profile, adminReview: { status: "pending" }, isActive: false })
-    M --> S : return mentor
-  else Đã có hồ sơ: chưa duyệt thì về pending và nhận giá mới, đã duyệt thì giữ trạng thái duyệt và giá
-    S -> M : save()
-    M --> S : return mentor
-  end
-  S -> S : ensureMentorPendingNotification(userId)
-  S --> S : return notification
-  opt Hồ sơ trước đó chưa được duyệt
-    S -> N : notifyActiveAdmins({ type: "mentor_application_submitted", title, body, metadata })
-    N --> S : return deliveredCount
-  end
-  S --> C : return { ok: true, mentor }
-  C --> P : return 200 OK
-  P --> A : hiển thị "Đã gửi hồ sơ mentor, chờ admin duyệt"
+note right of S : Không có user hoặc user.isActive = false → 404 Not Found\nrole = admin / thiếu giới thiệu, kỹ năng, kinh nghiệm làm việc hoặc mức phí mong muốn → 400 Bad Request
+S -> U : save()
+U --> S : return user
+S -> M : findOne({ userId })
+M --> S : return mentor | null
+alt Chưa có hồ sơ mentor
+  S -> M : create({ userId, publicId, ...profile, adminReview: { status: "pending" }, isActive: false })
+  M --> S : return mentor
+else Đã có hồ sơ: chưa duyệt thì về pending và nhận giá mới, đã duyệt thì giữ trạng thái duyệt và giá
+  S -> M : save()
+  M --> S : return mentor
 end
+S -> S : ensureMentorPendingNotification(userId)
+S --> S : return notification
+opt Hồ sơ trước đó chưa được duyệt
+  S -> N : notifyActiveAdmins({ type: "mentor_application_submitted", title, body, metadata })
+  N --> S : return deliveredCount
+end
+S --> C : return { ok: true, mentor }
+C --> P : return 200 OK
+P --> A : hiển thị "Đã gửi hồ sơ mentor, chờ admin duyệt"
 @enduml

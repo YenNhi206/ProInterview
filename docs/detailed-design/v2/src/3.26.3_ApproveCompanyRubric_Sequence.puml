@@ -13,29 +13,21 @@ alt Phê duyệt rubric
   R -> C : approve(req, res)
   C -> DB : findById(id)
   DB --> C : return rubric | null
-  alt Không tìm thấy rubric
-    C --> P : return 404 Not Found
-  else Tìm thấy rubric
-    C -> DB : updateMany({ companyId, roleCategory, _id: { $ne: id }, status: "approved" }, { status: "archived" })
-    DB --> C : return result
-    C -> DB : save() { status: "approved", moderationNote: { reviewedBy, reviewedAt, comment } }
-    DB --> C : return rubric
-    C --> P : return 200 OK
-  end
+  note right of C : Không tìm thấy rubric → 404 Not Found
+  C -> DB : updateMany({ companyId, roleCategory, _id: { $ne: id }, status: "approved" }, { status: "archived" })
+  DB --> C : return result
+  C -> DB : save() { status: "approved", moderationNote: { reviewedBy, reviewedAt, comment } }
+  DB --> C : return rubric
+  C --> P : return 200 OK
 else Trả lại rubric
   A -> P : handleRejectConfirm(e)
   P -> R : POST /api/moderator/rubrics/:id/reject({ comment })
   R -> C : reject(req, res)
   C -> DB : findById(id)
   DB --> C : return rubric | null
-  alt Không tìm thấy rubric
-    C --> P : return 404 Not Found
-  else Thiếu lý do từ chối (comment rỗng)
-    C --> P : return 400 Bad Request
-  else Có lý do
-    C -> DB : save() { status: "rejected", moderationNote: { reviewedBy, reviewedAt, comment } }
-    DB --> C : return rubric
-    C --> P : return 200 OK
-  end
+  note right of C : Không tìm thấy rubric → 404 Not Found\nThiếu lý do từ chối (comment rỗng) → 400 Bad Request
+  C -> DB : save() { status: "rejected", moderationNote: { reviewedBy, reviewedAt, comment } }
+  DB --> C : return rubric
+  C --> P : return 200 OK
 end
 @enduml

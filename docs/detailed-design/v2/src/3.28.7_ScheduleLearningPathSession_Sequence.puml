@@ -22,29 +22,17 @@ LPS --> S : return sessions
 S -> U : checkSessionSchedulable(path, sessions, sessionId)
 U -> U : findSchedulableSession(path, sessions)
 U --> S : return { ok, session } | { ok: false, reason }
-alt Lộ trình không thuộc ứng viên / không có buổi (404); lộ trình chưa active, buổi trước chưa đạt (409)
-  S --> R : throw httpError(404 | 409)
-  R --> P : return 404 Not Found | 409 Conflict
-else Buổi đang mở đặt lịch
-  alt Giờ đã qua / khung giờ mentor không mở / sai định dạng ngày giờ
-    S --> R : throw httpError(400)
-    R --> P : return 400 Bad Request
-  else Giờ hợp lệ
-    S -> BC : findCandidateBookingConflict(candidateId, { date, timeSlot, durationMinutes })
-    BC --> S : return conflict | null
-    alt Ứng viên trùng lịch / mentor đã có lịch giờ đó / mentor tạm ngưng
-      S --> R : throw httpError(409)
-      R --> P : return 409 Conflict
-    else Không trùng lịch
-      S -> LPS : findOneAndUpdate({ _id: sessionId, status: "planned", bookingId: null }, { $set: { status: "scheduled", bookingId } })
-      LPS --> S : return claimed
-      S -> B : create({ _id: bookingId, learningPathId, learningPathSessionId, status: "confirmed", paymentStatus: "paid", paymentMethod: "learning_path", totalAmount: shareAmount, platformFee })
-      B --> S : return booking
-      S -> N : deliverNotification(mentor.userId, { type: "booking_confirmed" })
-      N --> S : return
-      S --> R : return { learningPath, booking }
-      R --> P : return 201 Created
-    end
-  end
-end
+note right of S : Lộ trình không thuộc ứng viên / không có buổi (404); lộ trình chưa active, buổi trước chưa đạt (409) → 404 Not Found | 409 Conflict
+note right of S : Giờ đã qua / khung giờ mentor không mở / sai định dạng ngày giờ → 400 Bad Request
+S -> BC : findCandidateBookingConflict(candidateId, { date, timeSlot, durationMinutes })
+BC --> S : return conflict | null
+note right of S : Ứng viên trùng lịch / mentor đã có lịch giờ đó / mentor tạm ngưng → 409 Conflict
+S -> LPS : findOneAndUpdate({ _id: sessionId, status: "planned", bookingId: null }, { $set: { status: "scheduled", bookingId } })
+LPS --> S : return claimed
+S -> B : create({ _id: bookingId, learningPathId, learningPathSessionId, status: "confirmed", paymentStatus: "paid", paymentMethod: "learning_path", totalAmount: shareAmount, platformFee })
+B --> S : return booking
+S -> N : deliverNotification(mentor.userId, { type: "booking_confirmed" })
+N --> S : return
+S --> R : return { learningPath, booking }
+R --> P : return 201 Created
 @enduml

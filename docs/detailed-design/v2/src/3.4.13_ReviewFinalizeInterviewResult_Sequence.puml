@@ -27,17 +27,13 @@ S -> MI : findOne({ _id: itemId, type: "session_review" })
 MI --> S : return item | null
 S -> IS : findById(item.refs.sessionId)
 IS --> S : return session | null
-alt Not found / chưa nhận buổi (assignee khác) / buổi không ở pending_review / thiếu điểm câu được chấm
-  S --> C : return { ok: false, status: 400 | 404 | 409 }
-  C --> P : return 400 Bad Request | 404 Not Found | 409 Conflict
-else Hợp lệ
-  S -> IS : updateOne({ _id, evaluationStatus: "pending_review" }, { $set: { evaluationStatus: "finalized", finalEvaluation } })
-  IS --> S : return { modifiedCount }
-  S -> MI : findOneAndUpdate({ _id, status: "in_review", assignee: moderatorId }, { $set: { status: "resolved", resolution: { action: "finalize_session" } } })
-  MI --> S : return item
-  S -> CP : scheduleCompetencyRecompute(session.userId)
-  CP --> S : return (gộp lại hồ sơ năng lực chạy nền)
-  S --> C : return { ok: true, item, finalEvaluation }
-  C --> P : return 200 OK
-end
+note right of S : Not found / chưa nhận buổi (assignee khác) / buổi không ở pending_review / thiếu điểm câu được chấm → 400 Bad Request | 404 Not Found | 409 Conflict
+S -> IS : updateOne({ _id, evaluationStatus: "pending_review" }, { $set: { evaluationStatus: "finalized", finalEvaluation } })
+IS --> S : return { modifiedCount }
+S -> MI : findOneAndUpdate({ _id, status: "in_review", assignee: moderatorId }, { $set: { status: "resolved", resolution: { action: "finalize_session" } } })
+MI --> S : return item
+S -> CP : scheduleCompetencyRecompute(session.userId)
+CP --> S : return (gộp lại hồ sơ năng lực chạy nền)
+S --> C : return { ok: true, item, finalEvaluation }
+C --> P : return 200 OK
 @enduml

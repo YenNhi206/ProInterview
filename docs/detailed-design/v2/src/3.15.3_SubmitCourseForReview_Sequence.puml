@@ -15,22 +15,14 @@ P -> R : PATCH /api/courses/:id/publish(payload)
 R -> C : publish(req, res)
 C -> CO : findById(id)
 CO --> C : return course | null
-alt Không tìm thấy khóa học
-  C --> P : return 404 Not Found
-else Có khóa học
-  C -> M : findOne({ userId })
-  M --> C : return mentor | null
-  alt Không phải mentor sở hữu khóa học
-    C --> P : return 403 Forbidden
-  else Link media không hợp lệ / thiếu tiêu đề hoặc bài học
-    C --> P : return 400 Bad Request
-  else Hợp lệ: draft thì status = pending_review; published thì lưu pendingUpdate, status = pending_update
-    C -> CO : save()
-    CO --> C : return course
-    C -> S : schedulePrescreen(course._id, userId)
-    S --> C : return (AI sàng lọc chạy nền)
-    C --> P : return 200 OK
-    P --> A : thông báo "Đã gửi duyệt", chuyển tới /mentor/courses
-  end
-end
+note right of C : Không tìm thấy khóa học → 404 Not Found
+C -> M : findOne({ userId })
+M --> C : return mentor | null
+note right of C : Không phải mentor sở hữu khóa học → 403 Forbidden\nLink media không hợp lệ / thiếu tiêu đề hoặc bài học → 400 Bad Request
+C -> CO : save()
+CO --> C : return course
+C -> S : schedulePrescreen(course._id, userId)
+S --> C : return (AI sàng lọc chạy nền)
+C --> P : return 200 OK
+P --> A : thông báo "Đã gửi duyệt", chuyển tới /mentor/courses
 @enduml
