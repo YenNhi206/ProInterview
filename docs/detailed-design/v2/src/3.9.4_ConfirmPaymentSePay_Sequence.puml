@@ -28,12 +28,11 @@ else API key hợp lệ
     S -> PAY : find({ type: "subscription", provider: "transfer", status: "pending" })
     note right
       Cùng lượt còn tìm CartOrder, Booking, Enrollment,
-      Payment learning_path / company_practice theo mã PI
+      Payment learning_path (cả buổi bổ sung) /
+      company_practice theo mã PI
     end note
     PAY --> S : return pendingPayments
-    alt Không đơn nào khớp số tiền / khớp nhiều đơn
-      S -> EV : findOneAndUpdate({ sepayId }, { status: "unmatched" }, { upsert: true })
-      EV --> S : return event
+    alt Không đơn nào khớp số tiền / khớp nhiều đơn (ghi log unmatched)
       S --> C : return { ok: true, unmatched: true }
       C --> A : return 200 OK
     else Khớp đúng 1 đơn chờ, entityType = subscription
@@ -44,7 +43,12 @@ else API key hợp lệ
       end note
       PS -> PAY : updateOne({ _id: paymentId }, { status: "success", paidAt })
       PAY --> PS : return result
-      PS -> U : findByIdAndUpdate(userId, { plan, planExpiresAt, quota })
+      PS -> U : findOneAndUpdate({ _id, plan, planExpiresAt }, { plan, planExpiresAt, quota } | { $push: { planQueue } })
+      note right
+        applyPurchasedPlan: chưa có gói trả phí còn hạn hoặc cùng gói
+        thì kích hoạt / gia hạn; khác gói đang còn hạn thì xếp vào
+        planQueue, bắt đầu khi gói hiện tại hết hạn
+      end note
       U --> PS : return user
       PS --> S : return { ok: true, payment }
       S -> EV : findOneAndUpdate({ sepayId }, { status: "processed", entityType, entityId })

@@ -20,8 +20,8 @@ else Valid input
   DB --> S : return cvAnalysis
   S --> R : return analysisId
   R -> E : POST /analyze/field(resume, field)
-  E --> R : return { status, data }
-  R -> S : finishAnalysisRun(analysisId, { userId, ok, durationMs, raw })
+  E --> R : return { status, data, promptVersion }
+  R -> S : finishAnalysisRun(analysisId, { userId, ok, durationMs, raw, promptVersion })
   S --> R : return { ok, quotaExceeded }
   alt quotaExceeded: hết lượt giữa chừng, bản ghi chuyển failed
     R --> P : return 403 Forbidden

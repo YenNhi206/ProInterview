@@ -24,6 +24,7 @@ class "PaymentsService" <<Service>> {
 
 class "CouponService" <<Service>> {
   +validateCoupon(input: CouponCheckInput): Promise<CouponCheckResult>
+  +reserveCouponUsage(couponId: ObjectId, userId: String, meta: Object): Promise<ReserveResult>
 }
 
 class "Payment" <<Entity>> {

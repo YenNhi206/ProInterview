@@ -1,0 +1,45 @@
+@startuml
+!include _style_seq.iuml
+
+actor "Candidate" as A
+participant ":InterviewRoom" as P
+participant ":InterviewsRouter" as R
+participant ":InterviewsController" as C
+participant ":InterviewProbeService" as S
+participant ":LLMProvider" as L
+database ":InterviewSession" as DB
+
+A -> P : handleNextQuestion(opts)
+P -> R : PATCH /api/interviews/sessions/:id(body: { questionIndex, transcript, durationSeconds, behavioralData, responseStatus, interactionEvents })
+R -> C : updateAnswer(req, res)
+C -> DB : findOneAndUpdate({ _id, userId, status: "in_progress", "answers.questionIndex": questionIndex }, { $set: { "answers.$.transcript", "answers.$.responseStatus", "answers.$.interactionEvents" } })
+DB --> C : return session | null
+opt Chưa có câu trả lời cho questionIndex
+  C -> DB : findOneAndUpdate({ _id, userId, status: "in_progress" }, { $push: { answers: { questionIndex, transcript, responseStatus, interactionEvents } } })
+  DB --> C : return session
+end
+C --> P : return 200 OK
+opt Buổi bật câu đào sâu (Pro), câu thuộc cv_experience / technical / behavioral, responseStatus = "answered"
+  P -> R : POST /api/interviews/sessions/:id/probe(body: { questionIndex, transcript })
+  R -> C : selectProbe(req, res)
+  C -> S : selectProbeForAnswer({ sessionId, userId, questionIndex, transcript })
+  S -> DB : findOne({ _id: sessionId, userId })
+  DB --> S : return session
+  S -> L : callLLM(system, user, opts)
+  L --> S : return { key, reason }
+  opt AI chọn được câu đào sâu đã duyệt (key ≠ "none")
+    S -> DB : updateOne({ _id, status: "in_progress", answers: { $elemMatch: { questionIndex } } }, { $set: { "answers.$.probe": probe } })
+    DB --> S : return
+    S --> C : return { ok: true, probe: { key, text } }
+    C --> P : return 200 OK (probe)
+    note over A, C : HR đọc câu đào sâu; ứng viên trả lời rồi bấm "Câu tiếp theo"\n(handleNextQuestion → finishProbe)
+    P -> R : PATCH /api/interviews/sessions/:id/probe(body: { questionIndex, transcript, durationSeconds })
+    R -> C : saveProbeAnswer(req, res)
+    C -> S : saveProbeAnswer({ sessionId, userId, questionIndex, transcript, durationSeconds })
+    S -> DB : updateOne({ _id, userId, status: "in_progress", answers: { $elemMatch: { questionIndex, probe: { $exists: true } } } }, { $set: { "answers.$.probe.transcript", "answers.$.probe.durationSeconds" } })
+    DB --> S : return { matchedCount }
+    S --> C : return { ok: true }
+    C --> P : return 200 OK
+  end
+end
+@enduml

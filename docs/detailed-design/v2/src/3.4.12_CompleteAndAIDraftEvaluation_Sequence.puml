@@ -1,0 +1,51 @@
+@startuml
+!include _style_seq.iuml
+
+actor "Candidate" as A
+participant ":InterviewRoom" as P
+participant ":InterviewsRouter" as R
+participant ":InterviewsController" as C
+participant ":InterviewEvaluationService" as S
+participant ":InterviewQuestionService" as Q
+participant ":RubricScoringService" as RS
+participant ":LLMProvider" as L
+database ":InterviewSession" as IS
+database ":ModerationItem" as MI
+
+A -> P : handleEndSession()
+P -> R : POST /api/interviews/sessions/:id/complete(body: { answers, totalDurationSeconds, behavioralSummary })
+R -> C : completeSession(req, res)
+C -> IS : findOne({ _id: id, userId })
+IS --> C : return session | null
+alt Session not found
+  C --> P : return 404 Not Found
+else Phiên đã bị đánh bỏ dở (abandoned)
+  C --> P : return 409 Conflict
+else Phiên in_progress
+  C -> IS : save() (status: "completed", completedAt, answers bù từ body)
+  IS --> C : return session
+  C -> S : startDraftEvaluation(session._id)
+  S --> C : return run (Promise chạy nền, không chờ)
+  C --> P : return 200 OK (evaluationStatus: "awaiting_ai")
+end
+note over C, Q : AI chấm nháp chạy nền (startDraftEvaluation → runDraftEvaluation(sessionId))
+S -> IS : updateOne({ _id, status: "completed", evaluationStatus: "awaiting_ai", feedbackGeneratedAt: null }, { $set: { feedbackGeneratedAt: now } })
+IS --> S : return { modifiedCount }
+opt Giữ được khóa chấm (modifiedCount = 1)
+  S -> IS : findById(sessionId)
+  IS --> S : return session
+  par Chấm SHRM/DDI từng câu
+    S -> Q : evaluateTranscripts({ questions, answers, userId, sessionId })
+    Q -> L : callLLM(systemPrompt, qaBlocks, opts)
+    L --> Q : return rawContent
+    Q --> S : return evalResult
+  else Chấm rubric câu doanh nghiệp (JB-07)
+    S -> RS : scoreCompanyRubrics(session, { userId })
+    RS --> S : return { scored, failed }
+  end
+  S -> IS : save() (aiDraftEvaluation, evaluationStatus: "pending_review")
+  IS --> S : return session
+  S -> MI : findOneAndUpdate({ type: "session_review", "refs.sessionId": session._id }, { $setOnInsert: { status: "open", priority: "normal", snapshot } }, { upsert: true })
+  MI --> S : return item
+end
+@enduml

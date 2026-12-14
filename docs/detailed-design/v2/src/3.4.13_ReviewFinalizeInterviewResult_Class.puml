@@ -1,0 +1,60 @@
+@startuml
+!include _style_class.iuml
+
+class "ModeratorSessionReview" <<Page>> {
+  -form: Object
+  -data: Object
+  +claim(): Promise<void>
+  +finalize(): Promise<void>
+}
+
+class "ModeratorRouter" <<Router>> {
+  +PATCH /api/moderator/queue/:id/claim(): Response
+  +POST /api/moderator/session-reviews/:id/finalize(body: FinalizeSessionBody): Response
+}
+
+class "ModeratorController" <<Controller>> {
+  +claimQueueItem(req: Request, res: Response): Promise<void>
+  +finalizeSessionReview(req: Request, res: Response): Promise<void>
+}
+
+class "ModerationQueueService" <<Service>> {
+  +claimItem(id: ObjectId, moderatorId: ObjectId): Promise<ClaimResult>
+}
+
+class "SessionReviewService" <<Service>> {
+  +finalizeSessionReview(itemId: ObjectId, body: FinalizeSessionBody, moderatorId: ObjectId): Promise<FinalizeResult>
+}
+
+class "CompetencyProfileService" <<Service>> {
+  +scheduleCompetencyRecompute(userId: ObjectId): Promise<void> | null
+}
+
+class "ModerationItem" <<Entity>> {
+  +type: String
+  +status: String
+  +assignee: ObjectId
+  +refs: Object
+  +resolution: Object
+  +findOneAndUpdate(filter: Object, update: Object, opts: Object): Promise<ModerationItem | null>
+  +findOne(filter: Object): Promise<ModerationItem | null>
+}
+
+class "InterviewSession" <<Entity>> {
+  +userId: ObjectId
+  +evaluationStatus: String
+  +aiDraftEvaluation: Object
+  +finalEvaluation: Object
+  +findById(id: ObjectId): Promise<InterviewSession | null>
+  +updateOne(filter: Object, update: Object): Promise<UpdateResult>
+}
+
+"ModeratorSessionReview" ..> "ModeratorRouter" : Uses
+"ModeratorRouter" ..> "ModeratorController" : Uses
+"ModeratorController" ..> "ModerationQueueService" : Uses
+"ModeratorController" ..> "SessionReviewService" : Uses
+"ModerationQueueService" ..> "ModerationItem" : Uses
+"SessionReviewService" ..> "ModerationItem" : Uses
+"SessionReviewService" ..> "InterviewSession" : Uses
+"SessionReviewService" ..> "CompetencyProfileService" : Uses
+@enduml

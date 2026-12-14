@@ -1,0 +1,46 @@
+@startuml
+!include _style_seq.iuml
+
+actor "Candidate" as A
+participant ":Interview" as P
+participant ":InterviewsRouter" as R
+participant ":InterviewsController" as C
+participant ":InterviewPlanService" as S
+participant ":InterviewScriptService" as SS
+database ":User" as U
+database ":QuestionBank" as QB
+database ":InterviewSession" as IS
+
+A -> P : handleContinueToHr()
+P -> R : POST /api/interviews/sessions/plan-preview(body: { roleCategory, salary, cvText, jdText, jobPostId })
+R -> C : previewPlan(req, res)
+C -> S : prepareInterviewSession({ userId, tier, roleCategory, salary, cvText, jdText, jobPostId })
+S --> C : return { ok, plan: { seed, skillsToAsk }, questions }
+C --> P : return 200 OK (preview: seed, skillsToAsk, questionCount)
+A -> P : startInterview()
+P -> R : POST /api/interviews/sessions(body: { roleCategory, salary, seed, jobPostId, cvText, jdText, hrGender })
+R -> C : createSession(req, res)
+C -> U : findById(userId)
+U --> C : return user (plan, planExpiresAt)
+C -> S : prepareInterviewSession({ userId, tier, roleCategory, salary, seed, cvText, jdText, jobPostId })
+S -> SS : getApprovedScript(roleCategory, "fresher")
+SS --> S : return { ok, script } | { ok: false, status: 409 }
+S -> QB : find({ status: "approved", orgId: null, seniority: "fresher", roleCategory })
+QB --> S : return questions
+alt Invalid input / chưa có kịch bản đã duyệt / thiếu hồ sơ kỹ năng / câu vừa bị gỡ duyệt
+  S --> C : return { ok: false, status: 400 | 409 }
+  C --> P : return 400 Bad Request | 409 Conflict
+else Kế hoạch hợp lệ
+  S --> C : return { ok: true, plan, questions, companyQuestions }
+  C -> U : findOneAndUpdate({ _id: userId, quota.interviewUsed < quota.interviewLimit }, { $inc: { "quota.interviewUsed": 1 } })
+  U --> C : return user | null
+  alt Hết lượt phỏng vấn
+    C --> P : return 403 Forbidden
+  else Còn lượt
+    C -> IS : create({ userId, questions, plan, questionsAllowed, status: "in_progress", evaluationStatus: "awaiting_ai" })
+    IS --> C : return session
+    C --> P : return 201 Created
+    P --> A : chuyển tới /interview/room
+  end
+end
+@enduml

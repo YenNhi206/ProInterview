@@ -26,6 +26,10 @@ class "BookingConflictService" <<Service>> {
   +findCandidateBookingConflict(userId: ObjectId, slot: Object): Promise<Object | null>
 }
 
+class "CouponService" <<Service>> {
+  +reserveCouponUsage(couponId: ObjectId, userId: ObjectId, meta: Object): Promise<ReserveResult>
+}
+
 class "PaymentsService" <<Service>> {
   +recordTransferPending(input: TransferPendingInput): Promise<LedgerResult>
 }
@@ -64,6 +68,7 @@ class "Booking" <<Entity>> {
 "BookingsRouter" ..> "BookingsController" : Uses
 "BookingsController" ..> "BookingsService" : Uses
 "BookingsService" ..> "BookingConflictService" : Uses
+"BookingsService" ..> "CouponService" : Uses
 "BookingsService" ..> "PaymentsService" : Uses
 "BookingsService" ..> "Mentor" : Uses
 "BookingsService" ..> "Booking" : Uses

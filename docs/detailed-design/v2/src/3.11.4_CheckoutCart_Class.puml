@@ -19,6 +19,7 @@ class "CartService" <<Service>> {
 
 class "CouponService" <<Service>> {
   +validateCoupon(input: CouponCheckInput): Promise<CouponCheckResult>
+  +reserveCouponUsage(couponId: String, userId: String, ref: CouponReservationRef): Promise<ReserveResult>
 }
 
 class "PaymentsService" <<Service>> {

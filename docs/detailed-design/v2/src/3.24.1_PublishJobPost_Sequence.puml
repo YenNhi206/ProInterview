@@ -16,9 +16,7 @@ P -> R : POST /api/company/jobs(body)
 R -> C : create(req, res)
 C -> S : createCompanyJob(companyId, userId, body)
 S -> RC : isValidRoleCategory(roleCategory)
-RC --> S : return true | false
 S -> CF : isValidCompetencyKey(shrmKey)
-CF --> S : return true | false
 opt Có chọn rubricId
   S -> RB : findOne({ _id: rubricId, companyId })
   RB --> S : return rubric | null

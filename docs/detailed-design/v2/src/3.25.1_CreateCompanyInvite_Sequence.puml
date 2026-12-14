@@ -30,11 +30,12 @@ alt Email sai định dạng, công ty không tồn tại (404) / bị khóa, em
   S --> C : throw error(400 | 404)
   C --> P : return 400 Bad Request / 404 Not Found
 else Email và công ty hợp lệ
-  S -> U : findOne({ companyId, role: "company_moderator", email: { $ne: email } })
-  U --> S : return currentModerator | null
-  S -> IV : findOne({ companyId, email: { $ne: email }, status: "pending", expiresAt > now })
-  IV --> S : return otherPending | null
-  alt Công ty đã có Company Moderator / lời mời khác đang chờ
+  S -> S : assertNoOtherModerator(companyId, email)
+  note right of S
+    Sau đó đọc CompanyInvite.findOne({ companyId, email: { $ne: email },
+    status: "pending", expiresAt > now }): lời mời khác đang chờ → 409
+  end note
+  alt Công ty đã có Company Moderator đang hoạt động / lời mời khác đang chờ
     S --> C : throw httpError(409)
     C --> P : return 409 Conflict
   else Chưa có Company Moderator

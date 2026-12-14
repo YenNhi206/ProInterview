@@ -580,7 +580,7 @@ Earlier draft numbers for NFR-01, 02 and 04 were simulated and have been removed
 
 | Report section | Existing source | State |
 |:--|:--|:--|
-| IV.3.1–3.30 class + sequence (main flows) | `docs/detailed-design/v2/` (37 use cases, PlantUML + PNG/SVG) | Redrawn 14/12/2026 from code; replaces `docs/detailed-design/archive/3.x_*.drawio` in the report |
+| IV.3.1–3.30 class + sequence (main flows) | `docs/detailed-design/v2/` (36 use cases, PlantUML + PNG/SVG) | Redrawn 14/12/2026 from code; replaces `docs/detailed-design/archive/3.x_*.drawio` in the report |
 | 3.22 Candidate Profile | `_archive/3.22_Candidate_Profile.drawio` (4 functions) | Drawn before implementation; needs re-check against the code (aggregation rules changed in PR-06) |
 | 3.23 CV Portfolio | `_archive/3.23_CV_Portfolio.drawio` (3 functions) | Needs re-check |
 | 3.24 Job Posts & Applications | `_archive/3.24_*.drawio` (6 functions) + Mermaid sequences in `docs/report/SDD.md` | The draw.io version is **outdated**: "Practice for Job Post" was replaced by company questions inside the AI interview. The Mermaid sequences match the code |

@@ -27,12 +27,12 @@ class "BookingsController" <<Controller>> {
 
 class "BookingsService" <<Service>> {
   +completeMentorBooking(mentorUserId: String, rawId: String): Promise<BookingResult>
+  +hasOpenNoShowDispute(bookingId: ObjectId): Promise<Boolean>
   +updateMentorNotes(mentorUserId: String, rawId: String, body: MentorNotesBody): Promise<BookingResult>
 }
 
 class "MentorEarningsService" <<Service>> {
   +tryCreditMentorForCompletedBooking(bookingId: ObjectId): Promise<CreditResult>
-  +mentorNetFromBooking(booking: Booking): Number
 }
 
 class "Booking" <<Entity>> {

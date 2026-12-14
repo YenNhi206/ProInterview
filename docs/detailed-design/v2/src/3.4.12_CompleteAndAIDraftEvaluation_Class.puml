@@ -1,0 +1,66 @@
+@startuml
+!include _style_class.iuml
+
+class "InterviewRoom" <<Page>> {
+  -allTranscripts: Array
+  -timerSeconds: Number
+  +handleEndSession(): void
+}
+
+class "InterviewsRouter" <<Router>> {
+  +POST /api/interviews/sessions/:id/complete(body: CompleteSessionBody): Response
+}
+
+class "InterviewsController" <<Controller>> {
+  +completeSession(req: Request, res: Response): Promise<void>
+}
+
+class "InterviewEvaluationService" <<Service>> {
+  +startDraftEvaluation(sessionId: ObjectId, options: Object): Promise<DraftResult>
+}
+
+class "InterviewQuestionService" <<Service>> {
+  +evaluateTranscripts(params: EvaluateParams): Promise<EvalResult>
+}
+
+class "RubricScoringService" <<Service>> {
+  +scoreCompanyRubrics(session: InterviewSession, opts: Object): Promise<ScoreResult>
+}
+
+class "LLMProvider" <<External>> {
+  +callLLM(system: String, user: String, opts: Object): Promise<String>
+}
+
+class "InterviewSession" <<Entity>> {
+  +userId: ObjectId
+  +status: String
+  +evaluationStatus: String
+  +answers: Array
+  +completedAt: Date
+  +feedbackGeneratedAt: Date
+  +aiDraftEvaluation: Object
+  +findOne(filter: Object): Promise<InterviewSession | null>
+  +save(): Promise<InterviewSession>
+  +updateOne(filter: Object, update: Object): Promise<UpdateResult>
+  +findById(id: ObjectId): Promise<InterviewSession | null>
+}
+
+class "ModerationItem" <<Entity>> {
+  +type: String
+  +status: String
+  +priority: String
+  +refs: Object
+  +snapshot: Object
+  +findOneAndUpdate(filter: Object, update: Object, opts: Object): Promise<ModerationItem>
+}
+
+"InterviewRoom" ..> "InterviewsRouter" : Uses
+"InterviewsRouter" ..> "InterviewsController" : Uses
+"InterviewsController" ..> "InterviewSession" : Uses
+"InterviewsController" ..> "InterviewEvaluationService" : Uses
+"InterviewEvaluationService" ..> "InterviewQuestionService" : Uses
+"InterviewEvaluationService" ..> "RubricScoringService" : Uses
+"InterviewEvaluationService" ..> "InterviewSession" : Uses
+"InterviewEvaluationService" ..> "ModerationItem" : Uses
+"InterviewQuestionService" ..> "LLMProvider" : Uses
+@enduml

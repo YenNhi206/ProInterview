@@ -7,6 +7,7 @@ participant ":BookingsRouter" as R
 participant ":BookingsController" as C
 participant ":BookingsService" as S
 participant ":BookingConflictService" as BC
+participant ":CouponService" as CS
 participant ":PaymentsService" as PS
 database ":Mentor" as M
 database ":Booking" as B
@@ -39,7 +40,15 @@ else Mentor tồn tại
         không có thì pricePerHour; trừ ưu đãi gói
         và coupon; platformFee theo tỷ lệ của mentor
       end note
-      S -> B : create({ userId, mentorId, date, timeSlot, sessionType, price, platformFee, totalAmount, status: "pending", paymentStatus: "pending", paymentRef })
+      opt Có couponCode
+        S -> CS : reserveCouponUsage(couponId, userId, { referenceModel: "Booking", referenceId: bookingId, expiresAt })
+        CS --> S : return { ok } | { ok: false, status: 400 }
+        note right of S
+          Mã đang giữ cho đơn chờ CK khác hoặc đã dùng:
+          trả 400, không tạo booking
+        end note
+      end
+      S -> B : create({ _id: bookingId, userId, mentorId, date, timeSlot, sessionType, price, platformFee, totalAmount, status: "pending", paymentStatus: "pending", paymentRef })
       B --> S : return booking
       S -> PS : recordTransferPending({ userId, type: "booking", referenceId: booking._id, amount: totalAmount, paymentExpiresAt })
       PS --> S : return { ok: true, paymentId }

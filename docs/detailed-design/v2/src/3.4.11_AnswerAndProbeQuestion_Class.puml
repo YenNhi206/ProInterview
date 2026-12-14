@@ -1,0 +1,49 @@
+@startuml
+!include _style_class.iuml
+
+class "InterviewRoom" <<Page>> {
+  -currentQ: Number
+  -allTranscripts: Array
+  -probeText: String
+  +handleNextQuestion(opts: Object): void
+}
+
+class "InterviewsRouter" <<Router>> {
+  +PATCH /api/interviews/sessions/:id(body: SaveAnswerBody): Response
+  +POST /api/interviews/sessions/:id/probe(body: SelectProbeBody): Response
+  +PATCH /api/interviews/sessions/:id/probe(body: SaveProbeAnswerBody): Response
+}
+
+class "InterviewsController" <<Controller>> {
+  +updateAnswer(req: Request, res: Response): Promise<void>
+  +selectProbe(req: Request, res: Response): Promise<void>
+  +saveProbeAnswer(req: Request, res: Response): Promise<void>
+}
+
+class "InterviewProbeService" <<Service>> {
+  +selectProbeForAnswer(params: SelectProbeParams): Promise<ProbeResult>
+  +saveProbeAnswer(params: SaveProbeParams): Promise<Result>
+}
+
+class "LLMProvider" <<External>> {
+  +callLLM(system: String, user: String, opts: Object): Promise<String>
+}
+
+class "InterviewSession" <<Entity>> {
+  +userId: ObjectId
+  +status: String
+  +plan: Object
+  +questions: Array
+  +answers: Array
+  +findOneAndUpdate(filter: Object, update: Object, opts: Object): Promise<InterviewSession | null>
+  +findOne(filter: Object): Promise<InterviewSession | null>
+  +updateOne(filter: Object, update: Object): Promise<UpdateResult>
+}
+
+"InterviewRoom" ..> "InterviewsRouter" : Uses
+"InterviewsRouter" ..> "InterviewsController" : Uses
+"InterviewsController" ..> "InterviewProbeService" : Uses
+"InterviewsController" ..> "InterviewSession" : Uses
+"InterviewProbeService" ..> "LLMProvider" : Uses
+"InterviewProbeService" ..> "InterviewSession" : Uses
+@enduml

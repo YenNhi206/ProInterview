@@ -22,6 +22,7 @@ class "AdminCompanyController" <<Controller>> {
 class "CompanyService" <<Service>> {
   +createCompany(data: CompanyBody): Promise<Company>
   +inviteCompanyModerator(companyId: String, email: String, invitedByUserId: ObjectId): Promise<InviteResult>
+  -assertNoOtherModerator(companyId: String, email: String): Promise<void>
 }
 
 class "Company" <<Entity>> {
@@ -49,7 +50,6 @@ class "CompanyInvite" <<Entity>> {
   +status: String
   +expiresAt: Date
   +invitedBy: ObjectId
-  +findOne(filter: Object): Promise<CompanyInvite | null>
   +create(doc: Object): Promise<CompanyInvite>
 }
 

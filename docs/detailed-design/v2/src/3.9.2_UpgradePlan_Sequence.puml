@@ -27,12 +27,21 @@ else Valid input
   else Số tiền khớp bảng giá
     S -> DB : findOne({ userId, type: "subscription", provider: "transfer", status: "pending" })
     DB --> S : return pendingPayment | null
-    S -> S : recordTransferPending({ userId, type: "subscription", referenceId, amount, providerRef: orderNum, planKey, billing, paymentExpiresAt })
-    S -> DB : save({ status: "pending", provider: "transfer", providerRef, providerResponse: { plan, billing } })
-    DB --> S : return payment
-    S --> C : return { ok: true, paymentId, providerRef, amount, paymentExpiresAt }
-    C --> P : return 201 Created
-    P --> A : hiển thị QR VietQR, số tiền và nội dung CK mã PI…
+    opt Có couponCode
+      S -> CS : reserveCouponUsage(couponId, userId, { referenceModel: "Subscription", referenceId, expiresAt })
+      CS --> S : return { ok } | { ok: false, status: 400 }
+    end
+    alt Mã đang được giữ cho đơn chờ CK khác hoặc đã dùng
+      S --> C : return { ok: false, status: 400 }
+      C --> P : return 400 Bad Request
+    else Giữ được mã hoặc không dùng mã
+      S -> S : recordTransferPending({ userId, type: "subscription", referenceId, amount, providerRef: orderNum, planKey, billing, paymentExpiresAt })
+      S -> DB : save({ status: "pending", provider: "transfer", providerRef, providerResponse: { plan, billing } })
+      DB --> S : return payment
+      S --> C : return { ok: true, paymentId, providerRef, amount, paymentExpiresAt }
+      C --> P : return 201 Created
+      P --> A : hiển thị QR VietQR, số tiền và nội dung CK mã PI…
+    end
   end
 end
 @enduml

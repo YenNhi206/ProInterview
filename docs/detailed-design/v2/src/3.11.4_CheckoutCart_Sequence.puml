@@ -30,8 +30,10 @@ else Chưa có đơn
     opt Có couponCode
       S -> CS : validateCoupon({ code, userId, type: "enrollment", amount: totalAmount })
       CS --> S : return { ok, coupon, discountAmount }
+      S -> CS : reserveCouponUsage(couponId, userId, { referenceModel: "CartOrder", referenceId: orderId, expiresAt })
+      CS --> S : return { ok: true }
     end
-    S -> O : create({ userId, items, couponCode, orderRef: generatePiOrderRef(), totalAmount, paymentExpiresAt })
+    S -> O : create({ _id: orderId, userId, items, couponCode, orderRef: generatePiOrderRef(), totalAmount, paymentExpiresAt })
     O --> S : return order
     loop Mỗi khóa học trong đơn
       S -> E : create({ userId, courseId, cartOrderId, pricePaid, paymentRef: orderRef-i, paymentStatus: "pending" })
@@ -40,7 +42,6 @@ else Chưa có đơn
       PS --> S : return { ok: true, paymentId }
     end
     S -> O : save({ status: "pending" })
-    O --> S : return order
     S --> R : return order
     R --> P : return 200 OK
     P --> A : hiển thị 1 QR cho cả đơn, nội dung CK là orderRef PI…

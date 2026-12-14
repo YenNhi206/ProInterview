@@ -48,7 +48,8 @@ class "User" <<Entity>> {
   +plan: String
   +planExpiresAt: Date
   +quota: Object
-  +findByIdAndUpdate(id: ObjectId, update: Object): Promise<User>
+  +planQueue: Array
+  +findOneAndUpdate(filter: Object, update: Object, options: Object): Promise<User | null>
 }
 
 "PaymentsRouter" ..> "PaymentsController" : Uses

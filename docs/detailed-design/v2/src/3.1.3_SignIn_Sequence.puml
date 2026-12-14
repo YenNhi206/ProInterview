@@ -29,14 +29,12 @@ else Valid input
     C --> P : return 403 Forbidden
   else Sai mật khẩu: failedLoginAttempts + 1, đủ 5 lần thì lockUntil = now + 15 phút
     S -> DB : save()
-    DB --> S : return user
     S --> C : return { ok: false, status: 401 }
     C --> P : return 401 Unauthorized
   else Mật khẩu đúng: failedLoginAttempts = 0, lockUntil = null, ghi lastLoginAt
     S -> S : pushNewSession(user, req)
     S --> S : return { refreshToken }
     S -> DB : save()
-    DB --> S : return user
     S -> S : issueAccessToken(user)
     S --> S : return { ok: true, token, user }
     S --> C : return { ok: true, token, refreshToken, user }
