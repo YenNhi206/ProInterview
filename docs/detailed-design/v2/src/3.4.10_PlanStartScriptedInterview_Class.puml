@@ -1,0 +1,69 @@
+@startuml
+!include _style_class.iuml
+
+class "Interview" <<Page>> {
+  -roleCategory: String
+  -salary: Number
+  -preview: Object
+  -hrGender: String
+  +handleContinueToHr(): Promise<void>
+  +startInterview(): Promise<void>
+}
+
+class "InterviewsRouter" <<Router>> {
+  +POST /api/interviews/sessions/plan-preview(body: PlanInputBody): Response
+  +POST /api/interviews/sessions(body: CreateSessionBody): Response
+}
+
+class "InterviewsController" <<Controller>> {
+  +previewPlan(req: Request, res: Response): Promise<void>
+  +createSession(req: Request, res: Response): Promise<void>
+}
+
+class "InterviewPlanService" <<Service>> {
+  +prepareInterviewSession(input: PlanInput): Promise<PlanResult>
+}
+
+class "InterviewScriptService" <<Service>> {
+  +getApprovedScript(roleCategory: String, level: String): Promise<ScriptResult>
+}
+
+class "User" <<Entity>> {
+  +plan: String
+  +planExpiresAt: Date
+  +quota: Object
+  +findById(id: ObjectId): Promise<User | null>
+  +findOneAndUpdate(filter: Object, update: Object): Promise<User | null>
+}
+
+class "QuestionBank" <<Entity>> {
+  +text: String
+  +status: String
+  +orgId: ObjectId
+  +stage: String
+  +seniority: String
+  +roleCategory: String
+  +skillKeys: Array
+  +difficulty: String
+  +find(filter: Object): Promise<QuestionBank[]>
+}
+
+class "InterviewSession" <<Entity>> {
+  +userId: ObjectId
+  +status: String
+  +evaluationStatus: String
+  +questionsAllowed: Number
+  +questions: Array
+  +plan: Object
+  +companyQuestions: Array
+  +create(doc: Object): Promise<InterviewSession>
+}
+
+"Interview" ..> "InterviewsRouter" : Uses
+"InterviewsRouter" ..> "InterviewsController" : Uses
+"InterviewsController" ..> "InterviewPlanService" : Uses
+"InterviewsController" ..> "User" : Uses
+"InterviewsController" ..> "InterviewSession" : Uses
+"InterviewPlanService" ..> "InterviewScriptService" : Uses
+"InterviewPlanService" ..> "QuestionBank" : Uses
+@enduml

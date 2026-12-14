@@ -1,0 +1,56 @@
+@startuml
+!include _style_class.iuml
+
+class "CompanyQuestions" <<Page>> {
+  -starterRole: String
+  -generateCount: Number
+  -generating: Boolean
+  +handleGenerateStarter(): Promise<void>
+}
+
+class "CompanyRouter" <<Router>> {
+  +POST /api/company/questions/generate(body: GenerateQuestionsBody): Response
+}
+
+class "CompanyWorkspaceController" <<Controller>> {
+  +generateQuestions(req: Request, res: Response): Promise<void>
+}
+
+class "RoleCategories" <<Service>> {
+  +isValidRoleCategory(key: String): Boolean
+}
+
+class "CompanyQuestionGenService" <<Service>> {
+  +generateCompanyQuestionDrafts(params: GenerateParams): Promise<GenerateResult>
+}
+
+class "PromptVersionService" <<Service>> {
+  +getActivePrompt(key: String): Promise<ActivePrompt>
+}
+
+class "LLMProvider" <<External>> {
+  +callLLM(system: String, user: String, opts: Object): Promise<String>
+}
+
+class "QuestionBank" <<Entity>> {
+  +text: String
+  +textHash: String
+  +orgId: ObjectId
+  +roleCategory: String
+  +competencyId: String
+  +source: String
+  +status: String
+  +provenance: Object
+  +createdBy: ObjectId
+  +find(filter: Object): Promise<QuestionBank[]>
+  +create(doc: Object): Promise<QuestionBank>
+}
+
+"CompanyQuestions" ..> "CompanyRouter" : Uses
+"CompanyRouter" ..> "CompanyWorkspaceController" : Uses
+"CompanyWorkspaceController" ..> "RoleCategories" : Uses
+"CompanyWorkspaceController" ..> "CompanyQuestionGenService" : Uses
+"CompanyQuestionGenService" ..> "PromptVersionService" : Uses
+"CompanyQuestionGenService" ..> "LLMProvider" : Uses
+"CompanyQuestionGenService" ..> "QuestionBank" : Uses
+@enduml

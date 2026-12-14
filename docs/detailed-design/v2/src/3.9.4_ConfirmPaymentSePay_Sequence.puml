@@ -1,0 +1,61 @@
+@startuml
+!include _style_seq.iuml
+
+actor "SePay" as A
+participant ":PaymentsRouter" as R
+participant ":PaymentsController" as C
+participant ":SepayWebhookService" as S
+participant ":PaymentsService" as PS
+database ":SepayWebhookEvent" as EV
+database ":Payment" as PAY
+database ":User" as U
+
+A -> R : POST /api/payments/webhook/sepay(body)
+R -> C : webhookSepay(req, res)
+C -> S : handleSepayWebhook(body, authHeader)
+S -> S : verifySepayAuthorization(authHeader)
+alt API key không hợp lệ
+  S --> C : return { ok: false, status: 401 }
+  C --> A : return 401 Unauthorized
+else API key hợp lệ
+  S -> EV : findOne({ sepayId })
+  EV --> S : return event | null
+  alt Giao dịch đã xử lý / tiền ra / nội dung không có mã PI
+    S --> C : return { ok: true, idempotent | ignored | unmatched }
+    C --> A : return 200 OK
+  else Tiền vào có mã PI, chưa xử lý
+    S -> S : findPendingTargets(orderRef)
+    S -> PAY : find({ type: "subscription", provider: "transfer", status: "pending" })
+    note right
+      Cùng lượt còn tìm CartOrder, Booking, Enrollment,
+      Payment learning_path (cả buổi bổ sung) /
+      company_practice theo mã PI
+    end note
+    PAY --> S : return pendingPayments
+    alt Không đơn nào khớp số tiền / khớp nhiều đơn (ghi log unmatched)
+      S --> C : return { ok: true, unmatched: true }
+      C --> A : return 200 OK
+    else Khớp đúng 1 đơn chờ, entityType = subscription
+      S -> PS : confirmSubscriptionTransferByAdmin(paymentId, { force: true, forceNote })
+      note right
+        Loại khác: cart, booking, course, learning_path,
+        company_practice gọi hàm xác nhận tương ứng
+      end note
+      PS -> PAY : updateOne({ _id: paymentId }, { status: "success", paidAt })
+      PAY --> PS : return result
+      PS -> U : findOneAndUpdate({ _id, plan, planExpiresAt }, { plan, planExpiresAt, quota } | { $push: { planQueue } })
+      note right
+        applyPurchasedPlan: chưa có gói trả phí còn hạn hoặc cùng gói
+        thì kích hoạt / gia hạn; khác gói đang còn hạn thì xếp vào
+        planQueue, bắt đầu khi gói hiện tại hết hạn
+      end note
+      U --> PS : return user
+      PS --> S : return { ok: true, payment }
+      S -> EV : findOneAndUpdate({ sepayId }, { status: "processed", entityType, entityId })
+      EV --> S : return event
+      S --> C : return { ok: true, confirmed: true }
+      C --> A : return 200 OK
+    end
+  end
+end
+@enduml

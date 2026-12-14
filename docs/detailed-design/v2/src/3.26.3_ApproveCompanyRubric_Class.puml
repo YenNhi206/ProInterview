@@ -1,0 +1,36 @@
+@startuml
+!include _style_class.iuml
+
+class "ModeratorRubrics" <<Page>> {
+  -selectedRubric: Rubric
+  -rejectComment: String
+  -processing: Boolean
+  +handleApprove(rubric: Rubric): Promise<void>
+  +handleRejectConfirm(e: FormEvent): Promise<void>
+}
+
+class "ModeratorRouter" <<Router>> {
+  +POST /api/moderator/rubrics/:id/approve(body: ReviewCommentBody): Response
+  +POST /api/moderator/rubrics/:id/reject(body: ReviewCommentBody): Response
+}
+
+class "ModeratorRubricController" <<Controller>> {
+  +approve(req: Request, res: Response): Promise<void>
+  +reject(req: Request, res: Response): Promise<void>
+}
+
+class "CompanyRubric" <<Entity>> {
+  +companyId: ObjectId
+  +roleCategory: String
+  +version: Number
+  +status: String
+  +moderationNote: Object
+  +findById(id: ObjectId): Promise<CompanyRubric | null>
+  +updateMany(filter: Object, update: Object): Promise<UpdateResult>
+  +save(): Promise<CompanyRubric>
+}
+
+"ModeratorRubrics" ..> "ModeratorRouter" : Uses
+"ModeratorRouter" ..> "ModeratorRubricController" : Uses
+"ModeratorRubricController" ..> "CompanyRubric" : Uses
+@enduml

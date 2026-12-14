@@ -1,0 +1,52 @@
+@startuml
+!include _style_class.iuml
+
+class "MentorFinance" <<Page>> {
+  -amount: String
+  -balance: Number
+  -payoutAccount: Object
+  +handleWithdraw(): Promise<void>
+}
+
+class "MentorRouter" <<Router>> {
+  +POST /api/mentor/payout(body: PayoutBody): Response
+}
+
+class "MentorController" <<Controller>> {
+  +payout(req: Request, res: Response): Promise<void>
+}
+
+class "MentorDashboardService" <<Service>> {
+  +requestPayout(userId: String, body: PayoutBody): Promise<PayoutResult>
+}
+
+class "PayoutService" <<Service>> {
+  +createMentorPayout(mentorId: ObjectId, amount: Number, options: Object): Promise<PayoutRequest>
+}
+
+class "Mentor" <<Entity>> {
+  +userId: ObjectId
+  +finance.availableBalance: Number
+  +finance.pendingBalance: Number
+  +finance.bankAccount: Object
+  +findOne(filter: Object): Promise<Mentor | null>
+  +updateOne(filter: Object, update: Object, options: Object): Promise<UpdateResult>
+}
+
+class "PayoutRequest" <<Entity>> {
+  +mentorId: ObjectId
+  +amount: Number
+  +status: String
+  +payoutAccount: Object
+  +requestedAt: Date
+  +create(docs: Array, options: Object): Promise<PayoutRequest[]>
+}
+
+"MentorFinance" ..> "MentorRouter" : Uses
+"MentorRouter" ..> "MentorController" : Uses
+"MentorController" ..> "MentorDashboardService" : Uses
+"MentorDashboardService" ..> "PayoutService" : Uses
+"MentorDashboardService" ..> "Mentor" : Uses
+"PayoutService" ..> "Mentor" : Uses
+"PayoutService" ..> "PayoutRequest" : Uses
+@enduml

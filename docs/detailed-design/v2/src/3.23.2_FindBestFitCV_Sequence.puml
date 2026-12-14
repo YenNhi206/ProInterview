@@ -1,0 +1,44 @@
+@startuml
+!include _style_seq.iuml
+
+actor "Candidate" as A
+participant ":CvBestFit" as P
+participant ":CvMatchRouter" as R
+participant ":CvBestFitService" as S
+participant ":CvAnalyzer" as E
+database ":CVDocument" as DB
+
+A -> P : run()
+P -> R : POST /api/cv/best-fit({ cvIds, jdText })
+alt Hết lượt phân tích CV: quota.cvAnalysisUsed >= cvAnalysisLimit
+  R --> P : return 403 Forbidden
+else Còn lượt
+  R -> S : bestFitCvs(userId, body)
+  alt Invalid input: cvIds không đủ 2–5 CV khác nhau, jdText ngoài 30–20.000 ký tự
+    S --> R : throw httpError(400)
+    R --> P : return 400 Bad Request
+  else Valid input
+    S -> DB : find({ _id: { $in: cvIds }, userId })
+    DB --> S : return cvs
+    alt Có CV không tồn tại hoặc không thuộc ứng viên
+      S --> R : throw httpError(404)
+      R --> P : return 404 Not Found
+    else Đủ CV
+      loop Mỗi CV đã chọn
+        S -> S : readCvFile(cv)
+        S --> S : return buffer | null
+      end
+      S -> E : POST /best-fit(jd_text, items, files)
+      E --> S : return { ranking, mode, elapsed_ms }
+      alt Python không kết nối, quá thời gian hoặc trả dữ liệu lỗi
+        S --> R : throw httpError(502 | 503 | 504)
+        R --> P : return 502 / 503 / 504
+      else Có bảng xếp hạng
+        S --> R : return { ranking, bestCvId, mode, jdSource }
+        R --> P : return 200 OK { bestFit }
+        P --> A : hiển thị bảng xếp hạng CV, đánh dấu CV phù hợp nhất
+      end
+    end
+  end
+end
+@enduml

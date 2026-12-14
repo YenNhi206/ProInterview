@@ -1,0 +1,78 @@
+@startuml
+!include _style_class.iuml
+
+class "SessionSchedulePicker" <<Page>> {
+  -date: String
+  -time: String
+  -duration: Number
+  -note: String
+  +submit(): Promise<void>
+}
+
+class "LearningPathsRouter" <<Router>> {
+  +POST /api/learning-paths/:id/sessions/:sid/schedule(body: ScheduleBody): Response
+}
+
+class "LearningPathSessionsService" <<Service>> {
+  +scheduleLearningPathSession(actor: Actor, pathId: String, sessionId: String, body: ScheduleBody): Promise<ScheduleResult>
+}
+
+class "LearningPathSchedule" <<Service>> {
+  +checkSessionSchedulable(path: LearningPath, sessions: Array, sessionId: String): ScheduleCheck
+  +findSchedulableSession(path: LearningPath, sessions: Array): LearningPathSession | null
+}
+
+class "BookingConflictService" <<Service>> {
+  +findCandidateBookingConflict(userId: ObjectId, slot: Object): Promise<Object | null>
+}
+
+class "NotificationDeliveryService" <<Service>> {
+  +deliverNotification(userId: ObjectId, payload: Object): Promise<Object>
+}
+
+class "LearningPath" <<Entity>> {
+  +candidateId: ObjectId
+  +mentorId: ObjectId
+  +status: String
+  +platformFeeRate: Number
+  +paidAt: Date
+  +findById(id: ObjectId): Promise<LearningPath | null>
+}
+
+class "LearningPathSession" <<Entity>> {
+  +pathId: ObjectId
+  +order: Number
+  +attempt: Number
+  +shareAmount: Number
+  +status: String
+  +outcome: String
+  +bookingId: ObjectId
+  +find(filter: Object): Promise<Array>
+  +findOneAndUpdate(filter: Object, update: Object, options: Object): Promise<LearningPathSession | null>
+}
+
+class "Booking" <<Entity>> {
+  +userId: ObjectId
+  +mentorId: ObjectId
+  +learningPathId: ObjectId
+  +learningPathSessionId: ObjectId
+  +date: String
+  +timeSlot: String
+  +durationMinutes: Number
+  +status: String
+  +totalAmount: Number
+  +platformFee: Number
+  +paymentStatus: String
+  +paymentMethod: String
+  +create(doc: Object): Promise<Booking>
+}
+
+"SessionSchedulePicker" ..> "LearningPathsRouter" : Uses
+"LearningPathsRouter" ..> "LearningPathSessionsService" : Uses
+"LearningPathSessionsService" ..> "LearningPathSchedule" : Uses
+"LearningPathSessionsService" ..> "BookingConflictService" : Uses
+"LearningPathSessionsService" ..> "NotificationDeliveryService" : Uses
+"LearningPathSessionsService" ..> "LearningPath" : Uses
+"LearningPathSessionsService" ..> "LearningPathSession" : Uses
+"LearningPathSessionsService" ..> "Booking" : Uses
+@enduml

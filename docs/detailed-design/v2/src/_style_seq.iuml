@@ -1,0 +1,25 @@
+' Chuẩn chung cho mọi Sequence Diagram (trắng đen, Arial)
+skinparam monochrome true
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam participantFontSize 12
+skinparam participantFontStyle bold
+skinparam participantBackgroundColor #FFFFFF
+skinparam participantBorderColor #000000
+skinparam actorBackgroundColor #FFFFFF
+skinparam actorBorderColor #000000
+skinparam databaseBackgroundColor #FFFFFF
+skinparam databaseBorderColor #000000
+skinparam sequenceLifeLineBorderColor #000000
+skinparam sequenceArrowColor #000000
+skinparam sequenceGroupBackgroundColor #FFFFFF
+skinparam sequenceGroupBorderColor #000000
+skinparam sequenceGroupHeaderFontStyle bold
+skinparam noteBackgroundColor #FFFFFF
+skinparam noteBorderColor #000000
+skinparam responseMessageBelowArrow true
+skinparam maxMessageSize 260
+hide footbox
+autonumber 1 1 "0."

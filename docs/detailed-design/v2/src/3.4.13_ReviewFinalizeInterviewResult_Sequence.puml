@@ -1,0 +1,43 @@
+@startuml
+!include _style_seq.iuml
+
+actor "Platform Moderator" as A
+participant ":ModeratorSessionReview" as P
+participant ":ModeratorRouter" as R
+participant ":ModeratorController" as C
+participant ":ModerationQueueService" as Q
+participant ":SessionReviewService" as S
+participant ":CompetencyProfileService" as CP
+database ":ModerationItem" as MI
+database ":InterviewSession" as IS
+
+A -> P : claim()
+P -> R : PATCH /api/moderator/queue/:id/claim()
+R -> C : claimQueueItem(req, res)
+C -> Q : claimItem(id, moderatorId)
+Q -> MI : findOneAndUpdate({ _id, status: { $nin: ["resolved", "dismissed"] }, assignee: { $in: [null, moderatorId] } }, { $set: { assignee: moderatorId, status: "in_review" } })
+MI --> Q : return item
+Q --> C : return { ok: true, item }
+C --> P : return 200 OK
+A -> P : finalize()
+P -> R : POST /api/moderator/session-reviews/:id/finalize(body: { mode, perQuestion, generalComment, strengths, improvements, note })
+R -> C : finalizeSessionReview(req, res)
+C -> S : finalizeSessionReview(itemId, body, moderatorId)
+S -> MI : findOne({ _id: itemId, type: "session_review" })
+MI --> S : return item | null
+S -> IS : findById(item.refs.sessionId)
+IS --> S : return session | null
+alt Not found / chưa nhận buổi (assignee khác) / buổi không ở pending_review / thiếu điểm câu được chấm
+  S --> C : return { ok: false, status: 400 | 404 | 409 }
+  C --> P : return 400 Bad Request | 404 Not Found | 409 Conflict
+else Hợp lệ
+  S -> IS : updateOne({ _id, evaluationStatus: "pending_review" }, { $set: { evaluationStatus: "finalized", finalEvaluation } })
+  IS --> S : return { modifiedCount }
+  S -> MI : findOneAndUpdate({ _id, status: "in_review", assignee: moderatorId }, { $set: { status: "resolved", resolution: { action: "finalize_session" } } })
+  MI --> S : return item
+  S -> CP : scheduleCompetencyRecompute(session.userId)
+  CP --> S : return (gộp lại hồ sơ năng lực chạy nền)
+  S --> C : return { ok: true, item, finalEvaluation }
+  C --> P : return 200 OK
+end
+@enduml

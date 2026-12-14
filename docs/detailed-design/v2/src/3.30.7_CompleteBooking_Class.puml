@@ -1,0 +1,66 @@
+@startuml
+!include _style_class.iuml
+
+class "MentorMeetingDetail" <<Page>> {
+  -meeting: Object
+  -busyAction: String
+  +handleCompleteSession(): Promise<void>
+}
+
+class "MentorSessionFeedback" <<Page>> {
+  -strengths: String
+  -weaknesses: String
+  -advice: String
+  -generalNotes: String
+  +handleSubmit(): Promise<void>
+}
+
+class "BookingsRouter" <<Router>> {
+  +PATCH /api/bookings/:id/complete(): Response
+  +PATCH /api/bookings/:id/notes(body: MentorNotesBody): Response
+}
+
+class "BookingsController" <<Controller>> {
+  +completeForMentor(req: Request, res: Response): Promise<void>
+  +updateNotesForMentor(req: Request, res: Response): Promise<void>
+}
+
+class "BookingsService" <<Service>> {
+  +completeMentorBooking(mentorUserId: String, rawId: String): Promise<BookingResult>
+  +hasOpenNoShowDispute(bookingId: ObjectId): Promise<Boolean>
+  +updateMentorNotes(mentorUserId: String, rawId: String, body: MentorNotesBody): Promise<BookingResult>
+}
+
+class "MentorEarningsService" <<Service>> {
+  +tryCreditMentorForCompletedBooking(bookingId: ObjectId): Promise<CreditResult>
+}
+
+class "Booking" <<Entity>> {
+  +mentorId: ObjectId
+  +status: String
+  +paymentStatus: String
+  +totalAmount: Number
+  +platformFee: Number
+  +mentorCheckInAt: Date
+  +completedAt: Date
+  +mentorNotes: String
+  +mentorEarningsCreditedAt: Date
+  +findOne(filter: Object): Promise<Booking | null>
+  +save(): Promise<Booking>
+}
+
+class "Mentor" <<Entity>> {
+  +userId: ObjectId
+  +finance.clearingBalance: Number
+  +finance.totalEarned: Number
+  +updateOne(filter: Object, update: Object): Promise<UpdateResult>
+}
+
+"MentorMeetingDetail" ..> "BookingsRouter" : Uses
+"MentorSessionFeedback" ..> "BookingsRouter" : Uses
+"BookingsRouter" ..> "BookingsController" : Uses
+"BookingsController" ..> "BookingsService" : Uses
+"BookingsService" ..> "MentorEarningsService" : Uses
+"BookingsService" ..> "Booking" : Uses
+"MentorEarningsService" ..> "Mentor" : Uses
+@enduml

@@ -1,0 +1,38 @@
+@startuml
+!include _style_seq.iuml
+
+actor "Candidate" as A
+participant ":Register" as P
+participant ":AuthRouter" as R
+participant ":AuthController" as C
+participant ":AuthService" as S
+participant ":EmailService" as E
+database ":User" as DB
+
+A -> P : handleRegister(e)
+P -> R : POST /api/auth/register(body)
+R -> C : register(req, res)
+C -> S : registerUser(body)
+alt Invalid input: thiếu họ tên / email / mật khẩu, email sai định dạng, mật khẩu không đủ độ dài
+  S --> C : return { ok: false, status: 400 }
+  C --> P : return 400 Bad Request
+else role = mentor
+  S --> C : return { ok: false, status: 403 }
+  C --> P : return 403 Forbidden
+else Valid input
+  S -> DB : findOne({ email })
+  DB --> S : return user | null
+  alt Email already exists
+    S --> C : return { ok: false, status: 409 }
+    C --> P : return 409 Conflict
+  else Email chưa tồn tại
+    S -> DB : create({ email, passwordHash, name, role, emailVerificationTokenHash, isEmailVerified: false })
+    DB --> S : return newUser
+    S -> E : sendVerificationEmail(email, name, verifyUrl)
+    E --> S : return
+    S --> C : return { ok: true }
+    C --> P : return 201 Created
+    P --> A : chuyển tới /login?registered=1
+  end
+end
+@enduml

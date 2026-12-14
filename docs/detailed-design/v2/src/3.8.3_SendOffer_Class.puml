@@ -1,0 +1,36 @@
+@startuml
+!include _style_class.iuml
+
+class "MentorshipRequests" <<Page>> {
+  -request: Object
+  -busy: Boolean
+  -notice: String
+  +submitOffer(event: FormEvent): void
+}
+
+class "MentorshipRequestsRouter" <<Router>> {
+  +POST /api/mentorship-requests/:id/offers(body: OfferBody): Response
+}
+
+class "MentorshipRequestsService" <<Service>> {
+  +sendOffer(actor: Actor, requestId: String, body: OfferBody): Promise<MentorshipRequest>
+}
+
+class "MentorshipRequest" <<Entity>> {
+  +userId: ObjectId
+  +sessionType: String
+  +status: String
+  +offers: Array
+  +offers[].mentorId: ObjectId
+  +offers[].message: String
+  +offers[].availability: String
+  +offers[].priceEstimate: Number
+  +offers[].status: String
+  +findById(id: ObjectId): Promise<MentorshipRequest | null>
+  +findOneAndUpdate(filter: Object, update: Object, options: Object): Promise<MentorshipRequest | null>
+}
+
+"MentorshipRequests" ..> "MentorshipRequestsRouter" : Uses
+"MentorshipRequestsRouter" ..> "MentorshipRequestsService" : Uses
+"MentorshipRequestsService" ..> "MentorshipRequest" : Uses
+@enduml

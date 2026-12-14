@@ -1,0 +1,45 @@
+@startuml
+!include _style_seq.iuml
+
+actor "User" as A
+participant ":Login" as P
+participant ":AuthRouter" as R
+participant ":AuthController" as C
+participant ":AuthService" as S
+database ":User" as DB
+
+A -> P : handleLogin(e)
+P -> R : POST /api/auth/login(body)
+R -> C : login(req, res)
+C -> S : loginUser(body, req)
+alt Invalid input: thiếu email hoặc mật khẩu
+  S --> C : return { ok: false, status: 400 }
+  C --> P : return 400 Bad Request
+else Valid input
+  S -> DB : findOne({ email })
+  DB --> S : return user | null
+  alt Email không tồn tại hoặc tài khoản chưa có mật khẩu
+    S --> C : return { ok: false, status: 401 }
+    C --> P : return 401 Unauthorized
+  else lockUntil > now (đang tạm khóa do sai nhiều lần)
+    S --> C : return { ok: false, status: 429 }
+    C --> P : return 429 Too Many Requests
+  else isActive = false
+    S --> C : return { ok: false, status: 403 }
+    C --> P : return 403 Forbidden
+  else Sai mật khẩu: failedLoginAttempts + 1, đủ 5 lần thì lockUntil = now + 15 phút
+    S -> DB : save()
+    S --> C : return { ok: false, status: 401 }
+    C --> P : return 401 Unauthorized
+  else Mật khẩu đúng: failedLoginAttempts = 0, lockUntil = null, ghi lastLoginAt
+    S -> S : pushNewSession(user, req)
+    S --> S : return { refreshToken }
+    S -> DB : save()
+    S -> S : issueAccessToken(user)
+    S --> S : return { ok: true, token, user }
+    S --> C : return { ok: true, token, refreshToken, user }
+    C --> P : return 200 OK
+    P --> A : chuyển tới trang chủ theo role
+  end
+end
+@enduml

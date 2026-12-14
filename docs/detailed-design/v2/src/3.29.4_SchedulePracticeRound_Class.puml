@@ -1,0 +1,59 @@
+@startuml
+!include _style_class.iuml
+
+class "CompanyPracticeDetail" <<Page>> {
+  -date: String
+  -time: String
+  -note: String
+  +submit(e: FormEvent): Promise<void>
+}
+
+class "PracticeDetail" <<Page>> {
+  -reason: String
+  +send(accept: Boolean): Promise<void>
+}
+
+class "CompanyRouter" <<Router>> {
+  +POST /api/company/practices/:id/rounds/:rid/schedule(body: ProposeScheduleBody): Response
+}
+
+class "CompanyPracticesRouter" <<Router>> {
+  +POST /api/company-practices/:id/rounds/:rid/respond(body: RespondScheduleBody): Response
+}
+
+class "CompanyPracticeRoundsService" <<Service>> {
+  +proposeRoundSchedule(companyId: ObjectId, userId: ObjectId, practiceId: String, roundId: String, body: ProposeScheduleBody): Promise<RoundDTO>
+  +respondRoundSchedule(userId: ObjectId, practiceId: String, roundId: String, body: RespondScheduleBody): Promise<RoundDTO>
+}
+
+class "BookingConflictService" <<Service>> {
+  +findCandidateBookingConflict(userId: ObjectId, slot: Object): Promise<Object | null>
+}
+
+class "CompanyPracticeRoundEvents" <<Service>> {
+  +logRoundEvent(roundId: ObjectId, event: RoundEvent): Promise<void>
+}
+
+class "CompanyPracticeRound" <<Entity>> {
+  +practiceId: ObjectId
+  +jobPostId: ObjectId
+  +status: String
+  +date: String
+  +timeSlot: String
+  +durationMinutes: Number
+  +proposedAt: Date
+  +scheduledAt: Date
+  +declines: Array
+  +events: Array
+  +exists(filter: Object): Promise<Object | null>
+  +findOneAndUpdate(filter: Object, update: Object, options: Object): Promise<CompanyPracticeRound | null>
+}
+
+"CompanyPracticeDetail" ..> "CompanyRouter" : Uses
+"PracticeDetail" ..> "CompanyPracticesRouter" : Uses
+"CompanyRouter" ..> "CompanyPracticeRoundsService" : Uses
+"CompanyPracticesRouter" ..> "CompanyPracticeRoundsService" : Uses
+"CompanyPracticeRoundsService" ..> "BookingConflictService" : Uses
+"CompanyPracticeRoundsService" ..> "CompanyPracticeRoundEvents" : Uses
+"CompanyPracticeRoundsService" ..> "CompanyPracticeRound" : Uses
+@enduml

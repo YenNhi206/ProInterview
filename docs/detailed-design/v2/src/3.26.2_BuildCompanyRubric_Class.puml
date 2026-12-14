@@ -1,0 +1,60 @@
+@startuml
+!include _style_class.iuml
+
+class "CompanyRubrics" <<Page>> {
+  -form: RubricForm
+  -saving: Boolean
+  +save(andSubmit: Boolean): Promise<void>
+}
+
+class "CompanyRouter" <<Router>> {
+  +POST /api/company/rubrics(body: RubricBody): Response
+  +POST /api/company/rubrics/:id/submit(): Response
+}
+
+class "CompanyWorkspaceController" <<Controller>> {
+  +createRubric(req: Request, res: Response): Promise<void>
+  +submitRubric(req: Request, res: Response): Promise<void>
+}
+
+class "RoleCategories" <<Service>> {
+  +isValidRoleCategory(key: String): Boolean
+}
+
+class "CompetencyFramework" <<Service>> {
+  +isValidCompetencyKey(key: String, options: Object): Boolean
+}
+
+class "RubricReviewService" <<Service>> {
+  +scheduleRubricReview(rubricId: ObjectId, userId: ObjectId): Promise<void>
+}
+
+class "CompanyRubric" <<Entity>> {
+  +companyId: ObjectId
+  +title: String
+  +roleCategory: String
+  +version: Number
+  +status: String
+  +criteria: Array
+  +submittedAt: Date
+  +createdBy: ObjectId
+  +findOne(filter: Object): Promise<CompanyRubric | null>
+  +create(doc: Object): Promise<CompanyRubric>
+  +findById(id: ObjectId): Promise<CompanyRubric | null>
+  +save(): Promise<CompanyRubric>
+}
+
+class "QuestionBank" <<Entity>> {
+  +orgId: ObjectId
+  +status: String
+  +countDocuments(filter: Object): Promise<Number>
+}
+
+"CompanyRubrics" ..> "CompanyRouter" : Uses
+"CompanyRouter" ..> "CompanyWorkspaceController" : Uses
+"CompanyWorkspaceController" ..> "RoleCategories" : Uses
+"CompanyWorkspaceController" ..> "CompetencyFramework" : Uses
+"CompanyWorkspaceController" ..> "RubricReviewService" : Uses
+"CompanyWorkspaceController" ..> "CompanyRubric" : Uses
+"CompanyWorkspaceController" ..> "QuestionBank" : Uses
+@enduml

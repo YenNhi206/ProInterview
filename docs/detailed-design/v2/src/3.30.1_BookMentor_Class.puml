@@ -1,0 +1,75 @@
+@startuml
+!include _style_class.iuml
+
+class "Checkout" <<Page>> {
+  -bookingMentor: Object
+  -slotsToBook: Array
+  -bookingSessionType: String
+  -transferOrderNum: String
+  +handlePay(options: Object): Promise<Object>
+}
+
+class "BookingsRouter" <<Router>> {
+  +POST /api/bookings(body: CreateBookingBody): Response
+}
+
+class "BookingsController" <<Controller>> {
+  +create(req: Request, res: Response): Promise<void>
+}
+
+class "BookingsService" <<Service>> {
+  +createBooking(userId: String, body: CreateBookingBody): Promise<BookingResult>
+  +mentorSlotClosedReason(mentor: Mentor, date: String, timeSlot: String): String
+}
+
+class "BookingConflictService" <<Service>> {
+  +findCandidateBookingConflict(userId: ObjectId, slot: Object): Promise<Object | null>
+}
+
+class "CouponService" <<Service>> {
+  +reserveCouponUsage(couponId: ObjectId, userId: ObjectId, meta: Object): Promise<ReserveResult>
+}
+
+class "PaymentsService" <<Service>> {
+  +recordTransferPending(input: TransferPendingInput): Promise<LedgerResult>
+}
+
+class "Mentor" <<Entity>> {
+  +publicId: String
+  +userId: ObjectId
+  +pricePerHour: Number
+  +sessionTypes: Array
+  +recurringSchedule: Array
+  +isActive: Boolean
+  +isVerified: Boolean
+  +findOne(filter: Object): Promise<Mentor | null>
+}
+
+class "Booking" <<Entity>> {
+  +userId: ObjectId
+  +mentorId: ObjectId
+  +date: String
+  +timeSlot: String
+  +durationMinutes: Number
+  +sessionType: String
+  +price: Number
+  +platformFee: Number
+  +totalAmount: Number
+  +status: String
+  +paymentStatus: String
+  +paymentMethod: String
+  +paymentRef: String
+  +paymentExpiresAt: Date
+  +findOne(filter: Object): Promise<Booking | null>
+  +create(doc: Object): Promise<Booking>
+}
+
+"Checkout" ..> "BookingsRouter" : Uses
+"BookingsRouter" ..> "BookingsController" : Uses
+"BookingsController" ..> "BookingsService" : Uses
+"BookingsService" ..> "BookingConflictService" : Uses
+"BookingsService" ..> "CouponService" : Uses
+"BookingsService" ..> "PaymentsService" : Uses
+"BookingsService" ..> "Mentor" : Uses
+"BookingsService" ..> "Booking" : Uses
+@enduml

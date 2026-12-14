@@ -1,0 +1,66 @@
+@startuml
+!include _style_class.iuml
+
+class "CompanyJobs" <<Page>> {
+  -form: JobForm
+  -saving: Boolean
+  +save(andPublish: Boolean): Promise<void>
+}
+
+class "CompanyRouter" <<Router>> {
+  +POST /api/company/jobs(body: JobPostBody): Response
+  +PATCH /api/company/jobs/:id/status(body: JobStatusBody): Response
+}
+
+class "CompanyJobsController" <<Controller>> {
+  +create(req: Request, res: Response): Promise<void>
+  +changeStatus(req: Request, res: Response): Promise<void>
+}
+
+class "JobPostsService" <<Service>> {
+  +createCompanyJob(companyId: ObjectId, userId: ObjectId, body: JobPostBody): Promise<JobPostDTO>
+  +changeCompanyJobStatus(companyId: ObjectId, userId: ObjectId, jobId: String, body: JobStatusBody): Promise<JobPostDTO>
+}
+
+class "RoleCategories" <<Service>> {
+  +isValidRoleCategory(key: String): Boolean
+}
+
+class "CompetencyFramework" <<Service>> {
+  +isValidCompetencyKey(key: String, options: Object): Boolean
+}
+
+class "CompanyRubric" <<Entity>> {
+  +companyId: ObjectId
+  +roleCategory: String
+  +status: String
+  +version: Number
+  +findOne(filter: Object): Promise<CompanyRubric | null>
+}
+
+class "JobPost" <<Entity>> {
+  +companyId: ObjectId
+  +title: String
+  +roleCategory: String
+  +level: String
+  +description: String
+  +requiredCompetencies: Array
+  +requiredSkills: Array
+  +rubricId: ObjectId
+  +status: String
+  +closesAt: Date
+  +publishedAt: Date
+  +createdBy: ObjectId
+  +create(doc: Object): Promise<JobPost>
+  +findOne(filter: Object): Promise<JobPost | null>
+  +findOneAndUpdate(filter: Object, update: Object): Promise<JobPost | null>
+}
+
+"CompanyJobs" ..> "CompanyRouter" : Uses
+"CompanyRouter" ..> "CompanyJobsController" : Uses
+"CompanyJobsController" ..> "JobPostsService" : Uses
+"JobPostsService" ..> "RoleCategories" : Uses
+"JobPostsService" ..> "CompetencyFramework" : Uses
+"JobPostsService" ..> "CompanyRubric" : Uses
+"JobPostsService" ..> "JobPost" : Uses
+@enduml

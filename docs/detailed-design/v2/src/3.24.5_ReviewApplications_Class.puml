@@ -1,0 +1,43 @@
+@startuml
+!include _style_class.iuml
+
+class "CompanyApplicationDetail" <<Page>> {
+  -app: ApplicationDTO
+  -busy: Boolean
+  +load(): Promise<void>
+  +decide(status: String, note: String): Promise<void>
+}
+
+class "CompanyRouter" <<Router>> {
+  +GET /api/company/applications/:id(): Response
+  +PATCH /api/company/applications/:id/status(body: ApplicationStatusBody): Response
+}
+
+class "ApplicationsService" <<Service>> {
+  +getCompanyApplication(companyId: ObjectId, userId: ObjectId, appId: String): Promise<ApplicationDTO>
+  +changeCompanyApplicationStatus(companyId: ObjectId, userId: ObjectId, appId: String, body: ApplicationStatusBody): Promise<ApplicationDTO>
+}
+
+class "NotificationDeliveryService" <<Service>> {
+  +deliverNotification(userId: ObjectId, payload: Object): Promise<Object>
+}
+
+class "Application" <<Entity>> {
+  +jobPostId: ObjectId
+  +companyId: ObjectId
+  +candidateId: ObjectId
+  +consent: Object
+  +snapshot: Object
+  +status: String
+  +history: Array
+  +viewedAt: Date
+  +decidedAt: Date
+  +findOne(filter: Object): Promise<Application | null>
+  +findOneAndUpdate(filter: Object, update: Object): Promise<Application | null>
+}
+
+"CompanyApplicationDetail" ..> "CompanyRouter" : Uses
+"CompanyRouter" ..> "ApplicationsService" : Uses
+"ApplicationsService" ..> "NotificationDeliveryService" : Uses
+"ApplicationsService" ..> "Application" : Uses
+@enduml

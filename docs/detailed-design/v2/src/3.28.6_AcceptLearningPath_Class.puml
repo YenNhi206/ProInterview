@@ -1,0 +1,41 @@
+@startuml
+!include _style_class.iuml
+
+class "LearningPathDetail" <<Page>> {
+  -path: Object
+  -revisionNote: String
+  -busy: Boolean
+  +run(action: Function, message: String): Promise<Boolean>
+}
+
+class "LearningPathsRouter" <<Router>> {
+  +POST /api/learning-paths/:id/accept(body: AcceptBody): Response
+  +POST /api/learning-paths/:id/request-revision(body: RevisionBody): Response
+}
+
+class "LearningPathsService" <<Service>> {
+  +acceptLearningPath(actor: Actor, pathId: String, body: AcceptBody): Promise<LearningPathDTO>
+  +requestLearningPathRevision(actor: Actor, pathId: String, body: RevisionBody): Promise<LearningPathDTO>
+}
+
+class "NotificationDeliveryService" <<Service>> {
+  +deliverNotification(userId: ObjectId, payload: Object): Promise<Object>
+}
+
+class "LearningPath" <<Entity>> {
+  +candidateId: ObjectId
+  +mentorId: ObjectId
+  +status: String
+  +version: Number
+  +revisionNote: String
+  +totalAmount: Number
+  +acceptedAt: Date
+  +findById(id: ObjectId): Promise<LearningPath | null>
+  +findOneAndUpdate(filter: Object, update: Object, options: Object): Promise<LearningPath | null>
+}
+
+"LearningPathDetail" ..> "LearningPathsRouter" : Uses
+"LearningPathsRouter" ..> "LearningPathsService" : Uses
+"LearningPathsService" ..> "NotificationDeliveryService" : Uses
+"LearningPathsService" ..> "LearningPath" : Uses
+@enduml

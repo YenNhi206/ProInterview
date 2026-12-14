@@ -1,0 +1,39 @@
+@startuml
+!include _style_class.iuml
+
+class "CompanyPracticeProgram" <<Page>> {
+  -form: Object
+  -state: Object
+  +save(enabled: Boolean): Promise<void>
+}
+
+class "CompanyRouter" <<Router>> {
+  +PUT /api/company/jobs/:id/practice-program(body: PracticeProgramBody): Response
+}
+
+class "CompanyPracticeCompanyService" <<Service>> {
+  +savePracticeProgram(companyId: ObjectId, userId: ObjectId, jobId: String, body: PracticeProgramBody): Promise<PracticeProgramDTO>
+}
+
+class "JobPost" <<Entity>> {
+  +companyId: ObjectId
+  +title: String
+  +status: String
+  +roleCategory: String
+  +practiceProgram: Object
+  +findOne(filter: Object): Promise<JobPost | null>
+  +findOneAndUpdate(filter: Object, update: Object, options: Object): Promise<JobPost | null>
+}
+
+class "CompanyRubric" <<Entity>> {
+  +companyId: ObjectId
+  +status: String
+  +roleCategory: String
+  +find(filter: Object): Promise<CompanyRubric[]>
+}
+
+"CompanyPracticeProgram" ..> "CompanyRouter" : Uses
+"CompanyRouter" ..> "CompanyPracticeCompanyService" : Uses
+"CompanyPracticeCompanyService" ..> "JobPost" : Uses
+"CompanyPracticeCompanyService" ..> "CompanyRubric" : Uses
+@enduml

@@ -1,0 +1,45 @@
+@startuml
+!include _style_seq.iuml
+
+actor "Company Moderator" as A
+participant ":CompanyApplicationDetail" as P
+participant ":CompanyRouter" as R
+participant ":ApplicationsService" as S
+participant ":NotificationDeliveryService" as N
+database ":Application" as DB
+
+A -> P : load()
+P -> R : GET /api/company/applications/:id()
+R -> S : getCompanyApplication(companyId, userId, appId)
+S -> DB : findOne({ _id: appId, companyId, "consent.given": true })
+DB --> S : return app | null
+opt Đơn đang ở submitted (mở lần đầu)
+  S -> DB : findOneAndUpdate({ _id, status: "submitted" }, { status: "viewed", viewedAt, $push: history })
+  DB --> S : return updatedApp
+  S -> N : deliverNotification(candidateId, { type: "application_status_changed" })
+  N --> S : return
+end
+S --> R : return applicationDTO
+R --> P : return 200 OK
+A -> P : decide(status, note)
+P -> R : PATCH /api/company/applications/:id/status({ status, note })
+R -> S : changeCompanyApplicationStatus(companyId, userId, appId, body)
+alt status không thuộc viewed / shortlisted / rejected
+  S --> R : throw httpError(400)
+  R --> P : return 400 Bad Request
+else status hợp lệ
+  S -> DB : findOne({ _id: appId, companyId, "consent.given": true })
+  DB --> S : return current | null
+  alt Không tìm thấy đơn (404) / đơn đã shortlisted, rejected hoặc withdrawn (409)
+    S --> R : throw httpError(404 | 409)
+    R --> P : return 404 Not Found / 409 Conflict
+  else Đơn đang submitted hoặc viewed
+    S -> DB : findOneAndUpdate({ _id, status: { $in: from } }, { status, decidedAt, $push: history })
+    DB --> S : return updatedApp
+    S -> N : deliverNotification(candidateId, { type: "application_status_changed" })
+    N --> S : return
+    S --> R : return applicationDTO
+    R --> P : return 200 OK
+  end
+end
+@enduml

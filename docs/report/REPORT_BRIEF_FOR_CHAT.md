@@ -24,7 +24,7 @@ DIAGRAM REQUEST
 ```
 
 **What the coding agent returns:**
-- A **draw.io file** (`.drawio`, editable). This is the team's standard; existing files are in `docs/detailed-design/`.
+- A **PlantUML file** (`.puml`, editable) in `docs/detailed-design/v2/src/`, black and white, using the shared `_style_class.iuml` / `_style_seq.iuml`. Since 14/12/2026 the main flows are drawn this way (`docs/detailed-design/v2/README.md`); the old draw.io files are in `docs/detailed-design/archive/`.
 - A **PNG** to paste into the report, where it can be rendered locally.
 - A short legend that lists the class, method and route names used in the diagram, so the text can use the same names.
 
@@ -567,7 +567,7 @@ Earlier draft numbers for NFR-01, 02 and 04 were simulated and have been removed
 | BR-28 | "further retakes require a plan revision that the candidate approves and pays for" | Second and later retakes: the mentor creates a **paid supplementary session** (`POST /learning-paths/:id/sessions/:sid/supplementary`, status `pending_payment`) |
 | Other Requirements, row 4 | "Single mentor sessions outside a learning plan — replaced" | Single bookings **still exist**; the learning path reuses `Booking` for its sessions |
 | IV.3.3 heading | "3.3 CV Analysis3.3.1 Upload & Analyze CV" (merged), and 3.3.2 / 3.3.3 have the same title | Split the heading; 3.3.3 should be "View CV Analysis Detail" |
-| IV.3.9–3.21 | Headings only | Need diagrams (editable files already exist in `docs/detailed-design/3.9`–`3.21`) |
+| IV.3.9–3.21 | Headings only | Main flows: use the PNGs in `docs/detailed-design/v2/png/`; secondary operations get no diagram (see `docs/detailed-design/v2/README.md`) |
 | IV.3.22–3.28 | Missing | Capstone modules; see section 13 |
 | I.6.2 | "khi làm xong rồi mới viết" | Use section 11 |
 | V, VI | Template text | Use sections 9 and 10 |
@@ -580,7 +580,7 @@ Earlier draft numbers for NFR-01, 02 and 04 were simulated and have been removed
 
 | Report section | Existing source | State |
 |:--|:--|:--|
-| IV.3.1–3.21 class + sequence | `docs/detailed-design/3.x_*.drawio` + `*_Class_Specification.md` | 3.1–3.8 are already in the report; 3.9–3.21 still need PNG export into the report |
+| IV.3.1–3.30 class + sequence (main flows) | `docs/detailed-design/v2/` (36 use cases, PlantUML + PNG/SVG) | Redrawn 14/12/2026 from code; replaces `docs/detailed-design/archive/3.x_*.drawio` in the report |
 | 3.22 Candidate Profile | `_archive/3.22_Candidate_Profile.drawio` (4 functions) | Drawn before implementation; needs re-check against the code (aggregation rules changed in PR-06) |
 | 3.23 CV Portfolio | `_archive/3.23_CV_Portfolio.drawio` (3 functions) | Needs re-check |
 | 3.24 Job Posts & Applications | `_archive/3.24_*.drawio` (6 functions) + Mermaid sequences in `docs/report/SDD.md` | The draw.io version is **outdated**: "Practice for Job Post" was replaced by company questions inside the AI interview. The Mermaid sequences match the code |

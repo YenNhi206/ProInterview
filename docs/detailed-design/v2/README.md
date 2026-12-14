@@ -1,0 +1,948 @@
+# Class & Sequence Diagram — luồng chính (v2)
+
+Vẽ từ code nhánh `main` (cập nhật theo commit e1fd6d73, 14/12/2026). Nguồn PlantUML ở `src/`, ảnh ở `png/` và `svg/`, bảng đối chiếu từng use case ở `mapping/`. Vẽ lại ảnh: `powershell -ExecutionPolicy Bypass -File render.ps1 -Jar <đường dẫn plantuml.jar>` (Java 8+, không cần Graphviz).
+
+Tác nhân chính: Candidate, Mentor, Company Moderator. Thêm 3 luồng của Admin / Platform Moderator (3.4.13, 3.25.1, 3.26.3) vì là điểm nhấn kiểm duyệt của capstone. Các thao tác phụ (xác thực phụ, xem, CRUD, hủy/dời, vào phòng họp, job tự chạy) không có diagram riêng; lý do từng mục ghi ngay dưới tiêu đề của mục đó trong `docs/report/SDD.md`.
+
+Lịch sử phân loại:
+- Mục 3.30.6 Confirm Booking by Mentor bị sót trong bảng phân loại ban đầu, đã xếp vào Phụ (bước `pending` → `confirmed` giữa 3.30.1 và 3.30.7).
+- Sau khi main nhận các PR phỏng vấn theo kịch bản (IV-*), luồng phỏng vấn cũ 3.4.1, 3.4.2, 3.4.4, 3.4.7 (đã bỏ khỏi code) và 3.17.7 được thay bằng 3.4.10–3.4.13; tổng còn 36 luồng chính.
+
+## Danh sách
+
+| Use case | Tác nhân | Message | Class | Sequence | Đối chiếu |
+|:--|:--|--:|:--|:--|:--|
+| 3.1.1 Sign Up | Candidate | 19 | [png](png/3.1.1_SignUp_Class.png) · [svg](svg/3.1.1_SignUp_Class.svg) | [png](png/3.1.1_SignUp_Sequence.png) · [svg](svg/3.1.1_SignUp_Sequence.svg) | [md](mapping/3.1.1_SignUp.md) |
+| 3.1.3 Sign In | Candidate, Mentor, Company Moderator | 25 | [png](png/3.1.3_SignIn_Class.png) · [svg](svg/3.1.3_SignIn_Class.svg) | [png](png/3.1.3_SignIn_Sequence.png) · [svg](svg/3.1.3_SignIn_Sequence.svg) | [md](mapping/3.1.3_SignIn.md) |
+| 3.3.1 Upload & Analyze CV | Candidate | 17 | [png](png/3.3.1_UploadAnalyzeCV_Class.png) · [svg](svg/3.3.1_UploadAnalyzeCV_Class.svg) | [png](png/3.3.1_UploadAnalyzeCV_Sequence.png) · [svg](svg/3.3.1_UploadAnalyzeCV_Sequence.svg) | [md](mapping/3.3.1_UploadAnalyzeCV.md) |
+| 3.3.6 Match CV with JD | Candidate | 17 | [png](png/3.3.6_MatchCVWithJD_Class.png) · [svg](svg/3.3.6_MatchCVWithJD_Class.svg) | [png](png/3.3.6_MatchCVWithJD_Sequence.png) · [svg](svg/3.3.6_MatchCVWithJD_Sequence.svg) | [md](mapping/3.3.6_MatchCVWithJD.md) |
+| 3.4.10 Plan and Start a Scripted Interview | Candidate | 26 | [png](png/3.4.10_PlanStartScriptedInterview_Class.png) · [svg](svg/3.4.10_PlanStartScriptedInterview_Class.svg) | [png](png/3.4.10_PlanStartScriptedInterview_Sequence.png) · [svg](svg/3.4.10_PlanStartScriptedInterview_Sequence.svg) | [md](mapping/3.4.10_PlanStartScriptedInterview.md) |
+| 3.4.11 Answer, Silence Handling and Probe Question | Candidate | 26 | [png](png/3.4.11_AnswerAndProbeQuestion_Class.png) · [svg](svg/3.4.11_AnswerAndProbeQuestion_Class.svg) | [png](png/3.4.11_AnswerAndProbeQuestion_Sequence.png) · [svg](svg/3.4.11_AnswerAndProbeQuestion_Sequence.svg) | [md](mapping/3.4.11_AnswerAndProbeQuestion.md) |
+| 3.4.12 Complete Interview and AI Draft Evaluation | Candidate | 26 | [png](png/3.4.12_CompleteAndAIDraftEvaluation_Class.png) · [svg](svg/3.4.12_CompleteAndAIDraftEvaluation_Class.svg) | [png](png/3.4.12_CompleteAndAIDraftEvaluation_Sequence.png) · [svg](svg/3.4.12_CompleteAndAIDraftEvaluation_Sequence.svg) | [md](mapping/3.4.12_CompleteAndAIDraftEvaluation.md) |
+| 3.4.13 Review and Finalize Interview Result | Platform Moderator | 26 | [png](png/3.4.13_ReviewFinalizeInterviewResult_Class.png) · [svg](svg/3.4.13_ReviewFinalizeInterviewResult_Class.svg) | [png](png/3.4.13_ReviewFinalizeInterviewResult_Sequence.png) · [svg](svg/3.4.13_ReviewFinalizeInterviewResult_Sequence.svg) | [md](mapping/3.4.13_ReviewFinalizeInterviewResult.md) |
+| 3.8.1 Submit Mentorship Request | Candidate | 20 | [png](png/3.8.1_SubmitMentorshipRequest_Class.png) · [svg](svg/3.8.1_SubmitMentorshipRequest_Class.svg) | [png](png/3.8.1_SubmitMentorshipRequest_Sequence.png) · [svg](svg/3.8.1_SubmitMentorshipRequest_Sequence.svg) | [md](mapping/3.8.1_SubmitMentorshipRequest.md) |
+| 3.8.3 Send Offer | Mentor | 20 | [png](png/3.8.3_SendOffer_Class.png) · [svg](svg/3.8.3_SendOffer_Class.svg) | [png](png/3.8.3_SendOffer_Sequence.png) · [svg](svg/3.8.3_SendOffer_Sequence.svg) | [md](mapping/3.8.3_SendOffer.md) |
+| 3.8.6 Build Learning Path | Mentor | 25 | [png](png/3.8.6_BuildLearningPath_Class.png) · [svg](svg/3.8.6_BuildLearningPath_Class.svg) | [png](png/3.8.6_BuildLearningPath_Sequence.png) · [svg](svg/3.8.6_BuildLearningPath_Sequence.svg) | [md](mapping/3.8.6_BuildLearningPath.md) |
+| 3.8.11 Select Offer | Candidate | 22 | [png](png/3.8.11_SelectOffer_Class.png) · [svg](svg/3.8.11_SelectOffer_Class.svg) | [png](png/3.8.11_SelectOffer_Sequence.png) · [svg](svg/3.8.11_SelectOffer_Sequence.svg) | [md](mapping/3.8.11_SelectOffer.md) |
+| 3.9.2 Upgrade Plan by Bank Transfer | Candidate | 22 | [png](png/3.9.2_UpgradePlan_Class.png) · [svg](svg/3.9.2_UpgradePlan_Class.svg) | [png](png/3.9.2_UpgradePlan_Sequence.png) · [svg](svg/3.9.2_UpgradePlan_Sequence.svg) | [md](mapping/3.9.2_UpgradePlan.md) |
+| 3.9.4 Confirm Payment via SePay Webhook | SePay | 25 | [png](png/3.9.4_ConfirmPaymentSePay_Class.png) · [svg](svg/3.9.4_ConfirmPaymentSePay_Class.svg) | [png](png/3.9.4_ConfirmPaymentSePay_Sequence.png) · [svg](svg/3.9.4_ConfirmPaymentSePay_Sequence.svg) | [md](mapping/3.9.4_ConfirmPaymentSePay.md) |
+| 3.10.5 Learn Lesson & Update Progress | Candidate | 26 | [png](png/3.10.5_LearnLesson_Class.png) · [svg](svg/3.10.5_LearnLesson_Class.svg) | [png](png/3.10.5_LearnLesson_Sequence.png) · [svg](svg/3.10.5_LearnLesson_Sequence.svg) | [md](mapping/3.10.5_LearnLesson.md) |
+| 3.11.4 Checkout Cart | Candidate | 26 | [png](png/3.11.4_CheckoutCart_Class.png) · [svg](svg/3.11.4_CheckoutCart_Class.svg) | [png](png/3.11.4_CheckoutCart_Sequence.png) · [svg](svg/3.11.4_CheckoutCart_Sequence.svg) | [md](mapping/3.11.4_CheckoutCart.md) |
+| 3.14.1 Apply as Mentor | Candidate | 25 | [png](png/3.14.1_ApplyAsMentor_Class.png) · [svg](svg/3.14.1_ApplyAsMentor_Class.svg) | [png](png/3.14.1_ApplyAsMentor_Sequence.png) · [svg](svg/3.14.1_ApplyAsMentor_Sequence.svg) | [md](mapping/3.14.1_ApplyAsMentor.md) |
+| 3.15.3 Submit Course for Review | Mentor | 17 | [png](png/3.15.3_SubmitCourseForReview_Class.png) · [svg](svg/3.15.3_SubmitCourseForReview_Class.svg) | [png](png/3.15.3_SubmitCourseForReview_Sequence.png) · [svg](svg/3.15.3_SubmitCourseForReview_Sequence.svg) | [md](mapping/3.15.3_SubmitCourseForReview.md) |
+| 3.16.4 Request Payout | Mentor | 22 | [png](png/3.16.4_RequestPayout_Class.png) · [svg](svg/3.16.4_RequestPayout_Class.svg) | [png](png/3.16.4_RequestPayout_Sequence.png) · [svg](svg/3.16.4_RequestPayout_Sequence.svg) | [md](mapping/3.16.4_RequestPayout.md) |
+| 3.23.2 Find Best-Fit CV for JD | Candidate | 19 | [png](png/3.23.2_FindBestFitCV_Class.png) · [svg](svg/3.23.2_FindBestFitCV_Class.svg) | [png](png/3.23.2_FindBestFitCV_Sequence.png) · [svg](svg/3.23.2_FindBestFitCV_Sequence.svg) | [md](mapping/3.23.2_FindBestFitCV.md) |
+| 3.24.1 Publish Job Post | Company Moderator | 25 | [png](png/3.24.1_PublishJobPost_Class.png) · [svg](svg/3.24.1_PublishJobPost_Class.svg) | [png](png/3.24.1_PublishJobPost_Sequence.png) · [svg](svg/3.24.1_PublishJobPost_Sequence.svg) | [md](mapping/3.24.1_PublishJobPost.md) |
+| 3.24.4 Apply to Job | Candidate | 26 | [png](png/3.24.4_ApplyToJob_Class.png) · [svg](svg/3.24.4_ApplyToJob_Class.svg) | [png](png/3.24.4_ApplyToJob_Sequence.png) · [svg](svg/3.24.4_ApplyToJob_Sequence.svg) | [md](mapping/3.24.4_ApplyToJob.md) |
+| 3.24.5 Review Applications | Company Moderator | 26 | [png](png/3.24.5_ReviewApplications_Class.png) · [svg](svg/3.24.5_ReviewApplications_Class.svg) | [png](png/3.24.5_ReviewApplications_Sequence.png) · [svg](svg/3.24.5_ReviewApplications_Sequence.svg) | [md](mapping/3.24.5_ReviewApplications.md) |
+| 3.25.1 Create Company & Invite Moderator | Admin | 26 | [png](png/3.25.1_CreateCompanyInvite_Class.png) · [svg](svg/3.25.1_CreateCompanyInvite_Class.svg) | [png](png/3.25.1_CreateCompanyInvite_Sequence.png) · [svg](svg/3.25.1_CreateCompanyInvite_Sequence.svg) | [md](mapping/3.25.1_CreateCompanyInvite.md) |
+| 3.26.2 Build Company Rubric | Company Moderator | 26 | [png](png/3.26.2_BuildCompanyRubric_Class.png) · [svg](svg/3.26.2_BuildCompanyRubric_Class.svg) | [png](png/3.26.2_BuildCompanyRubric_Sequence.png) · [svg](svg/3.26.2_BuildCompanyRubric_Sequence.svg) | [md](mapping/3.26.2_BuildCompanyRubric.md) |
+| 3.26.3 Approve or Return Company Rubric | Platform Moderator | 21 | [png](png/3.26.3_ApproveCompanyRubric_Class.png) · [svg](svg/3.26.3_ApproveCompanyRubric_Class.svg) | [png](png/3.26.3_ApproveCompanyRubric_Sequence.png) · [svg](svg/3.26.3_ApproveCompanyRubric_Sequence.svg) | [md](mapping/3.26.3_ApproveCompanyRubric.md) |
+| 3.26.4 Generate Company Questions | Company Moderator | 24 | [png](png/3.26.4_GenerateCompanyQuestions_Class.png) · [svg](svg/3.26.4_GenerateCompanyQuestions_Class.svg) | [png](png/3.26.4_GenerateCompanyQuestions_Sequence.png) · [svg](svg/3.26.4_GenerateCompanyQuestions_Sequence.svg) | [md](mapping/3.26.4_GenerateCompanyQuestions.md) |
+| 3.28.3 Record Session Outcome | Mentor | 25 | [png](png/3.28.3_RecordSessionOutcome_Class.png) · [svg](svg/3.28.3_RecordSessionOutcome_Class.svg) | [png](png/3.28.3_RecordSessionOutcome_Sequence.png) · [svg](svg/3.28.3_RecordSessionOutcome_Sequence.svg) | [md](mapping/3.28.3_RecordSessionOutcome.md) |
+| 3.28.6 Accept or Request Revision of Learning Path | Candidate | 26 | [png](png/3.28.6_AcceptLearningPath_Class.png) · [svg](svg/3.28.6_AcceptLearningPath_Class.svg) | [png](png/3.28.6_AcceptLearningPath_Sequence.png) · [svg](svg/3.28.6_AcceptLearningPath_Sequence.svg) | [md](mapping/3.28.6_AcceptLearningPath.md) |
+| 3.28.7 Schedule Learning Path Session | Candidate | 26 | [png](png/3.28.7_ScheduleLearningPathSession_Class.png) · [svg](svg/3.28.7_ScheduleLearningPathSession_Class.svg) | [png](png/3.28.7_ScheduleLearningPathSession_Sequence.png) · [svg](svg/3.28.7_ScheduleLearningPathSession_Sequence.svg) | [md](mapping/3.28.7_ScheduleLearningPathSession.md) |
+| 3.29.1 Configure Practice Program | Company Moderator | 16 | [png](png/3.29.1_ConfigurePracticeProgram_Class.png) · [svg](svg/3.29.1_ConfigurePracticeProgram_Class.svg) | [png](png/3.29.1_ConfigurePracticeProgram_Sequence.png) · [svg](svg/3.29.1_ConfigurePracticeProgram_Sequence.svg) | [md](mapping/3.29.1_ConfigurePracticeProgram.md) |
+| 3.29.2 Start Practice Package | Candidate | 25 | [png](png/3.29.2_StartPracticePackage_Class.png) · [svg](svg/3.29.2_StartPracticePackage_Class.svg) | [png](png/3.29.2_StartPracticePackage_Sequence.png) · [svg](svg/3.29.2_StartPracticePackage_Sequence.svg) | [md](mapping/3.29.2_StartPracticePackage.md) |
+| 3.29.4 Schedule Practice Round | Company Moderator, Candidate | 26 | [png](png/3.29.4_SchedulePracticeRound_Class.png) · [svg](svg/3.29.4_SchedulePracticeRound_Class.svg) | [png](png/3.29.4_SchedulePracticeRound_Sequence.png) · [svg](svg/3.29.4_SchedulePracticeRound_Sequence.svg) | [md](mapping/3.29.4_SchedulePracticeRound.md) |
+| 3.29.6 Record Round Outcome | Company Moderator | 26 | [png](png/3.29.6_RecordRoundOutcome_Class.png) · [svg](svg/3.29.6_RecordRoundOutcome_Class.svg) | [png](png/3.29.6_RecordRoundOutcome_Sequence.png) · [svg](svg/3.29.6_RecordRoundOutcome_Sequence.svg) | [md](mapping/3.29.6_RecordRoundOutcome.md) |
+| 3.30.1 Book Mentor | Candidate | 26 | [png](png/3.30.1_BookMentor_Class.png) · [svg](svg/3.30.1_BookMentor_Class.svg) | [png](png/3.30.1_BookMentor_Sequence.png) · [svg](svg/3.30.1_BookMentor_Sequence.svg) | [md](mapping/3.30.1_BookMentor.md) |
+| 3.30.7 Complete Booking & Save Notes | Mentor | 26 | [png](png/3.30.7_CompleteBooking_Class.png) · [svg](svg/3.30.7_CompleteBooking_Class.svg) | [png](png/3.30.7_CompleteBooking_Sequence.png) · [svg](svg/3.30.7_CompleteBooking_Sequence.svg) | [md](mapping/3.30.7_CompleteBooking.md) |
+
+## Tự kiểm tra
+
+- [x] Không có diagram cho thao tác phụ.
+- [x] Không có middleware, helper format, logging trong diagram (kiểm tra inline thể hiện bằng guard của `alt`).
+- [x] Message gọi hàm trong Sequence khớp 100% với phương thức trong Class cùng use case, và ngược lại (kiểm bằng script cho cả 36 use case).
+- [x] Phương thức ghi đủ tham số và kiểu trả về; phương thức dùng ở nhiều use case có cùng chữ ký (`findCandidateBookingConflict`, `deliverNotification`, `isValidCompetencyKey`, `findPublicJob`, `callLLM` trên `LLMProvider`).
+- [x] Kiểm tra lỗi đặt trước bước ghi DB, gửi email, gọi thanh toán.
+- [x] Toàn bộ trắng đen, Arial, dùng chung `_style_class.iuml` / `_style_seq.iuml`.
+- [ ] Số message: mục tiêu 10–20 đạt ở 8/36 use case; 28 use case có 21–26 message. Các luồng dài có nhiều mã lỗi khác nhau hoặc gồm 2 request liên tiếp; rút xuống 20 phải bỏ bước nghiệp vụ.
+
+## [ĐỀ XUẤT] — chỗ code thiếu so với nghiệp vụ (đã kiểm lại trên e1fd6d73)
+
+1. **3.26.3 Approve Company Rubric:** `approve` / `reject` không kiểm tra rubric đang `pending_review`, gọi thẳng API vẫn duyệt được rubric `draft` / `rejected` / `archived`. Duyệt hoặc trả lại không gửi thông báo cho Company Moderator, dù loại `rubric_approved` / `rubric_rejected` đã khai báo trong `Notification.js`.
+2. **3.25.1 Create Company & Invite:** code không gửi email lời mời, chỉ trả `inviteUrl` để Admin tự gửi. Đề xuất thêm `EmailService.sendCompanyInviteEmail`. Diagram không vẽ EmailService.
+
+## Chỗ code khác mô tả use case cũ trong SDD.md
+
+- 3.4.x: luồng phỏng vấn đổi sang theo kịch bản. Câu follow-up do LLM sinh (3.4.7) đã bỏ; LLM chỉ chọn câu thăm dò trong bộ câu đã duyệt (3.4.11). AI chấm nháp chạy nền sau `/complete`, ứng viên chỉ thấy điểm sau khi Platform Moderator chốt (3.4.12, 3.4.13).
+- 3.4.8 Analyze Face và 3.4.9 Pre-generate Video vẫn còn, frontend gọi riêng (không chờ kết quả / sau khi tạo buổi).
+- 3.17.7: hàng đợi chung vẫn xử lý các loại báo cáo; mục `session_review` phải chốt qua `session-reviews/:id/finalize`.
+- 3.8.11: đặt buổi đánh giá 0đ (3.8.4) là request riêng của Mentor (`accept-assessment`).
+- 3.28.3: phản hồi buổi (3.7.4) gửi chung body với ghi kết quả buổi lộ trình.
+- 3.29.1: gói bán được khi công ty chưa khai báo lịch rảnh.
+- 3.29.4: giờ HR đề xuất không bị kiểm theo lịch rảnh công ty; chỉ kiểm trùng giờ cùng tin, giờ ứng viên đã từ chối, và trùng lịch ứng viên.
+- 3.29.6: vắng mặt dùng API riêng `no-show`, không qua luồng ghi đạt / không đạt.
+- 3.9.2, 3.11.4, 3.30.1: mã giảm giá được giữ chỗ (`reserveCouponUsage`) trước khi ghi nhận chuyển khoản. 3.9.4: mua gói khác khi gói cũ còn hạn thì gói mới vào hàng chờ (`planQueue`).
+- 3.30.7: không cho hoàn thành buổi khi ứng viên đang báo mentor vắng (409).
+- 3.15.3: khóa học do Platform Moderator duyệt, giao diện mentor ghi "admin duyệt".
+- Nhiều router không có lớp Controller (`/api/mentorship-requests`, `/api/learning-paths`, `/api/company-practices`, `/api/cart`, `/api/applications`, `cvMatch.js`): diagram nối Router → Service.
+
+## Bảng đối chiếu message ↔ code
+
+### 3.1.1 Sign Up — đối chiếu message với code
+
+| STT | Class | Phương thức | Có trong code? | Vị trí |
+|:----|:------|:------------|:---------------|:-------|
+| 1 | Register | handleRegister(e) | Y | frontend/src/app/pages/auth/Register.jsx:60 |
+| 2 | AuthRouter | POST /api/auth/register(body) | Y | backend/src/routes/auth.js:20 |
+| 3 | AuthController | register(req, res) | Y | backend/src/controllers/authController.js:7 |
+| 4 | AuthService | registerUser(body) | Y | backend/src/services/authService.js:441 |
+| 9 | User | findOne({ email }) | Y | backend/src/services/authService.js:495 |
+| 13 | User | create({ ... }) | Y | backend/src/services/authService.js:508 |
+| 15 | EmailService | sendVerificationEmail(email, name, verifyUrl) | Y | backend/src/services/emailService.js:206 |
+
+Message trả về (5–8, 10–12, 14, 16–19) không gọi hàm nên không liệt kê.
+
+**Đã lược bỏ:** `authWriteLimiter`, `asyncHandler` (middleware); `passwordLengthError`, `sha256Hex`, `bcrypt.hash`, `crypto.randomBytes` (helper kỹ thuật, kiểm tra độ dài mật khẩu thể hiện bằng guard `Invalid input`); nhánh `role = admin` với `ADMIN_INVITE_CODE` (production trả 403; chỉ dùng tạo admin, không thuộc tác nhân Candidate).
+
+**[ĐỀ XUẤT]:** không có.
+
+### 3.1.3 Sign In — đối chiếu message với code
+
+| STT | Class | Phương thức | Có trong code? | Vị trí |
+|:----|:------|:------------|:---------------|:-------|
+| 1 | Login | handleLogin(e) | Y | frontend/src/app/pages/auth/Login.jsx:57 |
+| 2 | AuthRouter | POST /api/auth/login(body) | Y | backend/src/routes/auth.js:23 |
+| 3 | AuthController | login(req, res) | Y | backend/src/controllers/authController.js:55 |
+| 4 | AuthService | loginUser(body, req) | Y | backend/src/services/authService.js:590 |
+| 7 | User | findOne({ email }) | Y | backend/src/services/authService.js:600 |
+| 15 | User | save() (sai mật khẩu: tăng `failedLoginAttempts`, đặt `lockUntil`) | Y | backend/src/services/authService.js:634 |
+| 18 | AuthService | pushNewSession(user, req) | Y | backend/src/services/authService.js:91 (gọi ở :643) |
+| 20 | User | save() (đăng nhập đúng: reset đếm, ghi `lastLoginAt`, thêm `authSessions`) | Y | backend/src/services/authService.js:644 |
+| 21 | AuthService | issueAccessToken(user) | Y | backend/src/services/authService.js:111 (gọi ở :646) |
+
+Message trả về (5–6, 8–14, 16–17, 19, 22–25) không gọi hàm nên không liệt kê. Hai lời gọi `save()` (15, 20) không vẽ message trả về vì `loginUser` không dùng giá trị trả về.
+
+**Đã lược bỏ:** `authWriteLimiter`, `asyncHandler` (middleware); hàm `loginUser` ở `frontend/src/app/utils/auth/auth.js:353` (bọc `fetch`, lưu token vào `localStorage` bằng `persistLoginPayload`); `bcrypt.compare` (helper kỹ thuật, thể hiện bằng guard `Sai mật khẩu` / `Mật khẩu đúng`); `trimAuthSessions`, `hashRefreshSecret`, `clientMeta` bên trong `pushNewSession`; `jwt.sign` bên trong `issueAccessToken`; `accessExpiresInSeconds`, `toPublicUser` (format response); nhánh `JWT_SECRET` chưa cấu hình trả 503 (lỗi cấu hình server, không thuộc luồng nghiệp vụ). Hai nhánh 401 "email không tồn tại" (kiểm tra ngay sau `findOne`) và "tài khoản chưa có mật khẩu" (kiểm tra sau khóa/isActive) gộp vào một guard vì cùng mã 401. Đăng nhập Google (`POST /api/auth/google`) là use case 3.1.4.
+
+**[ĐỀ XUẤT]:** không có.
+
+### 3.3.1 Upload & Analyze CV — đối chiếu message với code
+
+Luồng vẽ theo chế độ "Phân tích theo ngành nghề" (`/cv-analysis/field`): ứng viên chỉ tải CV lên, không kèm JD. Chế độ CV + JD là use case 3.3.6.
+
+| STT | Class | Phương thức | Có trong code? | Vị trí |
+|:----|:------|:------------|:---------------|:-------|
+| 1 | CVAnalysis (Page) | handleAnalyze() | Y | frontend/src/app/pages/cv/CVAnalysis.jsx:463 (gọi API ở :752) |
+| 2 | CvMatchRouter | POST /api/cv/analyze/field(resume, field) | Y | backend/src/routes/cvMatch.js:182 |
+| 5 | CvAnalysisRunService | startAnalysisRun({ userId, endpoint, cvFileName, field }) | Y | backend/src/services/cvAnalysisRunService.js:42 (gọi ở routes/cvMatch.js:79) |
+| 6 | CVAnalysis (Entity) | create({ ... }) | Y | backend/src/services/cvAnalysisRunService.js:64 |
+| 9 | CvAnalyzer | POST /analyze/field(resume, field) | Y | cv_jd_matching/main.py:309–310 (`analyze_field`); Express gọi ở backend/src/routes/cvMatch.js:33 (`callAnalyzer`) |
+| 11 | CvAnalysisRunService | finishAnalysisRun(analysisId, { userId, ok, durationMs, raw, promptVersion }) | Y | backend/src/services/cvAnalysisRunService.js:95 (gọi ở routes/cvMatch.js:93) |
+
+Message trả về (3–4, 7–8, 10, 12–17) không gọi hàm nên không liệt kê.
+
+**Đã lược bỏ:** `authJwt`, `cvAnalyzeLimiter`, `multer upload.fields`, `asyncHandler` (middleware); `requireCvAnalysisQuota` (`backend/src/utils/planGuard.js:207`, middleware, thể hiện bằng guard `Hết lượt phân tích CV` → 403); hàm nội bộ của router `proxyToAnalyzer` (cvMatch.js:76) và `callAnalyzer` (cvMatch.js:21), vẽ thẳng thành lời gọi Router → Service / External vì `cvMatch.js` không có controller; `User.findById` lấy `plan` để tính `planAtTime` và nhánh dùng lại bản ghi cũ `CVAnalysis.findOneAndUpdate` trong `startAnalysisRun` (chế độ ngành nghề FE không gửi `analysisId`); bên trong `finishAnalysisRun` (message phụ trừ quota): `CVAnalysis.findOne` kiểm `quotaCharged`, `User.findOneAndUpdate` tăng `quota.cvAnalysisUsed` có điều kiện, `CVAnalysis.updateOne` ghi `completed`/`failed`; `logAnalysisTiming`, `createStepTimer` (log); sau khi có kết quả, FE còn `uploadCvJdFiles` (lưu file CV) và `saveCvAnalysis` → `POST /api/cv/analyses` (`CVController.createAnalysis`, ghi phần kết quả đầy đủ vào cùng bản ghi, không trừ lượt lần nữa) — thuộc phần lưu lịch sử, không vẽ. Nhánh lỗi Python: Express trả 503 (không kết nối), 502 (phản hồi không phải JSON) hoặc chuyển nguyên mã lỗi Python; FE rơi về dữ liệu mẫu `buildFieldAnalysisMockPipeline` (`data/cvFieldAnalysisMock.js`), trừ khi bị 403.
+
+**promptVersion (message 10–11):** Python gắn header `X-Prompt-Version` (dấu vân tay prompt) vào mọi phản hồi (middleware `add_prompt_version_header`, cv_jd_matching/main.py:55); `callAnalyzer` đọc header ở backend/src/routes/cvMatch.js:46 và chuyển vào `finishAnalysisRun`, hàm này ghi `meta.promptVersion` vào bản ghi (cả lượt lỗi).
+
+**Ghi chú tên:** Page `CVAnalysis` (component React) và Entity `CVAnalysis` (Mongoose model) trùng tên trong code; Class Diagram dùng alias PlantUML để tách, phân biệt bằng stereotype `<<Page>>` / `<<Entity>>`.
+
+**[ĐỀ XUẤT]:** không có.
+
+### 3.3.6 Match CV with JD — đối chiếu message với code
+
+Luồng vẽ theo chế độ "CV + JD" (`/cv-analysis/jd`), bậc đầu tiên FE gọi là `POST /api/cv/analyze/suggestions` (khớp kỹ năng + chấm điểm + gợi ý).
+
+| STT | Class | Phương thức | Có trong code? | Vị trí |
+|:----|:------|:------------|:---------------|:-------|
+| 1 | CVAnalysis (Page) | handleAnalyze() | Y | frontend/src/app/pages/cv/CVAnalysis.jsx:463 (gọi API ở :537) |
+| 2 | CvMatchRouter | POST /api/cv/analyze/suggestions(resume, jd) | Y | backend/src/routes/cvMatch.js:167 |
+| 5 | CvAnalysisRunService | startAnalysisRun({ userId, endpoint, cvFileName, jdFileName }) | Y | backend/src/services/cvAnalysisRunService.js:42 (gọi ở routes/cvMatch.js:79) |
+| 6 | CVAnalysis (Entity) | create({ ... }) | Y | backend/src/services/cvAnalysisRunService.js:64 |
+| 9 | CvAnalyzer | POST /analyze/suggestions(resume, jd) | Y | cv_jd_matching/main.py:211–212 (`analyze_suggestions`); Express gọi ở backend/src/routes/cvMatch.js:33 (`callAnalyzer`) |
+| 11 | CvAnalysisRunService | finishAnalysisRun(analysisId, { userId, ok, durationMs, raw, promptVersion }) | Y | backend/src/services/cvAnalysisRunService.js:95 (gọi ở routes/cvMatch.js:93) |
+
+Message trả về (3–4, 7–8, 10, 12–17) không gọi hàm nên không liệt kê.
+
+**Đã lược bỏ:** `authJwt`, `cvAnalyzeLimiter`, `multer upload.fields`, `asyncHandler` (middleware); `requireCvAnalysisQuota` (`backend/src/utils/planGuard.js:207`, middleware, thể hiện bằng guard `Hết lượt phân tích CV` → 403); `proxyToAnalyzer` (cvMatch.js:76) và `callAnalyzer` (cvMatch.js:21) là hàm nội bộ của router, vẽ thẳng thành lời gọi Router → Service / External vì `cvMatch.js` không có controller; `User.findById` lấy `plan` (tính `planAtTime`) và nhánh `CVAnalysis.findOneAndUpdate` dùng lại bản ghi khi FE gửi `analysisId` trong `startAnalysisRun`; bên trong `finishAnalysisRun` (message phụ trừ quota): `CVAnalysis.findOne` kiểm `quotaCharged`, `User.findOneAndUpdate` tăng `quota.cvAnalysisUsed` có điều kiện, `matchFromPython`, `CVAnalysis.updateOne` ghi `completed` + `result.match` hoặc `failed`; `logAnalysisTiming` (log). **Chuỗi bậc dự phòng của FE** (CVAnalysis.jsx:537–549): Python trả 503/504 thì FE gọi lại `POST /api/cv/analyze/full`, rồi `POST /api/cv/analyze`, gửi kèm cùng `analysisId` (server dùng lại bản ghi `processing`/`failed`, không tạo bản ghi thứ hai) — cùng khuôn với các message 2–17 nên không vẽ lặp. Sau khi có kết quả, FE còn `uploadCvJdFiles` và `saveCvAnalysis` → `POST /api/cv/analyses` (`CVController.createAnalysis`) để lưu kết quả đầy đủ vào cùng bản ghi — thuộc phần lưu lịch sử, không vẽ.
+
+**promptVersion (message 10–11):** Python gắn header `X-Prompt-Version` (dấu vân tay prompt) vào mọi phản hồi (middleware `add_prompt_version_header`, cv_jd_matching/main.py:55); `callAnalyzer` đọc header ở backend/src/routes/cvMatch.js:46 và chuyển vào `finishAnalysisRun`, hàm này ghi `meta.promptVersion` vào bản ghi (cả lượt lỗi).
+
+**Ghi chú tên:** Page `CVAnalysis` (component React) và Entity `CVAnalysis` (Mongoose model) trùng tên trong code; Class Diagram dùng alias PlantUML để tách, phân biệt bằng stereotype `<<Page>>` / `<<Entity>>`.
+
+**[ĐỀ XUẤT]:** không có.
+
+### 3.4.10 Plan and Start a Scripted Interview — đối chiếu message với code
+
+| STT | Class | Phương thức | Có trong code? | Vị trí |
+|:----|:------|:------------|:---------------|:-------|
+| 1 | Interview | handleContinueToHr() | Y | frontend/src/app/pages/interview/Interview.jsx:651 (gọi `runPreview` :634 → `previewInterviewPlan`, frontend/src/app/api/interviewsApi.js:30) |
+| 2 | InterviewsRouter | POST /api/interviews/sessions/plan-preview(body) | Y | backend/src/routes/interviews.js:17 |
+| 3 | InterviewsController | previewPlan(req, res) | Y | backend/src/controllers/interviewsController.js:368 |
+| 4 | InterviewPlanService | prepareInterviewSession({ userId, tier, ... }) | Y | backend/src/services/interviewPlanService.js:437 (gọi ở interviewsController.js:371) |
+| 7 | Interview | startInterview() | Y | frontend/src/app/pages/interview/Interview.jsx:714 (gọi `createInterviewSession`, interviewsApi.js:52) |
+| 8 | InterviewsRouter | POST /api/interviews/sessions(body) | Y | backend/src/routes/interviews.js:20 |
+| 9 | InterviewsController | createSession(req, res) | Y | backend/src/controllers/interviewsController.js:394 (thiếu `roleCategory` → 400; còn lại chạy `createPlannedSession` :70) |
+| 10 | User | findById(userId) | Y | backend/src/controllers/interviewsController.js:74 |
+| 12 | InterviewPlanService | prepareInterviewSession({ ..., seed }) | Y | backend/src/services/interviewPlanService.js:437 (gọi ở interviewsController.js:78) |
+| 13 | InterviewScriptService | getApprovedScript(roleCategory, "fresher") | Y | backend/src/services/interviewScriptService.js:22 (gọi trong `planInterviewSession`, interviewPlanService.js:327; đọc `InterviewScript.findOne({ status: "approved" })` :23) |
+| 15 | QuestionBank | find({ status: "approved", orgId: null, seniority, roleCategory }) | Y | backend/src/services/interviewPlanService.js:344 |
+| 20 | User | findOneAndUpdate({ quota.interviewUsed < quota.interviewLimit }, { $inc }) | Y | backend/src/controllers/interviewsController.js:82 |
+| 23 | InterviewSession | create({ ..., evaluationStatus: "awaiting_ai" }) | Y | backend/src/controllers/interviewsController.js:89 |
+
+Message trả về (5, 6, 11, 14, 16–19, 21, 22, 24–26) không gọi hàm nên không liệt kê.
+
+Gói (`tier` free/pro) tính bằng `isProUser(user)` (interviewsController.js:143, kiểm tra inline nên không vẽ thành message); số câu của buổi do kịch bản và gói quyết định. Quota kiểm và trừ trong một lệnh `findOneAndUpdate` có điều kiện (trả `null` → 403), chỉ chạy sau khi kế hoạch hợp lệ.
+
+**Đã lược bỏ:** `authJwt`, `asyncHandler` (middleware); `planInputOf`, `sessionRoleLabel`, `toSessionQuestions`, `buildInterviewPlan` (hàm thuần), `createSeededRng` (helper); bên trong `prepareInterviewSession`: `isValidRoleCategory`, `JobPost.exists`, `matchSkillsForInterview` (khớp CV/JD → skill, `interviewSkillMatchingService.js:117`, đọc `RoleSkillProfile`, `Skill`, `CVDocument`, `JobPost`), `planInterviewSession` (interviewPlanService.js:314, gọi nội bộ cùng service), `RoleSkillProfile.findOne` (:330), `InterviewSession.find` 3 buổi gần nhất (:348), `selectCompanyQuestionsForSession` (câu doanh nghiệp JB-06, :356), `QuestionBank.countDocuments` kiểm câu còn `approved` (:374, thể hiện bằng guard "câu vừa bị gỡ duyệt"), `Skill.find` lấy tên skill (:491); `User.findById` trong `previewPlan` (:369, chỉ để tính `tier`); `syncPlanExpiry` (plansService.js:14, hạ gói hết hạn trước khi đọc gói, :73); `getInterviewSilenceSettings` (ngưỡng im lặng IV-18 chụp vào `plan.silence`, :103); `recordQuestionUsage` (đếm số lần áp dụng câu trên `QuestionBank`, :119, thống kê cho trang moderator); `logger.info`. Lỗi của `previewPlan` (400/404/409) giống nhánh lỗi của `createSession` nên không vẽ lại.
+
+Sau khi tạo buổi, `startInterview` còn gọi `GET /api/ai/config` và `POST /api/ai/interview/pregenerate` (render / đọc cache video HR theo câu của buổi, chờ tối đa 150 giây; Interview.jsx:769–793) rồi mới chuyển tới `/interview/room`; trong phòng, `InterviewRoom` gọi `GET /api/interviews/sessions/:id/room-config` (InterviewRoom.jsx:777). Hai lời gọi này là thao tác kỹ thuật phía FE (3.4.9), không vẽ.
+
+**[ĐỀ XUẤT]:** không có.
+
+### 3.4.11 Answer and Probe a Question — đối chiếu message với code
+
+| STT | Class | Phương thức | Có trong code? | Vị trí |
+|:----|:------|:------------|:---------------|:-------|
+| 1 | InterviewRoom | handleNextQuestion(opts) | Y | frontend/src/app/pages/interview/InterviewRoom.jsx:1388 (gọi `persistAnswer` :1241 → `saveAnswer`, frontend/src/app/api/interviewsApi.js:168) |
+| 2 | InterviewsRouter | PATCH /api/interviews/sessions/:id(body) | Y | backend/src/routes/interviews.js:21 |
+| 3 | InterviewsController | updateAnswer(req, res) | Y | backend/src/controllers/interviewsController.js:402 |
+| 4 | InterviewSession | findOneAndUpdate({ ..., "answers.questionIndex" }, { $set: answers.$... }) | Y | backend/src/controllers/interviewsController.js:430 |
+| 6 | InterviewSession | findOneAndUpdate({ ..., "answers.questionIndex": { $ne } }, { $push: { answers } }) | Y | backend/src/controllers/interviewsController.js:439 |
+| 9 | InterviewsRouter | POST /api/interviews/sessions/:id/probe(body) | Y | backend/src/routes/interviews.js:26 (FE: `runProbe` InterviewRoom.jsx:1346 → `requestInterviewProbe`, interviewsApi.js:214) |
+| 10 | InterviewsController | selectProbe(req, res) | Y | backend/src/controllers/interviewsController.js:595 |
+| 11 | InterviewProbeService | selectProbeForAnswer({ sessionId, userId, questionIndex, transcript }) | Y | backend/src/services/interviewProbeService.js:65 (gọi ở interviewsController.js:602) |
+| 12 | InterviewSession | findOne({ _id: sessionId, userId }) | Y | backend/src/services/interviewProbeService.js:66 |
+| 14 | LLMProvider | callLLM(system, user, opts) | Y | backend/src/services/interviewQuestionService.js:254 (gọi trong `classify`, interviewProbeService.js:49) |
+| 16 | InterviewSession | updateOne({ answers: { $elemMatch } }, { $set: { "answers.$.probe" } }) | Y | backend/src/services/interviewProbeService.js:106 |
+| 20 | InterviewsRouter | PATCH /api/interviews/sessions/:id/probe(body) | Y | backend/src/routes/interviews.js:27 (FE: `finishProbe` InterviewRoom.jsx:1323 → `saveInterviewProbeAnswer`, interviewsApi.js:230) |
+| 21 | InterviewsController | saveProbeAnswer(req, res) | Y | backend/src/controllers/interviewsController.js:608 |
+| 22 | InterviewProbeService | saveProbeAnswer({ sessionId, userId, questionIndex, transcript, durationSeconds }) | Y | backend/src/services/interviewProbeService.js:122 (gọi ở interviewsController.js:614) |
+| 23 | InterviewSession | updateOne({ answers: { $elemMatch: { probe: { $exists } } } }, { $set: probe.transcript, probe.durationSeconds }) | Y | backend/src/services/interviewProbeService.js:123 |
+
+Message trả về (5, 7, 8, 13, 15, 17–19, 24–26) không gọi hàm nên không liệt kê.
+
+Xử lý im lặng (IV-10) chạy ở FE (`finalizeSilence`, InterviewRoom.jsx:1404); kết quả gửi lên trong body PATCH dưới dạng `responseStatus` (`answered` / `no_response` / ...) và `interactionEvents`, server lưu vào `answers[i]`. Điều kiện của khối `opt` ngoài là `shouldRequestProbe` (frontend/src/app/utils/interview/probeFlow.js:17) cộng các kiểm tra của `probeEligibility` (interviewProbeService.js:32: cờ `plan.probesEnabled` chỉ bật cho gói Pro, câu thuộc `PROBE_STAGES`, chưa hỏi đào sâu, câu trả lời ≥ 8 từ). LLM chỉ chọn một key trong bộ câu đào sâu đã duyệt (`PROBE_LINES`); chữ câu hỏi lấy từ config, không do LLM sinh.
+
+**Đã lược bỏ:** `authJwt`, `asyncHandler` (middleware); `sanitizeInteractionEvents`, `isValidObjectId` (helper); nhánh `responseStatus` không thuộc `RESPONSE_STATUSES` → 400 (interviewsController.js:407); nhánh không tìm thấy phiên / phiên đã kết thúc sau 2 lần `findOneAndUpdate` (đọc `findOne` :446 → 404 / 409); trong `selectProbeForAnswer`: phiên không tồn tại 404, phiên đã kết thúc 409, câu đã có `probe` thì trả lại, không đủ điều kiện / chưa cấu hình LLM / LLM lỗi / LLM chọn `none` → `200 { probe: null }` và phòng chuyển sang câu sau (`advanceFrom`); `getActivePrompt(PROBE_SELECT_KEY)` (promptVersionService, có cache), `buildProbeSelectPrompt`, `extractJson`, `parseProbeChoice`, lần gọi `callLLM` thứ hai sửa JSON hỏng (:54); `InterviewSession.updateOne` `$push` khi chưa có câu trả lời (:111) và `findById` đọc lại `probe` đã lưu (:116); `saveProbeAnswer` không khớp → 404. `captureAndAnalyzeFace` → `POST /api/interviews/sessions/:id/analyze-face` (InterviewRoom.jsx:1205, gọi ở :1409, fire-and-forget) chạy cùng lúc với PATCH ở bước 2 nhưng là thao tác 3.4.8, không vẽ.
+
+**[ĐỀ XUẤT]:** không có.
+
+### 3.4.12 Complete Interview and AI Draft Evaluation — đối chiếu message với code
+
+| STT | Class | Phương thức | Có trong code? | Vị trí |
+|:----|:------|:------------|:---------------|:-------|
+| 1 | InterviewRoom | handleEndSession() | Y | frontend/src/app/pages/interview/InterviewRoom.jsx:1466 (gọi `goToFeedback` :1260 → `completeInterviewSession` :1296, frontend/src/app/api/interviewsApi.js:293) |
+| 2 | InterviewsRouter | POST /api/interviews/sessions/:id/complete(body) | Y | backend/src/routes/interviews.js:22 |
+| 3 | InterviewsController | completeSession(req, res) | Y | backend/src/controllers/interviewsController.js:463 |
+| 4 | InterviewSession | findOne({ _id: id, userId }) | Y | backend/src/controllers/interviewsController.js:469 |
+| 8 | InterviewSession | save() | Y | backend/src/controllers/interviewsController.js:498 (trường gán trong `applySessionCompletion` :291) |
+| 10 | InterviewEvaluationService | startDraftEvaluation(session._id) | Y | backend/src/services/interviewEvaluationService.js:196 (gọi ở interviewsController.js:499, không `await`) |
+| 13 | InterviewSession | updateOne({ status: "completed", evaluationStatus: "awaiting_ai", feedbackGeneratedAt: null }, { $set: { feedbackGeneratedAt } }) | Y | backend/src/services/interviewEvaluationService.js:142 (trong `runDraftEvaluation` :140) |
+| 15 | InterviewSession | findById(sessionId) | Y | backend/src/services/interviewEvaluationService.js:154 |
+| 17 | InterviewQuestionService | evaluateTranscripts({ questions, answers, userId, sessionId }) | Y | backend/src/services/interviewQuestionService.js:683 (gọi ở interviewEvaluationService.js:163) |
+| 18 | LLMProvider | callLLM(systemPrompt, qaBlocks, opts) | Y | backend/src/services/interviewQuestionService.js:254 (gọi ở :710) |
+| 21 | RubricScoringService | scoreCompanyRubrics(session, { userId }) | Y | backend/src/services/rubricScoringService.js:176 (gọi ở interviewEvaluationService.js:164, song song với bước 17 qua `Promise.all`) |
+| 23 | InterviewSession | save() | Y | backend/src/services/interviewEvaluationService.js:174 (`aiDraftEvaluation` :170, `evaluationStatus: "pending_review"` :172) |
+| 25 | ModerationItem | findOneAndUpdate({ type: "session_review", "refs.sessionId" }, { $setOnInsert }, { upsert: true }) | Y | backend/src/services/interviewEvaluationService.js:127 (trong `upsertSessionReviewItem` :105, gọi ở :175) |
+
+Message trả về (5–7, 9, 11, 12, 14, 16, 19, 20, 22, 24, 26) không gọi hàm nên không liệt kê.
+
+`LLMProvider` (`<<External>>`) là nhà cung cấp LLM mà `callLLM` (export trong `interviewQuestionService.js`) gọi tới, cùng tên với 3.4.4, 3.4.11 và 3.26.4. `startDraftEvaluation` chạy `runDraftEvaluation` (interviewEvaluationService.js:140) ở nền và trả ngay Promise, nên controller trả 200 trước khi AI chấm xong; phần từ bước 13 chạy sau response (ghi chú "AI chấm nháp chạy nền"). Bản nháp ghi vào `aiDraftEvaluation`, ứng viên không thấy điểm cho tới khi Platform Moderator chốt (3.4.13). Mục `session_review` là mục chờ Moderator duyệt, mỗi buổi đúng 1 mục (unique partial index, gọi lại vẫn 1 mục).
+
+**Đã lược bỏ:** `authJwt`, `asyncHandler` (middleware); `applySessionCompletion` (gán trường trước `save`, helper); nhánh phiên đã `completed` (trả 200 `already_completed`, nếu còn `awaiting_ai` thì gọi lại `startDraftEvaluation`, :475–485); trong `runDraftEvaluation`: `isReviewedSession`, `mergeInterviewAnswersForEval`, `withProbeAnswers` (gộp câu trả lời đào sâu vào câu chính), `questionsForEvaluation`, `applyIncompleteFlags`, `buildDraftEvaluation`, `markModified` (helper dựng bản nháp); các lần gọi `callLLM` sửa JSON / chấm lại câu thiếu trường trong `evaluateTranscripts` (:720, :732); lời gọi LLM và đọc `CompanyRubric` / `PromptVersion` bên trong `scoreCompanyRubrics` (1 message phụ); nhánh lỗi LLM nhả khóa `feedbackGeneratedAt` (:182, buổi giữ `awaiting_ai`, lần gọi sau thử lại); `logger`, Sentry.
+
+Sau khi `/complete` trả về, `goToFeedback` chuyển tới `/interview/feedback`; trang này gọi `POST /api/interviews/sessions/:id/evaluate` (interviewsController.js:672). Với buổi theo kịch bản, `/evaluate` không chấm đồng bộ: trả `evaluationStatus: "pending_review"`, `evaluation: null` (:701) khi chưa chốt, trả `finalEvaluation` khi đã chốt, và gọi lại `startDraftEvaluation` nếu buổi còn `awaiting_ai`. Luồng đọc kết quả này không vẽ.
+
+**[ĐỀ XUẤT]:** không có.
+
+### 3.4.13 Review and Finalize Interview Result — đối chiếu message với code
+
+| STT | Class | Phương thức | Có trong code? | Vị trí |
+|:----|:------|:------------|:---------------|:-------|
+| 1 | ModeratorSessionReview | claim() | Y | frontend/src/app/pages/moderator/ModeratorSessionReview.jsx:211 (gọi `moderatorApi.claimQueueItem`, frontend/src/app/api/moderatorApi.js:73) |
+| 2 | ModeratorRouter | PATCH /api/moderator/queue/:id/claim() | Y | backend/src/routes/moderator.js:67 |
+| 3 | ModeratorController | claimQueueItem(req, res) | Y | backend/src/controllers/moderatorController.js:112 |
+| 4 | ModerationQueueService | claimItem(id, moderatorId) | Y | backend/src/services/moderationQueueService.js:141 |
+| 5 | ModerationItem | findOneAndUpdate({ _id, status: { $nin }, assignee: { $in: [null, moderatorId] } }, { $set: { assignee, status: "in_review" } }) | Y | backend/src/services/moderationQueueService.js:142 |
+| 9 | ModeratorSessionReview | finalize() | Y | frontend/src/app/pages/moderator/ModeratorSessionReview.jsx:225 (gọi `moderatorApi.finalizeSessionReview`, moderatorApi.js:80) |
+| 10 | ModeratorRouter | POST /api/moderator/session-reviews/:id/finalize(body) | Y | backend/src/routes/moderator.js:74 |
+| 11 | ModeratorController | finalizeSessionReview(req, res) | Y | backend/src/controllers/moderatorController.js:118 |
+| 12 | SessionReviewService | finalizeSessionReview(itemId, body, moderatorId) | Y | backend/src/services/sessionReviewService.js:268 |
+| 13 | ModerationItem | findOne({ _id: itemId, type: "session_review" }) | Y | backend/src/services/sessionReviewService.js:270 |
+| 15 | InterviewSession | findById(item.refs.sessionId) | Y | backend/src/services/sessionReviewService.js:276 |
+| 19 | InterviewSession | updateOne({ _id, evaluationStatus: "pending_review" }, { $set: { evaluationStatus: "finalized", finalEvaluation } }) | Y | backend/src/services/sessionReviewService.js:286 |
+| 21 | ModerationItem | findOneAndUpdate({ _id, status: "in_review", assignee }, { $set: { status: "resolved", resolution: { action: "finalize_session" } } }) | Y | backend/src/services/sessionReviewService.js:293 |
+| 23 | CompetencyProfileService | scheduleCompetencyRecompute(session.userId) | Y | backend/src/services/competencyProfileService.js:258 (gọi ở sessionReviewService.js:299; chạy `recomputeCompetencyProfile` :227 ở nền) |
+
+Message trả về (6–8, 14, 16–18, 20, 22, 24–26) không gọi hàm nên không liệt kê.
+
+Bước nhận buổi dùng lại `claimItem` của hàng đợi chung (`PATCH /api/moderator/queue/:id/claim`, `:id` là id `ModerationItem` loại `session_review`); điều kiện `assignee ∈ [null, moderatorId]` trong filter bảo đảm một buổi chỉ một moderator giữ. Bản chốt dựng bằng `buildFinalEvaluation` (hàm thuần, sessionReviewService.js:200): chế độ `ai_assisted` sửa trên bản nháp AI, `manual` chấm từ đầu; điểm 0–5 từng câu được chấm, nhận xét, điểm rubric câu doanh nghiệp. Ghi bản chốt có điều kiện `evaluationStatus: "pending_review"` để hai lần bấm không ghi đè nhau.
+
+**Đã lược bỏ:** `authJwt`, `requireModerator`, `adminAuditLog`, `asyncHandler` (middleware); `handle` / `validate(finalizeSessionReviewBody)` / `isValidObjectId` trong controller (400, gộp vào guard của alt); nhánh lỗi của `claimItem` (`findOne` :148 để phân biệt 404 không tìm thấy / 409 đã xử lý / 409 moderator khác đang giữ); `rubricCriteriaByIndex` (đọc `CompanyRubric`, `Company` để lấy tiêu chí rubric câu doanh nghiệp, :282); `buildFinalEvaluation` (helper, lỗi thiếu / thừa câu → 400 trong guard); nhánh `modifiedCount = 0` → 409 (:290); `deliverNotification(session.userId, { type: "interview_feedback_ready" })` báo ứng viên kết quả đã sẵn sàng (sessionReviewService.js:300, message phụ, bỏ để giữ ≤ 26 message); `logger`. Màn danh sách `GET /api/moderator/session-reviews` và chi tiết `GET /api/moderator/session-reviews/:id` chỉ đọc, không vẽ.
+
+**[ĐỀ XUẤT]:** không có.
+
+### 3.8.1 Submit Mentorship Request — đối chiếu message với code
+
+| STT | Class | Phương thức | Có trong code? | Vị trí |
+|:----|:------|:------------|:---------------|:-------|
+| 1 | MentorshipRequests | submitNew(event) | Y | frontend/src/app/pages/mentorship/MentorshipRequests.jsx:284 |
+| 2 | MentorshipRequestsRouter | POST /api/mentorship-requests(body) | Y | backend/src/routes/mentorshipRequests.js:20 |
+| 3 | MentorshipRequestsService | createRequest(actor, body, files) | Y | backend/src/services/mentorshipRequestsService.js:94 |
+| 8 | MentorshipRequest | countDocuments({ userId, status: "open" }) | Y | backend/src/services/mentorshipRequestsService.js:103 |
+| 10 | PublicJobsService | findPublicJob(jobPostId) | Y | backend/src/services/publicJobsService.js:164 (gọi ở mentorshipRequestsService.js:105) |
+| 14 | MentorshipDocumentsService | readOwnedDocument(userId, source, kind) | Y | backend/src/services/mentorshipDocumentsService.js:88 (gọi ở mentorshipRequestsService.js:106) |
+| 16 | MentorshipRequest | create({ ... }) | Y | backend/src/services/mentorshipRequestsService.js:108 |
+
+Message trả về (4–7, 9, 11–13, 15, 17–20) không gọi hàm nên không liệt kê.
+
+Ghi chú: module này không có Controller, router gọi thẳng service (`mentorshipRequestsRouter.post("/", ...)` → `service.createRequest`). Lỗi `httpError` do `asyncHandler` + `errorHandler` đổi thành mã HTTP. Kiểm tra "tài khoản là Mentor" là `requireMentee(actor)` (dòng 47), kiểm tra dữ liệu là Joi `requestInput` (dòng 20) + dòng 101–102, viết thành guard.
+
+**Đã lược bỏ:** `authJwt`, middleware `requestActor` (router-level, dòng 11), `mutationLimit`, `requireVerifiedEmail("mentor_request")`, `uploadFiles` (multer), `asyncHandler`; `validate`, `requestDTO` (dựng response); kiểm tra kích thước tệp sau khi đọc (dòng 107, cũng trả 400, gộp vào guard 400); `loadRequest` (đọc lại bản ghi vừa tạo để không trả buffer CV/JD, dòng 110).
+
+**[ĐỀ XUẤT]:** không có.
+
+### 3.8.3 Send Offer — đối chiếu message với code
+
+| STT | Class | Phương thức | Có trong code? | Vị trí |
+|:----|:------|:------------|:---------------|:-------|
+| 1 | MentorshipRequests | submitOffer(event) | Y | frontend/src/app/pages/mentorship/MentorshipRequests.jsx:325 |
+| 2 | MentorshipRequestsRouter | POST /api/mentorship-requests/:id/offers(body) | Y | backend/src/routes/mentorshipRequests.js:26 |
+| 3 | MentorshipRequestsService | sendOffer(actor, requestId, body) | Y | backend/src/services/mentorshipRequestsService.js:112 |
+| 8 | MentorshipRequest | findById(requestId) | Y | backend/src/services/mentorshipRequestsService.js:50 (`loadRequest`, gọi ở dòng 115) |
+| 14 | MentorshipRequest | findOneAndUpdate({ ... }, { $push: { offers } }) | Y | backend/src/services/mentorshipRequestsService.js:119 |
+
+Message trả về (4–7, 9–13, 15–20) không gọi hàm nên không liệt kê.
+
+Ghi chú: module này không có Controller, router gọi thẳng service. Guard "không phải Mentor đã duyệt" là `requireMentor(actor)` (dòng 48); guard "yêu cầu của chính mình" là `own(request, actor)` (dòng 116); `priceEstimate` tính inline từ `actor.mentor.sessionTypes` / `pricePerHour` (dòng 117–118). Điều kiện "chưa gửi, chưa đủ 50 đề nghị, yêu cầu còn open" nằm trong filter của `findOneAndUpdate`, không có hàm kiểm tra riêng.
+
+**Đã lược bỏ:** `authJwt`, middleware `requestActor` (dòng 11, nạp hồ sơ Mentor `isActive` + `isVerified`), `mutationLimit`, `asyncHandler`; `validate` (Joi `offerInput`, dòng 30), `requestDTO` (dựng response). Hàm `submitOffer` gọi qua `action()` (MentorshipRequests.jsx:264) để hiện thông báo.
+
+**[ĐỀ XUẤT]:** không có.
+
+### 3.8.6 Build Learning Path — đối chiếu message với code
+
+| STT | Class | Phương thức | Có trong code? | Vị trí |
+|:----|:------|:------------|:---------------|:-------|
+| 1 | MentorLearningPathEditor | onPropose() | Y | frontend/src/app/pages/mentor/MentorLearningPathEditor.jsx:176 (lưu trước qua `persist()`, dòng 144) |
+| 2 | LearningPathsRouter | POST /api/learning-paths(body) | Y | backend/src/routes/learningPaths.js:48 |
+| 3 | LearningPathsService | createLearningPathDraft(actor, body) | Y | backend/src/services/learningPathsService.js:263 |
+| 4 | CompetencyFramework | isValidCompetencyKey(shrmKey) | Y | backend/src/services/competencyFramework.js:112 (gọi trong Joi `shrmKey`, learningPathsService.js:35–36, mỗi key của mỗi buổi) |
+| 8 | LearningPath | create({ ..., status: "draft" }) | Y | backend/src/services/learningPathsService.js:276 |
+| 10 | LearningPathSession | insertMany(sessions) | Y | backend/src/services/learningPathsService.js:87 (`replaceSessions`, gọi ở dòng 290) |
+| 14 | LearningPathsRouter | POST /api/learning-paths/:id/propose() | Y | backend/src/routes/learningPaths.js:65 |
+| 15 | LearningPathsService | proposeLearningPath(actor, pathId) | Y | backend/src/services/learningPathsService.js:320 |
+| 16 | Booking | findOne({ _id: assessmentId, sessionType: "assessment" }) | Y | backend/src/services/learningPathsService.js:334 |
+| 20 | LearningPath | findOneAndUpdate({ _id, status, version }, { status: "proposed", ... }) | Y | backend/src/services/learningPathsService.js:356 |
+| 22 | MentorshipRequest | updateOne({ ... }, { status: "path_proposed" }) | Y | backend/src/services/learningPathsService.js:366 |
+
+Message trả về (5–7, 9, 11–13, 17–19, 21, 23–25) không gọi hàm nên không liệt kê.
+
+Ghi chú:
+- Module không có Controller, router gọi thẳng service.
+- "Soạn" và "gửi" là 2 request: `onPropose()` gọi `persist()` trước (bản mới → `POST /api/learning-paths` → `createLearningPathDraft`; bản nháp đã có và đang sửa → `PATCH /api/learning-paths/:id` → `updateLearningPathDraft`, learningPathsService.js:295, cùng bộ kiểm Joi gồm `isValidCompetencyKey`), rồi mới `POST /:id/propose`. Sơ đồ vẽ nhánh tạo mới.
+- Guard 400 của bước gửi gộp 3 kiểm tra inline: `countDocuments({ pathId }) < 1` (dòng 325–326), `totalAmount < LEARNING_PATH_MIN_PRICE` (10.000đ, dòng 327–328), buổi đánh giá 0đ khác `completed` (dòng 336–337). Lộ trình không ở `draft | revision_requested` trả 409 (dòng 322–323); gửi lại sau `revision_requested` thì `version + 1` (dòng 355–360).
+
+**Đã lược bỏ:** `authJwt`, middleware `requestActor` (learningPaths.js:27–33), `mutationLimit`, `asyncHandler`; `validate`, `learningPathDTO` (dựng response). Để giữ ≤ 26 message, các truy vấn sau chỉ thể hiện qua guard hoặc ghi chú: `MentorshipRequest.findById` + guard 404 (không phải Mentor được chọn) / 409 (yêu cầu không ở `selected | assessing`, đã có lộ trình — trùng index `mentorshipRequestId_open_unique`) ở bước tạo (dòng 266–271, 287); `LearningPathSession.deleteMany` trong `replaceSessions` (dòng 85, không xóa gì với lộ trình mới); `LearningPath.findById` trong `loadPathForMentor` (dòng 79); `LearningPathSession.countDocuments` (dòng 325); `MentorshipRequest.findById` lấy `assessmentBookingId` (dòng 331); `resolveBookingPlatformFeeRate` (chụp phí nền tảng, dòng 340), `jobPostSummary` (chụp tin tuyển dụng BR-35, dòng 344); chia tiền từng buổi LP-09 `splitLearningPathShares` + `LearningPathSession.bulkWrite(shareAmount)` (dòng 349–353); thông báo `deliverNotification(candidateId, "learning_path_proposed")` (dòng 371).
+
+**[ĐỀ XUẤT]:** không có.
+
+### 3.8.11 Select Offer — đối chiếu message với code
+
+| STT | Class | Phương thức | Có trong code? | Vị trí |
+|:----|:------|:------------|:---------------|:-------|
+| 1 | MentorshipRequests | action(() => selectMentorshipOffer(id, offerId), message) | Y | frontend/src/app/pages/mentorship/MentorshipRequests.jsx:264 (gọi từ nút "Xác nhận" dòng 1229–1238) |
+| 2 | MentorshipRequestsRouter | POST /api/mentorship-requests/:id/offers/:offerId/select() | Y | backend/src/routes/mentorshipRequests.js:27 |
+| 3 | MentorshipRequestsService | selectOffer(actor, requestId, offerId) | Y | backend/src/services/mentorshipRequestsService.js:123 |
+| 6 | MentorshipRequest | findById(requestId) | Y | backend/src/services/mentorshipRequestsService.js:50 (`loadRequest`, gọi ở dòng 125) |
+| 10 | Mentor | findOne({ _id, isActive: true, isVerified: true }) | Y | backend/src/services/mentorshipRequestsService.js:128 |
+| 14 | MentorshipRequest | findOneAndUpdate({ ... }, { $set: { status: "selected", ... } }) | Y | backend/src/services/mentorshipRequestsService.js:130 |
+| 18 | NotificationDeliveryService | deliverNotification(mentor.userId, { ... }) | Y | backend/src/services/notificationDeliveryService.js:29 (gọi ở mentorshipRequestsService.js:134) |
+
+Message trả về (4–5, 7–9, 11–13, 15–17, 19–22) không gọi hàm nên không liệt kê.
+
+Ghi chú:
+- Module không có Controller, router gọi thẳng service. Trang không có handler riêng cho "Chọn đề nghị": nút gọi `setConfirmation({ offer })` (dòng 882), hộp xác nhận gọi `action(() => selectMentorshipOffer(...), ...)`; `action` là handler thật của trang.
+- Guard 403 là `requireMentee(actor)` (dòng 47); guard 404 đề nghị là `original.offers.find(...)` (dòng 126–127).
+- Đặt buổi đánh giá 0đ (mục 3.8.4) **không** nằm trong request này: sau khi được chọn, Mentor tự tạo buổi qua request riêng `POST /api/mentorship-requests/:id/accept-assessment` → `acceptAssessment` (mentorshipRequestsService.js:274), tác nhân là Mentor, không phải Candidate. Thông báo ở message 18 nhắc Mentor làm bước đó.
+
+**Đã lược bỏ:** `authJwt`, middleware `requestActor` (dòng 11), `mutationLimit`, `asyncHandler`; `id()` (kiểm ObjectId), `requestDTO` (dựng response); `loadRequest` đọc lại bản ghi sau cập nhật (dòng 141); `.catch(() => {})` của thông báo.
+
+**[ĐỀ XUẤT]:** không có.
+
+### 3.9.2 Upgrade Plan — đối chiếu message với code
+
+| STT | Class | Phương thức | Có trong code? | Vị trí |
+|:----|:------|:------------|:---------------|:-------|
+| 1 | Checkout | handlePay() | Y | frontend/src/app/pages/booking/Checkout.jsx:1486 (nhánh `isPlanCheckout` gọi `createSubscriptionTransferPending` ở dòng 1559) |
+| 2 | PaymentsRouter | POST /api/payments/subscription/transfer-pending(body) | Y | backend/src/routes/payments.js:11 |
+| 3 | PaymentsController | subscriptionTransferPending(req, res) | Y | backend/src/controllers/paymentsController.js:30 |
+| 4 | PaymentsService | createSubscriptionTransferPending(userId, body) | Y | backend/src/services/paymentsService.js:499 |
+| 7 | CouponService | validateCoupon({ code, userId, type, amount }) | Y | backend/src/services/couponService.js:45 (gọi ở paymentsService.js:519) |
+| 11 | Payment | findOne({ userId, type, provider, status: "pending" }) | Y | backend/src/services/paymentsService.js:538 |
+| 13 | CouponService | reserveCouponUsage(couponId, userId, { referenceModel, referenceId, expiresAt }) | Y | backend/src/services/couponService.js:69 (gọi ở paymentsService.js:570) |
+| 17 | PaymentsService | recordTransferPending({ ... }) | Y | backend/src/services/paymentsService.js:347 (gọi ở dòng 580) |
+| 18 | Payment | save() | Y | backend/src/services/paymentsService.js:461 |
+
+Message trả về (5, 6, 8–10, 12, 14–16, 19–22) không gọi hàm nên không liệt kê.
+
+**Đã lược bỏ:** `authJwt`, `requireVerifiedEmail`, `asyncHandler` (middleware); `normalizeSubscriptionPlanKey`, `normalizeBillingCycle`, `resolveSubscriptionAmount` (tra giá trong `constants/planCatalog.js`, thể hiện bằng guard `Invalid input` và guard so số tiền), `newPaymentExpiresAt` (helper); `expireSubscriptionTransferIfNeeded` và nhánh `forceNew` hủy đơn chờ cũ (`pendingRow.save()` với `status: "cancelled"`, dòng 548) cùng `releaseCouponReservation` nhả mã của đơn cũ; `releaseCouponReservation` khi đổi sang mã khác (dòng 578) hoặc khi `recordTransferPending` lỗi (dòng 594); các lệnh `Coupon.updateOne` / `Coupon.findById` bên trong `reserveCouponUsage` (giữ chỗ có điều kiện, nhả chỗ giữ đã quá hạn); nhánh trong `recordTransferPending` khi đã có đơn chờ còn hạn thì `Payment.updateOne` (gỡ mã cũ bằng `$unset` nếu lần này không dùng mã) + `findById` để đồng bộ lại amount/coupon thay vì `save()` (dòng 412–413). Mã giảm giá không tồn tại trả 404 thay vì 400 (gộp vào guard 400). Bước "Đã chuyển khoản" (`PATCH /api/payments/subscription/:paymentId/submit-transfer`, `submitSubscriptionTransfer`) và kích hoạt gói thuộc 3.9.4.
+
+**Lệch so với tên gọi use case:** mã `PI…` (orderNum) do FE sinh (`Checkout.jsx:1304`, `PI` + 6 chữ số ngẫu nhiên) rồi gửi lên làm `providerRef`; backend không sinh mã cho gói cước (khác giỏ hàng dùng `generatePiOrderRef()`). QR VietQR dựng ở FE từ số tiền + mã PI, backend chỉ trả `paymentId`, `providerRef`, `amount`, `paymentExpiresAt`. Mã giảm giá được **giữ chỗ** (`usedBy[].status = "reserved"`) cho đơn này tới khi hết hạn CK và chỉ chốt `used` khi thanh toán thành công (3.9.4); mỗi người chỉ giữ một chỗ còn hạn, nên mở đơn chờ CK thứ hai cùng mã bị chặn 400. Nếu người dùng đang có gói trả phí khác còn hạn, Checkout hiện cảnh báo gói mới sẽ xếp hàng (`queuedPurchaseNotice`); việc xếp hàng thực hiện lúc xác nhận thanh toán (3.9.4).
+
+**[ĐỀ XUẤT]:** không có.
+
+### 3.9.4 Confirm Payment via SePay Webhook — đối chiếu message với code
+
+| STT | Class | Phương thức | Có trong code? | Vị trí |
+|:----|:------|:------------|:---------------|:-------|
+| 1 | PaymentsRouter | POST /api/payments/webhook/sepay(body) | Y | backend/src/routes/payments.js:20 |
+| 2 | PaymentsController | webhookSepay(req, res) | Y | backend/src/controllers/paymentsController.js:113 |
+| 3 | SepayWebhookService | handleSepayWebhook(body, authHeader) | Y | backend/src/services/sepayWebhookService.js:259 |
+| 4 | SepayWebhookService | verifySepayAuthorization(authHeader) | Y | backend/src/services/sepayWebhookService.js:56 (gọi ở dòng 263) |
+| 7 | SepayWebhookEvent | findOne({ sepayId }) | Y | backend/src/services/sepayWebhookService.js:273 |
+| 11 | SepayWebhookService | findPendingTargets(orderRef) | Y | backend/src/services/sepayWebhookService.js:80 (hàm nội bộ, gọi ở dòng 317) |
+| 12 | Payment | find({ type: "subscription", provider: "transfer", status: "pending" }) | Y | backend/src/services/sepayWebhookService.js:171 |
+| 16 | PaymentsService | confirmSubscriptionTransferByAdmin(paymentId, { force, forceNote }) | Y | backend/src/services/paymentsService.js:685 (gọi qua `autoConfirmTarget`, sepayWebhookService.js:243) |
+| 17 | Payment | updateOne({ _id }, { status: "success", paidAt }) | Y | backend/src/services/paymentsService.js:301 (trong `recordAdminTransferSuccess`, gọi ở dòng 711) |
+| 19 | User | findOneAndUpdate({ _id, plan, planExpiresAt }, { plan, planExpiresAt, quota } \| { $push: { planQueue } }) | Y | backend/src/utils/planGuard.js:78 (trong `applyPurchasedPlan` planGuard.js:51, gọi từ `applySubscriptionPlanFromPayment` paymentsService.js:997, qua `finalizePaymentSuccess` dòng 724) |
+| 22 | SepayWebhookEvent | findOneAndUpdate({ sepayId }, { status: "processed", ... }) | Y | backend/src/services/sepayWebhookService.js:203 (gọi ở dòng 361) |
+
+Message trả về (5, 6, 8–10, 13–15, 18, 20, 21, 23–25) không gọi hàm nên không liệt kê.
+
+**Đã lược bỏ:** `asyncHandler` (middleware, route không có `authJwt` vì xác thực bằng API key); `parsePiOrderFromText`, `amountsMatch`, `normalizePiOrderRef`, `orderRefsMatch` (helper, thể hiện bằng guard); lần `upsertSepayLog` ghi `status: "received"` (dòng 301); các lần ghi `ignored` / `unmatched` trong nhánh tiền ra / không có mã PI (gộp vào guard thứ hai) và lần ghi `unmatched` khi không khớp / khớp nhiều đơn (`SepayWebhookEvent.findOneAndUpdate` qua `upsertSepayLog`, dòng 321 / 332; ghi chú ở guard); truy vấn `CartOrder`, `Booking`, `Enrollment`, `Course`, `findPendingLearningPathTargets`, `findPendingSupplementaryTargets` (buổi bổ sung có phí của lộ trình), `findPendingCompanyPracticeTargets` trong `findPendingTargets` (ghi chú ở message 12); `autoConfirmTarget` (hàm rẽ nhánh theo `entityType`, ghi chú ở message 16); `holdIfPayerInactive` (tài khoản người trả đã ngừng hoạt động → `held_inactive_account`); nhánh `confirm.ok = false` ghi log `failed`; trong `confirmSubscriptionTransferByAdmin`: `Payment.findById`, nhánh idempotent khi đã `success`, `Payment.findOne` trong `recordAdminTransferSuccess`, `Payment.updateOne` đánh dấu `providerResponse.planAppliedAt` (paymentsService.js:989, mỗi giao dịch chỉ áp gói một lần) và nhánh gỡ dấu khi áp gói lỗi; trong `applyPurchasedPlan`: `User.findById` + `enforceExpiry` đọc gói hiện tại, vòng thử lại tối đa 5 lần khi `findOneAndUpdate` có điều kiện không khớp; `claimCouponUsageByCode` (chuyển chỗ giữ mã giảm giá của đơn sang `used`).
+
+**Lệch so với tên gọi use case:** SePay nhận HTTP 200 cả khi không khớp đơn (`unmatched`) hoặc xác nhận lỗi; chỉ sai API key (401) và thiếu `id` giao dịch (400, gộp vào nhánh không hợp lệ không vẽ) trả lỗi. Webhook xác nhận bằng chính hàm admin dùng (`confirmSubscriptionTransferByAdmin` với `force: true`), nên không cần người dùng bấm "Đã chuyển khoản" trước. Kích hoạt gói đi qua `applyPurchasedPlan` (`utils/planGuard.js`): chưa có gói trả phí còn hạn thì bắt đầu từ bây giờ; cùng gói đang còn hạn thì cộng thêm tháng; khác gói đang còn hạn thì xếp vào `User.planQueue`, bắt đầu khi gói hiện tại hết hạn (`enforceExpiry` kích hoạt nối tiếp).
+
+**[ĐỀ XUẤT]:** không có.
+
+### 3.10.5 Learn Lesson & Update Progress — đối chiếu message với code
+
+| STT | Class | Phương thức | Có trong code? | Vị trí |
+|:----|:------|:------------|:---------------|:-------|
+| 1 | CourseLearning | loadLesson() | Y | frontend/src/app/pages/courses/CourseLearning.jsx:1073 (trong `useEffect`, gọi `fetchLessonContent`, frontend/src/app/api/courseApi.js:389) |
+| 2 | CoursesRouter | GET /api/courses/:id/lessons/:lessonId() | Y | backend/src/routes/courses.js:75 |
+| 3 | CoursesController | getLessonContent(req, res) | Y | backend/src/controllers/coursesController.js:177 |
+| 4 | Course | findById(courseId) | Y | backend/src/controllers/coursesController.js:182 |
+| 7 | Enrollment | findOne({ userId, courseId }) | Y | backend/src/controllers/coursesController.js:201 |
+| 12 | CourseLearning | markComplete() | Y | frontend/src/app/pages/courses/CourseLearning.jsx:1093 (gọi `enrollmentApi.updateProgress`, frontend/src/app/api/enrollmentApi.js:69) |
+| 13 | EnrollmentsRouter | PATCH /api/enrollments/:id/progress(body) | Y | backend/src/routes/enrollments.js:14 |
+| 14 | EnrollmentController | updateProgress(req, res) | Y | backend/src/controllers/enrollmentController.js:369 |
+| 15 | Enrollment | findOne({ _id: enrollmentId, userId }) | Y | backend/src/controllers/enrollmentController.js:379 |
+| 19 | Course | findById(enrollment.courseId) | Y | backend/src/controllers/enrollmentController.js:386 |
+| 22 | Enrollment | save() | Y | backend/src/controllers/enrollmentController.js:432 |
+| 24 | CompetencyProfileService | scheduleCompetencyRecompute(userId) | Y | backend/src/services/competencyProfileService.js:258 (gọi ở enrollmentController.js:433) |
+
+Message trả về (5, 6, 8–11, 16–18, 20, 21, 23, 25, 26) không gọi hàm nên không liệt kê. Message 24 chạy nền (không `await`), không có message trả về.
+
+**Đã lược bỏ:** `authJwt`, `asyncHandler` (middleware). Không có tầng service: hai controller gọi thẳng model. `enrollmentAccessGranted` (helper kiểm tra `paymentStatus` đã trả, thể hiện bằng guard 403), `resolveStoredUploadUrl` (đổi link video/tài liệu); kiểm tra định dạng `lessonId` chạy trước message 15 (gộp vào guard 400 cùng kiểm tra bài học thuộc khóa); tính `progressPercent` theo số bài (inline); `trackAction("course_complete")` và hiện chứng chỉ ở FE. Các API phụ của trang học (Q&A, ghi chú bài học) không thuộc use case.
+
+**Lệch so với tên gọi use case:** "học bài" là `GET` nội dung bài (chỉ kiểm tra ghi danh khi bài không miễn phí); `getLessonContent` chỉ tìm bài trong `modules`, còn `updateProgress` tìm cả `modules` và `sections`. Tiến độ do người học bấm "hoàn thành bài", không tự ghi khi xem video. FE cập nhật lạc quan trước rồi hoàn tác nếu API lỗi.
+
+**[ĐỀ XUẤT]:** không có.
+
+### 3.11.4 Checkout Cart — đối chiếu message với code
+
+| STT | Class | Phương thức | Có trong code? | Vị trí |
+|:----|:------|:------------|:---------------|:-------|
+| 1 | Cart | checkout() | Y | frontend/src/app/pages/courses/Cart.jsx:150 (gọi `cartApi.checkout(coupon)`, frontend/src/app/api/cartApi.js:15) |
+| 2 | CartRouter | POST /api/cart/checkout(body) | Y | backend/src/routes/cart.js:13 |
+| 3 | CartService | checkoutCart(userId, { couponCode }) | Y | backend/src/services/cartService.js:163 |
+| 4 | CartOrder | findOne({ userId, active: true }) | Y | backend/src/services/cartService.js:107 (`activeOrder` ở dòng 106, gọi ở dòng 164) |
+| 8 | CartService | getCart(userId) | Y | backend/src/services/cartService.js:112 (gọi ở dòng 169) |
+| 13 | CouponService | validateCoupon({ code, userId, type: "enrollment", amount }) | Y | backend/src/services/couponService.js:45 (gọi ở cartService.js:191) |
+| 15 | CouponService | reserveCouponUsage(couponId, userId, { referenceModel: "CartOrder", referenceId: orderId, expiresAt }) | Y | backend/src/services/couponService.js:69 (gọi ở cartService.js:208) |
+| 17 | CartOrder | create({ _id: orderId, ..., orderRef: generatePiOrderRef() }) | Y | backend/src/services/cartService.js:216 |
+| 19 | Enrollment | create({ ..., paymentStatus: "pending" }) | Y | backend/src/services/cartService.js:226 |
+| 21 | PaymentsService | recordTransferPending({ userId, type: "course", ... }) | Y | backend/src/services/paymentsService.js:347 (gọi ở cartService.js:233) |
+| 23 | CartOrder | save() | Y | backend/src/services/cartService.js:240 |
+
+Message trả về (5–7, 9–12, 14, 16, 18, 20, 22, 24–26) không gọi hàm nên không liệt kê. Message 23 `save()` không vẽ message trả về vì `checkoutCart` không dùng giá trị trả về.
+
+**Đã lược bỏ:** `authJwt`, `requireVerifiedEmail`, `asyncHandler` (middleware). Route không có controller: handler inline trong `routes/cart.js` gọi thẳng `CartService`; lỗi do `fail()` ném `Error` có `statusCode`, `errorHandler` trả mã HTTP. Trong `getCart`: `Cart.findOne`, `User.findById` + `enforceExpiry` + `resolvePlanPerkDiscountRate` (ưu đãi gói), `Enrollment.find` khóa đã sở hữu, `Cart.updateOne` bỏ khóa đã mua, `Course.find`. Trong vòng kiểm tra từng khóa: `Enrollment.findOne` + `expireEnrollmentTransferIfNeeded` (khóa đang chờ CK riêng → 409), `Course.findById` + `resolveCoursePlatformFeeRate` (khóa đổi trạng thái → 409), thể hiện bằng guard 409. Mã giảm giá không hợp lệ: `fail(coupon.error, coupon.status)` (400 hoặc 404) ngay sau message 14, không vẽ nhánh riêng; giữ chỗ mã thất bại (mã đã dùng, hoặc đang giữ cho đơn khác của chính người dùng): `fail(reserved.error, reserved.status)` (400) ngay sau message 16, không vẽ nhánh riêng; bên trong `reserveCouponUsage`: `Coupon.updateOne` gia hạn chỗ giữ của cùng đơn, `$pull` chỗ giữ đã hết hạn, `$push` chỗ giữ mới `status: "reserved"`, `Coupon.findById` để chọn thông báo lỗi; khi tạo `CartOrder` hoặc Enrollment/Payment lỗi thì `releaseCouponReservation` nhả chỗ giữ; phân bổ giảm giá theo từng khóa. `expireCartOrder` của đơn cũ; đơn cũ đang `preparing` trả 409; nhánh lỗi khi tạo Enrollment/Payment (hủy đơn, xóa Enrollment, `Payment.updateMany` → `cancelled`); đơn 0đ gọi `confirmCartOrderPayment` ngay; `serializeCartOrder`.
+
+**Lệch so với tên gọi use case:** mã `orderRef` (`PI` + 12 chữ số) do backend sinh bằng `generatePiOrderRef()`; mỗi khóa có `Enrollment` + `Payment` pending riêng (`paymentRef` = `orderRef-1`, `orderRef-2`…) nhưng người dùng chỉ chuyển khoản một lần theo `orderRef` của `CartOrder`, SePay khớp target `cart`. Gọi lại khi đã có đơn đang chờ thì trả lại đơn cũ (không tạo đơn mới). Response 200 (không phải 201).
+
+**[ĐỀ XUẤT]:** không có.
+
+### 3.14.1 Apply as Mentor — đối chiếu message với code
+
+| STT | Class | Phương thức | Có trong code? | Vị trí |
+|:----|:------|:------------|:---------------|:-------|
+| 1 | Profile | handleApplyMentor(options) | Y | frontend/src/app/pages/account/Profile.jsx:451 |
+| 2 | MentorsRouter | POST /api/mentors/apply(body) | Y | backend/src/routes/mentors.js:11 |
+| 3 | MentorsController | apply(req, res) | Y | backend/src/controllers/mentorsController.js:8 |
+| 4 | MentorMeService | applyForMentor(userId, body) | Y | backend/src/services/mentorMeService.js:137 |
+| 5 | User | findById(userId) | Y | backend/src/services/mentorMeService.js:142 |
+| 11 | User | save() | Y | backend/src/services/mentorMeService.js:242 |
+| 13 | Mentor | findOne({ userId }) | Y | backend/src/services/mentorMeService.js:274 |
+| 15 | Mentor | create({ ... }) | Y | backend/src/services/mentorMeService.js:277 |
+| 17 | Mentor | save() | Y | backend/src/services/mentorMeService.js:298 |
+| 19 | MentorMeService | ensureMentorPendingNotification(userId) | Y | backend/src/services/mentorMeService.js:29 (gọi ở :304) |
+| 21 | NotificationDeliveryService | notifyActiveAdmins({ type, title, body, metadata }) | Y | backend/src/services/notificationDeliveryService.js:15 (gọi qua `notifyAdminsOfMentorApplication`, mentorMeService.js:15–17, :312) |
+
+Message trả về (6–10, 12, 14, 16, 18, 20, 22–25) không gọi hàm nên không liệt kê.
+
+**Đã lược bỏ:** `authJwt`, `asyncHandler` (middleware); `isMongoReady` / kiểm tra `userId` hợp lệ (503/401, lỗi kỹ thuật); `normalizeList`, `buildProfileWorkExperienceText`, `workHistoryJsonToText`, `sessionTypesForHourly`, `toPublicMentorMe` (helper chuẩn hóa dữ liệu / format response; các kiểm tra bắt buộc bio, kỹ năng, kinh nghiệm, mức phí viết inline nên thể hiện bằng guard 400); `notifyAdminsOfMentorApplication` (hàm nội bộ chỉ dựng nội dung rồi gọi `notifyActiveAdmins`); bên trong `ensureMentorPendingNotification`: `Notification.findOne` / `Notification.create`; bên trong `notifyActiveAdmins`: `User.find({ role: "admin" })` và `deliverNotification` cho từng admin. Ở FE: `handleSidebarMentorRegister` (Profile.jsx:427, kiểm tra hồ sơ CV đủ mục, hỏi xác nhận khi gửi lại hồ sơ đang `pending`), `persistContactAndCv` (lưu hồ sơ CV trước khi gửi), `buildMentorApplyPayload` và `applyAsMentor` (`api/mentorApi.js:89`, bọc `authFetch`).
+
+**Ghi chú luồng:** `applyForMentor` không đổi `User.role`; chỉ admin duyệt (`PATCH /api/admin/mentors/:id/status`) mới cấp role `mentor`. Cùng endpoint dùng cho gửi lại hồ sơ bị từ chối / đang chờ và cho mentor đã duyệt cập nhật hồ sơ (khi đó giữ trạng thái duyệt, giá, không báo admin).
+
+**[ĐỀ XUẤT]:** không có.
+
+### 3.15.3 Submit Course for Review — đối chiếu message với code
+
+| STT | Class | Phương thức | Có trong code? | Vị trí |
+|:----|:------|:------------|:---------------|:-------|
+| 1 | MentorCourseEdit | onSubmitClick() | Y | frontend/src/app/pages/mentor/MentorCourseEdit.jsx:1055 |
+| 2 | MentorCourseEdit | submitUpdate(payload) | Y | frontend/src/app/pages/mentor/MentorCourseEdit.jsx:1031 (gọi ở :1066; gọi API ở :1039) |
+| 3 | CoursesRouter | PATCH /api/courses/:id/publish(payload) | Y | backend/src/routes/courses.js:118 |
+| 4 | CoursesController | publish(req, res) | Y | backend/src/controllers/coursesController.js:304 |
+| 5 | Course | findById(id) | Y | backend/src/controllers/coursesController.js:307 |
+| 8 | Mentor | findOne({ userId }) | Y | backend/src/controllers/coursesController.js:311 |
+| 12 | Course | save() | Y | backend/src/controllers/coursesController.js:334 (khóa đang bán → `pending_update`), :352 (nháp → `pending_review`) |
+| 14 | CoursePrescreenService | schedulePrescreen(course._id, userId) | Y | backend/src/services/coursePrescreenService.js:323 (gọi ở coursesController.js:335, :353) |
+
+Message trả về (6–7, 9–11, 13, 15–17) không gọi hàm nên không liệt kê.
+
+**Đã lược bỏ:** `authJwt`, `requireMentor`, `asyncHandler` (middleware); `findInvalidMediaUrl`, `normalizeCoursePayload` (helper; kiểm tra link media và tiêu đề / bài học viết inline nên thể hiện bằng guard 400); bên trong `schedulePrescreen` (message phụ, chạy nền không chặn response): `prescreenCourse` → `ruleFlags`, gọi LLM model rẻ, `Course.updateOne` ghi `aiPrescreen`, upsert `ModerationItem` loại `course_prescreen`, ghi `CostEvent course_prescreen`. Ở FE, trước lời gọi `publish`: `buildEditPayload`; `previewCoursePrescreen` → `POST /api/courses/prescreen-preview` (`CoursesController.prescreenPreview`, chỉ chạy luật, không gọi AI, không ghi DB; có cờ nghiêm trọng thì hỏi mentor xác nhận); `updateCourseDraft` → `PUT /api/courses/:id` (`CoursesController.update`, lưu nội dung trước khi gửi duyệt; với khóa đang bán, bước này đã tự chuyển `pending_update` và gọi `schedulePrescreen`, lần gọi trong `publish` bị bỏ qua nhờ trùng `contentHash`). Luồng tạo khóa mới (`createCourseDraft` rồi `publishCourse`) nằm trong callback ẩn danh `onPrimary` (MentorCourseEdit.jsx:934–950), cùng endpoint `publish`, không vẽ lặp.
+
+**Ghi chú luồng:** khóa ở trạng thái `pending_review` / `pending_update` được Platform Moderator duyệt qua `/api/moderator/courses/*` (thông báo trên giao diện vẫn ghi "admin duyệt").
+
+**[ĐỀ XUẤT]:** không có.
+
+### 3.16.4 Request Payout — đối chiếu message với code
+
+| STT | Class | Phương thức | Có trong code? | Vị trí |
+|:----|:------|:------------|:---------------|:-------|
+| 1 | MentorFinance | handleWithdraw() | Y | frontend/src/app/pages/mentor/MentorFinance.jsx:173 (trong `WithdrawalModal`; gọi `onSubmit` ở dòng 1018 → `requestMentorPayout`, frontend/src/app/api/mentorApi.js:216) |
+| 2 | MentorRouter | POST /api/mentor/payout(body) | Y | backend/src/routes/mentor.js:15 |
+| 3 | MentorController | payout(req, res) | Y | backend/src/controllers/mentorController.js:35 |
+| 4 | MentorDashboardService | requestPayout(userId, body) | Y | backend/src/services/mentorDashboardService.js:947 |
+| 5 | Mentor | findOne({ userId }) | Y | backend/src/services/mentorDashboardService.js:121 (`getMentorByUserId`, gọi ở dòng 949) |
+| 11 | PayoutService | createMentorPayout(mentorId, amount) | Y | backend/src/services/payoutService.js:9 (gọi ở mentorDashboardService.js:967) |
+| 12 | Mentor | updateOne({ _id, "finance.availableBalance": { $gte } }, { $inc }) | Y | backend/src/services/payoutService.js:20 |
+| 17 | PayoutRequest | create([{ ... }], { session }) | Y | backend/src/services/payoutService.js:24 |
+
+Message trả về (6–10, 13–16, 18–22) không gọi hàm nên không liệt kê.
+
+**Đã lược bỏ:** `authJwt`, `requireMentor`, `mentorAuditLog`, `asyncHandler` (middleware); `normalizePayoutAccount`, `hasValidPayoutAccount` (kiểm tra tài khoản nhận tiền, thể hiện bằng guard 400); trong `createMentorPayout`: kiểm tra lại số tiền, `Mentor.findById` (mentor `closed` → 404, thiếu tài khoản ngân hàng → 400), `runInTransaction`, hoàn số dư khi tạo `PayoutRequest` lỗi lúc không có transaction; `deliverNotification` báo mentor và `notifyActiveAdmins` báo admin có yêu cầu mới; `maskAccountNumber` (che số tài khoản trong response). Kiểm tra số tiền ở FE trong `handleWithdraw` (tối thiểu, không vượt số dư) trước khi gọi API.
+
+**Lệch so với tên gọi use case:** tài khoản nhận tiền phải lưu trước qua `PATCH /api/mentor/payout-account` (3.16.3); nếu mentor sửa tài khoản ngay trong hộp rút tiền, `handleWithdraw` gọi `persistAccount()` (endpoint đó) trước rồi mới gửi yêu cầu rút; `PayoutRequest.payoutAccount` chụp lại tài khoản tại thời điểm yêu cầu. `availableBalance` được kiểm hai lần: đọc ở `requestPayout` (400) và trừ có điều kiện `$gte` trong `createMentorPayout` (409 khi hai yêu cầu chạy song song). Tiền nằm ở `pendingBalance` tới khi admin duyệt/chi trả (`transitionPayout`).
+
+**[ĐỀ XUẤT]:** không có.
+
+### 3.23.2 Find Best-Fit CV for JD — đối chiếu message với code
+
+Trang `/cv-analysis/best-fit` (PR-12) gọi `POST /api/cv/best-fit` (PR-05). Route nằm trong `cvMatch.js` (prefix `/api/cv`), không nằm trong `/api/cvs`.
+
+| STT | Class | Phương thức | Có trong code? | Vị trí |
+|:----|:------|:------------|:---------------|:-------|
+| 1 | CvBestFit | run() | Y | frontend/src/app/pages/cv/CvBestFit.jsx:70 (gọi API ở :75) |
+| 2 | CvMatchRouter | POST /api/cv/best-fit({ cvIds, jdText }) | Y | backend/src/routes/cvMatch.js:198 |
+| 4 | CvBestFitService | bestFitCvs(userId, body) | Y | backend/src/services/cvBestFitService.js:120 (gọi ở routes/cvMatch.js:204) |
+| 7 | CVDocument | find({ _id: { $in: cvIds }, userId }) | Y | backend/src/services/cvBestFitService.js:141 |
+| 11 | CvBestFitService | readCvFile(cv) | Y | backend/src/services/cvBestFitService.js:55 (gọi ở :150) |
+| 13 | CvAnalyzer | POST /best-fit(jd_text, items, files) | Y | cv_jd_matching/main.py:447–448 (`best_fit`); Node gọi ở backend/src/services/cvBestFitService.js:95 (`callPython`) |
+
+Message trả về (3, 5–6, 8–10, 12, 14–19) không gọi hàm nên không liệt kê.
+
+**Đã lược bỏ:** `authJwt`, `cvAnalyzeLimiter`, `asyncHandler`, `errorHandler` (middleware; `httpError` ném từ service được `errorHandler` đổi thành mã HTTP); `requireCvAnalysisQuota` (`backend/src/utils/planGuard.js:207`, middleware, thể hiện bằng guard `Hết lượt phân tích CV` → 403; best-fit cần còn lượt nhưng **không trừ lượt**); `cvContentText` (CV không đọc được file thì lấy chữ soạn trong editor, helper ghép chuỗi); `callPython` (hàm nội bộ, vẽ thẳng thành lời gọi External); kiểm tra đầu vào phía FE `bestFitInputError`; tải danh sách kho CV `cvsApi.list()` → `GET /api/cvs` lúc mở trang (use case xem kho CV). Nhánh lấy JD từ tin tuyển dụng (`jobPostId` → `PublicJobsService.findPublicJob`, `JobPost.findOne`, `Company.findById`) có trong service nhưng trang `CvBestFit` chỉ gửi `jdText`, nên không vẽ. Không ghi DB.
+
+**[ĐỀ XUẤT]:** không có.
+
+### 3.24.1 Publish Job Post — đối chiếu message với code
+
+| STT | Class | Phương thức | Có trong code? | Vị trí |
+|:----|:------|:------------|:---------------|:-------|
+| 1 | CompanyJobs | save(andPublish) | Y | frontend/src/app/pages/company/CompanyJobs.jsx:365 (hàm của modal `JobEditorModal` trong cùng file) |
+| 2 | CompanyRouter | POST /api/company/jobs(body) | Y | backend/src/routes/company.js:50 |
+| 3 | CompanyJobsController | create(req, res) | Y | backend/src/controllers/companyJobsController.js:17 |
+| 4 | JobPostsService | createCompanyJob(companyId, userId, body) | Y | backend/src/services/jobPostsService.js:224 |
+| 5 | RoleCategories | isValidRoleCategory(roleCategory) | Y | backend/src/services/roleCategories.js:46 (gọi trong Joi custom, jobPostsService.js:26) |
+| 6 | CompetencyFramework | isValidCompetencyKey(shrmKey) | Y | backend/src/services/competencyFramework.js:112 (gọi trong Joi custom, jobPostsService.js:31) |
+| 7 | CompanyRubric | findOne({ _id: rubricId, companyId }) | Y | backend/src/services/jobPostsService.js:130 (trong `assertRubricAttachable`, gọi ở :227) |
+| 11 | JobPost | create({ ...input, companyId, status: "draft", createdBy }) | Y | backend/src/services/jobPostsService.js:228 |
+| 15 | CompanyRouter | PATCH /api/company/jobs/:id/status(body) | Y | backend/src/routes/company.js:53 |
+| 16 | CompanyJobsController | changeStatus(req, res) | Y | backend/src/controllers/companyJobsController.js:25 |
+| 17 | JobPostsService | changeCompanyJobStatus(companyId, userId, jobId, body) | Y | backend/src/services/jobPostsService.js:263 |
+| 18 | JobPost | findOne({ _id: jobId, companyId }) | Y | backend/src/services/jobPostsService.js:119 (trong `loadJob`, gọi ở :264) |
+| 22 | JobPost | findOneAndUpdate({ _id, companyId, status: "draft" }, { status: "published", publishedAt }) | Y | backend/src/services/jobPostsService.js:283 |
+
+Message trả về (8–10, 12–14, 19–21, 23–25) không gọi hàm nên không liệt kê. isValidRoleCategory và isValidCompetencyKey trả 	rue | false đồng bộ, kết quả thể hiện ở guard Invalid input nên không vẽ message trả về.
+
+**Đã lược bỏ:** `authJwt`, `requireCompanyModerator`, `companyModeratorAuditLog`, `asyncHandler` (middleware); `validate` (Joi), `normalizeInput`, `normalizeSkills`, `assertFutureClosesAt`, `assertPublishable`, `jobPostDTO` (helper; kiểm tra thể hiện bằng guard của alt); lần kiểm rubric thứ hai khi đăng (`assertRubricAttachable` gọi lại `CompanyRubric.findOne` ở jobPostsService.js:274, vẫn ra 400 nên gộp vào guard của alt thứ hai); `CompanyRubric.findById` trong `jobPostDTO` (lấy tên rubric để hiển thị); nhánh 404 khi đăng (tin vừa tạo cùng luồng nên luôn tìm thấy); luồng sửa (`updateCompanyJob`) và đóng tin (`status: "closed"`) theo phạm vi use case. Ba lỗi 400 ở bước tạo (Joi, hạn nhận hồ sơ, rubric) gộp vào một guard; trong code Joi chạy trước, nên input sai không truy vấn rubric.
+
+**[ĐỀ XUẤT]:** không có. Tin đăng ngay, không qua duyệt (quyết định 8).
+
+### 3.24.4 Apply To Job — đối chiếu message với code
+
+| STT | Class | Phương thức | Có trong code? | Vị trí |
+|:----|:------|:------------|:---------------|:-------|
+| 1 | JobDetail | submit(e) | Y | frontend/src/app/pages/jobs/JobDetail.jsx:288 (hàm của hộp thoại `ApplyDialog` trong cùng file) |
+| 2 | JobsRouter | POST /api/jobs/:id/apply(body) | Y | backend/src/routes/jobs.js:57 |
+| 3 | ApplicationsService | applyToJob(userId, jobId, body) | Y | backend/src/services/applicationsService.js:109 |
+| 6 | PublicJobsService | findPublicJob(jobId) | Y | backend/src/services/publicJobsService.js:164 (gọi ở applicationsService.js:118) |
+| 10 | Application | exists({ jobPostId, candidateId }) | Y | backend/src/services/applicationsService.js:122 |
+| 14 | CVDocument | findOne({ _id: cvId, userId }) | Y | backend/src/services/applicationsService.js:125 |
+| 18 | User | findById(userId) | Y | backend/src/services/applicationsService.js:131 |
+| 20 | Application | create({ ..., consent, snapshot, status: "submitted" }) | Y | backend/src/services/applicationsService.js:139 |
+| 22 | NotificationDeliveryService | deliverNotification(companyModeratorId, { type: "application_submitted" }) | Y | backend/src/services/notificationDeliveryService.js:29 (gọi trong `notifyCompanyModerators`, applicationsService.js:97, từ :164) |
+
+Message trả về (4, 5, 7–9, 11–13, 15–17, 19, 21, 23–26) không gọi hàm nên không liệt kê.
+
+**Đã lược bỏ:** `authJwt`, `requireRole("customer")`, `asyncHandler` (middleware); route gọi thẳng service, không có controller (`routes/jobs.js:57`), nên Router nối thẳng ApplicationsService; `assertId`, `cvSnapshot`, `candidateApplicationDTO` (helper); hai lời gọi dựng snapshot chạy song song trước `create`: `getProfileCompetencies(userId)` (candidateProfileService.js:92) và `companyMetricsSnapshot(userId, companyId)` (companyMetricsService.js:288), gói vào đối số `snapshot` của message 20 để giữ sơ đồ trong giới hạn số message; `User.find({ role: "company_moderator", companyId })` trong `notifyCompanyModerators` (thao tác phụ, gộp vào message 22); `JobPost.findOne` và `Company.findById` bên trong `findPublicJob`; nhánh lỗi trùng khóa `11000` khi hai lần bấm nộp cùng lúc (cũng trả 409, như nhánh message 12–13). Chọn CV: hộp thoại tải kho CV bằng `cvsApi.list()` trước khi mở, không thuộc luồng nộp.
+
+**[ĐỀ XUẤT]:** không có.
+
+### 3.24.5 Review Applications — đối chiếu message với code
+
+| STT | Class | Phương thức | Có trong code? | Vị trí |
+|:----|:------|:------------|:---------------|:-------|
+| 1 | CompanyApplicationDetail | load() | Y | frontend/src/app/pages/company/CompanyApplications.jsx:488 |
+| 2 | CompanyRouter | GET /api/company/applications/:id() | Y | backend/src/routes/company.js:111 |
+| 3 | ApplicationsService | getCompanyApplication(companyId, userId, appId) | Y | backend/src/services/applicationsService.js:393 |
+| 4 | Application | findOne({ _id: appId, companyId, "consent.given": true }) | Y | backend/src/services/applicationsService.js:395 |
+| 6 | Application | findOneAndUpdate({ _id, status: "submitted" }, { status: "viewed", ... }) | Y | backend/src/services/applicationsService.js:376 (trong `transition`, gọi ở :398) |
+| 8 | NotificationDeliveryService | deliverNotification(candidateId, { type: "application_status_changed" }) | Y | backend/src/services/notificationDeliveryService.js:29 (gọi trong `notifyCandidate`, applicationsService.js:359, từ `transition` :387) |
+| 12 | CompanyApplicationDetail | decide(status, note) | Y | frontend/src/app/pages/company/CompanyApplications.jsx:504 |
+| 13 | CompanyRouter | PATCH /api/company/applications/:id/status(body) | Y | backend/src/routes/company.js:114 |
+| 14 | ApplicationsService | changeCompanyApplicationStatus(companyId, userId, appId, body) | Y | backend/src/services/applicationsService.js:408 |
+| 17 | Application | findOne({ _id: appId, companyId, "consent.given": true }) | Y | backend/src/services/applicationsService.js:415 |
+| 21 | Application | findOneAndUpdate({ _id, status: { $in: from } }, { status, decidedAt, ... }) | Y | backend/src/services/applicationsService.js:376 (trong `transition`, gọi ở :425) |
+| 23 | NotificationDeliveryService | deliverNotification(candidateId, { type: "application_status_changed" }) | Y | backend/src/services/notificationDeliveryService.js:29 (gọi qua `notifyCandidate` :359, từ `transition` :387) |
+
+Message trả về (5, 7, 9–11, 15, 16, 18–20, 22, 24–26) không gọi hàm nên không liệt kê.
+
+**Đã lược bỏ:** `authJwt`, `requireCompanyModerator`, `companyModeratorAuditLog`, `asyncHandler` (middleware); route `/api/company/applications*` gọi thẳng service, không có controller (`routes/company.js:111–116`), nên Router nối thẳng ApplicationsService; `assertId`, `companyScope`, `companyDetailDTO`, `withoutHiddenContact` (helper; email ứng viên chỉ trả khi đơn `shortlisted`, BR-43); `transition` và `notifyCandidate` là hàm nội bộ không export nên vẽ thẳng lời gọi DB / thông báo bên trong; `Application.updateOne` ghi bù `viewedAt` khi chuyển thẳng submitted → shortlisted/rejected (:384); `Application.findById` khi status trùng trạng thái hiện tại (:422, trả 200 không đổi gì) hoặc khi `transition` lúc mở đơn trả null (:399); nhánh 404 của `load()` (cùng guard với message 19); nhánh 409 "Đơn đã được xem" khi gửi `viewed` cho đơn không còn `submitted`, và 409 khi `findOneAndUpdate` trả null do ứng viên vừa rút đơn (gộp vào guard message 19); trang danh sách `CompanyApplications` (`GET /api/company/applications`).
+
+**[ĐỀ XUẤT]:** không có.
+
+### 3.25.1 Create Company & Invite Company Moderator — đối chiếu message với code
+
+| STT | Class | Phương thức | Có trong code? | Vị trí |
+|:----|:------|:------------|:---------------|:-------|
+| 1 | AdminCompanies | handleCreateCompany(e) | Y | frontend/src/app/pages/admin/AdminCompanies.jsx:112 |
+| 2 | AdminRouter | POST /api/admin/companies(body) | Y | backend/src/routes/admin.js:177 |
+| 3 | AdminCompanyController | create(req, res) | Y | backend/src/controllers/adminCompanyController.js:13 |
+| 4 | CompanyService | createCompany(body) | Y | backend/src/services/companyService.js:61 |
+| 5 | Company | create({ name, slug, ..., status: "active" }) | Y | backend/src/services/companyService.js:79 |
+| 9 | AdminCompanies | handleSendInvite(e) | Y | frontend/src/app/pages/admin/AdminCompanies.jsx:168 |
+| 10 | AdminRouter | POST /api/admin/companies/:id/invites(body) | Y | backend/src/routes/admin.js:181 |
+| 11 | AdminCompanyController | inviteModerator(req, res) | Y | backend/src/controllers/adminCompanyController.js:57 |
+| 12 | CompanyService | inviteCompanyModerator(companyId, email, invitedByUserId) | Y | backend/src/services/companyService.js:147 |
+| 13 | Company | findById(companyId) | Y | backend/src/services/companyService.js:155 |
+| 15 | User | findOne({ email }) | Y | backend/src/services/companyService.js:169 |
+| 19 | CompanyService | assertNoOtherModerator(companyId, email) | Y | backend/src/services/companyService.js:270 (hàm nội bộ, gọi ở dòng 184; bên trong `User.findOne({ companyId, role: "company_moderator", isActive: { $ne: false }, email: { $ne } })`, dòng 271) |
+| 22 | CompanyInvite | create({ companyId, email, tokenHash, status: "pending", expiresAt, invitedBy }) | Y | backend/src/services/companyService.js:208 |
+
+Message trả về (6–8, 14, 16–18, 20, 21, 23–26) không gọi hàm nên không liệt kê.
+
+**Đã lược bỏ:** `authJwt`, `requireAdmin`, `adminAuditLog`, `asyncHandler` (middleware); `slugify`, `hashToken`, `crypto.randomBytes` (helper); `Company.findOne({ slug })` chống trùng slug (companyService.js:74, chỉ thêm hậu tố, không chặn tạo); nhánh 400 "Tên công ty không được để trống" của `createCompany` (FE đã chặn ở `handleCreateCompany`, bỏ để sơ đồ trong giới hạn số message); `User.findOne` bên trong `assertNoOtherModerator` (vẽ thành message tự gọi 19); `CompanyInvite.findOne({ companyId, email: { $ne }, status: "pending", expiresAt > now })` tìm lời mời khác đang chờ (companyService.js:185, kiểm tra viết inline, ghi bằng note sau message 19 và guard 409; trước đây vẽ thành message, nay gộp để sơ đồ không quá 26 message); `CompanyInvite.updateMany` thu hồi lời mời cũ còn `pending` của cùng email trước khi tạo lời mời mới (companyService.js:199, thao tác dọn dẹp phụ); `handleCopyInviteUrl` (AdminCompanies.jsx:189, chỉ chép link vào clipboard). Kiểm tra email sai định dạng chạy trước `Company.findById`; sơ đồ gộp các lỗi 400/404 vào một guard sau hai lần đọc.
+
+**[ĐỀ XUẤT]:**
+- Code **vẫn không gửi email** lời mời (đã kiểm lại ở code main e1fd6d73): `inviteModerator` chỉ trả `inviteUrl` (`${FRONTEND_URL}/company-invite/<rawToken>`, adminCompanyController.js:60–61) để Admin tự sao chép và gửi; `emailService.js` không có hàm cho lời mời công ty. Đề xuất `EmailService.sendCompanyInviteEmail(to, companyName, inviteUrl)` gọi sau `CompanyInvite.create`. Sơ đồ không vẽ EmailService vì chưa có trong code.
+
+### 3.26.2 Build Company Rubric — đối chiếu message với code
+
+| STT | Class | Phương thức | Có trong code? | Vị trí |
+|:----|:------|:------------|:---------------|:-------|
+| 1 | CompanyRubrics | save(andSubmit) | Y | frontend/src/app/pages/company/CompanyRubrics.jsx:260 (hàm của modal `RubricEditorModal` trong cùng file) |
+| 2 | CompanyRouter | POST /api/company/rubrics(body) | Y | backend/src/routes/company.js:43 |
+| 3 | CompanyWorkspaceController | createRubric(req, res) | Y | backend/src/controllers/companyWorkspaceController.js:671 |
+| 4 | RoleCategories | isValidRoleCategory(roleCategory) | Y | backend/src/services/roleCategories.js:46 (gọi ở companyWorkspaceController.js:681) |
+| 7 | CompanyRubric | findOne({ companyId, roleCategory }).sort({ version: -1 }) | Y | backend/src/controllers/companyWorkspaceController.js:686 |
+| 9 | CompetencyFramework | isValidCompetencyKey(shrmKey) | Y | backend/src/services/competencyFramework.js:112 (gọi trong `normalizeRubricCriteria`, companyWorkspaceController.js:77) |
+| 11 | QuestionBank | countDocuments({ _id: { $in }, orgId, status: { $in: COMPANY_REVIEWED_STATUSES } }) | Y | backend/src/controllers/companyWorkspaceController.js:96 |
+| 14 | CompanyRubric | create({ ..., version: max + 1, status: "draft", criteria }) | Y | backend/src/controllers/companyWorkspaceController.js:696 |
+| 17 | CompanyRouter | POST /api/company/rubrics/:id/submit() | Y | backend/src/routes/company.js:46 |
+| 18 | CompanyWorkspaceController | submitRubric(req, res) | Y | backend/src/controllers/companyWorkspaceController.js:749 |
+| 19 | CompanyRubric | findById(id) | Y | backend/src/controllers/companyWorkspaceController.js:750 |
+| 23 | CompanyRubric | save() | Y | backend/src/controllers/companyWorkspaceController.js:790 |
+| 25 | RubricReviewService | scheduleRubricReview(rubricId, userId) | Y | backend/src/services/rubricReviewService.js:282 (gọi ở companyWorkspaceController.js:792) |
+
+Message trả về (5, 6, 8, 10, 12, 13, 15, 16, 20–22, 24, 26) không gọi hàm nên không liệt kê. Message 25 là lời gọi bất đồng bộ (controller không `await`, AI kiểm tra rubric CO-09 chạy nền) nên không có message trả về.
+
+**Đã lược bỏ:** `authJwt`, `requireCompanyModerator`, `companyModeratorAuditLog`, `asyncHandler` (middleware); `normalizeRubricCriteria`, `missingLevelDescriptions`, `rubricCriteriaError`, `assertSameCompany` (hàm nội bộ / helper; kiểm tra thể hiện bằng guard của alt; `rubricCriteriaError` gọi lại `isValidCompetencyKey` lúc gửi duyệt, gộp vào guard 400 thứ hai); tính tổng trọng số viết inline (`reduce`, companyWorkspaceController.js:772) nên thể hiện bằng guard; nhánh lưu bản nháp đã có (`updateRubric`, `PATCH /api/company/rubrics/:id`) và gửi duyệt từ danh sách (`CompanyRubrics.submit(id)`, CompanyRubrics.jsx:101) — cùng endpoint submit. Không có service riêng cho rubric: controller đọc / ghi model trực tiếp. Gửi duyệt không tạo `ModerationItem` và không gửi thông báo cho Platform Moderator (comment trong code CO-07).
+
+**[ĐỀ XUẤT]:** không có.
+
+### 3.26.3 Approve Company Rubric — đối chiếu message với code
+
+| STT | Class | Phương thức | Có trong code? | Vị trí |
+|:----|:------|:------------|:---------------|:-------|
+| 1 | ModeratorRubrics | handleApprove(rubric) | Y | frontend/src/app/pages/moderator/ModeratorRubrics.jsx:96 |
+| 2 | ModeratorRouter | POST /api/moderator/rubrics/:id/approve(body) | Y | backend/src/routes/moderator.js:108 |
+| 3 | ModeratorRubricController | approve(req, res) | Y | backend/src/controllers/moderatorRubricController.js:43 |
+| 4 | CompanyRubric | findById(id) | Y | backend/src/controllers/moderatorRubricController.js:44 |
+| 7 | CompanyRubric | updateMany({ companyId, roleCategory, _id: { $ne }, status: "approved" }, { status: "archived" }) | Y | backend/src/controllers/moderatorRubricController.js:52 |
+| 9 | CompanyRubric | save() | Y | backend/src/controllers/moderatorRubricController.js:71 |
+| 12 | ModeratorRubrics | handleRejectConfirm(e) | Y | frontend/src/app/pages/moderator/ModeratorRubrics.jsx:123 |
+| 13 | ModeratorRouter | POST /api/moderator/rubrics/:id/reject(body) | Y | backend/src/routes/moderator.js:109 |
+| 14 | ModeratorRubricController | reject(req, res) | Y | backend/src/controllers/moderatorRubricController.js:79 |
+| 15 | CompanyRubric | findById(id) | Y | backend/src/controllers/moderatorRubricController.js:80 |
+| 19 | CompanyRubric | save() | Y | backend/src/controllers/moderatorRubricController.js:100 |
+
+Message trả về (5, 6, 8, 10, 11, 16–18, 20, 21) không gọi hàm nên không liệt kê.
+
+**Đã lược bỏ:** `authJwt`, `requireModerator`, `moderatorAuditLog`, `asyncHandler` (middleware); bước xem trước `GET /api/moderator/rubrics`, `GET /api/moderator/rubrics/:id` và AI kiểm tra rubric `POST /api/moderator/rubrics/:id/ai-review` (CO-09, use case 3.26.7) — không bắt buộc trước khi duyệt; `confirmDialog` ở FE. Không có service: controller đọc / ghi model trực tiếp.
+
+**[ĐỀ XUẤT]:**
+- `approve` không kiểm tra rubric đang ở `pending_review` (moderatorRubricController.js:43–76): gọi thẳng API vẫn duyệt được rubric `draft`, `rejected` hoặc `archived`. Đề xuất thêm guard 409 "Chỉ duyệt rubric đang chờ duyệt" cho cả `approve` và `reject`. Sơ đồ vẽ đúng code hiện tại, không vẽ guard này.
+- Duyệt / trả lại không gửi thông báo cho Company Moderator; công ty chỉ thấy kết quả khi mở lại trang Rubric (`moderationNote.comment`). Loại thông báo đã khai báo sẵn (`rubric_approved`, `rubric_rejected` trong `NOTIFICATION_TYPE_GROUPS.rubric`, backend/src/models/Notification.js:35; `metadata.rubricId` dòng 90; icon FE ở `utils/shared/notificationKind.js:18–19`) nhưng không nơi nào trong backend gửi. Đề xuất gọi `deliverNotification` tới Company Moderator của công ty sau `rubric.save()` trong `approve` / `reject`.
+
+### 3.26.4 Generate Company Questions — đối chiếu message với code
+
+| STT | Class | Phương thức | Có trong code? | Vị trí |
+|:----|:------|:------------|:---------------|:-------|
+| 1 | CompanyQuestions | handleGenerateStarter() | Y | frontend/src/app/pages/company/CompanyQuestions.jsx:299 |
+| 2 | CompanyRouter | POST /api/company/questions/generate(body) | Y | backend/src/routes/company.js:33 |
+| 3 | CompanyWorkspaceController | generateQuestions(req, res) | Y | backend/src/controllers/companyWorkspaceController.js:532 |
+| 4 | RoleCategories | isValidRoleCategory(roleCategory) | Y | backend/src/services/roleCategories.js:46 (gọi ở companyWorkspaceController.js:534) |
+| 7 | CompanyQuestionGenService | generateCompanyQuestionDrafts({ companyId, roleCategory, count, userId }) | Y | backend/src/services/companyQuestionGenService.js:117 (gọi ở companyWorkspaceController.js:544) |
+| 10 | QuestionBank | find({ orgId, roleCategory, status: { $ne: "rejected" } }).limit(30) | Y | backend/src/services/companyQuestionGenService.js:123 |
+| 12 | PromptVersionService | getActivePrompt(COMPANY_QUESTION_GEN_KEY) | Y | backend/src/services/promptVersionService.js:79 (gọi ở companyQuestionGenService.js:129; key `company_question_gen`) |
+| 14 | LLMProvider | callLLM(system, user, opts) | Y | backend/src/services/interviewQuestionService.js:254 (gọi trong `callAndParse`, companyQuestionGenService.js:100) |
+| 18 | QuestionBank | find({ orgId, textHash: { $in } }) | Y | backend/src/services/companyQuestionGenService.js:166 |
+| 20 | QuestionBank | create({ ..., orgId: companyId, source: "org_template", status: "draft", provenance }) | Y | backend/src/services/companyQuestionGenService.js:192 |
+
+Message trả về (5, 6, 8, 9, 11, 13, 15–17, 19, 21–24) không gọi hàm nên không liệt kê.
+
+`LLMProvider` (`<<External>>`) là nhà cung cấp LLM mà `callLLM` (export trong `backend/src/services/interviewQuestionService.js`) gọi tới, chọn qua `getLLMProvider()` theo `LLM_BASE_URL`. Dùng cùng tên `LLMProvider` với 3.4.4 và 3.4.7.
+
+**Đã lược bỏ:** `authJwt`, `requireCompanyModerator`, `companyModeratorAuditLog`, `companyQuestionGenLimiter`, `asyncHandler` (middleware); `isLLMConfigured` (kiểm tra cấu hình, thể hiện bằng guard 503); `getRoleCategory` trong service (kiểm lại roleCategory, controller đã kiểm); `targetCompetencies`, `buildCompetencyPromptBlock`, `distributionGuide`, `buildCompanyQuestionGenPrompt`, `normalizeGeneratedQuestions`, `extractJson`, `activeLLMModel` (helper dựng prompt / chuẩn hóa kết quả); lần gọi `callLLM` thứ hai để sửa JSON hỏng (`company_question_json_repair`, :104); `createTrace` / `finalizeTrace` (Langfuse, chỉ ghi vết); bỏ qua câu trùng khóa `11000` khi hai lượt sinh song song (:194). Đọc `PromptVersion` nằm trong `getActivePrompt` (có cache trong bộ nhớ) nên không vẽ lifeline riêng.
+
+**[ĐỀ XUẤT]:** không có.
+
+### 3.28.3 Record Session Outcome — đối chiếu message với code
+
+| STT | Class | Phương thức | Có trong code? | Vị trí |
+|:----|:------|:------------|:---------------|:-------|
+| 1 | SessionOutcomeForm | submit() | Y | frontend/src/app/components/learningPath/SessionOutcomeForm.jsx:107 |
+| 2 | LearningPathsRouter | PATCH /api/learning-paths/:id/sessions/:sid/outcome(body) | Y | backend/src/routes/learningPaths.js:96 |
+| 3 | LearningPathSessionsService | recordLearningPathSessionOutcome(actor, pathId, sessionId, body) | Y | backend/src/services/learningPathSessionsService.js:280 |
+| 4 | LearningPath | findById(pathId) | Y | backend/src/services/learningPathsService.js:79 (`loadPathForMentor`, gọi ở learningPathSessionsService.js:281) |
+| 6 | LearningPathSession | findOne({ _id: sessionId, pathId }) | Y | backend/src/services/learningPathSessionsService.js:268 (`loadSessionOfPath`, gọi ở dòng 282) |
+| 12 | CompetencyFramework | suggestOutcome(scoreByKey, session.shrmKeys) | Y | backend/src/services/competencyFramework.js:182 (gọi ở learningPathSessionsService.js:296) |
+| 14 | LearningPathSession | findOneAndUpdate({ ..., status: "scheduled" }, { status: "done", outcome, feedback }) | Y | backend/src/services/learningPathSessionsService.js:298 |
+| 16 | LearningPathSession | create({ attempt: attempt + 1, retakeOf, status: "planned" }) | Y | backend/src/services/learningPathSessionsService.js:324 |
+| 18 | LearningPath | updateOne({ status: "active" }, { status: "completed", completedAt }) | Y | backend/src/services/learningPathSessionsService.js:340 |
+| 20 | NotificationDeliveryService | deliverNotification(candidateId, { type: "learning_path_session_result" }) | Y | backend/src/services/notificationDeliveryService.js:29 (qua `notifyCandidateOfOutcome`, learningPathSessionsService.js:356, gọi ở dòng 343) |
+| 22 | CompetencyProfileService | scheduleCompetencyRecompute(candidateId) | Y | backend/src/services/competencyProfileService.js:258 (gọi ở learningPathSessionsService.js:344) |
+
+Message trả về (5, 7–11, 13, 15, 17, 19, 21, 23–25) không gọi hàm nên không liệt kê.
+
+Ghi chú:
+- Module không có Controller, router gọi thẳng service.
+- Lớp `<<Page>>` là component `SessionOutcomeForm` (handler `submit`), được trang `MentorSessionFeedback` (`/mentor/session-feedback/:sessionId`, MentorSessionFeedback.jsx:115) hiển thị thay form ghi chú khi booking có `learningPathId`.
+- **Feedback buổi (3.7.4) không phải request riêng trong luồng này**: với buổi lộ trình, trang bỏ form phản hồi chung (`updateMentorNotes`) và nhận xét (`feedback.summary`, `strengths`, `improvements`, `scores`) đi cùng body của `PATCH .../outcome`, được ghi trong message 14. Vì vậy không vẽ message riêng cho 3.7.4.
+- Kết thúc buổi (`completeMentorBooking`, nút `finishBooking`, SessionOutcomeForm.jsx:98) là request riêng trước đó (điều kiện tiên quyết: booking `completed`, guard 409); thu nhập mentor tính ở đó (LP-14).
+- `nextStep` do `resolveOutcomeNextStep` (utils/learningPathOutcome.js, gọi ở dòng 320) quyết định, thể hiện bằng guard; hai giá trị còn lại `OPEN_NEXT` (mở buổi sau) và `SUPPLEMENTARY_REQUIRED` (mentor đề xuất buổi bổ sung có phí qua request riêng `POST .../supplementary`) không ghi DB.
+- `scheduleCompetencyRecompute` không được `await`: gộp lại hồ sơ năng lực (PR-06) chạy nền, lỗi chỉ ghi log.
+
+**Đã lược bỏ:** `authJwt`, middleware `requestActor` (learningPaths.js:27–33), `mutationLimit`, `asyncHandler`; `validateOutcome` (Joi, dòng 240–258, thể hiện bằng guard 400), `getFramework().version`, `learningPathDTO` (dựng response). Để giữ ≤ 26 message: `Booking.findById(session.bookingId)` kiểm buổi đã `completed` (dòng 290–293, thể hiện trong guard 409; trong code kiểm sau guard 400) và `LearningPathSession.find({ pathId })` lấy danh sách buổi cho `resolveOutcomeNextStep` (dòng 319).
+
+**[ĐỀ XUẤT]:** không có.
+
+### 3.28.6 Accept or Request Revision of Learning Path — đối chiếu message với code
+
+| STT | Class | Phương thức | Có trong code? | Vị trí |
+|:----|:------|:------------|:---------------|:-------|
+| 1 | LearningPathDetail | run(() => acceptLearningPath(id, version), message) | Y | frontend/src/app/pages/learningPaths/LearningPathDetail.jsx:72 (gọi ở dòng 237) |
+| 2 | LearningPathsRouter | POST /api/learning-paths/:id/accept(body) | Y | backend/src/routes/learningPaths.js:70 |
+| 3 | LearningPathsService | acceptLearningPath(actor, pathId, body) | Y | backend/src/services/learningPathsService.js:413 |
+| 4 | LearningPath | findById(pathId) | Y | backend/src/services/learningPathsService.js:393 (`loadPathForCandidate`, gọi ở dòng 414) |
+| 8 | LearningPath | findOneAndUpdate({ ... }, { status: "pending_payment", acceptedAt }) | Y | backend/src/services/learningPathsService.js:422 |
+| 10 | NotificationDeliveryService | deliverNotification(mentor.userId, { type: "learning_path_accepted" }) | Y | backend/src/services/notificationDeliveryService.js:29 (qua `notifyMentor`, learningPathsService.js:399, gọi ở dòng 430) |
+| 14 | LearningPathDetail | run(() => requestLearningPathRevision(id, note), message) | Y | frontend/src/app/pages/learningPaths/LearningPathDetail.jsx:72 (gọi ở dòng 226) |
+| 15 | LearningPathsRouter | POST /api/learning-paths/:id/request-revision(body) | Y | backend/src/routes/learningPaths.js:74 |
+| 16 | LearningPathsService | requestLearningPathRevision(actor, pathId, body) | Y | backend/src/services/learningPathsService.js:442 |
+| 17 | LearningPath | findById(pathId) | Y | backend/src/services/learningPathsService.js:393 (`loadPathForCandidate`, gọi ở dòng 443) |
+| 21 | LearningPath | findOneAndUpdate({ ... }, { status: "revision_requested", revisionNote }) | Y | backend/src/services/learningPathsService.js:448 |
+| 23 | NotificationDeliveryService | deliverNotification(mentor.userId, { type: "learning_path_revision_requested" }) | Y | backend/src/services/notificationDeliveryService.js:29 (qua `notifyMentor`, gọi ở learningPathsService.js:456) |
+
+Message trả về (5–7, 9, 11–13, 18–20, 22, 24–26) không gọi hàm nên không liệt kê.
+
+Ghi chú:
+- Module không có Controller, router gọi thẳng service.
+- Trang không có handler riêng cho từng nút: cả hai nút gọi `run(action, message)` với hàm API tương ứng; chấp nhận xong thì trang gọi `goCheckout()` để sang thanh toán trọn gói (mục 3.28.2).
+- Guard 409 là kiểm tra inline `path.status !== "proposed"` và `input.version !== path.version` (dòng 416–421, 445–447); `findOneAndUpdate` trả `null` (đổi trạng thái song song) cũng trả 409 (dòng 427, 453), gộp vào cùng guard. Nhánh yêu cầu sửa gộp 400 (Joi `revisionInput`, ghi chú 5–2000 ký tự, dòng 56) và 409 vào một guard để giữ ≤ 26 message.
+
+**Đã lược bỏ:** `authJwt`, middleware `requestActor` (learningPaths.js:27–33), `mutationLimit`, `asyncHandler`; `requireCandidate` + 404 khi lộ trình không thuộc ứng viên hoặc còn `draft` (`loadPathForCandidate`, dòng 385–396); `validate`, `learningPathDTO` (dựng response); `User.findById` lấy tên ứng viên và `Mentor.findById` lấy `userId` trong `notifyMentor` (chỉ để soạn nội dung thông báo, dòng 400, 429, 455).
+
+**[ĐỀ XUẤT]:** không có.
+
+### 3.28.7 Schedule Learning Path Session — đối chiếu message với code
+
+| STT | Class | Phương thức | Có trong code? | Vị trí |
+|:----|:------|:------------|:---------------|:-------|
+| 1 | SessionSchedulePicker | submit() | Y | frontend/src/app/components/learningPath/SessionSchedulePicker.jsx:43 |
+| 2 | LearningPathsRouter | POST /api/learning-paths/:id/sessions/:sid/schedule(body) | Y | backend/src/routes/learningPaths.js:90 |
+| 3 | LearningPathSessionsService | scheduleLearningPathSession(actor, pathId, sessionId, body) | Y | backend/src/services/learningPathSessionsService.js:121 |
+| 4 | LearningPath | findById(pathId) | Y | backend/src/services/learningPathsService.js:393 (`loadPathForCandidate`, gọi ở learningPathSessionsService.js:122) |
+| 6 | LearningPathSession | find({ pathId }) | Y | backend/src/services/learningPathSessionsService.js:126 |
+| 8 | LearningPathSchedule | checkSessionSchedulable(path, sessions, sessionId) | Y | backend/src/utils/learningPathSchedule.js:64 (gọi ở learningPathSessionsService.js:127) |
+| 9 | LearningPathSchedule | findSchedulableSession(path, sessions) | Y | backend/src/utils/learningPathSchedule.js:51 (gọi ở dòng 77) |
+| 15 | BookingConflictService | findCandidateBookingConflict(candidateId, { date, timeSlot, durationMinutes }) | Y | backend/src/services/bookingConflictService.js:42 (gọi ở learningPathSessionsService.js:141) |
+| 19 | LearningPathSession | findOneAndUpdate({ ..., status: "planned" }, { status: "scheduled", bookingId }) | Y | backend/src/services/learningPathSessionsService.js:145 |
+| 21 | Booking | create({ ..., learningPathSessionId, paymentStatus: "paid" }) | Y | backend/src/services/learningPathSessionsService.js:155 (field tiền từ `learningPathBookingMoney`, utils/learningPathBookingMoney.js:29) |
+| 23 | NotificationDeliveryService | deliverNotification(mentor.userId, { type: "booking_confirmed" }) | Y | backend/src/services/notificationDeliveryService.js:29 (gọi ở learningPathSessionsService.js:186) |
+
+Message trả về (5, 7, 10–14, 16–18, 20, 22, 24–26) không gọi hàm nên không liệt kê.
+
+Ghi chú:
+- Module không có Controller, router gọi thẳng service.
+- Lớp `<<Page>>` là component `SessionSchedulePicker` (handler `submit` nằm ở đây), được nhúng trong trang `LearningPathDetail` (`/learning-paths/:id`, LearningPathDetail.jsx:130).
+- `LearningPathSchedule` là module `utils/learningPathSchedule.js` (hàm thuần, không truy vấn DB), vẽ stereotype `<<Utility>>`. Service không gọi thẳng `findSchedulableSession`; nó gọi `checkSessionSchedulable`, hàm này gọi `findSchedulableSession` để xác định buổi đang mở.
+- Booking lộ trình tạo với `status: "confirmed"`, `paymentStatus: "paid"`, `paymentMethod: "learning_path"`, gắn `learningPathId` + `learningPathSessionId`, **không** gắn `mentorshipRequestId` (LP-02). `platformFee = round(shareAmount × platformFeeRate)`.
+- Guard 400: `validateSchedule` (Joi, dòng 51–61), `isBookingSlotInFuture` (dòng 137), `mentorSlotClosedReason` của bookingsService (dòng 138–139). Guard 409: mentor tạm ngưng (dòng 134–136), `assertMentorSlotFree` (dòng 140), xung đột lịch ứng viên (dòng 142, thông báo `candidateConflictMessage`). Thứ tự trong code: mentor tạm ngưng (409) được kiểm trước các kiểm tra 400; sơ đồ gộp vào guard 409.
+
+**Đã lược bỏ:** `authJwt`, middleware `requestActor` (learningPaths.js:27–33), `mutationLimit`, `asyncHandler`; `validateSchedule`, `blockMessage`, `bookingNotes` (helper); `Mentor.findById` lấy lịch rảnh mentor (dòng 131) và `Booking.findOne` trong `assertMentorSlotFree` (dòng 90), chỉ thể hiện qua guard 400/409 để giữ ≤ 26 message; `MentorshipRequest.findById` lấy `sessionType`, tên CV/JD cho booking (dòng 152); `User.findById` lấy tên ứng viên cho thông báo (dòng 184); nhánh `Booking.create` lỗi trùng khung giờ (11000) → `LearningPathSession.updateOne` trả buổi về `planned` rồi 409 (dòng 175–182); `learningPathDTO` (dựng response).
+
+**[ĐỀ XUẤT]:** không có.
+
+### 3.29.1 Configure Practice Program — đối chiếu message với code
+
+| STT | Class | Phương thức | Có trong code? | Vị trí |
+|:----|:------|:------------|:---------------|:-------|
+| 1 | CompanyPracticeProgram | save(enabled) | Y | frontend/src/app/pages/company/CompanyPracticeProgram.jsx:76 |
+| 2 | CompanyRouter | PUT /api/company/jobs/:id/practice-program(body) | Y | backend/src/routes/company.js:59 |
+| 3 | CompanyPracticeCompanyService | savePracticeProgram(companyId, userId, jobId, body) | Y | backend/src/services/companyPracticeCompanyService.js:196 |
+| 4 | JobPost | findOne({ _id: jobId, companyId }) | Y | backend/src/services/companyPracticeCompanyService.js:41 (trong `loadCompanyJob`) |
+| 8 | CompanyRubric | find({ _id: { $in }, companyId }) | Y | backend/src/services/companyPracticeCompanyService.js:120 (trong `assertRubricsAttachable`) |
+| 12 | JobPost | findOneAndUpdate({ _id, companyId }, { $set: { practiceProgram } }) | Y | backend/src/services/companyPracticeCompanyService.js:210 |
+
+Message trả về (5–7, 9–11, 13–16) không gọi hàm nên không liệt kê.
+
+Route gọi thẳng service (không có controller): `companyRouter.put(...)` gọi `practiceCompany.savePracticeProgram` rồi `res.json` (mặc định 200), lỗi `httpError` đi qua `errorHandler`.
+
+**Đã lược bỏ:** `authJwt`, `requireCompanyModerator`, `companyModeratorAuditLog`, `asyncHandler` (middleware); `validateProgram` (Joi), `normalizeSchedule`, `normalizeSlots`, `normalizePracticeDate`, `assertSellable`, `assertRubricsAttachable`, `practiceProgramDTO` (kiểm tra viết inline / helper, thể hiện bằng guard `Invalid input`; guard 400 gộp kiểm tra Joi, điều kiện mở bán và rubric vì cùng mã 400); `programFormError` ở FE; luồng phụ chép quy trình từ tin khác `POST /api/company/jobs/:id/practice-program/copy` (`copyPracticeProgram`) và đọc quy trình `GET .../practice-program` (`getPracticeProgram`).
+
+**Lệch với mô tả use case / SDD 3.29:** code không còn bắt buộc "đã khai báo lịch" khi bật bán (`assertSellable` chỉ kiểm job `draft`/`published`, giá > 0, ≥ 1 vòng; `hasDeclaredSchedule` chỉ dùng để trả cờ `hasSchedule`). Trang `CompanyPracticeProgram` không có ô nhập lịch rảnh (chú thích trong file: "Lịch không khai báo ở đây: HR xếp giờ từng vòng"); FE chỉ gửi lại nguyên `availableSlots` / `blockedDates` / `recurringSchedule` đã tải về. Lịch rảnh trong `practiceProgram` không được đọc ở bước xếp lịch (xem 3.29.4).
+
+**[ĐỀ XUẤT]:** không có.
+
+### 3.29.2 Start Practice Package — đối chiếu message với code
+
+| STT | Class | Phương thức | Có trong code? | Vị trí |
+|:----|:------|:------------|:---------------|:-------|
+| 1 | JobDetail | submit(e) | Y | frontend/src/app/components/practice/JobPracticePanel.jsx:44 (`BuyPracticeDialog`, hộp thoại mua gói trong trang `JobDetail` qua `JobPracticePanel`, pages/jobs/JobDetail.jsx:600) |
+| 2 | JobsRouter | POST /api/jobs/:id/practice(body) | Y | backend/src/routes/jobs.js:52 |
+| 3 | CompanyPracticeService | purchaseCompanyPractice(userId, jobId, body) | Y | backend/src/services/companyPracticeService.js:124 |
+| 4 | PublicJobsService | findPublicJob(jobId) | Y | backend/src/services/publicJobsService.js:164 (gọi ở companyPracticeService.js:133) |
+| 6 | CVDocument | findOne({ _id: cvId, userId }) | Y | backend/src/services/companyPracticeService.js:138 |
+| 8 | CompanyPractice | exists({ candidateId, jobPostId, status }) | Y | backend/src/services/companyPracticeService.js:144 |
+| 12 | CompanyPractice | create([{ ..., status: "pending_payment" }]) | Y | backend/src/services/companyPracticeService.js:168 |
+| 14 | CompanyPracticeRound | insertMany([{ ..., status: "locked" }]) | Y | backend/src/services/companyPracticeService.js:184 |
+| 18 | Checkout | handlePay({ silent }) | Y | frontend/src/app/pages/booking/Checkout.jsx:1486 (nhánh gói luyện :1532–1552; tự chạy sau khi ứng viên bấm xác nhận đơn, :1987) |
+| 19 | CompanyPracticesRouter | POST /api/company-practices/:id/checkout() | Y | backend/src/routes/companyPractices.js:57 |
+| 20 | CompanyPracticePaymentService | checkoutCompanyPractice(userId, practiceId) | Y | backend/src/services/companyPracticePaymentService.js:69 |
+| 21 | PaymentsService | recordTransferPending({ ... }) | Y | backend/src/services/paymentsService.js:347 (gọi ở companyPracticePaymentService.js:127) |
+
+Message trả về (5, 7, 9–11, 13, 15–17, 22–25) không gọi hàm nên không liệt kê. Sơ đồ có 25 message.
+
+Route gọi thẳng service (không có controller). Sau `201 Created`, `BuyPracticeDialog` điều hướng sang `/checkout?type=company_practice&practiceId=...`; trang `Checkout` gọi `handlePay` khi ứng viên xác nhận đơn.
+
+**Đã lược bỏ:** `authJwt`, `requireRole("customer")`, `requireVerifiedEmail`, `mutationLimit`, `asyncHandler` (middleware); `isPracticeOnSale`, `assertId` (kiểm tra inline, thể hiện bằng guard 400); `Company.findById(...).select("practiceFeeRate")` và `planLearningPathMoney` (đọc phí, chia tiền từng vòng — phụ trợ tính `shareAmount` / `platformFee`); `runInTransaction`, `CompanyPractice.deleteOne` khi không có transaction, bắt lỗi `11000` → 409; `notifyCompanyPractice("purchased")` (thông báo); `candidatePracticeDTO`. Trong `checkoutCompanyPractice`: `loadPracticeForCandidate` (đọc lại gói), `Payment.findOne` (dùng lại mã còn hạn), `expireCompanyPracticeTransferIfNeeded`, `generatePiOrderRef` + `CompanyPractice.updateOne({ paymentRef })` (compare-and-set mã PI), `practiceView` — gộp trong message "ghi nhận chờ chuyển khoản" (`recordTransferPending`) theo yêu cầu; các nhánh 409 của checkout (gói đã thanh toán / không ở `pending_payment` / giao dịch đang đối soát). Bước "xem quy trình" (`GET /api/jobs/:id`, `getPublicJob` trả `practice.roundCount`, `price`) và bước báo đã chuyển khoản (`PATCH /:id/submit-transfer`) không vẽ.
+
+**Lệch với mô tả use case:** "mua / bắt đầu gói" là hai request riêng: `POST /api/jobs/:id/practice` (tạo `CompanyPractice` `pending_payment` + các vòng `locked`) rồi `POST /api/company-practices/:id/checkout` (sinh mã PI, Payment `company_practice` pending). Gói chỉ `active` (vòng 1 `open`) khi SePay webhook hoặc Admin xác nhận tiền (`confirmCompanyPracticeTransfer`), không thuộc luồng này. Để giữ ≤ 26 message, các nhánh lỗi 400 / 404 / 409 của `purchaseCompanyPractice` gộp thành 1 guard đặt sau 3 truy vấn; trong code, kiểm tra "chưa đồng ý / chưa chọn CV" (400) chạy trước khi đọc DB, các kiểm tra còn lại chạy ngay sau truy vấn tương ứng.
+
+**[ĐỀ XUẤT]:** không có.
+
+### 3.29.4 Schedule Practice Round — đối chiếu message với code
+
+| STT | Class | Phương thức | Có trong code? | Vị trí |
+|:----|:------|:------------|:---------------|:-------|
+| 1 | CompanyPracticeDetail | submit(e) | Y | frontend/src/app/pages/company/CompanyPractices.jsx:47 (`ScheduleForm`, form xếp lịch trong trang `CompanyPracticeDetail`, :298) |
+| 2 | CompanyRouter | POST /api/company/practices/:id/rounds/:rid/schedule(body) | Y | backend/src/routes/company.js:75 |
+| 3 | CompanyPracticeRoundsService | proposeRoundSchedule(companyId, userId, practiceId, roundId, body) | Y | backend/src/services/companyPracticeRoundsService.js:77 |
+| 4 | CompanyPracticeRound | exists({ _id: { $ne }, jobPostId, date, timeSlot, status }) | Y | backend/src/services/companyPracticeRoundsService.js:94 |
+| 6 | BookingConflictService | findCandidateBookingConflict(candidateId, { date, timeSlot, durationMinutes, excludeRoundId }) | Y | backend/src/services/bookingConflictService.js:42 (gọi ở companyPracticeRoundsService.js:98) |
+| 10 | CompanyPracticeRound | findOneAndUpdate({ _id, status }, { $set: { status: "proposed", ... } }) | Y | backend/src/services/companyPracticeRoundsService.js:105 |
+| 12 | CompanyPracticeRoundEvents | logRoundEvent(roundId, { type: "proposed", ... }) | Y | backend/src/services/companyPracticeRoundEvents.js:45 (gọi ở companyPracticeRoundsService.js:116; `type` là `rescheduled` khi đổi lịch) |
+| 16 | PracticeDetail | send(accept = true) | Y | frontend/src/app/pages/practice/PracticeDetail.jsx:30 (`RoundResponse` trong trang `PracticeDetail`, :274) |
+| 17 | CompanyPracticesRouter | POST /api/company-practices/:id/rounds/:rid/respond(body) | Y | backend/src/routes/companyPractices.js:73 |
+| 18 | CompanyPracticeRoundsService | respondRoundSchedule(userId, practiceId, roundId, body) | Y | backend/src/services/companyPracticeRoundsService.js:128 |
+| 19 | BookingConflictService | findCandidateBookingConflict(userId, { date, timeSlot, durationMinutes, excludeRoundId }) | Y | backend/src/services/bookingConflictService.js:42 (gọi ở companyPracticeRoundsService.js:138) |
+| 21 | CompanyPracticeRound | findOneAndUpdate({ _id, status: "proposed", date, timeSlot }, { $set: { status: "scheduled", ... } }) | Y | backend/src/services/companyPracticeRoundsService.js:144 |
+| 23 | CompanyPracticeRoundEvents | logRoundEvent(roundId, { type: "confirmed", ... }) | Y | backend/src/services/companyPracticeRoundEvents.js:45 (gọi ở companyPracticeRoundsService.js:154) |
+
+Message trả về (5, 7–9, 11, 13–15, 20, 22, 24–26) không gọi hàm nên không liệt kê. Sơ đồ có 26 message.
+
+Route gọi thẳng service (không có controller). `findCandidateBookingConflict` xét cả Booking đang hoạt động lẫn vòng luyện `proposed` / `scheduled` của ứng viên, bỏ chính vòng đang xếp qua `excludeRoundId`. `logRoundEvent` ghi `$push` vào `CompanyPracticeRound.events` (lịch sử dùng khi tranh chấp), vẽ một message theo quy ước.
+
+**Đã lược bỏ:** `authJwt`, `requireCompanyModerator`, `companyModeratorAuditLog`, `requireRole("customer")`, `mutationLimit`, `asyncHandler` (middleware); `assertId`, `cleanText`, `isBookingSlotInFuture` (kiểm tra inline, thể hiện bằng guard). Bước tải gói / vòng gộp vào message gọi service (không mang nghĩa nghiệp vụ riêng): phía HR `loadRoundForCompany` (`CompanyPractice.findOne({ _id, companyId })` :62, `CompanyPracticeRound.findOne` :64), phía ứng viên `loadRoundForCandidate` → `loadPracticeForCandidate` (`CompanyPractice.findOne({ _id, candidateId })`, `CompanyPracticeRound.findOne` :54); vì vậy bỏ lifeline / class `CompanyPractice` và `CompanyPracticeRound.findOne`. Phía HR: nhánh 404 không tìm thấy gói / vòng; guard lỗi gộp 400 (ngày giờ sai định dạng, cách hiện tại < 60 phút) và 409 (gói chưa `active`, vòng không ở `open`/`proposed`, giờ ứng viên đã từ chối trong `declines`, giờ đã xếp cho ứng viên khác cùng tin, ứng viên trùng lịch) thành 1 alt đặt sau 2 truy vấn — trong code kiểm tra trạng thái (409) và định dạng / thời gian (400) chạy trước `exists` và `findCandidateBookingConflict`. Phía ứng viên: mọi nhánh 409 (trùng lịch với `candidateConflictMessage`, gói không còn hoạt động, vòng không có lịch chờ xác nhận, đã quá giờ hẹn, unique index `11000` khi giờ vừa được chốt cho ứng viên khác, lịch vừa bị đổi); `actorNameOf`; `notifyCompanyPractice("proposed" | "confirmed")` (thông báo + email); `roundDTO`. Nhánh ứng viên báo không tham gia (`{ accept: false, reason }` → vòng về `open`, `$push declines`, `logRoundEvent("declined")`) và việc xử lý lịch chưa trả lời khi tới giờ (`expireUnansweredProposals`, companyPracticeRoundsService.js:182, chạy trong `bookingStaleSweepJob`: lịch gửi trước ≥ 24h thì vòng `done` + `not_passed`, không hoàn tiền; gửi sát giờ hơn thì vòng về `open` chờ HR xếp lại, A-04, `proposalForfeitsIfUnanswered` trong utils/practiceProposal.js) không vẽ.
+
+**Lệch với mô tả use case:** code không kiểm tra lịch rảnh của công ty. HR tự chọn giờ bất kỳ (`proposeRoundSchedule`, chú thích file: "Giờ do công ty tự sắp, không theo khung giờ khai báo"), chỉ cần cách hiện tại ≥ 60 phút (`PRACTICE_MIN_LEAD_MINUTES`). `utils/availability.js` với `openWhenUndeclared: false` không còn được gọi ở luồng gói luyện (chỉ `bookingsService.js:446` dùng, với `openWhenUndeclared: true`). Luồng xếp lịch là HR đề xuất → ứng viên xác nhận (đề xuất (av), 03/12/2026), không phải ứng viên tự chọn giờ; không tạo Booking (quyết định F1).
+
+**[ĐỀ XUẤT]:** không có.
+
+### 3.29.6 Record Round Outcome — đối chiếu message với code
+
+| STT | Class | Phương thức | Có trong code? | Vị trí |
+|:----|:------|:------------|:---------------|:-------|
+| 1 | CompanyPracticeDetail | submit(e) | Y | frontend/src/app/pages/company/CompanyPractices.jsx:150 (`OutcomeForm`, form chấm vòng trong trang `CompanyPracticeDetail`, :323) |
+| 2 | CompanyRouter | PATCH /api/company/practices/:id/rounds/:rid/outcome(body) | Y | backend/src/routes/company.js:78 |
+| 3 | CompanyPracticeOutcomeService | recordRoundOutcome(companyId, userId, practiceId, roundId, body) | Y | backend/src/services/companyPracticeOutcomeService.js:229 |
+| 4 | CompanyPractice | findOne({ _id: practiceId, companyId }) | Y | backend/src/services/companyPracticeOutcomeService.js:46 (trong `loadCompanyPractice`) |
+| 6 | CompanyPracticeRound | findOne({ _id: roundId, practiceId }) | Y | backend/src/services/companyPracticeOutcomeService.js:54 (trong `loadCompanyRound`) |
+| 12 | CompanyPracticeRound | findOneAndUpdate({ _id, status: "scheduled" }, { $set: { status: "done", ... } }) | Y | backend/src/services/companyPracticeOutcomeService.js:249 |
+| 14 | CompanyPracticeRoundEvents | logRoundEvent(roundId, { type: "outcome_recorded", ... }) | Y | backend/src/services/companyPracticeRoundEvents.js:45 (gọi ở companyPracticeOutcomeService.js:255) |
+| 16 | CompanyPracticeEarningsService | tryCreditCompanyForRound(roundId) | Y | backend/src/services/companyPracticeEarningsService.js:34 (gọi trong `afterRoundDone`, companyPracticeOutcomeService.js:213) |
+| 17 | Company | updateOne({ _id: companyId }, { $inc: { finance.clearingBalance, finance.totalEarned } }) | Y | backend/src/services/companyPracticeEarningsService.js:57 |
+| 20 | CompanyPracticeRound | findOneAndUpdate({ practiceId, order + 1, status: "locked" }, { $set: { status: "open" } }) | Y | backend/src/services/companyPracticeOutcomeService.js:215 (trong `afterRoundDone`) |
+| 22 | CompanyPractice | updateOne({ _id, status: "active" }, { $set: { status: "completed" } }) | Y | backend/src/services/companyPracticeOutcomeService.js:223 (trong `afterRoundDone`) |
+
+Message trả về (5, 7–11, 13, 15, 18–19, 21, 23–26) không gọi hàm nên không liệt kê. Sơ đồ có 26 message.
+
+Route gọi thẳng service (không có controller). Bước 16–23 nằm trong `afterRoundDone(practice, round)` (companyPracticeOutcomeService.js:210, cũng được dùng khi ghi ứng viên vắng và khi lịch hết hạn chưa trả lời mà đã báo trước ≥ 24h, `expireUnansweredProposals`); sơ đồ vẽ thẳng các bước bên trong, không vẽ lời gọi nội bộ này. Tiền ghi có vào `finance.clearingBalance` của công ty = `shareAmount − platformFee` của vòng (`companyNetFromRound`), sau `PRACTICE_EARNINGS_HOLD_DAYS` (3 ngày) job `releaseEligibleCompanyEarnings` mới chuyển sang `availableBalance`.
+
+**Đã lược bỏ:** `authJwt`, `requireCompanyModerator`, `companyModeratorAuditLog`, `asyncHandler` (middleware); `assertId`, `isBookingAtOrPastStart`, `cleanText`, `cleanList` (kiểm tra inline, thể hiện bằng guard; nhánh 404 không tìm thấy gói / vòng và 409 gói chưa `active` / vòng chưa `scheduled` / chưa tới giờ gộp thành 1 nhánh để giữ ≤ 26 message); `validateRubricScores` gồm `CompanyRubric.findById(round.rubricId)` (đọc tiêu chí để kiểm điểm chấm, gộp vào guard 400); trong `tryCreditCompanyForRound`: `CompanyPracticeRound.findById`, `CompanyPracticeRound.updateOne` đánh dấu `companyEarningsCreditedAt` / `earningsClearAt`, `runInTransaction`, nhánh `net ≤ 0`; `CompanyPracticeRound.countDocuments` (đếm vòng còn lại, thể hiện bằng guard opt "Vòng cuối"); `scheduleCompetencyRecompute` (gộp lại hồ sơ năng lực ứng viên, chạy nền); `actorNameOf`; `notifyCompanyPractice("result")` (thông báo ứng viên); `getCompanyPractice` (đọc lại gói + ứng viên + CV để trả response).
+
+**Lệch với mô tả use case:** "vắng" không đi qua endpoint này. Ghi vắng là request riêng `POST /api/company/practices/:id/rounds/:rid/no-show { party }` (`recordRoundNoShow`, companyPracticeOutcomeService.js:291): ứng viên vắng (sau 5 phút từ giờ bắt đầu, ứng viên chưa vào phòng) → vòng `done` + `not_passed`, vẫn ghi có công ty qua `afterRoundDone`; công ty vắng → vòng về `open` (`reopenRoundAsCompanyNoShow`), không ghi có. Endpoint `outcome` chỉ nhận `passed` / `not_passed`. Ghi có tiền cho công ty có nằm trong luồng (đồng bộ, ngay khi vòng `done`).
+
+**[ĐỀ XUẤT]:** không có.
+
+### 3.30.1 Book Mentor — đối chiếu message với code
+
+| STT | Class | Phương thức | Có trong code? | Vị trí |
+|:----|:------|:------------|:---------------|:-------|
+| 1 | Checkout | handlePay() | Y | frontend/src/app/pages/booking/Checkout.jsx:1486 (mỗi slot gọi `createBooking` ở dòng 1746) |
+| 2 | BookingsRouter | POST /api/bookings(body) | Y | backend/src/routes/bookings.js:12 |
+| 3 | BookingsController | create(req, res) | Y | backend/src/controllers/bookingsController.js:33 |
+| 4 | BookingsService | createBooking(userId, body) | Y | backend/src/services/bookingsService.js:559 |
+| 5 | Mentor | findOne({ $or: [{ publicId }, { _id }] }) | Y | backend/src/services/bookingsService.js:590 |
+| 9 | BookingsService | mentorSlotClosedReason(mentor, date, timeSlot) | Y | backend/src/services/bookingsService.js:445 (gọi ở dòng 652) |
+| 12 | Booking | findOne({ mentorId, date, timeSlot, status }) | Y | backend/src/services/bookingsService.js:721 |
+| 14 | BookingConflictService | findCandidateBookingConflict(userId, { date, timeSlot, durationMinutes }) | Y | backend/src/services/bookingConflictService.js:42 (gọi ở bookingsService.js:813) |
+| 18 | CouponService | reserveCouponUsage(couponId, userId, { referenceModel: "Booking", referenceId: bookingId, expiresAt }) | Y | backend/src/services/couponService.js:69 (gọi ở bookingsService.js:901) |
+| 20 | Booking | create({ _id: bookingId, ... }) | Y | backend/src/services/bookingsService.js:936 |
+| 22 | PaymentsService | recordTransferPending({ userId, type: "booking", ... }) | Y | backend/src/services/paymentsService.js:347 (gọi ở bookingsService.js:1093) |
+
+Message trả về (6–8, 10, 11, 13, 15–17, 19, 21, 23–26) không gọi hàm nên không liệt kê.
+
+**Đã lược bỏ:** `authJwt`, `requireVerifiedEmail`, `asyncHandler` (middleware); `User.findById` + `enforceExpiry` + `resolvePlanPerkDiscountRate` (đọc gói để tính ưu đãi 5%/10%), `User.findById` tài khoản mentor, `Mentor.updateOne` tự bật `available`; `normalizeBookingDate`, `parseBookingDateTime`, `isBookingSlotInFuture`, `resolveBookingPlatformFeeRate`, `validateCoupon` (tính giá và kiểm tra ngày giờ, ghi ở note và guard 400); nhánh `mentorshipRequestId` (`resolveRequestBooking`), nhánh credit đổi mentor (`validateRebookCreditApply`, chiếm credit bằng `Booking.updateOne` có điều kiện trước khi tạo, booking `paid` ngay); `releaseHolds` / `releaseCouponReservation` nhả mã giảm giá và credit khi `Booking.create` lỗi; các lệnh `Coupon.updateOne` / `Coupon.findById` bên trong `reserveCouponUsage`; nhánh 400 khi không giữ được mã (ghi bằng note ở message 19, không vẽ nhánh riêng để sơ đồ trong giới hạn số message); nhánh slot trùng là booking `pending` của chính ứng viên (cập nhật `paymentRef` / coupon, giữ chỗ mã mới bằng `reserveCouponUsage` ở dòng 770, rồi trả lại booking cũ) và nhánh booking trùng đã hết hạn CK (`expireBookingTransferIfNeeded`); kiểm tra `paymentRef` của người khác (`Booking.findOne`, 409) và tối đa 5 slot một đơn (`Booking.countDocuments`, 400); chặn booking có phí khi thiếu JaaS ở production (503). Truy vấn `Booking.find` + `CompanyPracticeRound.find` bên trong `findCandidateBookingConflict`. Guard 400 gộp các kiểm tra mentor tạm ngưng / chưa duyệt (chạy ngay sau message 5) với kiểm tra ngày giờ.
+
+**Lệch so với tên gọi use case:** mã `PI…` do FE sinh và gửi lên làm `orderNum`; đặt nhiều slot là nhiều lần `POST /api/bookings` dùng chung một mã PI (SePay gộp thành `booking_group`). Booking tạo ở `pending` / `paymentStatus: "pending"`; mentor không cần xác nhận riêng, khi SePay hoặc admin xác nhận tiền thì booking chuyển `confirmed`. `_id` của booking sinh trước để giữ chỗ mã giảm giá cho đúng đơn này (`usedBy[].status = "reserved"`) trước khi tạo; mã chỉ chốt `used` khi thanh toán thành công, đơn hết hạn CK thì chỗ giữ tự nhả.
+
+**[ĐỀ XUẤT]:** không có.
+
+### 3.30.7 Complete Booking & Save Notes — đối chiếu message với code
+
+| STT | Class | Phương thức | Có trong code? | Vị trí |
+|:----|:------|:------------|:---------------|:-------|
+| 1 | MentorMeetingDetail | handleCompleteSession() | Y | frontend/src/app/pages/mentor/MentorMeetingDetail.jsx:435 |
+| 2 | BookingsRouter | PATCH /api/bookings/:id/complete() | Y | backend/src/routes/bookings.js:23 |
+| 3 | BookingsController | completeForMentor(req, res) | Y | backend/src/controllers/bookingsController.js:57 |
+| 4 | BookingsService | completeMentorBooking(mentorUserId, id) | Y | backend/src/services/bookingsService.js:1761 |
+| 5 | Booking | findOne({ _id, mentorId }) | Y | backend/src/services/bookingsService.js:1767 |
+| 9 | BookingsService | hasOpenNoShowDispute(bookingId) | Y | backend/src/services/bookingsService.js:2580 (gọi ở dòng 1807; bên trong `Report.countDocuments({ targetType: "booking", targetId, reason: "no_show", status: { $in: ["pending", "reviewing"] } })`, dòng 2582) |
+| 12 | Booking | save() | Y | backend/src/services/bookingsService.js:1817 |
+| 14 | MentorEarningsService | tryCreditMentorForCompletedBooking(bookingId) | Y | backend/src/services/mentorEarningsService.js:51 (gọi ở bookingsService.js:1821) |
+| 15 | Mentor | updateOne({ _id }, { $inc: { "finance.clearingBalance", "finance.totalEarned" } }) | Y | backend/src/services/mentorEarningsService.js:83 |
+| 19 | MentorSessionFeedback | handleSubmit() | Y | frontend/src/app/pages/mentor/MentorSessionFeedback.jsx:62 |
+| 20 | BookingsRouter | PATCH /api/bookings/:id/notes(body) | Y | backend/src/routes/bookings.js:24 |
+| 21 | BookingsController | updateNotesForMentor(req, res) | Y | backend/src/controllers/bookingsController.js:113 |
+| 22 | BookingsService | updateMentorNotes(mentorUserId, id, body) | Y | backend/src/services/bookingsService.js:2085 |
+| 23 | Booking | save() | Y | backend/src/services/bookingsService.js:2098 |
+
+Message trả về (6–8, 10, 11, 13, 16–18, 24–26) không gọi hàm nên không liệt kê.
+
+**Đã lược bỏ:** `authJwt`, `requireMentor`, `asyncHandler` (middleware); `getMentorByUserId` (`Mentor.findOne({ userId })`, lấy hồ sơ mentor để kiểm quyền sở hữu, 404 nếu không có); nhánh 404 "Không tìm thấy booking" sau message 5 (bỏ để sơ đồ trong giới hạn 26 message sau khi thêm kiểm tra tranh chấp vắng mặt; message 6 vẫn ghi `booking | null`); `isBookingAtOrPastStart`, `parseBookingDateTime` (kiểm tra giờ, thể hiện bằng guard 400); `Report.countDocuments` bên trong `hasOpenNoShowDispute` (ghi ở cột Vị trí message 9); `promoteSessionCaptureToKnowledge` (chuyển nháp ghi chú live thành `MentorKnowledge`); trong `tryCreditMentorForCompletedBooking`: `Booking.findById`, `mentorNetFromBooking` (mentorEarningsService.js:21, gọi ở dòng 61, tính net = `totalAmount − platformFee`, ghi bằng note cạnh message 15), `runInTransaction` và `Booking.updateOne` đánh dấu `mentorEarningsCreditedAt` / `earningsClearAt` (+7 ngày) / `earningsNetAmount` cùng transaction với message 15 (gộp vào guard `opt`); message trả về của `Mentor.updateOne` (kết quả không dùng); `notifyMentorBooking` báo thu nhập; `booking.populate`, `toPublicBooking`. Ở luồng ghi chú: kiểm tra `notes` rỗng (400), `Booking.findOne({ _id, mentorId })` (dòng 2094, 404), `notifyBookingOwner` và `sendMentorFeedbackEmail` gửi nhận xét cho học viên.
+
+**Lệch so với tên gọi use case:** "hoàn thành" và "lưu ghi chú" là hai thao tác, hai trang, hai endpoint riêng (`/complete` trên trang chi tiết buổi, `/notes` trên trang phản hồi buổi); `PATCH /notes` không yêu cầu buổi đã `completed`. Thu nhập vào `clearingBalance` (chưa rút được), sau 7 ngày `earningsClearanceJob` mới chuyển sang `availableBalance`. Buổi chưa thanh toán (`paymentStatus` khác `paid`) vẫn hoàn thành được nhưng không ghi thu nhập. Học viên đã báo mentor vắng mặt mà mentor có check-in thì hệ thống mở `Report` `no_show` cho Admin (`processBookingNoShow` → `openNoShowDispute`); khi báo cáo còn `pending` / `reviewing`, mentor không đánh dấu hoàn thành được (409) và buổi cũng không tự hoàn thành (`maybeAutoCompleteStaleBooking`).
+
+**[ĐỀ XUẤT]:** không có.

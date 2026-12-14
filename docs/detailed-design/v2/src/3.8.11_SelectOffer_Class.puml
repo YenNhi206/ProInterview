@@ -1,0 +1,45 @@
+@startuml
+!include _style_class.iuml
+
+class "MentorshipRequests" <<Page>> {
+  -request: Object
+  -confirmation: Object
+  -busy: Boolean
+  +action(fn: Function, message: String): Promise<void>
+}
+
+class "MentorshipRequestsRouter" <<Router>> {
+  +POST /api/mentorship-requests/:id/offers/:offerId/select(): Response
+}
+
+class "MentorshipRequestsService" <<Service>> {
+  +selectOffer(actor: Actor, requestId: String, offerId: String): Promise<MentorshipRequest>
+}
+
+class "NotificationDeliveryService" <<Service>> {
+  +deliverNotification(userId: ObjectId, payload: Object): Promise<Object>
+}
+
+class "MentorshipRequest" <<Entity>> {
+  +userId: ObjectId
+  +status: String
+  +offers: Array
+  +selectedOfferId: ObjectId
+  +selectedMentorId: ObjectId
+  +findById(id: ObjectId): Promise<MentorshipRequest | null>
+  +findOneAndUpdate(filter: Object, update: Object, options: Object): Promise<MentorshipRequest | null>
+}
+
+class "Mentor" <<Entity>> {
+  +userId: ObjectId
+  +isActive: Boolean
+  +isVerified: Boolean
+  +findOne(filter: Object): Promise<Mentor | null>
+}
+
+"MentorshipRequests" ..> "MentorshipRequestsRouter" : Uses
+"MentorshipRequestsRouter" ..> "MentorshipRequestsService" : Uses
+"MentorshipRequestsService" ..> "NotificationDeliveryService" : Uses
+"MentorshipRequestsService" ..> "MentorshipRequest" : Uses
+"MentorshipRequestsService" ..> "Mentor" : Uses
+@enduml

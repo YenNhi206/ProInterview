@@ -1,0 +1,40 @@
+@startuml
+!include _style_class.iuml
+
+class "CVAnalysis" as CVAnalysisPage <<Page>> {
+  -cvFile: File
+  -jdFile: File
+  +handleAnalyze(): Promise<void>
+}
+
+class "CvMatchRouter" <<Router>> {
+  +POST /api/cv/analyze/suggestions(body: AnalyzeJdForm): Response
+}
+
+class "CvAnalysisRunService" <<Service>> {
+  +startAnalysisRun(params: StartRunParams): Promise<String>
+  +finishAnalysisRun(analysisId: String, result: RunResult): Promise<FinishRunResult>
+}
+
+class "CvAnalyzer" <<External>> {
+  +POST /analyze/suggestions(resume: File, jd: File): MatchSuggestionsResult
+}
+
+class "CVAnalysis" as CVAnalysisEntity <<Entity>> {
+  +userId: ObjectId
+  +mode: String
+  +tier: String
+  +status: String
+  +cvFileName: String
+  +jdFileName: String
+  +planAtTime: String
+  +quotaCharged: Boolean
+  +result: Object
+  +create(doc: Object): Promise<CVAnalysis>
+}
+
+CVAnalysisPage ..> "CvMatchRouter" : Uses
+"CvMatchRouter" ..> "CvAnalysisRunService" : Uses
+"CvMatchRouter" ..> "CvAnalyzer" : Uses
+"CvAnalysisRunService" ..> CVAnalysisEntity : Uses
+@enduml

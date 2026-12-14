@@ -1,0 +1,62 @@
+@startuml
+!include _style_class.iuml
+
+class "PaymentsRouter" <<Router>> {
+  +POST /api/payments/webhook/sepay(body: SepayWebhookBody): Response
+}
+
+class "PaymentsController" <<Controller>> {
+  +webhookSepay(req: Request, res: Response): Promise<void>
+}
+
+class "SepayWebhookService" <<Service>> {
+  +handleSepayWebhook(body: SepayWebhookBody, authHeader: String): Promise<SepayResult>
+  +verifySepayAuthorization(headerValue: String): Boolean
+  -findPendingTargets(orderRef: String): Promise<Array>
+}
+
+class "PaymentsService" <<Service>> {
+  +confirmSubscriptionTransferByAdmin(paymentId: String, options: Object): Promise<ConfirmResult>
+}
+
+class "SepayWebhookEvent" <<Entity>> {
+  +sepayId: String
+  +transferType: String
+  +transferAmount: Number
+  +orderRef: String
+  +status: String
+  +entityType: String
+  +entityId: String
+  +processedAt: Date
+  +findOne(filter: Object): Promise<SepayWebhookEvent | null>
+  +findOneAndUpdate(filter: Object, update: Object, options: Object): Promise<SepayWebhookEvent>
+}
+
+class "Payment" <<Entity>> {
+  +userId: ObjectId
+  +type: String
+  +amount: Number
+  +provider: String
+  +providerRef: String
+  +status: String
+  +paidAt: Date
+  +find(filter: Object): Promise<Payment[]>
+  +updateOne(filter: Object, update: Object): Promise<UpdateResult>
+}
+
+class "User" <<Entity>> {
+  +plan: String
+  +planExpiresAt: Date
+  +quota: Object
+  +planQueue: Array
+  +findOneAndUpdate(filter: Object, update: Object, options: Object): Promise<User | null>
+}
+
+"PaymentsRouter" ..> "PaymentsController" : Uses
+"PaymentsController" ..> "SepayWebhookService" : Uses
+"SepayWebhookService" ..> "PaymentsService" : Uses
+"SepayWebhookService" ..> "SepayWebhookEvent" : Uses
+"SepayWebhookService" ..> "Payment" : Uses
+"PaymentsService" ..> "Payment" : Uses
+"PaymentsService" ..> "User" : Uses
+@enduml
