@@ -9,10 +9,14 @@ class "MentorshipRequests" <<Page>> {
 }
 
 class "MentorshipRequestsRouter" <<Router>> {
+  +mentorshipRequestsRouter: Router
+  -service: MentorshipRequestsService
   +POST /api/mentorship-requests/:id/offers(body: OfferBody): Response
 }
 
 class "MentorshipRequestsService" <<Service>> {
+  -offerInput: Joi.ObjectSchema
+  -MentorshipRequest: Model<MentorshipRequest>
   +sendOffer(actor: Actor, requestId: String, body: OfferBody): Promise<MentorshipRequest>
 }
 

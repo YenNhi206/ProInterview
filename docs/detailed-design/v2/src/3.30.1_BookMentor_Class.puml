@@ -10,27 +10,41 @@ class "Checkout" <<Page>> {
 }
 
 class "BookingsRouter" <<Router>> {
+  +bookingsRouter: Router
+  -BookingsController: BookingsController
   +POST /api/bookings(body: CreateBookingBody): Response
 }
 
 class "BookingsController" <<Controller>> {
+  -bookingsService: BookingsService
   +create(req: Request, res: Response): Promise<void>
 }
 
 class "BookingsService" <<Service>> {
+  -SESSION_TYPES: Set<String>
+  -Booking: Model<Booking>
+  -Mentor: Model<Mentor>
+  -User: Model<User>
   +createBooking(userId: String, body: CreateBookingBody): Promise<BookingResult>
   +mentorSlotClosedReason(mentor: Mentor, date: String, timeSlot: String): String
 }
 
 class "BookingConflictService" <<Service>> {
+  -ACTIVE_BOOKING_STATUSES: Array<String>
+  -Booking: Model<Booking>
+  -CompanyPracticeRound: Model<CompanyPracticeRound>
   +findCandidateBookingConflict(userId: ObjectId, slot: Object): Promise<Object | null>
 }
 
 class "CouponService" <<Service>> {
+  -Coupon: Model<Coupon>
+  +COUPON_RESERVED_ERROR: String
+  +COUPON_USED_ERROR: String
   +reserveCouponUsage(couponId: ObjectId, userId: ObjectId, meta: Object): Promise<ReserveResult>
 }
 
 class "PaymentsService" <<Service>> {
+  -Payment: Model<Payment>
   +recordTransferPending(input: TransferPendingInput): Promise<LedgerResult>
 }
 

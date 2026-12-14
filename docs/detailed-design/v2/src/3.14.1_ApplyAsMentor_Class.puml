@@ -8,19 +8,29 @@ class "Profile" <<Page>> {
 }
 
 class "MentorsRouter" <<Router>> {
+  +mentorsRouter: Router
+  -MentorsController: MentorsController
   +POST /api/mentors/apply(body: MentorApplyBody): Response
 }
 
 class "MentorsController" <<Controller>> {
+  -mentorMeService: MentorMeService
   +apply(req: Request, res: Response): Promise<void>
 }
 
 class "MentorMeService" <<Service>> {
+  +MENTOR_PENDING_NOTIFICATION_TITLE: String = "Đăng ký mentor — đang chờ duyệt"
+  +MENTOR_APPLICATION_ADMIN_URL: String = "/admin/mentors/pending"
+  -User: Model<User>
+  -Mentor: Model<Mentor>
+  -Notification: Model<Notification>
   +applyForMentor(userId: ObjectId, body: MentorApplyBody): Promise<ApplyMentorResult>
   +ensureMentorPendingNotification(userId: ObjectId): Promise<Notification | null>
 }
 
 class "NotificationDeliveryService" <<Service>> {
+  -Notification: Model<Notification>
+  -User: Model<User>
   +notifyActiveAdmins(payload: NotificationPayload): Promise<Number>
 }
 

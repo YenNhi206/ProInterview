@@ -9,16 +9,24 @@ class "LearningPathDetail" <<Page>> {
 }
 
 class "LearningPathsRouter" <<Router>> {
+  +learningPathsRouter: Router
+  -service: LearningPathsService
   +POST /api/learning-paths/:id/accept(body: AcceptBody): Response
   +POST /api/learning-paths/:id/request-revision(body: RevisionBody): Response
 }
 
 class "LearningPathsService" <<Service>> {
+  -acceptInput: Joi.ObjectSchema
+  -revisionInput: Joi.ObjectSchema
+  -LearningPath: Model<LearningPath>
+  -Mentor: Model<Mentor>
   +acceptLearningPath(actor: Actor, pathId: String, body: AcceptBody): Promise<LearningPathDTO>
   +requestLearningPathRevision(actor: Actor, pathId: String, body: RevisionBody): Promise<LearningPathDTO>
 }
 
 class "NotificationDeliveryService" <<Service>> {
+  -Notification: Model<Notification>
+  -User: Model<User>
   +deliverNotification(userId: ObjectId, payload: Object): Promise<Object>
 }
 

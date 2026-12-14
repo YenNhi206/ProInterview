@@ -10,23 +10,35 @@ class "SessionSchedulePicker" <<Page>> {
 }
 
 class "LearningPathsRouter" <<Router>> {
+  +learningPathsRouter: Router
+  -sessionsService: LearningPathSessionsService
   +POST /api/learning-paths/:id/sessions/:sid/schedule(body: ScheduleBody): Response
 }
 
 class "LearningPathSessionsService" <<Service>> {
+  -PATH_BOOKING_SESSION_TYPES: Set<String>
+  -SLOT_HOLDING_STATUSES: Array<String>
+  -Booking: Model<Booking>
+  -LearningPathSession: Model<LearningPathSession>
   +scheduleLearningPathSession(actor: Actor, pathId: String, sessionId: String, body: ScheduleBody): Promise<ScheduleResult>
 }
 
 class "LearningPathSchedule" <<Service>> {
+  +LEARNING_PATH_SCHEDULE_BLOCK: Object
   +checkSessionSchedulable(path: LearningPath, sessions: Array, sessionId: String): ScheduleCheck
   +findSchedulableSession(path: LearningPath, sessions: Array): LearningPathSession | null
 }
 
 class "BookingConflictService" <<Service>> {
+  -ACTIVE_BOOKING_STATUSES: Array<String>
+  -Booking: Model<Booking>
+  -CompanyPracticeRound: Model<CompanyPracticeRound>
   +findCandidateBookingConflict(userId: ObjectId, slot: Object): Promise<Object | null>
 }
 
 class "NotificationDeliveryService" <<Service>> {
+  -Notification: Model<Notification>
+  -User: Model<User>
   +deliverNotification(userId: ObjectId, payload: Object): Promise<Object>
 }
 

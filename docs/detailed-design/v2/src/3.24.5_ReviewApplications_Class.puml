@@ -9,16 +9,22 @@ class "CompanyApplicationDetail" <<Page>> {
 }
 
 class "CompanyRouter" <<Router>> {
+  +companyRouter: Router
   +GET /api/company/applications/:id(): Response
   +PATCH /api/company/applications/:id/status(body: ApplicationStatusBody): Response
 }
 
 class "ApplicationsService" <<Service>> {
+  +APPLICATION_NOTE_MAX: Number = 1000
+  -STATUS_LABEL: Object
+  -Application: Model<Application>
   +getCompanyApplication(companyId: ObjectId, userId: ObjectId, appId: String): Promise<ApplicationDTO>
   +changeCompanyApplicationStatus(companyId: ObjectId, userId: ObjectId, appId: String, body: ApplicationStatusBody): Promise<ApplicationDTO>
 }
 
 class "NotificationDeliveryService" <<Service>> {
+  -Notification: Model<Notification>
+  -User: Model<User>
   +deliverNotification(userId: ObjectId, payload: Object): Promise<Object>
 }
 

@@ -9,18 +9,27 @@ class "MentorFinance" <<Page>> {
 }
 
 class "MentorRouter" <<Router>> {
+  +mentorRouter: Router
+  -MentorController: MentorController
   +POST /api/mentor/payout(body: PayoutBody): Response
 }
 
 class "MentorController" <<Controller>> {
+  -mentorDashboardService: MentorDashboardService
   +payout(req: Request, res: Response): Promise<void>
 }
 
 class "MentorDashboardService" <<Service>> {
+  -SUPPORTED_BANKS: Set<String>
+  -BANK_NAME_MIN: Number = 2
+  -BANK_NAME_MAX: Number = 80
+  -Mentor: Model<Mentor>
   +requestPayout(userId: String, body: PayoutBody): Promise<PayoutResult>
 }
 
 class "PayoutService" <<Service>> {
+  -Mentor: Model<Mentor>
+  -PayoutRequest: Model<PayoutRequest>
   +createMentorPayout(mentorId: ObjectId, amount: Number, options: Object): Promise<PayoutRequest>
 }
 

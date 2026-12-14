@@ -9,16 +9,24 @@ class "MentorLearningPathEditor" <<Page>> {
 }
 
 class "LearningPathsRouter" <<Router>> {
+  +learningPathsRouter: Router
+  -service: LearningPathsService
   +POST /api/learning-paths(body: CreatePathBody): Response
   +POST /api/learning-paths/:id/propose(): Response
 }
 
 class "LearningPathsService" <<Service>> {
+  +LEARNING_PATH_MIN_PRICE: Number = 10_000
+  -EDITABLE_STATUSES: Array<String>
+  -LearningPath: Model<LearningPath>
+  -LearningPathSession: Model<LearningPathSession>
   +createLearningPathDraft(actor: Actor, body: CreatePathBody): Promise<LearningPathDTO>
   +proposeLearningPath(actor: Actor, pathId: String): Promise<LearningPathDTO>
 }
 
 class "CompetencyFramework" <<Service>> {
+  -COMPETENCY_BY_KEY: Map<String, Object>
+  -DEPRECATED_KEYS: Set<String>
   +isValidCompetencyKey(key: String, options: Object): Boolean
 }
 

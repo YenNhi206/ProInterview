@@ -8,26 +8,41 @@ class "InterviewRoom" <<Page>> {
 }
 
 class "InterviewsRouter" <<Router>> {
+  +interviewsRouter: Router
+  -InterviewsController: InterviewsController
   +POST /api/interviews/sessions/:id/complete(body: CompleteSessionBody): Response
 }
 
 class "InterviewsController" <<Controller>> {
+  -InterviewSession: Model<InterviewSession>
   +completeSession(req: Request, res: Response): Promise<void>
 }
 
 class "InterviewEvaluationService" <<Service>> {
+  -DRAFT_CLAIM_STALE_MS: Number = 600000
+  -pendingDraftRuns: Set<Promise>
+  -InterviewSession: Model<InterviewSession>
+  -ModerationItem: Model<ModerationItem>
   +startDraftEvaluation(sessionId: ObjectId, options: Object): Promise<DraftResult>
 }
 
 class "InterviewQuestionService" <<Service>> {
+  -EVALUATION_KEY: String = "evaluation"
+  -SHRM_LEVELS: Array<String>
   +evaluateTranscripts(params: EvaluateParams): Promise<EvalResult>
 }
 
 class "RubricScoringService" <<Service>> {
+  +RUBRIC_SCORE_MAX: Number = 5
+  -ANSWER_MAX_CHARS: Number = 6000
+  -CompanyRubric: Model<CompanyRubric>
   +scoreCompanyRubrics(session: InterviewSession, opts: Object): Promise<ScoreResult>
 }
 
 class "LLMProvider" <<External>> {
+  -RETRYABLE_STATUS: Set<Number>
+  -MAX_RETRY_WAIT_MS: Number = 25000
+  -LLM_TOTAL_BUDGET_MS: Number = 60000
   +callLLM(system: String, user: String, opts: Object): Promise<String>
 }
 
@@ -51,7 +66,7 @@ class "ModerationItem" <<Entity>> {
   +priority: String
   +refs: Object
   +snapshot: Object
-  +findOneAndUpdate(filter: Object, update: Object, opts: Object): Promise<ModerationItem>
+  +findOneAndUpdate(filter: Object, update: Object, options: Object): Promise<ModerationItem | null>
 }
 
 "InterviewRoom" ..> "InterviewsRouter" : Uses

@@ -9,14 +9,24 @@ class "MentorCourseEdit" <<Page>> {
 }
 
 class "CoursesRouter" <<Router>> {
+  +coursesRouter: Router
+  -CoursesController: CoursesController
   +PATCH /api/courses/:id/publish(body: CoursePayload): Response
 }
 
 class "CoursesController" <<Controller>> {
+  -Course: Model<Course>
+  -Mentor: Model<Mentor>
   +publish(req: Request, res: Response): Promise<void>
 }
 
 class "CoursePrescreenService" <<Service>> {
+  +PRESCREEN_RULES: Object
+  -DIGEST_LIMIT: Number = 12000
+  -SEVERITY_PENALTY: Object
+  -PHONE_RE: RegExp
+  -EMAIL_RE: RegExp
+  -CONTACT_APP_RE: RegExp
   +schedulePrescreen(courseId: ObjectId, userId: ObjectId): Promise<Object | null>
 }
 

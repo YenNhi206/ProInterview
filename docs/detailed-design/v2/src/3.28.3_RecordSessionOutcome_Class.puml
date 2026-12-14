@@ -9,22 +9,34 @@ class "SessionOutcomeForm" <<Page>> {
 }
 
 class "LearningPathsRouter" <<Router>> {
+  +learningPathsRouter: Router
+  -sessionsService: LearningPathSessionsService
   +PATCH /api/learning-paths/:id/sessions/:sid/outcome(body: OutcomeBody): Response
 }
 
 class "LearningPathSessionsService" <<Service>> {
+  -outcomeInput: Joi.ObjectSchema
+  -Booking: Model<Booking>
+  -LearningPath: Model<LearningPath>
+  -LearningPathSession: Model<LearningPathSession>
   +recordLearningPathSessionOutcome(actor: Actor, pathId: String, sessionId: String, body: OutcomeBody): Promise<OutcomeResult>
 }
 
 class "CompetencyFramework" <<Service>> {
+  -FRAMEWORK: Object
   +suggestOutcome(scoresByKey: Object, sessionKeys: Array): String | null
 }
 
 class "CompetencyProfileService" <<Service>> {
+  +COMPETENCY_PROFILE_VERSION: String = "pr06-v1"
+  +LEVEL_WEIGHTS: Object
+  -CandidateProfile: Model<CandidateProfile>
   +scheduleCompetencyRecompute(userId: ObjectId): Promise<void> | null
 }
 
 class "NotificationDeliveryService" <<Service>> {
+  -Notification: Model<Notification>
+  -User: Model<User>
   +deliverNotification(userId: ObjectId, payload: Object): Promise<Object>
 }
 

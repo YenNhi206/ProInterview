@@ -14,23 +14,36 @@ class "PracticeDetail" <<Page>> {
 }
 
 class "CompanyRouter" <<Router>> {
+  +companyRouter: Router
+  -practiceRounds: CompanyPracticeRoundsService
   +POST /api/company/practices/:id/rounds/:rid/schedule(body: ProposeScheduleBody): Response
 }
 
 class "CompanyPracticesRouter" <<Router>> {
+  +companyPracticesRouter: Router
+  -rounds: CompanyPracticeRoundsService
   +POST /api/company-practices/:id/rounds/:rid/respond(body: RespondScheduleBody): Response
 }
 
 class "CompanyPracticeRoundsService" <<Service>> {
+  +PRACTICE_MIN_LEAD_MINUTES: Number = 60
+  -DATE_RE: RegExp
+  -TIME_RE: RegExp
+  -CompanyPracticeRound: Model<CompanyPracticeRound>
   +proposeRoundSchedule(companyId: ObjectId, userId: ObjectId, practiceId: String, roundId: String, body: ProposeScheduleBody): Promise<RoundDTO>
   +respondRoundSchedule(userId: ObjectId, practiceId: String, roundId: String, body: RespondScheduleBody): Promise<RoundDTO>
 }
 
 class "BookingConflictService" <<Service>> {
+  -ACTIVE_BOOKING_STATUSES: Array<String>
+  -Booking: Model<Booking>
+  -CompanyPracticeRound: Model<CompanyPracticeRound>
   +findCandidateBookingConflict(userId: ObjectId, slot: Object): Promise<Object | null>
 }
 
 class "CompanyPracticeRoundEvents" <<Service>> {
+  +ROUND_EVENT_LIMIT: Number = 300
+  -CompanyPracticeRound: Model<CompanyPracticeRound>
   +logRoundEvent(roundId: ObjectId, event: RoundEvent): Promise<void>
 }
 

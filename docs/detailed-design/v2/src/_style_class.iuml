@@ -18,4 +18,4 @@ skinparam defaultFontSize 11
 skinparam nodesep 40
 skinparam ranksep 50
 hide circle
-hide empty members
+' Mỗi class đủ 3 ngăn (tên + stereotype, thuộc tính, phương thức): không ẩn ngăn trống.

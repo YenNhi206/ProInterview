@@ -8,24 +8,36 @@ class "CompanyRubrics" <<Page>> {
 }
 
 class "CompanyRouter" <<Router>> {
+  +companyRouter: Router
+  -CompanyWorkspaceController: CompanyWorkspaceController
   +POST /api/company/rubrics(body: RubricBody): Response
   +POST /api/company/rubrics/:id/submit(): Response
 }
 
 class "CompanyWorkspaceController" <<Controller>> {
+  -RUBRIC_LEVELS: Array<String>
+  -RUBRIC_MAX_CRITERIA: Number = 10
+  -QuestionBank: Model<QuestionBank>
+  -CompanyRubric: Model<CompanyRubric>
   +createRubric(req: Request, res: Response): Promise<void>
   +submitRubric(req: Request, res: Response): Promise<void>
 }
 
 class "RoleCategories" <<Service>> {
+  -BY_KEY: Map<String, Object>
   +isValidRoleCategory(key: String): Boolean
 }
 
 class "CompetencyFramework" <<Service>> {
+  -COMPETENCY_BY_KEY: Map<String, Object>
+  -DEPRECATED_KEYS: Set<String>
   +isValidCompetencyKey(key: String, options: Object): Boolean
 }
 
 class "RubricReviewService" <<Service>> {
+  +RUBRIC_LEVEL_KEYS: Array<String>
+  -inflight: Set<Promise>
+  -CompanyRubric: Model<CompanyRubric>
   +scheduleRubricReview(rubricId: ObjectId, userId: ObjectId): Promise<void>
 }
 

@@ -8,14 +8,21 @@ class "Login" <<Page>> {
 }
 
 class "AuthRouter" <<Router>> {
+  -router: Router
+  -AuthController: AuthController
   +POST /api/auth/login(body: LoginBody): Response
 }
 
 class "AuthController" <<Controller>> {
+  -authService: AuthService
   +login(req: Request, res: Response): Promise<void>
 }
 
 class "AuthService" <<Service>> {
+  -MAX_FAILED_LOGINS: Number = 5
+  -LOCKOUT_MINUTES: Number = 15
+  -MAX_AUTH_SESSIONS: Number = 10
+  -User: Model<User>
   +loginUser(body: LoginBody, req: Request): Promise<LoginResult>
   +pushNewSession(user: User, req: Request): Object
   +issueAccessToken(user: User): AccessTokenResult

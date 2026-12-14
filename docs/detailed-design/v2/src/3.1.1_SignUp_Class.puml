@@ -9,18 +9,28 @@ class "Register" <<Page>> {
 }
 
 class "AuthRouter" <<Router>> {
+  -router: Router
+  -AuthController: AuthController
   +POST /api/auth/register(body: RegisterBody): Response
 }
 
 class "AuthController" <<Controller>> {
+  -authService: AuthService
   +register(req: Request, res: Response): Promise<void>
 }
 
 class "AuthService" <<Service>> {
+  -EMAIL_FORMAT_RE: RegExp
+  -SALT_ROUNDS: Number = 10
+  -VERIFY_TOKEN_DAYS: Number = 3
+  -User: Model<User>
+  -emailService: EmailService
   +registerUser(body: RegisterBody): Promise<RegisterResult>
 }
 
 class "EmailService" <<External>> {
+  -DEFAULT_SMTP_HOST: String = "smtp.gmail.com"
+  -transporterCache: Transporter | null
   +sendVerificationEmail(to: String, name: String, verifyUrl: String): Promise<void>
 }
 
