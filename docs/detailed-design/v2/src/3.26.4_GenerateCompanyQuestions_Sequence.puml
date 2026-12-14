@@ -16,34 +16,23 @@ P -> R : POST /api/company/questions/generate({ roleCategory, count })
 R -> C : generateQuestions(req, res)
 C -> RC : isValidRoleCategory(roleCategory)
 RC --> C : return true | false
-alt roleCategory không có trong danh sách / count ngoài 8–12
-  C --> P : return 400 Bad Request
-else Input hợp lệ
-  C -> S : generateCompanyQuestionDrafts({ companyId, roleCategory, count, userId })
-  alt LLM chưa cấu hình
-    S --> C : throw httpError(503)
-    C --> P : return 503 Service Unavailable
-  else LLM sẵn sàng
-    S -> DB : find({ orgId: companyId, roleCategory, status: { $ne: "rejected" } }).limit(30)
-    DB --> S : return existingQuestions
-    S -> PV : getActivePrompt(COMPANY_QUESTION_GEN_KEY)
-    PV --> S : return { version, template }
-    S -> LLM : callLLM(system, user, opts)
-    LLM --> S : return rawJson
-    alt LLM lỗi / không có câu hợp lệ sau khi chuẩn hóa
-      S --> C : throw httpError(502)
-      C --> P : return 502 Bad Gateway
-    else Có câu hợp lệ
-      S -> DB : find({ orgId: companyId, textHash: { $in: hashes } })
-      DB --> S : return takenHashes
-      loop Mỗi câu chưa trùng
-        S -> DB : create({ text, competencyId, orgId: companyId, source: "org_template", status: "draft", provenance: { promptVersion } })
-        DB --> S : return question
-      end
-      S --> C : return { questions, skippedDuplicates, promptVersion }
-      C --> P : return 201 Created
-      P --> A : hiển thị bộ câu nháp chờ duyệt
-    end
-  end
+note right of C : roleCategory không có trong danh sách / count ngoài 8–12 → 400 Bad Request
+C -> S : generateCompanyQuestionDrafts({ companyId, roleCategory, count, userId })
+note right of S : LLM chưa cấu hình → 503 Service Unavailable
+S -> DB : find({ orgId: companyId, roleCategory, status: { $ne: "rejected" } }).limit(30)
+DB --> S : return existingQuestions
+S -> PV : getActivePrompt(COMPANY_QUESTION_GEN_KEY)
+PV --> S : return { version, template }
+S -> LLM : callLLM(system, user, opts)
+LLM --> S : return rawJson
+note right of S : LLM lỗi / không có câu hợp lệ sau khi chuẩn hóa → 502 Bad Gateway
+S -> DB : find({ orgId: companyId, textHash: { $in: hashes } })
+DB --> S : return takenHashes
+loop Mỗi câu chưa trùng
+  S -> DB : create({ text, competencyId, orgId: companyId, source: "org_template", status: "draft", provenance: { promptVersion } })
+  DB --> S : return question
 end
+S --> C : return { questions, skippedDuplicates, promptVersion }
+C --> P : return 201 Created
+P --> A : hiển thị bộ câu nháp chờ duyệt
 @enduml

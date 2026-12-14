@@ -16,30 +16,22 @@ P -> R : POST /api/learning-paths(body)
 R -> S : createLearningPathDraft(actor, body)
 S -> CF : isValidCompetencyKey(shrmKey)
 CF --> S : return true | false
-alt Invalid input: mã năng lực ngoài bộ LP-01, quá 12 buổi, thiếu tên buổi, giá ngoài 0–100.000.000
-  S --> R : throw httpError(400)
-  R --> P : return 400 Bad Request
-else Valid input
-  S -> LP : create({ candidateId, mentorId, mentorshipRequestId, goal, totalAmount, status: "draft" })
-  LP --> S : return path
-  S -> LPS : insertMany(sessions: { pathId, order, attempt: 1, title, objectives, shrmKeys, shareAmount: 0 })
-  LPS --> S : return sessions
-  S --> R : return learningPath (draft)
-  R --> P : return 201 Created
-  P -> R : POST /api/learning-paths/:id/propose()
-  R -> S : proposeLearningPath(actor, pathId)
-  S -> B : findOne({ _id: assessmentId, sessionType: "assessment" })
-  B --> S : return assessment | null
-  alt Chưa có buổi / giá trọn gói < 10.000đ / buổi đánh giá 0đ chưa completed
-    S --> R : throw httpError(400)
-    R --> P : return 400 Bad Request
-  else Đủ điều kiện gửi
-    S -> LP : findOneAndUpdate({ _id, status, version }, { $set: { status: "proposed", proposedAt, platformFeeRate, jobSnapshot } })
-    LP --> S : return updated | null
-    S -> MR : updateOne({ _id: mentorshipRequestId, status: { $in: ["selected", "assessing"] } }, { $set: { status: "path_proposed" } })
-    MR --> S : return
-    S --> R : return learningPath (proposed)
-    R --> P : return 200 OK
-  end
-end
+note right of S : Invalid input: mã năng lực ngoài bộ LP-01, quá 12 buổi, thiếu tên buổi, giá ngoài 0–100.000.000 → 400 Bad Request
+S -> LP : create({ candidateId, mentorId, mentorshipRequestId, goal, totalAmount, status: "draft" })
+LP --> S : return path
+S -> LPS : insertMany(sessions: { pathId, order, attempt: 1, title, objectives, shrmKeys, shareAmount: 0 })
+LPS --> S : return sessions
+S --> R : return learningPath (draft)
+R --> P : return 201 Created
+P -> R : POST /api/learning-paths/:id/propose()
+R -> S : proposeLearningPath(actor, pathId)
+S -> B : findOne({ _id: assessmentId, sessionType: "assessment" })
+B --> S : return assessment | null
+note right of S : Chưa có buổi / giá trọn gói < 10.000đ / buổi đánh giá 0đ chưa completed → 400 Bad Request
+S -> LP : findOneAndUpdate({ _id, status, version }, { $set: { status: "proposed", proposedAt, platformFeeRate, jobSnapshot } })
+LP --> S : return updated | null
+S -> MR : updateOne({ _id: mentorshipRequestId, status: { $in: ["selected", "assessing"] } }, { $set: { status: "path_proposed" } })
+MR --> S : return
+S --> R : return learningPath (proposed)
+R --> P : return 200 OK
 @enduml

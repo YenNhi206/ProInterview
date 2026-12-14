@@ -12,35 +12,19 @@ database ":Mentor" as M
 A -> P : action(() => selectMentorshipOffer(id, offerId), message)
 P -> R : POST /api/mentorship-requests/:id/offers/:offerId/select()
 R -> S : selectOffer(actor, requestId, offerId)
-alt Tài khoản là Mentor (chỉ mentee được chọn đề nghị)
-  S --> R : throw httpError(403)
-  R --> P : return 403 Forbidden
-else Tài khoản là mentee
-  S -> DB : findById(requestId)
-  DB --> S : return request | null
-  alt Không tìm thấy yêu cầu / đề nghị offerId
-    S --> R : throw httpError(404)
-    R --> P : return 404 Not Found
-  else Có đề nghị
-    S -> M : findOne({ _id: offer.mentorId, isActive: true, isVerified: true })
-    M --> S : return mentor | null
-    alt Mentor không còn khả dụng
-      S --> R : throw httpError(409)
-      R --> P : return 409 Conflict
-    else Mentor khả dụng
-      S -> DB : findOneAndUpdate({ _id, userId, status: "open", offer pending }, { $set: { status: "selected", selectedOfferId, selectedMentorId } })
-      DB --> S : return updated | null
-      alt updated = null: yêu cầu không còn mở / đề nghị đã rút
-        S --> R : throw httpError(409)
-        R --> P : return 409 Conflict
-      else Chọn thành công
-        S -> N : deliverNotification(mentor.userId, { type: "system", title: "Bạn được chọn làm mentor" })
-        N --> S : return
-        S --> R : return request (status: "selected")
-        R --> P : return 200 OK
-        P --> A : hiện "Đã chọn Mentor"
-      end
-    end
-  end
-end
+note right of S : Tài khoản là Mentor (chỉ mentee được chọn đề nghị) → 403 Forbidden
+S -> DB : findById(requestId)
+DB --> S : return request | null
+note right of S : Không tìm thấy yêu cầu / đề nghị offerId → 404 Not Found
+S -> M : findOne({ _id: offer.mentorId, isActive: true, isVerified: true })
+M --> S : return mentor | null
+note right of S : Mentor không còn khả dụng → 409 Conflict
+S -> DB : findOneAndUpdate({ _id, userId, status: "open", offer pending }, { $set: { status: "selected", selectedOfferId, selectedMentorId } })
+DB --> S : return updated | null
+note right of S : updated = null: yêu cầu không còn mở / đề nghị đã rút → 409 Conflict
+S -> N : deliverNotification(mentor.userId, { type: "system", title: "Bạn được chọn làm mentor" })
+N --> S : return
+S --> R : return request (status: "selected")
+R --> P : return 200 OK
+P --> A : hiện "Đã chọn Mentor"
 @enduml
