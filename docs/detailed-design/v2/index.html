@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ProInterview — Class & Sequence Diagram luồng chính</title>
+<style>
+body{margin:0;font-family:Arial,sans-serif;color:#000;background:#fff;display:flex}
+nav{position:sticky;top:0;height:100vh;overflow:auto;width:290px;flex:none;border-right:1px solid #000;padding:16px;box-sizing:border-box;font-size:13px}
+nav ul{list-style:none;padding:0;margin:0} nav li{margin:3px 0} nav li.g{font-weight:bold;margin-top:12px}
+nav a{color:#000;text-decoration:none} nav a:hover{text-decoration:underline}
+main{flex:1;padding:24px 32px;min-width:0}
+h1{font-size:22px;margin:0 0 8px} h2{font-size:18px;border-bottom:2px solid #000;padding-bottom:4px;margin-top:40px}
+h3{font-size:16px;margin:28px 0 4px} .meta{font-size:13px;margin:0 0 12px} .meta a,.intro a{color:#000}
+figure{margin:0 0 20px;border:1px solid #000;padding:10px;overflow:auto} figcaption{font-size:12px;font-style:italic;margin-bottom:8px}
+figure img{max-width:100%;height:auto;display:block} code{font-size:12px}
+.intro{font-size:14px;max-width:900px;line-height:1.5}
+</style></head><body>
+<nav><strong>36 luồng chính</strong><ul><li class="g">3.1 Xác thực</li><li><a href="#u3.1.1">3.1.1 Sign Up</a></li><li><a href="#u3.1.3">3.1.3 Sign In</a></li><li class="g">3.3 Phân tích CV</li><li><a href="#u3.3.1">3.3.1 Upload &amp; Analyze CV</a></li><li><a href="#u3.3.6">3.3.6 Match CV with JD</a></li><li class="g">3.4 Phỏng vấn AI theo kịch bản</li><li><a href="#u3.4.10">3.4.10 Plan and Start a Scripted Interview</a></li><li><a href="#u3.4.11">3.4.11 Answer, Silence Handling and Probe Question</a></li><li><a href="#u3.4.12">3.4.12 Complete Interview and AI Draft Evaluation</a></li><li><a href="#u3.4.13">3.4.13 Review and Finalize Interview Result</a></li><li class="g">3.8 Yêu cầu mentor</li><li><a href="#u3.8.1">3.8.1 Submit Mentorship Request</a></li><li><a href="#u3.8.3">3.8.3 Send Offer</a></li><li><a href="#u3.8.6">3.8.6 Build Learning Path</a></li><li><a href="#u3.8.11">3.8.11 Select Offer</a></li><li class="g">3.9 Gói và thanh toán</li><li><a href="#u3.9.2">3.9.2 Upgrade Plan by Bank Transfer</a></li><li><a href="#u3.9.4">3.9.4 Confirm Payment via SePay Webhook</a></li><li class="g">3.10 Khóa học</li><li><a href="#u3.10.5">3.10.5 Learn Lesson &amp; Update Progress</a></li><li class="g">3.11 Giỏ hàng</li><li><a href="#u3.11.4">3.11.4 Checkout Cart</a></li><li class="g">3.14 Hồ sơ mentor</li><li><a href="#u3.14.1">3.14.1 Apply as Mentor</a></li><li class="g">3.15 Quản lý khóa học</li><li><a href="#u3.15.3">3.15.3 Submit Course for Review</a></li><li class="g">3.16 Tài chính mentor</li><li><a href="#u3.16.4">3.16.4 Request Payout</a></li><li class="g">3.23 Kho CV</li><li><a href="#u3.23.2">3.23.2 Find Best-Fit CV for JD</a></li><li class="g">3.24 Tin tuyển dụng và ứng tuyển</li><li><a href="#u3.24.1">3.24.1 Publish Job Post</a></li><li><a href="#u3.24.4">3.24.4 Apply to Job</a></li><li><a href="#u3.24.5">3.24.5 Review Applications</a></li><li class="g">3.25 Công ty đối tác</li><li><a href="#u3.25.1">3.25.1 Create Company &amp; Invite Moderator</a></li><li class="g">3.26 Rubric và câu hỏi doanh nghiệp</li><li><a href="#u3.26.2">3.26.2 Build Company Rubric</a></li><li><a href="#u3.26.3">3.26.3 Approve or Return Company Rubric</a></li><li><a href="#u3.26.4">3.26.4 Generate Company Questions</a></li><li class="g">3.28 Lộ trình học</li><li><a href="#u3.28.3">3.28.3 Record Session Outcome</a></li><li><a href="#u3.28.6">3.28.6 Accept or Request Revision of Learning Path</a></li><li><a href="#u3.28.7">3.28.7 Schedule Learning Path Session</a></li><li class="g">3.29 Luyện phỏng vấn với công ty</li><li><a href="#u3.29.1">3.29.1 Configure Practice Program</a></li><li><a href="#u3.29.2">3.29.2 Start Practice Package</a></li><li><a href="#u3.29.4">3.29.4 Schedule Practice Round</a></li><li><a href="#u3.29.6">3.29.6 Record Round Outcome</a></li><li class="g">3.30 Đặt lịch mentor</li><li><a href="#u3.30.1">3.30.1 Book Mentor</a></li><li><a href="#u3.30.7">3.30.7 Complete Booking &amp; Save Notes</a></li></ul></nav>
+<main>
+<h1>Class & Sequence Diagram — luồng chính</h1>
+<div class="intro">
+<p>Vẽ từ code nhánh <code>main</code> (commit e1fd6d73, 14/12/2026). Tác nhân chính: Candidate, Mentor, Company Moderator; thêm 3 luồng kiểm duyệt của Admin / Platform Moderator. Thao tác phụ không có sơ đồ riêng, lý do ghi trong <code>docs/report/SDD.md</code>. Tổng hợp, tự kiểm tra và [ĐỀ XUẤT]: <a href="README.md">README.md</a>.</p>
+<p>[ĐỀ XUẤT]: (1) 3.26.3 duyệt rubric không kiểm tra trạng thái <code>pending_review</code> và không gửi thông báo cho Company Moderator; (2) 3.25.1 lời mời Company Moderator không gửi email.</p>
+</div>
+<h2 id="g3.1">3.1 Xác thực</h2><section id="u3.1.1">
+<h3>3.1.1 Sign Up</h3>
+<p class="meta">Tác nhân: Candidate · 19 message · <a href="mapping/3.1.1_SignUp.md">bảng đối chiếu với code</a> · nguồn <code>src/3.1.1_SignUp_*.puml</code></p>
+<figure><figcaption>Figure 3.1.1.1 Class Diagram · <a href="svg/3.1.1_SignUp_Class.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.1.1_SignUp_Class.svg" alt="3.1.1 Class Diagram"></figure>
+<figure><figcaption>Figure 3.1.1.2 Sequence Diagram · <a href="svg/3.1.1_SignUp_Sequence.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.1.1_SignUp_Sequence.svg" alt="3.1.1 Sequence Diagram"></figure>
+</section><section id="u3.1.3">
+<h3>3.1.3 Sign In</h3>
+<p class="meta">Tác nhân: Candidate, Mentor, Company Moderator · 25 message · <a href="mapping/3.1.3_SignIn.md">bảng đối chiếu với code</a> · nguồn <code>src/3.1.3_SignIn_*.puml</code></p>
+<figure><figcaption>Figure 3.1.3.1 Class Diagram · <a href="svg/3.1.3_SignIn_Class.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.1.3_SignIn_Class.svg" alt="3.1.3 Class Diagram"></figure>
+<figure><figcaption>Figure 3.1.3.2 Sequence Diagram · <a href="svg/3.1.3_SignIn_Sequence.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.1.3_SignIn_Sequence.svg" alt="3.1.3 Sequence Diagram"></figure>
+</section><h2 id="g3.3">3.3 Phân tích CV</h2><section id="u3.3.1">
+<h3>3.3.1 Upload &amp; Analyze CV</h3>
+<p class="meta">Tác nhân: Candidate · 17 message · <a href="mapping/3.3.1_UploadAnalyzeCV.md">bảng đối chiếu với code</a> · nguồn <code>src/3.3.1_UploadAnalyzeCV_*.puml</code></p>
+<figure><figcaption>Figure 3.3.1.1 Class Diagram · <a href="svg/3.3.1_UploadAnalyzeCV_Class.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.3.1_UploadAnalyzeCV_Class.svg" alt="3.3.1 Class Diagram"></figure>
+<figure><figcaption>Figure 3.3.1.2 Sequence Diagram · <a href="svg/3.3.1_UploadAnalyzeCV_Sequence.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.3.1_UploadAnalyzeCV_Sequence.svg" alt="3.3.1 Sequence Diagram"></figure>
+</section><section id="u3.3.6">
+<h3>3.3.6 Match CV with JD</h3>
+<p class="meta">Tác nhân: Candidate · 17 message · <a href="mapping/3.3.6_MatchCVWithJD.md">bảng đối chiếu với code</a> · nguồn <code>src/3.3.6_MatchCVWithJD_*.puml</code></p>
+<figure><figcaption>Figure 3.3.6.1 Class Diagram · <a href="svg/3.3.6_MatchCVWithJD_Class.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.3.6_MatchCVWithJD_Class.svg" alt="3.3.6 Class Diagram"></figure>
+<figure><figcaption>Figure 3.3.6.2 Sequence Diagram · <a href="svg/3.3.6_MatchCVWithJD_Sequence.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.3.6_MatchCVWithJD_Sequence.svg" alt="3.3.6 Sequence Diagram"></figure>
+</section><h2 id="g3.4">3.4 Phỏng vấn AI theo kịch bản</h2><section id="u3.4.10">
+<h3>3.4.10 Plan and Start a Scripted Interview</h3>
+<p class="meta">Tác nhân: Candidate · 26 message · <a href="mapping/3.4.10_PlanStartScriptedInterview.md">bảng đối chiếu với code</a> · nguồn <code>src/3.4.10_PlanStartScriptedInterview_*.puml</code></p>
+<figure><figcaption>Figure 3.4.10.1 Class Diagram · <a href="svg/3.4.10_PlanStartScriptedInterview_Class.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.4.10_PlanStartScriptedInterview_Class.svg" alt="3.4.10 Class Diagram"></figure>
+<figure><figcaption>Figure 3.4.10.2 Sequence Diagram · <a href="svg/3.4.10_PlanStartScriptedInterview_Sequence.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.4.10_PlanStartScriptedInterview_Sequence.svg" alt="3.4.10 Sequence Diagram"></figure>
+</section><section id="u3.4.11">
+<h3>3.4.11 Answer, Silence Handling and Probe Question</h3>
+<p class="meta">Tác nhân: Candidate · 26 message · <a href="mapping/3.4.11_AnswerAndProbeQuestion.md">bảng đối chiếu với code</a> · nguồn <code>src/3.4.11_AnswerAndProbeQuestion_*.puml</code></p>
+<figure><figcaption>Figure 3.4.11.1 Class Diagram · <a href="svg/3.4.11_AnswerAndProbeQuestion_Class.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.4.11_AnswerAndProbeQuestion_Class.svg" alt="3.4.11 Class Diagram"></figure>
+<figure><figcaption>Figure 3.4.11.2 Sequence Diagram · <a href="svg/3.4.11_AnswerAndProbeQuestion_Sequence.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.4.11_AnswerAndProbeQuestion_Sequence.svg" alt="3.4.11 Sequence Diagram"></figure>
+</section><section id="u3.4.12">
+<h3>3.4.12 Complete Interview and AI Draft Evaluation</h3>
+<p class="meta">Tác nhân: Candidate · 26 message · <a href="mapping/3.4.12_CompleteAndAIDraftEvaluation.md">bảng đối chiếu với code</a> · nguồn <code>src/3.4.12_CompleteAndAIDraftEvaluation_*.puml</code></p>
+<figure><figcaption>Figure 3.4.12.1 Class Diagram · <a href="svg/3.4.12_CompleteAndAIDraftEvaluation_Class.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.4.12_CompleteAndAIDraftEvaluation_Class.svg" alt="3.4.12 Class Diagram"></figure>
+<figure><figcaption>Figure 3.4.12.2 Sequence Diagram · <a href="svg/3.4.12_CompleteAndAIDraftEvaluation_Sequence.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.4.12_CompleteAndAIDraftEvaluation_Sequence.svg" alt="3.4.12 Sequence Diagram"></figure>
+</section><section id="u3.4.13">
+<h3>3.4.13 Review and Finalize Interview Result</h3>
+<p class="meta">Tác nhân: Platform Moderator · 26 message · <a href="mapping/3.4.13_ReviewFinalizeInterviewResult.md">bảng đối chiếu với code</a> · nguồn <code>src/3.4.13_ReviewFinalizeInterviewResult_*.puml</code></p>
+<figure><figcaption>Figure 3.4.13.1 Class Diagram · <a href="svg/3.4.13_ReviewFinalizeInterviewResult_Class.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.4.13_ReviewFinalizeInterviewResult_Class.svg" alt="3.4.13 Class Diagram"></figure>
+<figure><figcaption>Figure 3.4.13.2 Sequence Diagram · <a href="svg/3.4.13_ReviewFinalizeInterviewResult_Sequence.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.4.13_ReviewFinalizeInterviewResult_Sequence.svg" alt="3.4.13 Sequence Diagram"></figure>
+</section><h2 id="g3.8">3.8 Yêu cầu mentor</h2><section id="u3.8.1">
+<h3>3.8.1 Submit Mentorship Request</h3>
+<p class="meta">Tác nhân: Candidate · 20 message · <a href="mapping/3.8.1_SubmitMentorshipRequest.md">bảng đối chiếu với code</a> · nguồn <code>src/3.8.1_SubmitMentorshipRequest_*.puml</code></p>
+<figure><figcaption>Figure 3.8.1.1 Class Diagram · <a href="svg/3.8.1_SubmitMentorshipRequest_Class.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.8.1_SubmitMentorshipRequest_Class.svg" alt="3.8.1 Class Diagram"></figure>
+<figure><figcaption>Figure 3.8.1.2 Sequence Diagram · <a href="svg/3.8.1_SubmitMentorshipRequest_Sequence.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.8.1_SubmitMentorshipRequest_Sequence.svg" alt="3.8.1 Sequence Diagram"></figure>
+</section><section id="u3.8.3">
+<h3>3.8.3 Send Offer</h3>
+<p class="meta">Tác nhân: Mentor · 20 message · <a href="mapping/3.8.3_SendOffer.md">bảng đối chiếu với code</a> · nguồn <code>src/3.8.3_SendOffer_*.puml</code></p>
+<figure><figcaption>Figure 3.8.3.1 Class Diagram · <a href="svg/3.8.3_SendOffer_Class.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.8.3_SendOffer_Class.svg" alt="3.8.3 Class Diagram"></figure>
+<figure><figcaption>Figure 3.8.3.2 Sequence Diagram · <a href="svg/3.8.3_SendOffer_Sequence.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.8.3_SendOffer_Sequence.svg" alt="3.8.3 Sequence Diagram"></figure>
+</section><section id="u3.8.6">
+<h3>3.8.6 Build Learning Path</h3>
+<p class="meta">Tác nhân: Mentor · 25 message · <a href="mapping/3.8.6_BuildLearningPath.md">bảng đối chiếu với code</a> · nguồn <code>src/3.8.6_BuildLearningPath_*.puml</code></p>
+<figure><figcaption>Figure 3.8.6.1 Class Diagram · <a href="svg/3.8.6_BuildLearningPath_Class.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.8.6_BuildLearningPath_Class.svg" alt="3.8.6 Class Diagram"></figure>
+<figure><figcaption>Figure 3.8.6.2 Sequence Diagram · <a href="svg/3.8.6_BuildLearningPath_Sequence.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.8.6_BuildLearningPath_Sequence.svg" alt="3.8.6 Sequence Diagram"></figure>
+</section><section id="u3.8.11">
+<h3>3.8.11 Select Offer</h3>
+<p class="meta">Tác nhân: Candidate · 22 message · <a href="mapping/3.8.11_SelectOffer.md">bảng đối chiếu với code</a> · nguồn <code>src/3.8.11_SelectOffer_*.puml</code></p>
+<figure><figcaption>Figure 3.8.11.1 Class Diagram · <a href="svg/3.8.11_SelectOffer_Class.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.8.11_SelectOffer_Class.svg" alt="3.8.11 Class Diagram"></figure>
+<figure><figcaption>Figure 3.8.11.2 Sequence Diagram · <a href="svg/3.8.11_SelectOffer_Sequence.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.8.11_SelectOffer_Sequence.svg" alt="3.8.11 Sequence Diagram"></figure>
+</section><h2 id="g3.9">3.9 Gói và thanh toán</h2><section id="u3.9.2">
+<h3>3.9.2 Upgrade Plan by Bank Transfer</h3>
+<p class="meta">Tác nhân: Candidate · 22 message · <a href="mapping/3.9.2_UpgradePlan.md">bảng đối chiếu với code</a> · nguồn <code>src/3.9.2_UpgradePlan_*.puml</code></p>
+<figure><figcaption>Figure 3.9.2.1 Class Diagram · <a href="svg/3.9.2_UpgradePlan_Class.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.9.2_UpgradePlan_Class.svg" alt="3.9.2 Class Diagram"></figure>
+<figure><figcaption>Figure 3.9.2.2 Sequence Diagram · <a href="svg/3.9.2_UpgradePlan_Sequence.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.9.2_UpgradePlan_Sequence.svg" alt="3.9.2 Sequence Diagram"></figure>
+</section><section id="u3.9.4">
+<h3>3.9.4 Confirm Payment via SePay Webhook</h3>
+<p class="meta">Tác nhân: SePay · 25 message · <a href="mapping/3.9.4_ConfirmPaymentSePay.md">bảng đối chiếu với code</a> · nguồn <code>src/3.9.4_ConfirmPaymentSePay_*.puml</code></p>
+<figure><figcaption>Figure 3.9.4.1 Class Diagram · <a href="svg/3.9.4_ConfirmPaymentSePay_Class.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.9.4_ConfirmPaymentSePay_Class.svg" alt="3.9.4 Class Diagram"></figure>
+<figure><figcaption>Figure 3.9.4.2 Sequence Diagram · <a href="svg/3.9.4_ConfirmPaymentSePay_Sequence.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.9.4_ConfirmPaymentSePay_Sequence.svg" alt="3.9.4 Sequence Diagram"></figure>
+</section><h2 id="g3.10">3.10 Khóa học</h2><section id="u3.10.5">
+<h3>3.10.5 Learn Lesson &amp; Update Progress</h3>
+<p class="meta">Tác nhân: Candidate · 26 message · <a href="mapping/3.10.5_LearnLesson.md">bảng đối chiếu với code</a> · nguồn <code>src/3.10.5_LearnLesson_*.puml</code></p>
+<figure><figcaption>Figure 3.10.5.1 Class Diagram · <a href="svg/3.10.5_LearnLesson_Class.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.10.5_LearnLesson_Class.svg" alt="3.10.5 Class Diagram"></figure>
+<figure><figcaption>Figure 3.10.5.2 Sequence Diagram · <a href="svg/3.10.5_LearnLesson_Sequence.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.10.5_LearnLesson_Sequence.svg" alt="3.10.5 Sequence Diagram"></figure>
+</section><h2 id="g3.11">3.11 Giỏ hàng</h2><section id="u3.11.4">
+<h3>3.11.4 Checkout Cart</h3>
+<p class="meta">Tác nhân: Candidate · 26 message · <a href="mapping/3.11.4_CheckoutCart.md">bảng đối chiếu với code</a> · nguồn <code>src/3.11.4_CheckoutCart_*.puml</code></p>
+<figure><figcaption>Figure 3.11.4.1 Class Diagram · <a href="svg/3.11.4_CheckoutCart_Class.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.11.4_CheckoutCart_Class.svg" alt="3.11.4 Class Diagram"></figure>
+<figure><figcaption>Figure 3.11.4.2 Sequence Diagram · <a href="svg/3.11.4_CheckoutCart_Sequence.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.11.4_CheckoutCart_Sequence.svg" alt="3.11.4 Sequence Diagram"></figure>
+</section><h2 id="g3.14">3.14 Hồ sơ mentor</h2><section id="u3.14.1">
+<h3>3.14.1 Apply as Mentor</h3>
+<p class="meta">Tác nhân: Candidate · 25 message · <a href="mapping/3.14.1_ApplyAsMentor.md">bảng đối chiếu với code</a> · nguồn <code>src/3.14.1_ApplyAsMentor_*.puml</code></p>
+<figure><figcaption>Figure 3.14.1.1 Class Diagram · <a href="svg/3.14.1_ApplyAsMentor_Class.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.14.1_ApplyAsMentor_Class.svg" alt="3.14.1 Class Diagram"></figure>
+<figure><figcaption>Figure 3.14.1.2 Sequence Diagram · <a href="svg/3.14.1_ApplyAsMentor_Sequence.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.14.1_ApplyAsMentor_Sequence.svg" alt="3.14.1 Sequence Diagram"></figure>
+</section><h2 id="g3.15">3.15 Quản lý khóa học</h2><section id="u3.15.3">
+<h3>3.15.3 Submit Course for Review</h3>
+<p class="meta">Tác nhân: Mentor · 17 message · <a href="mapping/3.15.3_SubmitCourseForReview.md">bảng đối chiếu với code</a> · nguồn <code>src/3.15.3_SubmitCourseForReview_*.puml</code></p>
+<figure><figcaption>Figure 3.15.3.1 Class Diagram · <a href="svg/3.15.3_SubmitCourseForReview_Class.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.15.3_SubmitCourseForReview_Class.svg" alt="3.15.3 Class Diagram"></figure>
+<figure><figcaption>Figure 3.15.3.2 Sequence Diagram · <a href="svg/3.15.3_SubmitCourseForReview_Sequence.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.15.3_SubmitCourseForReview_Sequence.svg" alt="3.15.3 Sequence Diagram"></figure>
+</section><h2 id="g3.16">3.16 Tài chính mentor</h2><section id="u3.16.4">
+<h3>3.16.4 Request Payout</h3>
+<p class="meta">Tác nhân: Mentor · 22 message · <a href="mapping/3.16.4_RequestPayout.md">bảng đối chiếu với code</a> · nguồn <code>src/3.16.4_RequestPayout_*.puml</code></p>
+<figure><figcaption>Figure 3.16.4.1 Class Diagram · <a href="svg/3.16.4_RequestPayout_Class.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.16.4_RequestPayout_Class.svg" alt="3.16.4 Class Diagram"></figure>
+<figure><figcaption>Figure 3.16.4.2 Sequence Diagram · <a href="svg/3.16.4_RequestPayout_Sequence.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.16.4_RequestPayout_Sequence.svg" alt="3.16.4 Sequence Diagram"></figure>
+</section><h2 id="g3.23">3.23 Kho CV</h2><section id="u3.23.2">
+<h3>3.23.2 Find Best-Fit CV for JD</h3>
+<p class="meta">Tác nhân: Candidate · 19 message · <a href="mapping/3.23.2_FindBestFitCV.md">bảng đối chiếu với code</a> · nguồn <code>src/3.23.2_FindBestFitCV_*.puml</code></p>
+<figure><figcaption>Figure 3.23.2.1 Class Diagram · <a href="svg/3.23.2_FindBestFitCV_Class.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.23.2_FindBestFitCV_Class.svg" alt="3.23.2 Class Diagram"></figure>
+<figure><figcaption>Figure 3.23.2.2 Sequence Diagram · <a href="svg/3.23.2_FindBestFitCV_Sequence.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.23.2_FindBestFitCV_Sequence.svg" alt="3.23.2 Sequence Diagram"></figure>
+</section><h2 id="g3.24">3.24 Tin tuyển dụng và ứng tuyển</h2><section id="u3.24.1">
+<h3>3.24.1 Publish Job Post</h3>
+<p class="meta">Tác nhân: Company Moderator · 25 message · <a href="mapping/3.24.1_PublishJobPost.md">bảng đối chiếu với code</a> · nguồn <code>src/3.24.1_PublishJobPost_*.puml</code></p>
+<figure><figcaption>Figure 3.24.1.1 Class Diagram · <a href="svg/3.24.1_PublishJobPost_Class.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.24.1_PublishJobPost_Class.svg" alt="3.24.1 Class Diagram"></figure>
+<figure><figcaption>Figure 3.24.1.2 Sequence Diagram · <a href="svg/3.24.1_PublishJobPost_Sequence.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.24.1_PublishJobPost_Sequence.svg" alt="3.24.1 Sequence Diagram"></figure>
+</section><section id="u3.24.4">
+<h3>3.24.4 Apply to Job</h3>
+<p class="meta">Tác nhân: Candidate · 26 message · <a href="mapping/3.24.4_ApplyToJob.md">bảng đối chiếu với code</a> · nguồn <code>src/3.24.4_ApplyToJob_*.puml</code></p>
+<figure><figcaption>Figure 3.24.4.1 Class Diagram · <a href="svg/3.24.4_ApplyToJob_Class.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.24.4_ApplyToJob_Class.svg" alt="3.24.4 Class Diagram"></figure>
+<figure><figcaption>Figure 3.24.4.2 Sequence Diagram · <a href="svg/3.24.4_ApplyToJob_Sequence.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.24.4_ApplyToJob_Sequence.svg" alt="3.24.4 Sequence Diagram"></figure>
+</section><section id="u3.24.5">
+<h3>3.24.5 Review Applications</h3>
+<p class="meta">Tác nhân: Company Moderator · 26 message · <a href="mapping/3.24.5_ReviewApplications.md">bảng đối chiếu với code</a> · nguồn <code>src/3.24.5_ReviewApplications_*.puml</code></p>
+<figure><figcaption>Figure 3.24.5.1 Class Diagram · <a href="svg/3.24.5_ReviewApplications_Class.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.24.5_ReviewApplications_Class.svg" alt="3.24.5 Class Diagram"></figure>
+<figure><figcaption>Figure 3.24.5.2 Sequence Diagram · <a href="svg/3.24.5_ReviewApplications_Sequence.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.24.5_ReviewApplications_Sequence.svg" alt="3.24.5 Sequence Diagram"></figure>
+</section><h2 id="g3.25">3.25 Công ty đối tác</h2><section id="u3.25.1">
+<h3>3.25.1 Create Company &amp; Invite Moderator</h3>
+<p class="meta">Tác nhân: Admin · 26 message · <a href="mapping/3.25.1_CreateCompanyInvite.md">bảng đối chiếu với code</a> · nguồn <code>src/3.25.1_CreateCompanyInvite_*.puml</code></p>
+<figure><figcaption>Figure 3.25.1.1 Class Diagram · <a href="svg/3.25.1_CreateCompanyInvite_Class.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.25.1_CreateCompanyInvite_Class.svg" alt="3.25.1 Class Diagram"></figure>
+<figure><figcaption>Figure 3.25.1.2 Sequence Diagram · <a href="svg/3.25.1_CreateCompanyInvite_Sequence.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.25.1_CreateCompanyInvite_Sequence.svg" alt="3.25.1 Sequence Diagram"></figure>
+</section><h2 id="g3.26">3.26 Rubric và câu hỏi doanh nghiệp</h2><section id="u3.26.2">
+<h3>3.26.2 Build Company Rubric</h3>
+<p class="meta">Tác nhân: Company Moderator · 26 message · <a href="mapping/3.26.2_BuildCompanyRubric.md">bảng đối chiếu với code</a> · nguồn <code>src/3.26.2_BuildCompanyRubric_*.puml</code></p>
+<figure><figcaption>Figure 3.26.2.1 Class Diagram · <a href="svg/3.26.2_BuildCompanyRubric_Class.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.26.2_BuildCompanyRubric_Class.svg" alt="3.26.2 Class Diagram"></figure>
+<figure><figcaption>Figure 3.26.2.2 Sequence Diagram · <a href="svg/3.26.2_BuildCompanyRubric_Sequence.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.26.2_BuildCompanyRubric_Sequence.svg" alt="3.26.2 Sequence Diagram"></figure>
+</section><section id="u3.26.3">
+<h3>3.26.3 Approve or Return Company Rubric</h3>
+<p class="meta">Tác nhân: Platform Moderator · 21 message · <a href="mapping/3.26.3_ApproveCompanyRubric.md">bảng đối chiếu với code</a> · nguồn <code>src/3.26.3_ApproveCompanyRubric_*.puml</code></p>
+<figure><figcaption>Figure 3.26.3.1 Class Diagram · <a href="svg/3.26.3_ApproveCompanyRubric_Class.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.26.3_ApproveCompanyRubric_Class.svg" alt="3.26.3 Class Diagram"></figure>
+<figure><figcaption>Figure 3.26.3.2 Sequence Diagram · <a href="svg/3.26.3_ApproveCompanyRubric_Sequence.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.26.3_ApproveCompanyRubric_Sequence.svg" alt="3.26.3 Sequence Diagram"></figure>
+</section><section id="u3.26.4">
+<h3>3.26.4 Generate Company Questions</h3>
+<p class="meta">Tác nhân: Company Moderator · 24 message · <a href="mapping/3.26.4_GenerateCompanyQuestions.md">bảng đối chiếu với code</a> · nguồn <code>src/3.26.4_GenerateCompanyQuestions_*.puml</code></p>
+<figure><figcaption>Figure 3.26.4.1 Class Diagram · <a href="svg/3.26.4_GenerateCompanyQuestions_Class.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.26.4_GenerateCompanyQuestions_Class.svg" alt="3.26.4 Class Diagram"></figure>
+<figure><figcaption>Figure 3.26.4.2 Sequence Diagram · <a href="svg/3.26.4_GenerateCompanyQuestions_Sequence.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.26.4_GenerateCompanyQuestions_Sequence.svg" alt="3.26.4 Sequence Diagram"></figure>
+</section><h2 id="g3.28">3.28 Lộ trình học</h2><section id="u3.28.3">
+<h3>3.28.3 Record Session Outcome</h3>
+<p class="meta">Tác nhân: Mentor · 25 message · <a href="mapping/3.28.3_RecordSessionOutcome.md">bảng đối chiếu với code</a> · nguồn <code>src/3.28.3_RecordSessionOutcome_*.puml</code></p>
+<figure><figcaption>Figure 3.28.3.1 Class Diagram · <a href="svg/3.28.3_RecordSessionOutcome_Class.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.28.3_RecordSessionOutcome_Class.svg" alt="3.28.3 Class Diagram"></figure>
+<figure><figcaption>Figure 3.28.3.2 Sequence Diagram · <a href="svg/3.28.3_RecordSessionOutcome_Sequence.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.28.3_RecordSessionOutcome_Sequence.svg" alt="3.28.3 Sequence Diagram"></figure>
+</section><section id="u3.28.6">
+<h3>3.28.6 Accept or Request Revision of Learning Path</h3>
+<p class="meta">Tác nhân: Candidate · 26 message · <a href="mapping/3.28.6_AcceptLearningPath.md">bảng đối chiếu với code</a> · nguồn <code>src/3.28.6_AcceptLearningPath_*.puml</code></p>
+<figure><figcaption>Figure 3.28.6.1 Class Diagram · <a href="svg/3.28.6_AcceptLearningPath_Class.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.28.6_AcceptLearningPath_Class.svg" alt="3.28.6 Class Diagram"></figure>
+<figure><figcaption>Figure 3.28.6.2 Sequence Diagram · <a href="svg/3.28.6_AcceptLearningPath_Sequence.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.28.6_AcceptLearningPath_Sequence.svg" alt="3.28.6 Sequence Diagram"></figure>
+</section><section id="u3.28.7">
+<h3>3.28.7 Schedule Learning Path Session</h3>
+<p class="meta">Tác nhân: Candidate · 26 message · <a href="mapping/3.28.7_ScheduleLearningPathSession.md">bảng đối chiếu với code</a> · nguồn <code>src/3.28.7_ScheduleLearningPathSession_*.puml</code></p>
+<figure><figcaption>Figure 3.28.7.1 Class Diagram · <a href="svg/3.28.7_ScheduleLearningPathSession_Class.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.28.7_ScheduleLearningPathSession_Class.svg" alt="3.28.7 Class Diagram"></figure>
+<figure><figcaption>Figure 3.28.7.2 Sequence Diagram · <a href="svg/3.28.7_ScheduleLearningPathSession_Sequence.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.28.7_ScheduleLearningPathSession_Sequence.svg" alt="3.28.7 Sequence Diagram"></figure>
+</section><h2 id="g3.29">3.29 Luyện phỏng vấn với công ty</h2><section id="u3.29.1">
+<h3>3.29.1 Configure Practice Program</h3>
+<p class="meta">Tác nhân: Company Moderator · 16 message · <a href="mapping/3.29.1_ConfigurePracticeProgram.md">bảng đối chiếu với code</a> · nguồn <code>src/3.29.1_ConfigurePracticeProgram_*.puml</code></p>
+<figure><figcaption>Figure 3.29.1.1 Class Diagram · <a href="svg/3.29.1_ConfigurePracticeProgram_Class.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.29.1_ConfigurePracticeProgram_Class.svg" alt="3.29.1 Class Diagram"></figure>
+<figure><figcaption>Figure 3.29.1.2 Sequence Diagram · <a href="svg/3.29.1_ConfigurePracticeProgram_Sequence.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.29.1_ConfigurePracticeProgram_Sequence.svg" alt="3.29.1 Sequence Diagram"></figure>
+</section><section id="u3.29.2">
+<h3>3.29.2 Start Practice Package</h3>
+<p class="meta">Tác nhân: Candidate · 25 message · <a href="mapping/3.29.2_StartPracticePackage.md">bảng đối chiếu với code</a> · nguồn <code>src/3.29.2_StartPracticePackage_*.puml</code></p>
+<figure><figcaption>Figure 3.29.2.1 Class Diagram · <a href="svg/3.29.2_StartPracticePackage_Class.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.29.2_StartPracticePackage_Class.svg" alt="3.29.2 Class Diagram"></figure>
+<figure><figcaption>Figure 3.29.2.2 Sequence Diagram · <a href="svg/3.29.2_StartPracticePackage_Sequence.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.29.2_StartPracticePackage_Sequence.svg" alt="3.29.2 Sequence Diagram"></figure>
+</section><section id="u3.29.4">
+<h3>3.29.4 Schedule Practice Round</h3>
+<p class="meta">Tác nhân: Company Moderator, Candidate · 26 message · <a href="mapping/3.29.4_SchedulePracticeRound.md">bảng đối chiếu với code</a> · nguồn <code>src/3.29.4_SchedulePracticeRound_*.puml</code></p>
+<figure><figcaption>Figure 3.29.4.1 Class Diagram · <a href="svg/3.29.4_SchedulePracticeRound_Class.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.29.4_SchedulePracticeRound_Class.svg" alt="3.29.4 Class Diagram"></figure>
+<figure><figcaption>Figure 3.29.4.2 Sequence Diagram · <a href="svg/3.29.4_SchedulePracticeRound_Sequence.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.29.4_SchedulePracticeRound_Sequence.svg" alt="3.29.4 Sequence Diagram"></figure>
+</section><section id="u3.29.6">
+<h3>3.29.6 Record Round Outcome</h3>
+<p class="meta">Tác nhân: Company Moderator · 26 message · <a href="mapping/3.29.6_RecordRoundOutcome.md">bảng đối chiếu với code</a> · nguồn <code>src/3.29.6_RecordRoundOutcome_*.puml</code></p>
+<figure><figcaption>Figure 3.29.6.1 Class Diagram · <a href="svg/3.29.6_RecordRoundOutcome_Class.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.29.6_RecordRoundOutcome_Class.svg" alt="3.29.6 Class Diagram"></figure>
+<figure><figcaption>Figure 3.29.6.2 Sequence Diagram · <a href="svg/3.29.6_RecordRoundOutcome_Sequence.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.29.6_RecordRoundOutcome_Sequence.svg" alt="3.29.6 Sequence Diagram"></figure>
+</section><h2 id="g3.30">3.30 Đặt lịch mentor</h2><section id="u3.30.1">
+<h3>3.30.1 Book Mentor</h3>
+<p class="meta">Tác nhân: Candidate · 26 message · <a href="mapping/3.30.1_BookMentor.md">bảng đối chiếu với code</a> · nguồn <code>src/3.30.1_BookMentor_*.puml</code></p>
+<figure><figcaption>Figure 3.30.1.1 Class Diagram · <a href="svg/3.30.1_BookMentor_Class.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.30.1_BookMentor_Class.svg" alt="3.30.1 Class Diagram"></figure>
+<figure><figcaption>Figure 3.30.1.2 Sequence Diagram · <a href="svg/3.30.1_BookMentor_Sequence.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.30.1_BookMentor_Sequence.svg" alt="3.30.1 Sequence Diagram"></figure>
+</section><section id="u3.30.7">
+<h3>3.30.7 Complete Booking &amp; Save Notes</h3>
+<p class="meta">Tác nhân: Mentor · 26 message · <a href="mapping/3.30.7_CompleteBooking.md">bảng đối chiếu với code</a> · nguồn <code>src/3.30.7_CompleteBooking_*.puml</code></p>
+<figure><figcaption>Figure 3.30.7.1 Class Diagram · <a href="svg/3.30.7_CompleteBooking_Class.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.30.7_CompleteBooking_Class.svg" alt="3.30.7 Class Diagram"></figure>
+<figure><figcaption>Figure 3.30.7.2 Sequence Diagram · <a href="svg/3.30.7_CompleteBooking_Sequence.svg" target="_blank">mở ảnh</a></figcaption>
+<img loading="lazy" src="svg/3.30.7_CompleteBooking_Sequence.svg" alt="3.30.7 Sequence Diagram"></figure>
+</section>
+</main></body></html>
