@@ -1,0 +1,65 @@
+@startuml
+!include _style_class.iuml
+
+class "CompanyPracticeDetail" <<Page>> {
+  -form: Object
+  +submit(e: FormEvent): Promise<void>
+}
+
+class "CompanyRouter" <<Router>> {
+  +PATCH /api/company/practices/:id/rounds/:rid/outcome(body: RoundOutcomeBody): Response
+}
+
+class "CompanyPracticeOutcomeService" <<Service>> {
+  +recordRoundOutcome(companyId: ObjectId, userId: ObjectId, practiceId: String, roundId: String, body: RoundOutcomeBody): Promise<CompanyPracticeDTO>
+}
+
+class "CompanyPracticeRoundEvents" <<Service>> {
+  +logRoundEvent(roundId: ObjectId, event: RoundEvent): Promise<void>
+}
+
+class "CompanyPracticeEarningsService" <<Service>> {
+  +tryCreditCompanyForRound(roundId: ObjectId): Promise<CreditResult>
+}
+
+class "CompanyPractice" <<Entity>> {
+  +companyId: ObjectId
+  +candidateId: ObjectId
+  +status: String
+  +completedAt: Date
+  +findOne(filter: Object): Promise<CompanyPractice | null>
+  +updateOne(filter: Object, update: Object): Promise<UpdateResult>
+}
+
+class "CompanyPracticeRound" <<Entity>> {
+  +practiceId: ObjectId
+  +order: Number
+  +status: String
+  +date: String
+  +timeSlot: String
+  +outcome: String
+  +interviewerName: String
+  +feedback: Object
+  +rubricScores: Array
+  +shareAmount: Number
+  +platformFee: Number
+  +doneAt: Date
+  +companyEarningsCreditedAt: Date
+  +findOne(filter: Object): Promise<CompanyPracticeRound | null>
+  +findOneAndUpdate(filter: Object, update: Object, options: Object): Promise<CompanyPracticeRound | null>
+}
+
+class "Company" <<Entity>> {
+  +finance.clearingBalance: Number
+  +finance.totalEarned: Number
+  +updateOne(filter: Object, update: Object, options: Object): Promise<UpdateResult>
+}
+
+"CompanyPracticeDetail" ..> "CompanyRouter" : Uses
+"CompanyRouter" ..> "CompanyPracticeOutcomeService" : Uses
+"CompanyPracticeOutcomeService" ..> "CompanyPracticeRoundEvents" : Uses
+"CompanyPracticeOutcomeService" ..> "CompanyPracticeEarningsService" : Uses
+"CompanyPracticeOutcomeService" ..> "CompanyPractice" : Uses
+"CompanyPracticeOutcomeService" ..> "CompanyPracticeRound" : Uses
+"CompanyPracticeEarningsService" ..> "Company" : Uses
+@enduml

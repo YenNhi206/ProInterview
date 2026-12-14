@@ -1,0 +1,48 @@
+@startuml
+!include _style_seq.iuml
+
+actor "Admin" as A
+participant ":AdminCompanies" as P
+participant ":AdminRouter" as R
+participant ":AdminCompanyController" as C
+participant ":CompanyService" as S
+database ":Company" as CO
+database ":User" as U
+database ":CompanyInvite" as IV
+
+A -> P : handleCreateCompany(e)
+P -> R : POST /api/admin/companies(body)
+R -> C : create(req, res)
+C -> S : createCompany(body)
+S -> CO : create({ name, slug, industry, website, status: "active" })
+CO --> S : return company
+S --> C : return company
+C --> P : return 201 Created
+A -> P : handleSendInvite(e)
+P -> R : POST /api/admin/companies/:id/invites({ email })
+R -> C : inviteModerator(req, res)
+C -> S : inviteCompanyModerator(companyId, email, invitedByUserId)
+S -> CO : findById(companyId)
+CO --> S : return company | null
+S -> U : findOne({ email })
+U --> S : return existingUser | null
+alt Email sai định dạng, công ty không tồn tại (404) / bị khóa, email thuộc role hoặc công ty khác (400)
+  S --> C : throw error(400 | 404)
+  C --> P : return 400 Bad Request / 404 Not Found
+else Email và công ty hợp lệ
+  S -> U : findOne({ companyId, role: "company_moderator", email: { $ne: email } })
+  U --> S : return currentModerator | null
+  S -> IV : findOne({ companyId, email: { $ne: email }, status: "pending", expiresAt > now })
+  IV --> S : return otherPending | null
+  alt Công ty đã có Company Moderator / lời mời khác đang chờ
+    S --> C : throw httpError(409)
+    C --> P : return 409 Conflict
+  else Chưa có Company Moderator
+    S -> IV : create({ companyId, email, tokenHash, status: "pending", expiresAt: now + 7 ngày, invitedBy })
+    IV --> S : return invite
+    S --> C : return { invite, rawToken, expiresAt }
+    C --> P : return 201 Created (inviteUrl)
+    P --> A : hiển thị inviteUrl để sao chép gửi Company Moderator
+  end
+end
+@enduml

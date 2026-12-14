@@ -1,0 +1,21 @@
+' Chuẩn chung cho mọi Class Diagram (trắng đen, Arial)
+!pragma layout smetana
+skinparam monochrome true
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam classBackgroundColor #FFFFFF
+skinparam classBorderColor #000000
+skinparam classFontColor #000000
+skinparam classFontStyle bold
+skinparam classFontSize 12
+skinparam classAttributeFontSize 11
+skinparam classAttributeIconSize 0
+skinparam stereotypeFontSize 10
+skinparam arrowColor #000000
+skinparam arrowFontSize 10
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam nodesep 40
+skinparam ranksep 50
+hide circle
+hide empty members

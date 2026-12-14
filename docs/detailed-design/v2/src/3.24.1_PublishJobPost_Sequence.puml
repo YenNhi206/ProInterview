@@ -1,0 +1,49 @@
+@startuml
+!include _style_seq.iuml
+
+actor "Company Moderator" as A
+participant ":CompanyJobs" as P
+participant ":CompanyRouter" as R
+participant ":CompanyJobsController" as C
+participant ":JobPostsService" as S
+participant ":RoleCategories" as RC
+participant ":CompetencyFramework" as CF
+database ":CompanyRubric" as RB
+database ":JobPost" as DB
+
+A -> P : save(andPublish = true)
+P -> R : POST /api/company/jobs(body)
+R -> C : create(req, res)
+C -> S : createCompanyJob(companyId, userId, body)
+S -> RC : isValidRoleCategory(roleCategory)
+RC --> S : return true | false
+S -> CF : isValidCompetencyKey(shrmKey)
+CF --> S : return true | false
+opt Có chọn rubricId
+  S -> RB : findOne({ _id: rubricId, companyId })
+  RB --> S : return rubric | null
+end
+alt Invalid input: thiếu tiêu đề / cấp độ, roleCategory hoặc năng lực ngoài danh sách, hạn nhận hồ sơ đã qua, rubric không thuộc công ty / chưa approved / khác roleCategory
+  S --> C : throw httpError(400)
+  C --> P : return 400 Bad Request
+else Valid input
+  S -> DB : create({ ...input, companyId, status: "draft", createdBy })
+  DB --> S : return job
+  S --> C : return jobDTO
+  C --> P : return 201 Created
+  P -> R : PATCH /api/company/jobs/:id/status({ status: "published" })
+  R -> C : changeStatus(req, res)
+  C -> S : changeCompanyJobStatus(companyId, userId, jobId, body)
+  S -> DB : findOne({ _id: jobId, companyId })
+  DB --> S : return job | null
+  alt Tin không còn ở bản nháp / chưa đủ điều kiện đăng (mô tả < 50 ký tự, chưa có năng lực yêu cầu)
+    S --> C : throw httpError(409 | 400)
+    C --> P : return 409 Conflict / 400 Bad Request
+  else Bản nháp đủ điều kiện
+    S -> DB : findOneAndUpdate({ _id, companyId, status: "draft" }, { status: "published", publishedAt })
+    DB --> S : return updatedJob
+    S --> C : return jobDTO
+    C --> P : return 200 OK
+  end
+end
+@enduml

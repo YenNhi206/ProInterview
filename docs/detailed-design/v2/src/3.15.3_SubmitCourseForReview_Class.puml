@@ -1,0 +1,44 @@
+@startuml
+!include _style_class.iuml
+
+class "MentorCourseEdit" <<Page>> {
+  -course: Object
+  -lessons: Array
+  +onSubmitClick(): Promise<void>
+  +submitUpdate(payload: CoursePayload): Promise<void>
+}
+
+class "CoursesRouter" <<Router>> {
+  +PATCH /api/courses/:id/publish(body: CoursePayload): Response
+}
+
+class "CoursesController" <<Controller>> {
+  +publish(req: Request, res: Response): Promise<void>
+}
+
+class "CoursePrescreenService" <<Service>> {
+  +schedulePrescreen(courseId: ObjectId, userId: ObjectId): Promise<Object | null>
+}
+
+class "Course" <<Entity>> {
+  +mentorId: ObjectId
+  +title: String
+  +modules: Array
+  +status: String
+  +pendingUpdate: Object
+  +publishedAt: Date
+  +findById(id: ObjectId): Promise<Course | null>
+  +save(): Promise<Course>
+}
+
+class "Mentor" <<Entity>> {
+  +userId: ObjectId
+  +findOne(filter: Object): Promise<Mentor | null>
+}
+
+"MentorCourseEdit" ..> "CoursesRouter" : Uses
+"CoursesRouter" ..> "CoursesController" : Uses
+"CoursesController" ..> "CoursePrescreenService" : Uses
+"CoursesController" ..> "Course" : Uses
+"CoursesController" ..> "Mentor" : Uses
+@enduml

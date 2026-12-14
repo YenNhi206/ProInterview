@@ -1,0 +1,33 @@
+@startuml
+!include _style_seq.iuml
+
+actor "Candidate" as A
+participant ":InterviewRoom" as P
+participant ":InterviewsRouter" as R
+participant ":InterviewsController" as C
+database ":InterviewSession" as IS
+
+A -> P : handleNextQuestion()
+P -> R : PATCH /api/interviews/sessions/:id(body)
+R -> C : updateAnswer(req, res)
+C -> IS : findOneAndUpdate({ _id, userId, status: "in_progress", "answers.questionIndex": questionIndex }, { $set: answers.$ }, { returnDocument: "after" })
+IS --> C : return session | null
+opt Câu này chưa có answer (session = null)
+  C -> IS : findOneAndUpdate({ _id, userId, status: "in_progress", "answers.questionIndex": { $ne: questionIndex } }, { $push: { answers } }, { returnDocument: "after" })
+  IS --> C : return session | null
+end
+alt session = null
+  C -> IS : findOne({ _id, userId })
+  IS --> C : return existing | null
+  alt Session not found
+    C --> P : return 404 Not Found
+  else Đang lưu đồng thời / phiên đã kết thúc
+    C --> P : return 409 Conflict
+  end
+else Đã lưu câu trả lời
+  C --> P : return 200 OK { session }
+end
+P -> R : POST /api/interviews/sessions/:id/analyze-face(body)
+R --> P : return 200 OK { emotion | null }
+P --> A : chuyển sang câu hỏi tiếp theo
+@enduml

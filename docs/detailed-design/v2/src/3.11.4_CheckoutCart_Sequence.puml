@@ -1,0 +1,49 @@
+@startuml
+!include _style_seq.iuml
+
+actor "Candidate" as A
+participant ":Cart" as P
+participant ":CartRouter" as R
+participant ":CartService" as S
+participant ":CouponService" as CS
+participant ":PaymentsService" as PS
+database ":CartOrder" as O
+database ":Enrollment" as E
+
+A -> P : checkout()
+P -> R : POST /api/cart/checkout(body)
+R -> S : checkoutCart(userId, { couponCode })
+S -> O : findOne({ userId, active: true })
+O --> S : return previousOrder | null
+alt Đã có đơn giỏ hàng đang chờ chuyển khoản
+  S --> R : return previousOrder
+  R --> P : return 200 OK
+else Chưa có đơn
+  S -> S : getCart(userId)
+  alt Giỏ trống / có khóa không còn mở bán
+    S --> R : throw Error(statusCode: 400)
+    R --> P : return 400 Bad Request
+  else Khóa đang chờ thanh toán riêng / khóa vừa thay đổi
+    S --> R : throw Error(statusCode: 409)
+    R --> P : return 409 Conflict
+  else Hợp lệ
+    opt Có couponCode
+      S -> CS : validateCoupon({ code, userId, type: "enrollment", amount: totalAmount })
+      CS --> S : return { ok, coupon, discountAmount }
+    end
+    S -> O : create({ userId, items, couponCode, orderRef: generatePiOrderRef(), totalAmount, paymentExpiresAt })
+    O --> S : return order
+    loop Mỗi khóa học trong đơn
+      S -> E : create({ userId, courseId, cartOrderId, pricePaid, paymentRef: orderRef-i, paymentStatus: "pending" })
+      E --> S : return enrollment
+      S -> PS : recordTransferPending({ userId, type: "course", referenceModel: "Enrollment", referenceId, amount })
+      PS --> S : return { ok: true, paymentId }
+    end
+    S -> O : save({ status: "pending" })
+    O --> S : return order
+    S --> R : return order
+    R --> P : return 200 OK
+    P --> A : hiển thị 1 QR cho cả đơn, nội dung CK là orderRef PI…
+  end
+end
+@enduml

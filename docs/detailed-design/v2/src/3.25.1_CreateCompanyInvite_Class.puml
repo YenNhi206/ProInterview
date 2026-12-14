@@ -1,0 +1,62 @@
+@startuml
+!include _style_class.iuml
+
+class "AdminCompanies" <<Page>> {
+  -createForm: CompanyForm
+  -inviteEmail: String
+  -inviteResult: InviteResult
+  +handleCreateCompany(e: FormEvent): Promise<void>
+  +handleSendInvite(e: FormEvent): Promise<void>
+}
+
+class "AdminRouter" <<Router>> {
+  +POST /api/admin/companies(body: CompanyBody): Response
+  +POST /api/admin/companies/:id/invites(body: InviteBody): Response
+}
+
+class "AdminCompanyController" <<Controller>> {
+  +create(req: Request, res: Response): Promise<void>
+  +inviteModerator(req: Request, res: Response): Promise<void>
+}
+
+class "CompanyService" <<Service>> {
+  +createCompany(data: CompanyBody): Promise<Company>
+  +inviteCompanyModerator(companyId: String, email: String, invitedByUserId: ObjectId): Promise<InviteResult>
+}
+
+class "Company" <<Entity>> {
+  +name: String
+  +slug: String
+  +industry: String
+  +website: String
+  +status: String
+  +create(doc: Object): Promise<Company>
+  +findById(id: ObjectId): Promise<Company | null>
+}
+
+class "User" <<Entity>> {
+  +email: String
+  +role: String
+  +companyId: ObjectId
+  +isActive: Boolean
+  +findOne(filter: Object): Promise<User | null>
+}
+
+class "CompanyInvite" <<Entity>> {
+  +companyId: ObjectId
+  +email: String
+  +tokenHash: String
+  +status: String
+  +expiresAt: Date
+  +invitedBy: ObjectId
+  +findOne(filter: Object): Promise<CompanyInvite | null>
+  +create(doc: Object): Promise<CompanyInvite>
+}
+
+"AdminCompanies" ..> "AdminRouter" : Uses
+"AdminRouter" ..> "AdminCompanyController" : Uses
+"AdminCompanyController" ..> "CompanyService" : Uses
+"CompanyService" ..> "Company" : Uses
+"CompanyService" ..> "User" : Uses
+"CompanyService" ..> "CompanyInvite" : Uses
+@enduml

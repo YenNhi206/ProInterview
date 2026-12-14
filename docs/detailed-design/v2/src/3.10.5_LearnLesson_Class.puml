@@ -1,0 +1,62 @@
+@startuml
+!include _style_class.iuml
+
+class "CourseLearning" <<Page>> {
+  -currentLesson: Object
+  -enrollment: Object
+  -completedLessons: Array
+  -lessonContent: Object
+  +loadLesson(): Promise<void>
+  +markComplete(): Promise<void>
+}
+
+class "CoursesRouter" <<Router>> {
+  +GET /api/courses/:id/lessons/:lessonId(): Response
+}
+
+class "EnrollmentsRouter" <<Router>> {
+  +PATCH /api/enrollments/:id/progress(body: ProgressBody): Response
+}
+
+class "CoursesController" <<Controller>> {
+  +getLessonContent(req: Request, res: Response): Promise<void>
+}
+
+class "EnrollmentController" <<Controller>> {
+  +updateProgress(req: Request, res: Response): Promise<void>
+}
+
+class "CompetencyProfileService" <<Service>> {
+  +scheduleCompetencyRecompute(userId: ObjectId): Promise<void> | null
+}
+
+class "Course" <<Entity>> {
+  +title: String
+  +modules: Array
+  +modules.lessons.isFree: Boolean
+  +modules.lessons.videoUrl: String
+  +findById(id: ObjectId): Promise<Course | null>
+}
+
+class "Enrollment" <<Entity>> {
+  +userId: ObjectId
+  +courseId: ObjectId
+  +paymentStatus: String
+  +completedLessons: Array
+  +lastLessonId: ObjectId
+  +progressPercent: Number
+  +completedAt: Date
+  +findOne(filter: Object): Promise<Enrollment | null>
+  +save(): Promise<Enrollment>
+}
+
+"CourseLearning" ..> "CoursesRouter" : Uses
+"CourseLearning" ..> "EnrollmentsRouter" : Uses
+"CoursesRouter" ..> "CoursesController" : Uses
+"EnrollmentsRouter" ..> "EnrollmentController" : Uses
+"CoursesController" ..> "Course" : Uses
+"CoursesController" ..> "Enrollment" : Uses
+"EnrollmentController" ..> "Course" : Uses
+"EnrollmentController" ..> "Enrollment" : Uses
+"EnrollmentController" ..> "CompetencyProfileService" : Uses
+@enduml

@@ -1,0 +1,41 @@
+@startuml
+!include _style_class.iuml
+
+class "Login" <<Page>> {
+  -email: String
+  -password: String
+  +handleLogin(e: FormEvent): Promise<void>
+}
+
+class "AuthRouter" <<Router>> {
+  +POST /api/auth/login(body: LoginBody): Response
+}
+
+class "AuthController" <<Controller>> {
+  +login(req: Request, res: Response): Promise<void>
+}
+
+class "AuthService" <<Service>> {
+  +loginUser(body: LoginBody, req: Request): Promise<LoginResult>
+  +pushNewSession(user: User, req: Request): Object
+  +issueAccessToken(user: User): AccessTokenResult
+}
+
+class "User" <<Entity>> {
+  +email: String
+  +passwordHash: String
+  +isActive: Boolean
+  +failedLoginAttempts: Number
+  +lockUntil: Date
+  +lastLoginAt: Date
+  +tokenVersion: Number
+  +authSessions: Array
+  +findOne(filter: Object): Promise<User | null>
+  +save(): Promise<User>
+}
+
+"Login" ..> "AuthRouter" : Uses
+"AuthRouter" ..> "AuthController" : Uses
+"AuthController" ..> "AuthService" : Uses
+"AuthService" ..> "User" : Uses
+@enduml

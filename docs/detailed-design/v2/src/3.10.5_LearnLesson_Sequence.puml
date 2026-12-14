@@ -1,0 +1,57 @@
+@startuml
+!include _style_seq.iuml
+
+actor "Candidate" as A
+participant ":CourseLearning" as P
+participant ":CoursesRouter" as R1
+participant ":CoursesController" as C1
+participant ":EnrollmentsRouter" as R2
+participant ":EnrollmentController" as C2
+participant ":CompetencyProfileService" as CP
+database ":Course" as CO
+database ":Enrollment" as E
+
+A -> P : loadLesson()
+P -> R1 : GET /api/courses/:id/lessons/:lessonId()
+R1 -> C1 : getLessonContent(req, res)
+C1 -> CO : findById(courseId)
+CO --> C1 : return course | null
+alt Khóa học / bài học không tồn tại
+  C1 --> P : return 404 Not Found
+else Bài học tồn tại
+  opt Bài học không miễn phí (isFree = false)
+    C1 -> E : findOne({ userId, courseId })
+    E --> C1 : return enrollment | null
+  end
+  alt Chưa ghi danh hoặc chưa thanh toán khóa học
+    C1 --> P : return 403 Forbidden
+  else Có quyền xem
+    C1 --> P : return 200 OK
+    P --> A : hiển thị video / tài liệu bài học
+  end
+end
+A -> P : markComplete()
+P -> R2 : PATCH /api/enrollments/:id/progress(body)
+R2 -> C2 : updateProgress(req, res)
+C2 -> E : findOne({ _id: enrollmentId, userId })
+E --> C2 : return enrollment | null
+alt Không tìm thấy ghi danh của người dùng
+  C2 --> P : return 404 Not Found
+else Chưa thanh toán khóa học
+  C2 --> P : return 403 Forbidden
+else Đã ghi danh
+  C2 -> CO : findById(enrollment.courseId)
+  CO --> C2 : return course
+  alt lessonId sai hoặc bài học không thuộc khóa học
+    C2 --> P : return 400 Bad Request
+  else Bài học hợp lệ
+    C2 -> E : save({ completedLessons, lastLessonId, progressPercent, completedAt })
+    E --> C2 : return enrollment
+    opt Vừa đạt 100% tiến độ
+      C2 -> CP : scheduleCompetencyRecompute(userId)
+    end
+    C2 --> P : return 200 OK
+    P --> A : đánh dấu bài đã học, mở chứng chỉ khi học hết
+  end
+end
+@enduml

@@ -1,0 +1,46 @@
+@startuml
+!include _style_seq.iuml
+
+actor "Candidate" as A
+participant ":LearningPathDetail" as P
+participant ":LearningPathsRouter" as R
+participant ":LearningPathsService" as S
+participant ":NotificationDeliveryService" as N
+database ":LearningPath" as LP
+
+alt Chấp nhận lộ trình
+  A -> P : run(() => acceptLearningPath(id, version), message)
+  P -> R : POST /api/learning-paths/:id/accept(body)
+  R -> S : acceptLearningPath(actor, pathId, body)
+  S -> LP : findById(pathId)
+  LP --> S : return path | null
+  alt Lộ trình không ở "proposed" / version khác bản đang xem
+    S --> R : throw httpError(409)
+    R --> P : return 409 Conflict
+  else Đúng bản đang chờ phản hồi
+    S -> LP : findOneAndUpdate({ _id, status: "proposed", version }, { $set: { status: "pending_payment", acceptedAt } })
+    LP --> S : return updated
+    S -> N : deliverNotification(mentor.userId, { type: "learning_path_accepted" })
+    N --> S : return
+    S --> R : return learningPath (pending_payment)
+    R --> P : return 200 OK
+  end
+else Yêu cầu sửa lộ trình
+  A -> P : run(() => requestLearningPathRevision(id, note), message)
+  P -> R : POST /api/learning-paths/:id/request-revision(body)
+  R -> S : requestLearningPathRevision(actor, pathId, body)
+  S -> LP : findById(pathId)
+  LP --> S : return path | null
+  alt Ghi chú dưới 5 ký tự (400) / lộ trình không ở "proposed" (409)
+    S --> R : throw httpError(400 | 409)
+    R --> P : return 400 Bad Request | 409 Conflict
+  else Hợp lệ
+    S -> LP : findOneAndUpdate({ _id, status: "proposed", version }, { $set: { status: "revision_requested", revisionNote: note } })
+    LP --> S : return updated
+    S -> N : deliverNotification(mentor.userId, { type: "learning_path_revision_requested" })
+    N --> S : return
+    S --> R : return learningPath (revision_requested)
+    R --> P : return 200 OK
+  end
+end
+@enduml

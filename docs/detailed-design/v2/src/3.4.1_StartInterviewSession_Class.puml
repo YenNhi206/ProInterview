@@ -1,0 +1,60 @@
+@startuml
+!include _style_class.iuml
+
+class "Interview" <<Page>> {
+  -hrGender: String
+  -jobPostId: String
+  -questions: Array
+  +handleStart(): void
+  +startInterview(): Promise<void>
+}
+
+class "InterviewsRouter" <<Router>> {
+  +GET /api/interviews/baseline-questions(): Response
+  +POST /api/interviews/sessions(body: CreateSessionBody): Response
+}
+
+class "InterviewsController" <<Controller>> {
+  +getBaselineQuestions(req: Request, res: Response): Promise<void>
+  +createSession(req: Request, res: Response): Promise<void>
+}
+
+class "PlansService" <<Service>> {
+  +syncPlanExpiry(userId: ObjectId): Promise<void>
+}
+
+class "CompanyInterviewQuestionService" <<Service>> {
+  +selectCompanyQuestionsForSession(params: Object): Promise<Array>
+}
+
+class "User" <<Entity>> {
+  +plan: String
+  +planExpiresAt: Date
+  +quota.interviewUsed: Number
+  +quota.interviewLimit: Number
+  +quota.interviewQuestionsAllowed: Number
+  +findOneAndUpdate(filter: Object, update: Object, options: Object): Promise<User | null>
+  +findById(id: ObjectId): Promise<User | null>
+}
+
+class "InterviewSession" <<Entity>> {
+  +userId: ObjectId
+  +hrGender: String
+  +status: String
+  +planAtTime: String
+  +questionsAllowed: Number
+  +questions: Array
+  +companyQuestions: Array
+  +competencyProfile: Object
+  +inferredRole: String
+  +quotaCharge: Object
+  +create(doc: Object): Promise<InterviewSession>
+}
+
+"Interview" ..> "InterviewsRouter" : Uses
+"InterviewsRouter" ..> "InterviewsController" : Uses
+"InterviewsController" ..> "PlansService" : Uses
+"InterviewsController" ..> "CompanyInterviewQuestionService" : Uses
+"InterviewsController" ..> "User" : Uses
+"InterviewsController" ..> "InterviewSession" : Uses
+@enduml

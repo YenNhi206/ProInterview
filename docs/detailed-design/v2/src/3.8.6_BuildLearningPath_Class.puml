@@ -1,0 +1,71 @@
+@startuml
+!include _style_class.iuml
+
+class "MentorLearningPathEditor" <<Page>> {
+  -state: Object
+  -path: Object
+  -busy: Boolean
+  +onPropose(): Promise<void>
+}
+
+class "LearningPathsRouter" <<Router>> {
+  +POST /api/learning-paths(body: CreatePathBody): Response
+  +POST /api/learning-paths/:id/propose(): Response
+}
+
+class "LearningPathsService" <<Service>> {
+  +createLearningPathDraft(actor: Actor, body: CreatePathBody): Promise<LearningPathDTO>
+  +proposeLearningPath(actor: Actor, pathId: String): Promise<LearningPathDTO>
+}
+
+class "CompetencyFramework" <<Service>> {
+  +isValidCompetencyKey(key: String, options: Object): Boolean
+}
+
+class "LearningPath" <<Entity>> {
+  +candidateId: ObjectId
+  +mentorId: ObjectId
+  +mentorshipRequestId: ObjectId
+  +assessmentBookingId: ObjectId
+  +goal: String
+  +totalAmount: Number
+  +status: String
+  +version: Number
+  +platformFeeRate: Number
+  +proposedAt: Date
+  +create(doc: Object): Promise<LearningPath>
+  +findOneAndUpdate(filter: Object, update: Object, options: Object): Promise<LearningPath | null>
+}
+
+class "LearningPathSession" <<Entity>> {
+  +pathId: ObjectId
+  +order: Number
+  +attempt: Number
+  +title: String
+  +objectives: Array
+  +shrmKeys: Array
+  +shareAmount: Number
+  +status: String
+  +insertMany(docs: Array): Promise<Array>
+}
+
+class "Booking" <<Entity>> {
+  +sessionType: String
+  +status: String
+  +findOne(filter: Object): Promise<Booking | null>
+}
+
+class "MentorshipRequest" <<Entity>> {
+  +status: String
+  +assessmentBookingId: ObjectId
+  +updateOne(filter: Object, update: Object): Promise<UpdateResult>
+}
+
+"MentorLearningPathEditor" ..> "LearningPathsRouter" : Uses
+"LearningPathsRouter" ..> "LearningPathsService" : Uses
+"LearningPathsService" ..> "CompetencyFramework" : Uses
+"LearningPathsService" ..> "LearningPath" : Uses
+"LearningPathsService" ..> "LearningPathSession" : Uses
+"LearningPathsService" ..> "Booking" : Uses
+"LearningPathsService" ..> "MentorshipRequest" : Uses
+@enduml

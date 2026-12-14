@@ -1,0 +1,62 @@
+@startuml
+!include _style_class.iuml
+
+class "JobDetail" <<Page>> {
+  -cvId: String
+  -consent: Boolean
+  -sending: Boolean
+  +submit(e: FormEvent): Promise<void>
+}
+
+class "JobsRouter" <<Router>> {
+  +POST /api/jobs/:id/apply(body: ApplyBody): Response
+}
+
+class "ApplicationsService" <<Service>> {
+  +applyToJob(userId: ObjectId, jobId: String, body: ApplyBody): Promise<ApplicationDTO>
+}
+
+class "PublicJobsService" <<Service>> {
+  +findPublicJob(jobId: ObjectId): Promise<JobPost | null>
+}
+
+class "NotificationDeliveryService" <<Service>> {
+  +deliverNotification(userId: ObjectId, payload: Object): Promise<Object>
+}
+
+class "Application" <<Entity>> {
+  +jobPostId: ObjectId
+  +companyId: ObjectId
+  +candidateId: ObjectId
+  +cvId: ObjectId
+  +consent: Object
+  +snapshot: Object
+  +status: String
+  +history: Array
+  +submittedAt: Date
+  +exists(filter: Object): Promise<Object | null>
+  +create(doc: Object): Promise<Application>
+}
+
+class "CVDocument" <<Entity>> {
+  +userId: ObjectId
+  +title: String
+  +fileUrl: String
+  +isValidCv: Boolean
+  +findOne(filter: Object): Promise<CVDocument | null>
+}
+
+class "User" <<Entity>> {
+  +name: String
+  +email: String
+  +findById(id: ObjectId): Promise<User | null>
+}
+
+"JobDetail" ..> "JobsRouter" : Uses
+"JobsRouter" ..> "ApplicationsService" : Uses
+"ApplicationsService" ..> "PublicJobsService" : Uses
+"ApplicationsService" ..> "NotificationDeliveryService" : Uses
+"ApplicationsService" ..> "Application" : Uses
+"ApplicationsService" ..> "CVDocument" : Uses
+"ApplicationsService" ..> "User" : Uses
+@enduml

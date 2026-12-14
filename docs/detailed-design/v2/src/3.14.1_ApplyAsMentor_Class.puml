@@ -1,0 +1,58 @@
+@startuml
+!include _style_class.iuml
+
+class "Profile" <<Page>> {
+  -cvProfile: Object
+  -mentorReviewStatus: String
+  +handleApplyMentor(options: Object): Promise<void>
+}
+
+class "MentorsRouter" <<Router>> {
+  +POST /api/mentors/apply(body: MentorApplyBody): Response
+}
+
+class "MentorsController" <<Controller>> {
+  +apply(req: Request, res: Response): Promise<void>
+}
+
+class "MentorMeService" <<Service>> {
+  +applyForMentor(userId: ObjectId, body: MentorApplyBody): Promise<ApplyMentorResult>
+  +ensureMentorPendingNotification(userId: ObjectId): Promise<Notification | null>
+}
+
+class "NotificationDeliveryService" <<Service>> {
+  +notifyActiveAdmins(payload: NotificationPayload): Promise<Number>
+}
+
+class "User" <<Entity>> {
+  +role: String
+  +isActive: Boolean
+  +bio: String
+  +skills: Array
+  +profileWorkExperience: String
+  +findById(id: ObjectId): Promise<User | null>
+  +save(): Promise<User>
+}
+
+class "Mentor" <<Entity>> {
+  +userId: ObjectId
+  +publicId: String
+  +bio: String
+  +specialties: Array
+  +pricePerHour: Number
+  +sessionTypes: Array
+  +isActive: Boolean
+  +isVerified: Boolean
+  +adminReview: Object
+  +findOne(filter: Object): Promise<Mentor | null>
+  +create(doc: Object): Promise<Mentor>
+  +save(): Promise<Mentor>
+}
+
+"Profile" ..> "MentorsRouter" : Uses
+"MentorsRouter" ..> "MentorsController" : Uses
+"MentorsController" ..> "MentorMeService" : Uses
+"MentorMeService" ..> "NotificationDeliveryService" : Uses
+"MentorMeService" ..> "User" : Uses
+"MentorMeService" ..> "Mentor" : Uses
+@enduml

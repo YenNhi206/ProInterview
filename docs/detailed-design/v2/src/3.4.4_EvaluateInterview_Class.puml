@@ -1,0 +1,57 @@
+@startuml
+!include _style_class.iuml
+
+class "InterviewFeedback" <<Page>> {
+  -sessionId: String
+  -retryKey: Number
+  -realFeedback: Array
+  +useEffect(effect: Function, deps: Array): void
+}
+
+class "InterviewsRouter" <<Router>> {
+  +POST /api/interviews/sessions/:id/evaluate(body: EvaluateBody): Response
+}
+
+class "InterviewsController" <<Controller>> {
+  +evaluateSession(req: Request, res: Response): Promise<void>
+}
+
+class "InterviewQuestionService" <<Service>> {
+  +evaluateTranscripts(params: Object): Promise<EvaluationResult>
+}
+
+class "CompetencyProfileService" <<Service>> {
+  +scheduleCompetencyRecompute(userId: ObjectId): Promise<void> | null
+}
+
+class "ModerationQueueService" <<Service>> {
+  +upsertIncompleteEvaluationItem(params: Object): Promise<ModerationItem>
+}
+
+class "LLMProvider" <<External>> {
+  +callLLM(system: String, user: String, opts: Object): Promise<String>
+}
+
+class "InterviewSession" <<Entity>> {
+  +userId: ObjectId
+  +status: String
+  +completedAt: Date
+  +questions: Array
+  +answers: Array
+  +answers.evaluationIncomplete: Boolean
+  +answers.incompleteFields: Array
+  +feedback: Object
+  +feedbackGeneratedAt: Date
+  +findOne(filter: Object): Promise<InterviewSession | null>
+  +updateOne(filter: Object, update: Object): Promise<UpdateResult>
+  +save(): Promise<InterviewSession>
+}
+
+"InterviewFeedback" ..> "InterviewsRouter" : Uses
+"InterviewsRouter" ..> "InterviewsController" : Uses
+"InterviewsController" ..> "InterviewQuestionService" : Uses
+"InterviewsController" ..> "CompetencyProfileService" : Uses
+"InterviewsController" ..> "ModerationQueueService" : Uses
+"InterviewsController" ..> "InterviewSession" : Uses
+"InterviewQuestionService" ..> "LLMProvider" : Uses
+@enduml

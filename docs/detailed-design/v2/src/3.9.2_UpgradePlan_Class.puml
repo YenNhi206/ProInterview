@@ -1,0 +1,49 @@
+@startuml
+!include _style_class.iuml
+
+class "Checkout" <<Page>> {
+  -planKey: String
+  -billing: String
+  -transferOrderNum: String
+  -appliedCouponCode: String
+  +handlePay(options: Object): Promise<Object>
+}
+
+class "PaymentsRouter" <<Router>> {
+  +POST /api/payments/subscription/transfer-pending(body: SubscriptionTransferBody): Response
+}
+
+class "PaymentsController" <<Controller>> {
+  +subscriptionTransferPending(req: Request, res: Response): Promise<void>
+}
+
+class "PaymentsService" <<Service>> {
+  +createSubscriptionTransferPending(userId: String, body: SubscriptionTransferBody): Promise<TransferPendingResult>
+  +recordTransferPending(input: TransferPendingInput): Promise<LedgerResult>
+}
+
+class "CouponService" <<Service>> {
+  +validateCoupon(input: CouponCheckInput): Promise<CouponCheckResult>
+}
+
+class "Payment" <<Entity>> {
+  +userId: ObjectId
+  +type: String
+  +referenceId: ObjectId
+  +referenceModel: String
+  +amount: Number
+  +provider: String
+  +providerRef: String
+  +status: String
+  +paymentExpiresAt: Date
+  +providerResponse: Object
+  +findOne(filter: Object): Promise<Payment | null>
+  +save(): Promise<Payment>
+}
+
+"Checkout" ..> "PaymentsRouter" : Uses
+"PaymentsRouter" ..> "PaymentsController" : Uses
+"PaymentsController" ..> "PaymentsService" : Uses
+"PaymentsService" ..> "CouponService" : Uses
+"PaymentsService" ..> "Payment" : Uses
+@enduml

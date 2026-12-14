@@ -1,0 +1,60 @@
+@startuml
+!include _style_class.iuml
+
+class "Cart" <<Page>> {
+  -coupon: String
+  -order: Object
+  -busy: String
+  +checkout(): Promise<void>
+}
+
+class "CartRouter" <<Router>> {
+  +POST /api/cart/checkout(body: CartCheckoutBody): Response
+}
+
+class "CartService" <<Service>> {
+  +checkoutCart(userId: String, body: CartCheckoutBody): Promise<CartOrderView>
+  +getCart(userId: String): Promise<CartView>
+}
+
+class "CouponService" <<Service>> {
+  +validateCoupon(input: CouponCheckInput): Promise<CouponCheckResult>
+}
+
+class "PaymentsService" <<Service>> {
+  +recordTransferPending(input: TransferPendingInput): Promise<LedgerResult>
+}
+
+class "CartOrder" <<Entity>> {
+  +userId: ObjectId
+  +orderRef: String
+  +items: Array
+  +totalAmount: Number
+  +couponCode: String
+  +status: String
+  +active: Boolean
+  +paymentExpiresAt: Date
+  +findOne(filter: Object): Promise<CartOrder | null>
+  +create(doc: Object): Promise<CartOrder>
+  +save(): Promise<CartOrder>
+}
+
+class "Enrollment" <<Entity>> {
+  +userId: ObjectId
+  +courseId: ObjectId
+  +cartOrderId: ObjectId
+  +pricePaid: Number
+  +platformFee: Number
+  +paymentRef: String
+  +paymentStatus: String
+  +paymentMethod: String
+  +create(doc: Object): Promise<Enrollment>
+}
+
+"Cart" ..> "CartRouter" : Uses
+"CartRouter" ..> "CartService" : Uses
+"CartService" ..> "CouponService" : Uses
+"CartService" ..> "PaymentsService" : Uses
+"CartService" ..> "CartOrder" : Uses
+"CartService" ..> "Enrollment" : Uses
+@enduml

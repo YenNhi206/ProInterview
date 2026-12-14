@@ -1,0 +1,46 @@
+@startuml
+!include _style_seq.iuml
+
+actor "Company Moderator" as H
+participant ":CompanyPracticeDetail" as P
+participant ":CompanyRouter" as R
+participant ":CompanyPracticeOutcomeService" as S
+participant ":CompanyPracticeRoundEvents" as EV
+participant ":CompanyPracticeEarningsService" as E
+database ":CompanyPractice" as CP
+database ":CompanyPracticeRound" as CPR
+database ":Company" as CO
+
+H -> P : submit(e)
+P -> R : PATCH /api/company/practices/:id/rounds/:rid/outcome({ outcome, interviewerName, feedback, rubricScores })
+R -> S : recordRoundOutcome(companyId, userId, practiceId, roundId, body)
+S -> CP : findOne({ _id: practiceId, companyId })
+CP --> S : return practice | null
+S -> CPR : findOne({ _id: roundId, practiceId })
+CPR --> S : return round | null
+alt Not found / Invalid state: không tìm thấy gói / vòng của công ty (404); gói chưa active, vòng chưa scheduled hoặc chưa tới giờ bắt đầu (409)
+  S --> R : throw httpError(404 | 409)
+  R --> P : return 404 Not Found / 409 Conflict
+else Invalid input: outcome không phải passed / not_passed, thiếu tên người phỏng vấn, nhận xét < 10 ký tự, chấm rubric thiếu tiêu chí hoặc điểm ngoài 0–5
+  S --> R : throw httpError(400)
+  R --> P : return 400 Bad Request
+else Hợp lệ
+  S -> CPR : findOneAndUpdate({ _id, status: "scheduled" }, { $set: { status: "done", outcome, interviewerName, feedback, rubricScores, doneAt } })
+  CPR --> S : return round
+  S -> EV : logRoundEvent(roundId, { type: "outcome_recorded", actorRole: "company", detail })
+  EV --> S : return
+  S -> E : tryCreditCompanyForRound(roundId)
+  E -> CO : updateOne({ _id: companyId }, { $inc: { "finance.clearingBalance": net, "finance.totalEarned": net } })
+  CO --> E : return { modifiedCount: 1 }
+  E --> S : return { ok: true, credited: net }
+  S -> CPR : findOneAndUpdate({ practiceId, order: order + 1, status: "locked" }, { $set: { status: "open" } })
+  CPR --> S : return nextRound | null
+  opt Vòng cuối: không còn vòng locked / open / proposed / scheduled
+    S -> CP : updateOne({ _id, status: "active" }, { $set: { status: "completed", completedAt } })
+    CP --> S : return
+  end
+  S --> R : return practice
+  R --> P : return 200 OK
+  P --> H : hiện "Đã ghi kết quả vòng"
+end
+@enduml

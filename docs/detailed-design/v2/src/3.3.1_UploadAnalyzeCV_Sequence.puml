@@ -1,0 +1,36 @@
+@startuml
+!include _style_seq.iuml
+
+actor "Candidate" as A
+participant ":CVAnalysis" as P
+participant ":CvMatchRouter" as R
+participant ":CvAnalysisRunService" as S
+participant ":CvAnalyzer" as E
+database ":CVAnalysis" as DB
+
+A -> P : handleAnalyze()
+P -> R : POST /api/cv/analyze/field(resume, field)
+alt Hết lượt phân tích CV: quota.cvAnalysisUsed >= cvAnalysisLimit
+  R --> P : return 403 Forbidden
+else Thiếu file CV
+  R --> P : return 400 Bad Request
+else Valid input
+  R -> S : startAnalysisRun({ userId, endpoint: "/analyze/field", cvFileName, field })
+  S -> DB : create({ userId, mode: "field", status: "processing", tier, planAtTime })
+  DB --> S : return cvAnalysis
+  S --> R : return analysisId
+  R -> E : POST /analyze/field(resume, field)
+  E --> R : return { status, data }
+  R -> S : finishAnalysisRun(analysisId, { userId, ok, durationMs, raw })
+  S --> R : return { ok, quotaExceeded }
+  alt quotaExceeded: hết lượt giữa chừng, bản ghi chuyển failed
+    R --> P : return 403 Forbidden
+  else Python lỗi hoặc không phản hồi: bản ghi chuyển failed
+    R --> P : return 502 Bad Gateway / 503 Service Unavailable
+    P --> A : hiển thị kết quả mẫu theo ngành (fallback)
+  else Thành công: bản ghi completed, trừ 1 lượt, quotaCharged = true
+    R --> P : return 200 OK { ...result, analysisId }
+    P --> A : chuyển tới /cv-analysis/field/result
+  end
+end
+@enduml

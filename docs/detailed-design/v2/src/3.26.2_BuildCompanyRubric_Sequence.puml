@@ -1,0 +1,54 @@
+@startuml
+!include _style_seq.iuml
+
+actor "Company Moderator" as A
+participant ":CompanyRubrics" as P
+participant ":CompanyRouter" as R
+participant ":CompanyWorkspaceController" as C
+participant ":RoleCategories" as RC
+participant ":CompetencyFramework" as CF
+participant ":RubricReviewService" as RV
+database ":CompanyRubric" as DB
+database ":QuestionBank" as Q
+
+A -> P : save(andSubmit = true)
+P -> R : POST /api/company/rubrics(body)
+R -> C : createRubric(req, res)
+C -> RC : isValidRoleCategory(roleCategory)
+RC --> C : return true | false
+alt Thiếu tiêu đề / roleCategory không có trong danh sách
+  C --> P : return 400 Bad Request
+else Tiêu đề và roleCategory hợp lệ
+  C -> DB : findOne({ companyId, roleCategory }).sort({ version: -1 })
+  DB --> C : return maxVersionDoc | null
+  loop Mỗi tiêu chí
+    C -> CF : isValidCompetencyKey(shrmKey)
+    CF --> C : return true | false
+  end
+  opt Tiêu chí có gắn câu hỏi
+    C -> Q : countDocuments({ _id: { $in: questionIds }, orgId: companyId, status: { $in: COMPANY_REVIEWED_STATUSES } })
+    Q --> C : return owned
+  end
+  alt Tiêu chí không hợp lệ: quá 10 tiêu chí, trọng số ngoài 1–100, năng lực ngoài bộ tiêu chí, câu hỏi không phải câu đã duyệt của công ty
+    C --> P : return 400 Bad Request
+  else Tiêu chí hợp lệ
+    C -> DB : create({ companyId, title, roleCategory, version: max + 1, status: "draft", criteria })
+    DB --> C : return rubric
+    C --> P : return 201 Created
+    P -> R : POST /api/company/rubrics/:id/submit()
+    R -> C : submitRubric(req, res)
+    C -> DB : findById(id)
+    DB --> C : return rubric | null
+    alt Không tìm thấy (404) / rubric không ở draft hoặc rejected (409)
+      C --> P : return 404 Not Found / 409 Conflict
+    else Chưa có tiêu chí / tổng trọng số khác 100% / thiếu mô tả đủ 6 mức (0–5)
+      C --> P : return 400 Bad Request
+    else Tổng trọng số = 100% và đủ mô tả mức
+      C -> DB : save() { status: "pending_review", submittedAt }
+      DB --> C : return rubric
+      C ->> RV : scheduleRubricReview(rubricId, userId)
+      C --> P : return 200 OK
+    end
+  end
+end
+@enduml

@@ -1,0 +1,44 @@
+@startuml
+!include _style_class.iuml
+
+class "Register" <<Page>> {
+  -name: String
+  -email: String
+  -password: String
+  +handleRegister(e: FormEvent): Promise<void>
+}
+
+class "AuthRouter" <<Router>> {
+  +POST /api/auth/register(body: RegisterBody): Response
+}
+
+class "AuthController" <<Controller>> {
+  +register(req: Request, res: Response): Promise<void>
+}
+
+class "AuthService" <<Service>> {
+  +registerUser(body: RegisterBody): Promise<RegisterResult>
+}
+
+class "EmailService" <<External>> {
+  +sendVerificationEmail(to: String, name: String, verifyUrl: String): Promise<void>
+}
+
+class "User" <<Entity>> {
+  +email: String
+  +passwordHash: String
+  +name: String
+  +role: String
+  +emailVerificationTokenHash: String
+  +emailVerificationExpiresAt: Date
+  +isEmailVerified: Boolean
+  +findOne(filter: Object): Promise<User | null>
+  +create(doc: Object): Promise<User>
+}
+
+"Register" ..> "AuthRouter" : Uses
+"AuthRouter" ..> "AuthController" : Uses
+"AuthController" ..> "AuthService" : Uses
+"AuthService" ..> "User" : Uses
+"AuthService" ..> "EmailService" : Uses
+@enduml

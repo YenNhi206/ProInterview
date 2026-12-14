@@ -1,0 +1,81 @@
+@startuml
+!include _style_class.iuml
+
+class "JobDetail" <<Page>> {
+  -cvId: String
+  -consent: Boolean
+  +submit(e: FormEvent): Promise<void>
+}
+
+class "Checkout" <<Page>> {
+  -practiceId: String
+  -transferOrderNum: String
+  +handlePay(options: Object): Promise<Object>
+}
+
+class "JobsRouter" <<Router>> {
+  +POST /api/jobs/:id/practice(body: PurchasePracticeBody): Response
+}
+
+class "CompanyPracticesRouter" <<Router>> {
+  +POST /api/company-practices/:id/checkout(): Response
+}
+
+class "CompanyPracticeService" <<Service>> {
+  +purchaseCompanyPractice(userId: ObjectId, jobId: String, body: PurchasePracticeBody): Promise<CandidatePracticeDTO>
+}
+
+class "PublicJobsService" <<Service>> {
+  +findPublicJob(jobId: ObjectId): Promise<JobPost | null>
+}
+
+class "CompanyPracticePaymentService" <<Service>> {
+  +checkoutCompanyPractice(userId: ObjectId, practiceId: String): Promise<CheckoutResult>
+}
+
+class "PaymentsService" <<Service>> {
+  +recordTransferPending(input: TransferPendingInput): Promise<LedgerResult>
+}
+
+class "CVDocument" <<Entity>> {
+  +userId: ObjectId
+  +isValidCv: Boolean
+  +findOne(filter: Object): Promise<CVDocument | null>
+}
+
+class "CompanyPractice" <<Entity>> {
+  +candidateId: ObjectId
+  +companyId: ObjectId
+  +jobPostId: ObjectId
+  +cvId: ObjectId
+  +consent: Object
+  +roundsSnapshot: Array
+  +totalAmount: Number
+  +platformFeeRate: Number
+  +paymentRef: String
+  +status: String
+  +exists(filter: Object): Promise<Object | null>
+  +create(docs: Array, options: Object): Promise<CompanyPractice[]>
+}
+
+class "CompanyPracticeRound" <<Entity>> {
+  +practiceId: ObjectId
+  +order: Number
+  +name: String
+  +durationMinutes: Number
+  +status: String
+  +shareAmount: Number
+  +platformFee: Number
+  +insertMany(docs: Array, options: Object): Promise<CompanyPracticeRound[]>
+}
+
+"JobDetail" ..> "JobsRouter" : Uses
+"Checkout" ..> "CompanyPracticesRouter" : Uses
+"JobsRouter" ..> "CompanyPracticeService" : Uses
+"CompanyPracticesRouter" ..> "CompanyPracticePaymentService" : Uses
+"CompanyPracticeService" ..> "PublicJobsService" : Uses
+"CompanyPracticeService" ..> "CVDocument" : Uses
+"CompanyPracticeService" ..> "CompanyPractice" : Uses
+"CompanyPracticeService" ..> "CompanyPracticeRound" : Uses
+"CompanyPracticePaymentService" ..> "PaymentsService" : Uses
+@enduml

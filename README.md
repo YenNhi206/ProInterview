@@ -769,7 +769,7 @@ Cần cả hai, nếu không sẽ gặp `404` (sai host) hoặc `503` (analyzer 
 | [POSTMAN_TESTING.md](./POSTMAN_TESTING.md) | Hướng dẫn test API với Postman |
 | [context-diagram-v2.drawio](./context-diagram-v2.drawio) | Context diagram hệ thống (draw.io) |
 | [system-architecture-layered.drawio](./system-architecture-layered.drawio) · [package-diagram.drawio](./package-diagram.drawio) | Sơ đồ kiến trúc và package (draw.io) |
-| [docs/detailed-design/](./docs/detailed-design/) | Class + sequence diagram từng chức năng (draw.io) |
+| [docs/detailed-design/v2/](./docs/detailed-design/v2/) | Class + sequence diagram 37 luồng chính (PlantUML, PNG/SVG); bản draw.io cũ ở `docs/detailed-design/archive/` |
 | [docs/CART_BOOKING_PORT.md](./docs/CART_BOOKING_PORT.md) | Chi tiết giỏ hàng + job rà soát booking |
 | [docs/FINANCE_OPERATIONS_PORT.md](./docs/FINANCE_OPERATIONS_PORT.md) | Vận hành tài chính admin |
 

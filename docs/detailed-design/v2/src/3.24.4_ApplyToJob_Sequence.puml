@@ -1,0 +1,52 @@
+@startuml
+!include _style_seq.iuml
+
+actor "Candidate" as A
+participant ":JobDetail" as P
+participant ":JobsRouter" as R
+participant ":ApplicationsService" as S
+participant ":PublicJobsService" as PJ
+participant ":NotificationDeliveryService" as N
+database ":Application" as AP
+database ":CVDocument" as CV
+database ":User" as U
+
+A -> P : submit(e)
+P -> R : POST /api/jobs/:id/apply({ cvId, consent: true })
+R -> S : applyToJob(userId, jobId, body)
+alt Chưa đồng ý chia sẻ / chưa chọn CV
+  S --> R : throw httpError(400)
+  R --> P : return 400 Bad Request
+else Đã đồng ý và có cvId
+  S -> PJ : findPublicJob(jobId)
+  PJ --> S : return { job, company } | null
+  alt Tin không mở (chưa đăng, quá hạn, công ty bị khóa)
+    S --> R : throw httpError(404)
+    R --> P : return 404 Not Found
+  else Tin đang mở
+    S -> AP : exists({ jobPostId, candidateId })
+    AP --> S : return application | null
+    alt Đã nộp đơn cho tin này
+      S --> R : throw httpError(409)
+      R --> P : return 409 Conflict
+    else Chưa nộp
+      S -> CV : findOne({ _id: cvId, userId })
+      CV --> S : return cv | null
+      alt CV không phải của ứng viên (404) / CV không hợp lệ isValidCv = false (400)
+        S --> R : throw httpError(404 | 400)
+        R --> P : return 404 Not Found / 400 Bad Request
+      else CV hợp lệ
+        S -> U : findById(userId)
+        U --> S : return user
+        S -> AP : create({ jobPostId, companyId, candidateId, cvId, consent, snapshot, status: "submitted" })
+        AP --> S : return app
+        S -> N : deliverNotification(companyModeratorId, { type: "application_submitted" })
+        N --> S : return
+        S --> R : return applicationDTO
+        R --> P : return 201 Created
+        P --> A : hiển thị đơn đã nộp
+      end
+    end
+  end
+end
+@enduml

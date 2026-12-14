@@ -1,0 +1,42 @@
+@startuml
+!include _style_seq.iuml
+
+actor "Mentor" as A
+participant ":MentorFinance" as P
+participant ":MentorRouter" as R
+participant ":MentorController" as C
+participant ":MentorDashboardService" as S
+participant ":PayoutService" as PO
+database ":Mentor" as M
+database ":PayoutRequest" as PR
+
+A -> P : handleWithdraw()
+P -> R : POST /api/mentor/payout(body)
+R -> C : payout(req, res)
+C -> S : requestPayout(userId, body)
+S -> M : findOne({ userId })
+M --> S : return mentor | null
+alt Không có hồ sơ mentor
+  S --> C : return { ok: false, status: 404 }
+  C --> P : return 404 Not Found
+else amount < 100.000đ, vượt availableBalance hoặc chưa có tài khoản nhận tiền hợp lệ
+  S --> C : return { ok: false, status: 400 }
+  C --> P : return 400 Bad Request
+else Hợp lệ
+  S -> PO : createMentorPayout(mentorId, amount)
+  PO -> M : updateOne({ _id: mentorId, "finance.availableBalance": { $gte: amount } }, { $inc: { "finance.availableBalance": -amount, "finance.pendingBalance": amount } }, { session })
+  M --> PO : return { modifiedCount }
+  alt modifiedCount = 0 (số dư vừa bị trừ bởi yêu cầu khác)
+    PO --> S : throw Error(statusCode: 409)
+    S --> C : return { ok: false, status: 409 }
+    C --> P : return 409 Conflict
+  else Đã chuyển số dư sang pendingBalance
+    PO -> PR : create([{ mentorId, amount, payoutAccount, status: "pending" }], { session })
+    PR --> PO : return [payout]
+    PO --> S : return payout
+    S --> C : return { ok: true, payout }
+    C --> P : return 201 Created
+    P --> A : thông báo đã gửi yêu cầu, thêm dòng rút tiền "pending"
+  end
+end
+@enduml

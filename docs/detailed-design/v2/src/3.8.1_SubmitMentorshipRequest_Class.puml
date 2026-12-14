@@ -1,0 +1,49 @@
+@startuml
+!include _style_class.iuml
+
+class "MentorshipRequests" <<Page>> {
+  -documentMode: Object
+  -busy: Boolean
+  -error: String
+  +submitNew(event: FormEvent): Promise<void>
+}
+
+class "MentorshipRequestsRouter" <<Router>> {
+  +POST /api/mentorship-requests(body: FormData): Response
+}
+
+class "MentorshipRequestsService" <<Service>> {
+  +createRequest(actor: Actor, body: CreateRequestBody, files: UploadFiles): Promise<MentorshipRequest>
+}
+
+class "PublicJobsService" <<Service>> {
+  +findPublicJob(jobId: ObjectId): Promise<JobPost | null>
+}
+
+class "MentorshipDocumentsService" <<Service>> {
+  +readOwnedDocument(userId: ObjectId, token: String, kind: String): Promise<UploadFile>
+}
+
+class "MentorshipRequest" <<Entity>> {
+  +userId: ObjectId
+  +title: String
+  +position: String
+  +description: String
+  +sessionType: String
+  +budget: Number
+  +jobPostId: ObjectId
+  +status: String
+  +cvName: String
+  +jdName: String
+  +cvData: Buffer
+  +jdData: Buffer
+  +countDocuments(filter: Object): Promise<Number>
+  +create(doc: Object): Promise<MentorshipRequest>
+}
+
+"MentorshipRequests" ..> "MentorshipRequestsRouter" : Uses
+"MentorshipRequestsRouter" ..> "MentorshipRequestsService" : Uses
+"MentorshipRequestsService" ..> "PublicJobsService" : Uses
+"MentorshipRequestsService" ..> "MentorshipDocumentsService" : Uses
+"MentorshipRequestsService" ..> "MentorshipRequest" : Uses
+@enduml
