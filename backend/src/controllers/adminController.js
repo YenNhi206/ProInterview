@@ -1160,9 +1160,21 @@ export const AdminController = {
   approveCourse: async (req, res, next) => {
     try {
       const { id } = req.params;
-      const course = await Course.findById(id);
+      const course = await Course.findById(id).populate({
+        path: "mentorId",
+        select: "userId",
+        populate: { path: "userId", select: "name email" },
+      });
       if (!course) return res.status(404).json({ success: false, error: "Không tìm thấy khóa học" });
-      if (course.status === "pending_update" && course.pendingUpdate) {
+      // Chỉ duyệt khóa mentor đã gửi duyệt: bản nháp chưa gửi, khóa đã gỡ, khóa đang hiển thị không đi qua đây.
+      if (!["pending_review", "pending_update"].includes(course.status)) {
+        return res.status(400).json({
+          success: false,
+          error: "Chỉ duyệt được khóa đang chờ duyệt hoặc bản cập nhật chờ duyệt.",
+        });
+      }
+      const wasUpdate = course.status === "pending_update";
+      if (wasUpdate && course.pendingUpdate) {
         const next = course.pendingUpdate;
         course.title = next.title ?? course.title;
         course.description = next.description ?? course.description;
@@ -1181,6 +1193,19 @@ export const AdminController = {
       course.adminReview = { reason: "", reviewedAt: null, reviewedBy: null, lastAction: "" };
       await course.save();
       await closePrescreenItem(course._id, { decision: "approve", moderatorId: req.userId });
+
+      const mentorUserId = course.mentorId?.userId?._id || course.mentorId?.userId;
+      if (mentorUserId) {
+        await Notification.create({
+          userId: mentorUserId,
+          type: "system",
+          title: wasUpdate ? "Bản cập nhật khóa học đã được duyệt" : "Khóa học đã được duyệt",
+          body: wasUpdate
+            ? `Bản cập nhật khóa "${course.title}" đã được duyệt và hiển thị cho học viên.`
+            : `Khóa "${course.title}" đã được duyệt và đang hiển thị trên marketplace.`,
+          metadata: { courseId: course._id, actionUrl: "/mentor/courses" },
+        }).catch((notifErr) => console.error("[Moderator] approveCourse notification:", notifErr));
+      }
       res.json({ success: true, course: serializePendingCourseForAdmin(course) });
     } catch (error) {
       next(error);
@@ -1231,8 +1256,8 @@ export const AdminController = {
           const title = wasUpdate ? "Bản cập nhật khóa học bị từ chối" : "Khóa học bị từ chối";
           const reasonShort = reason.length > 200 ? `${reason.slice(0, 197)}…` : reason;
           const body = wasUpdate
-            ? `Admin không duyệt bản cập nhật "${course.title}". Lý do: ${reasonShort}`
-            : `Admin từ chối khóa "${course.title}". Lý do: ${reasonShort}. Vui lòng chỉnh sửa và gửi duyệt lại.`;
+            ? `Kiểm duyệt viên không duyệt bản cập nhật "${course.title}". Lý do: ${reasonShort}`
+            : `Kiểm duyệt viên từ chối khóa "${course.title}". Lý do: ${reasonShort}. Vui lòng chỉnh sửa và gửi duyệt lại.`;
           await Notification.create({
             userId: mentorUserId,
             type: "feedback",

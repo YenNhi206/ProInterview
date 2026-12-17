@@ -62,15 +62,16 @@ async function ensureVersionInDb(key, version) {
 }
 
 /** Chuyển trạng thái có điều kiện; không khớp thì 409 nêu trạng thái hiện tại. */
-async function transition(proposal, action, set) {
+async function transition(proposal, action, set, extraFilter = {}) {
   const from = ACTION_FROM[action];
   const updated = await AIImprovementProposal.findOneAndUpdate(
-    { _id: proposal._id, status: from },
+    { _id: proposal._id, status: from, ...extraFilter },
     { $set: set },
     { new: true },
   ).lean();
   if (!updated) {
     const current = await AIImprovementProposal.findById(proposal._id).select("status").lean();
+    if (current?.status === from) throw httpError(409, "Đề xuất vừa được người khác thay đổi, tải lại rồi thử lại.");
     throw httpError(409, `Đề xuất đang ở trạng thái "${current?.status ?? "?"}", không ${ACTION_LABEL[action]} được.`);
   }
   return updated;
@@ -132,7 +133,14 @@ async function approve(proposal, { by, note }) {
   if (active !== proposal.before?.version) {
     throw httpError(409, `Prompt "${key}" đang chạy ${active}, khác bản gốc ${proposal.before?.version} của đề xuất. Dựng lại đề xuất (rebase) và backtest lại trước khi duyệt.`);
   }
-  const updated = await transition(proposal, "approve", { status: "approved", review: { by, at: new Date(), note } });
+  if (!proposal.after?.version) throw httpError(400, "Đề xuất chưa có phiên bản prompt mới để bật.");
+  // Khớp cả `before`/`after` đã đọc: nếu ai đó vừa dựng lại (rebase) đề xuất, không bật nhầm phiên bản cũ.
+  const updated = await transition(
+    proposal,
+    "approve",
+    { status: "approved", review: { by, at: new Date(), note } },
+    { "before.version": proposal.before?.version, "after.version": proposal.after.version },
+  );
   try {
     await activate(key, proposal.after.version, { by, via: "proposal", note: `AI-05: duyệt đề xuất ${proposal._id}${note ? ` — ${note}` : ""}` });
   } catch (err) {
@@ -183,6 +191,10 @@ async function rebase(proposal, { by }) {
   const active = await runningVersion(key);
   if (active === proposal.before?.version) throw httpError(409, "Đề xuất đã dựng trên bản đang chạy, không cần dựng lại.");
 
+  // Backtest đang chạy sẽ ghi kết quả của bản cũ đè lên đề xuất vừa dựng lại → đợi xong (hoặc quá hạn) mới dựng.
+  if (proposal.backtest?.status === "running" && new Date(proposal.backtest.ranAt ?? 0).getTime() > Date.now() - BACKTEST_STALE_MS) {
+    throw httpError(409, "Backtest đang chạy, đợi có kết quả rồi mới dựng lại đề xuất.");
+  }
   const activeDoc = await PromptVersion.findOne({ key, active: true }).lean();
   const baseExamples = activeDoc?.fewShotExamples ?? [];
   const oldBase = new Set((proposal.before?.fewShotExamples ?? []).map(exampleId));
@@ -196,7 +208,12 @@ async function rebase(proposal, { by }) {
     note: `AI-05: dựng lại đề xuất ${proposal._id} trên ${active}`,
   });
   const updated = await AIImprovementProposal.findOneAndUpdate(
-    { _id: proposal._id, status: "proposed", "before.version": proposal.before?.version },
+    {
+      _id: proposal._id,
+      status: "proposed",
+      "before.version": proposal.before?.version,
+      $or: [{ "backtest.status": { $ne: "running" } }, { "backtest.ranAt": { $lt: new Date(Date.now() - BACKTEST_STALE_MS) } }],
+    },
     {
       $set: {
         before: { promptKey: key, version: active, fewShotExamples: baseExamples },

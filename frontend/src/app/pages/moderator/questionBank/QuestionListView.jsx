@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Flag, Search } from "lucide-react";
 import { moderatorApi } from "../../../api/moderatorApi.js";
-import { tryApi } from "../../../utils/shared/apiToast.js";
+import { toastApiError, toastApiSuccess, tryApi } from "../../../utils/shared/apiToast.js";
 import { AdminFilterSelect, AdminListFilterBar } from "../../../components/admin/AdminListFilters.jsx";
 import {
   COMPETENCIES,
@@ -160,11 +160,13 @@ export function QuestionListView({ tabId, filters, setFilters, roleOptions, skil
 
   const runBulk = async (action, reason = "") => {
     setBusy(true);
-    const res = await tryApi(() => moderatorApi.bulkQuestions([...checked], action, reason), {
-      successMessage: action === "approve" ? "Đã duyệt các câu đã chọn." : "Đã khai tử các câu đã chọn.",
-    });
+    const res = await tryApi(() => moderatorApi.bulkQuestions([...checked], action, reason));
     setBusy(false);
     if (res.success) {
+      const done = res.updated ?? 0;
+      toastApiSuccess(action === "approve" ? `Đã duyệt ${done} câu.` : `Đã khai tử ${done} câu.`);
+      // Câu thiếu cấu trúc (phần, loại câu, độ khó, kỹ năng) không duyệt được: báo để moderator sửa từng câu.
+      if (res.invalid?.length) toastApiError(`${res.invalid.length} câu chưa duyệt được vì thiếu thông tin: ${res.invalid[0].error}`);
       setChecked(new Set());
       setBulkDeprecate(false);
       load();
