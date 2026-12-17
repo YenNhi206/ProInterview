@@ -44,7 +44,13 @@ import {
 import { PROBE_ANSWER_LIMIT_SEC, shouldRequestProbe } from "../../utils/interview/probeFlow.js";
 import { trackAction } from "../../utils/analytics/analyticsApi.js";
 import { detectRedFlags, redFlagKey } from "../../utils/interview/redFlagDetector.js";
-import { transitionLineOf, answerTimeLimitOf } from "../../utils/interview/plannedSession.js";
+import {
+  transitionLineOf,
+  answerTimeLimitOf,
+  roomVideoMap,
+  probeVideoKey,
+  playTransitionLine,
+} from "../../utils/interview/plannedSession.js";
 import { buildInterviewAgenda } from "../../utils/interview/interviewAgenda.js";
 import { useDIDStream } from "../../hooks/useDIDStream";
 import { useFaceAnalysis } from "../../hooks/useFaceAnalysis";
@@ -658,9 +664,15 @@ export default function InterviewRoom() {
   const [sttError,          setSttError]          = useState("");
   const [allTranscripts,    setAllTranscripts]    = useState(Array(QUESTIONS.length).fill(""));
   const [hrPhase,           setHrPhase]           = useState("asking");
+  // IV-19: video câu nhắc, lời dẫn từng câu, câu đào sâu (đã warmup) lấy từ room-config; `ready` = đã nhận cấu hình
+  // (hoặc hết thời gian chờ) để lời dẫn câu đầu không đọc bằng giọng trình duyệt chỉ vì cấu hình về chậm.
+  const [roomVideos, setRoomVideos] = useState({ prompts: {}, transitions: {}, probes: {}, ready: false });
+  const promptVideos = useMemo(() => roomVideoMap({
+    promptVideos: roomVideos.prompts, transitionVideos: roomVideos.transitions, probeVideos: roomVideos.probes,
+  }), [roomVideos]);
   const transitionText    = transitionLineOf(QUESTION_OBJECTS?.[currentQ]);
   const transitionPending = phase === "question" && hrPhase === "asking" && Boolean(transitionText)
-    && transitionDoneQ !== currentQ && ttsAvailable;
+    && transitionDoneQ !== currentQ && (ttsAvailable || Boolean(roomVideos.transitions?.[currentQ]));
   // Đang đọc lời dẫn thì chưa phát video câu hỏi (khung avatar giọng trình duyệt hiện trong lúc đọc).
   const shownVideoUrl = transitionPending ? null : currentVideoUrl;
   const [showStarHints,     setShowStarHints]     = useState(false);
@@ -704,7 +716,6 @@ export default function InterviewRoom() {
   const [probeRequesting, setProbeRequesting] = useState(false);
   const [probeText, setProbeText] = useState("");
   /* ── IV-10: avatar nói lại bằng video đã có (không render mới). Câu nhắc: video warmup; đọc lại câu: video câu. ── */
-  const [promptVideos, setPromptVideos] = useState({});
   const promptVideoCtrlRef = useRef(null);   // PromptVideoLayer: play(key) / stop()
   const hrVideoCtrlRef     = useRef(null);   // HRVideoPanel câu hiện tại: replay() / stop()
   const [promptSpeaking, setPromptSpeaking] = useState(false); // đang phát câu nhắc / đọc lại câu
@@ -774,11 +785,18 @@ export default function InterviewRoom() {
       sessionStorage.setItem("prointerview_trial_mode", "true");
     }
     // IV-10: ngưỡng im lặng của buổi + câu nhắc đã duyệt. Lỗi mạng thì giữ ngưỡng mặc định.
+    const readyTimer = setTimeout(() => setRoomVideos((v) => (v.ready ? v : { ...v, ready: true })), 4000);
     getInterviewRoomConfig(resolvedSessionId).then((res) => {
-      if (!res.success) return;
+      clearTimeout(readyTimer);
+      if (!res.success) { setRoomVideos((v) => ({ ...v, ready: true })); return; }
       silenceSettingsRef.current = normalizeSilenceSettings(res.silence);
       promptLinesRef.current = res.promptLines ?? {};
-      setPromptVideos(res.promptVideos ?? {});
+      setRoomVideos({
+        prompts: res.promptVideos ?? {},
+        transitions: res.transitionVideos ?? {},
+        probes: res.probeVideos ?? {},
+        ready: true,
+      });
       probesRef.current = res.probes ?? { enabled: false, stages: [] };
       setProbesEnabled(Boolean(res.probes?.enabled));
       silenceRef.current = { ...silenceRef.current, settings: silenceSettingsRef.current };
@@ -1058,12 +1076,22 @@ export default function InterviewRoom() {
 
   /* ── IV-08: đọc lời dẫn chuyển phần trước câu hỏi ── */
   const lastTransitionQRef = useRef(-1);
+  // IV-19: phát video lời dẫn (cùng giọng avatar với câu hỏi); đoạn chưa có video → giọng trình duyệt.
   useEffect(() => {
-    if (!transitionPending || lastTransitionQRef.current === currentQ) return;
+    if (!transitionPending || !roomVideos.ready || lastTransitionQRef.current === currentQ) return;
     lastTransitionQRef.current = currentQ;
     const q = currentQ;
-    speakQuestionTTS(transitionText, () => setTransitionDoneQ(q));
-  }, [transitionPending, currentQ, transitionText, speakQuestionTTS]);
+    playTransitionLine({
+      parts: roomVideos.transitions?.[q],
+      fallbackText: transitionText,
+      questionIndex: q,
+      playVideo: async (key) => Boolean(await promptVideoCtrlRef.current?.play(key)),
+      speak: (text) => (ttsAvailable ? speakAsync(text) : Promise.resolve()),
+      stillHere: () => currentQRef.current === q && !isNavigatingRef.current,
+    }).then((result) => {
+      if (result !== "cancelled") setTransitionDoneQ(q);
+    });
+  }, [transitionPending, roomVideos, currentQ, transitionText]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ── TTS fallback: khi không có pregen video VÀ D-ID không khả dụng ── */
   useEffect(() => {
@@ -1366,7 +1394,9 @@ export default function InterviewRoom() {
     setInterimTranscript("");
     transcriptRef.current = "";
     setAnswerElapsed(0);
-    await speakAsync(probe.text);
+    // IV-19: câu đào sâu đã duyệt có video warmup → phát cùng giọng avatar; chưa có → giọng trình duyệt.
+    const probePlayed = probe.key ? await promptVideoCtrlRef.current?.play(probeVideoKey(probe.key)) : false;
+    if (!probePlayed && probingRef.current?.qIndex === qIndex) await speakAsync(probe.text);
     if (probingRef.current?.qIndex !== qIndex) return;
     probingRef.current.startedAt = Date.now();
     probingRef.current.timer = setTimeout(() => handleNextRef.current?.({ byCandidate: false }), PROBE_ANSWER_LIMIT_SEC * 1000);
