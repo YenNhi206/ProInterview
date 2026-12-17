@@ -16,6 +16,8 @@ function isBookableMentorDoc(m) {
   if (u.isActive === false) return false;
   if (m.isActive !== true) return false;
   if (m.isVerified !== true) return false;
+  // Chờ khóa (admin chọn "Ngừng nhận học viên mới"): ẩn khỏi trang công khai.
+  if (m.lockPending?.requestedAt) return false;
   return true;
 }
 

@@ -18,7 +18,13 @@ export const AdminAccountController = {
   reject: async (req, res) => res.json({ success: true, payout: await transitionPayout(req.params.id, "reject", req.userId, req.body) }),
   paid: async (req, res) => res.json({ success: true, payout: await transitionPayout(req.params.id, "paid", req.userId, req.body) }),
   reconciliation: async (req, res) => res.json({ success: true, report: await reconcileMentorClearingBalances() }),
-  release: async (req, res) => res.json({ success: true, result: await releaseEligibleEarnings() }),
+  release: async (req, res) => {
+    const result = await releaseEligibleEarnings();
+    res.locals.auditSummary = result.releasedCount > 0
+      ? `Đã giải ngân ${result.releasedCount} khoản${result.heldCount ? `, giữ lại ${result.heldCount} khoản` : ""}.`
+      : `Không có khoản nào đến hạn giải ngân${result.heldCount ? ` (${result.heldCount} khoản đang bị giữ)` : ""}.`;
+    res.json({ success: true, result });
+  },
   held: async (req, res) => {
     const page = Math.max(1, parseInt(req.query.page) || 1);
     const filter = { status: "held_inactive_account" };

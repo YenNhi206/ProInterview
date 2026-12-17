@@ -454,6 +454,7 @@ export function SessionDetail() {
     if (!byMentor) return null;
     if (st === "cancelled" && res === "awaiting_user") return "choose";
     if (st === "cancelled" && res === "late_cancel_refund") return "late_refund";
+    if (st === "cancelled" && res === "mentor_suspended_refund") return "suspended_refund";
     if (st === "cancelled" && res === "change_mentor") return "change_mentor_done";
     if (st === "cancelled" && (res === "refund" || res === "reschedule")) return "resolution_done";
     if (st === "cancelled") return "cancelled_generic";
@@ -686,6 +687,8 @@ export function SessionDetail() {
       ? "Mentor không tham gia, hoàn 100%"
       : mentorResolution === "late_cancel_refund"
         ? "Mentor hủy gấp, hoàn 100% ưu tiên"
+        : mentorResolution === "mentor_suspended_refund"
+          ? "Cố vấn tạm ngừng hoạt động, hoàn 100%"
         : String(sessionData?.cancelledBy || "") === "mentor"
           ? "Điền STK nhận hoàn tiền"
           : "Điền STK nhận hoàn tiền";

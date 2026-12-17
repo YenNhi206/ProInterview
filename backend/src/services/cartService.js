@@ -8,6 +8,7 @@ import { User } from "../models/User.js";
 import { enforceExpiry } from "../utils/planGuard.js";
 import { resolvePlanPerkDiscountRate } from "../constants/planCatalog.js";
 import { resolveCoursePlatformFeeRate } from "./mentorCommissionService.js";
+import { mentorTakesNewStudents } from "../models/Mentor.js";
 import { validateCoupon, reserveCouponUsage, releaseCouponReservation } from "./couponService.js";
 import { newPaymentExpiresAt, remainingTransferPaymentMs } from "../utils/transferPaymentExpiry.js";
 import { generatePiOrderRef } from "../utils/orderRef.js";
@@ -119,7 +120,7 @@ export async function getCart(userId) {
   const owned = await Enrollment.find({ userId, courseId: { $in: ids }, paymentStatus: "paid" }).select("courseId").lean();
   const ownedIds = new Set(owned.map((e) => String(e.courseId)));
   if (owned.length) await Cart.updateOne({ userId }, { $pull: { courseIds: { $in: owned.map((e) => e.courseId) } } });
-  const courses = await Course.find({ _id: { $in: ids } }).populate("mentorId", "name userId pricing isActive").lean();
+  const courses = await Course.find({ _id: { $in: ids } }).populate("mentorId", "name userId pricing isActive status lockPending").lean();
   const courseById = new Map(courses.map((c) => [String(c._id), c]));
   const items = ids.filter((id) => !ownedIds.has(String(id))).map((id) => {
     const course = courseById.get(String(id));
@@ -129,7 +130,7 @@ export async function getCart(userId) {
       courseId: String(id), title: course?.title || "Khóa học không còn tồn tại",
       thumbnail: course?.thumbnail || "", mentorName: course?.mentorId?.name || "",
       originalPrice: price, price: price - discountAmount, discountRate, discountAmount,
-      available: Boolean(course && course.status === "published" && course.mentorId?.isActive !== false
+      available: Boolean(course && course.status === "published" && mentorTakesNewStudents(course.mentorId)
         && String(course.mentorId?.userId) !== String(userId)),
     };
   });
@@ -138,8 +139,8 @@ export async function getCart(userId) {
 
 export async function addCartCourse(userId, courseId) {
   validId(courseId);
-  const course = await Course.findById(courseId).populate("mentorId", "userId isActive");
-  if (!course || course.status !== "published" || course.mentorId?.isActive === false) fail("Khóa học hiện không mở bán.", 404);
+  const course = await Course.findById(courseId).populate("mentorId", "userId isActive status lockPending");
+  if (!course || course.status !== "published" || !mentorTakesNewStudents(course.mentorId)) fail("Khóa học hiện không mở bán.", 404);
   if (String(course.mentorId?.userId) === String(userId)) fail("Không thể tự mua khóa học của chính mình.");
   if (await Enrollment.exists({ userId, courseId, paymentStatus: "paid" })) fail("Bạn đã sở hữu khóa học này.");
 
@@ -177,8 +178,9 @@ export async function checkoutCart(userId, { couponCode = "" } = {}) {
       fail(`Khóa "${item.title}" đang chờ thanh toán riêng${minutes > 0 ? ` (hết hạn sau ${minutes} phút)` : ""}. `
         + "Vui lòng hoàn tất hoặc chờ đơn đó hết hạn trước khi thanh toán giỏ hàng.", 409);
     }
-    const course = await Course.findById(item.courseId).populate("mentorId", "pricing").lean();
+    const course = await Course.findById(item.courseId).populate("mentorId", "pricing isActive status lockPending").lean();
     if (!course || course.status !== "published") fail("Khóa học đã thay đổi. Vui lòng tải lại giỏ hàng.", 409);
+    if (!mentorTakesNewStudents(course.mentorId)) fail(`Khóa "${item.title}" hiện không mở bán. Vui lòng bỏ khỏi giỏ hàng.`, 409);
     const { rate } = resolveCoursePlatformFeeRate(course.mentorId);
     items.push({ ...item, enrollmentId: new mongoose.Types.ObjectId(), platformFeeRate: rate,
       platformFee: Math.max(0, Math.round(item.originalPrice * rate) - item.discountAmount), couponDiscountAmount: 0 });

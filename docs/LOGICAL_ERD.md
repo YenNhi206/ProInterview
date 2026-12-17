@@ -81,6 +81,7 @@ erDiagram
         object stats "rating, reviewCount, sessionCount, ..."
         object finance "availableBalance, clearingBalance, pendingBalance, totalEarned, bankAccount"
         enum status "active|suspended|closed"
+        object lockPending "reason, requestedAt, requestedBy → USER (chờ khóa)"
         object adminReview "status pending|approved|rejected, reviewedBy → USER"
         object pricing "platformFeeRate, coursePlatformFeeRate, isEarlyMentor"
         bool isVerified

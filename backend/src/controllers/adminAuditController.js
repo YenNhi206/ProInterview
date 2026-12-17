@@ -8,6 +8,7 @@
  */
 import mongoose from "mongoose";
 import { SecurityLog } from "../models/SecurityLog.js";
+import { attachAuditTargets } from "../services/auditTargetService.js";
 
 const DEFAULT_LIMIT = 50;
 
@@ -27,6 +28,22 @@ const ACTOR_FILTERS = {
 const ALL_AUDIT_FILTER = { type: { $in: ["admin_action", "moderator_action", "company_moderator_action", "mentor_action"] } };
 const MAX_LIMIT = 200;
 
+/**
+ * `?group=` → nhóm thao tác theo đường dẫn. "Tiền" xét trước: thao tác tiền của mentor / công ty / admin
+ * chỉ thuộc nhóm `money`, không lặp ở nhóm khác.
+ */
+export const AUDIT_MONEY_PATH =
+  /(payout|\/payments\/|\/finance\/|confirm-transfer|refund|release-earnings|commission|price|\/cart-orders\/|\/enrollments\/|\/learning-paths\/[^/]+\/cancel|\/company-practices\/[^/]+\/(cancel|rounds)|practice-finance)/;
+const notMoney = { "details.path": { $not: AUDIT_MONEY_PATH } };
+const pathIs = (re) => ({ $and: [{ "details.path": re }, notMoney] });
+const GROUP_FILTERS = {
+  money: { "details.path": AUDIT_MONEY_PATH },
+  people: pathIs(/^\/api\/(users|admin\/(users|mentors|companies))\//),
+  content: pathIs(/^\/api\/(moderator\/|admin\/(reports|reviews)\/)/),
+  company: pathIs(/^\/api\/company\//),
+  system: pathIs(/^\/api\/admin\/(settings|bookings)(\/|$)/),
+};
+
 function parsePositiveInt(raw, fallback, max) {
   const n = Number.parseInt(String(raw ?? "").trim(), 10);
   if (!Number.isFinite(n) || n < 1) return fallback;
@@ -36,7 +53,8 @@ function parsePositiveInt(raw, fallback, max) {
 export const AdminAuditController = {
   /**
    * GET /api/admin/audit-log
-   * Query: page, limit, actor ("admin"|"moderator"|"company_moderator"|"mentor"), adminId (người thao tác), method, success ("true"|"false"), from, to (ISO date)
+   * Query: page, limit, actor ("admin"|"moderator"|"company_moderator"|"mentor"),
+   * group ("money"|"people"|"content"|"company"|"system"), adminId (người thao tác), method, success ("true"|"false"), from, to (ISO date)
    */
   getAuditLog: async (req, res, next) => {
     try {
@@ -47,7 +65,12 @@ export const AdminAuditController = {
       if (actor && !ACTOR_FILTERS[actor]) {
         return res.status(400).json({ success: false, error: "actor chỉ nhận admin, moderator, company_moderator hoặc mentor." });
       }
-      const filter = { ...(ACTOR_FILTERS[actor] || ALL_AUDIT_FILTER) };
+      const group = String(req.query?.group || "").trim().toLowerCase();
+      if (group && !GROUP_FILTERS[group]) {
+        return res.status(400).json({ success: false, error: "group chỉ nhận money, people, content, company hoặc system." });
+      }
+      const base = ACTOR_FILTERS[actor] || ALL_AUDIT_FILTER;
+      const filter = group ? { $and: [base, GROUP_FILTERS[group]] } : { ...base };
 
       const adminId = String(req.query?.adminId || "").trim();
       if (adminId) {
@@ -97,7 +120,7 @@ export const AdminAuditController = {
 
       res.json({
         success: true,
-        entries,
+        entries: await attachAuditTargets(entries),
         pagination: {
           page,
           limit,

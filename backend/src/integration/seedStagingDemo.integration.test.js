@@ -7,6 +7,7 @@ import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
+import { muteConsoleOutput } from "../test_helpers/mongoTestHarness.js";
 import { User } from "../models/User.js";
 import { Company } from "../models/Company.js";
 import { CompanyRubric } from "../models/CompanyRubric.js";
@@ -54,9 +55,14 @@ describe("QA-05: Seed dữ liệu demo kịch bản 7 bước cho staging", () =
     mongod = await MongoMemoryServer.create();
     process.env.MONGO_URI = mongod.getUri();
     delete process.env.TARGET_MONGO_URI;
-    await seedStagingDemo();
-    firstRun = await counts();
-    await seedStagingDemo();
+    const restoreConsole = muteConsoleOutput();
+    try {
+      await seedStagingDemo();
+      firstRun = await counts();
+      await seedStagingDemo();
+    } finally {
+      restoreConsole();
+    }
   });
 
   after(async () => {

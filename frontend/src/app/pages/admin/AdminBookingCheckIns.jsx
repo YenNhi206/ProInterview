@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { motion } from "motion/react";
-import { Camera, ExternalLink, RefreshCw, Search, ShieldCheck, X } from "lucide-react";
+import { Camera, ExternalLink, Search, ShieldCheck, X } from "lucide-react";
 import { adminGlassTable, adminPageWrap, AdminPageHeader } from "../../components/admin/AdminPageShell.jsx";
 import { AdminListFilterBar } from "../../components/admin/AdminListFilters.jsx";
 import { adminApi } from "../../api/adminApi.js";
 import { tryApi } from "../../utils/shared/apiToast.js";
 import { avatarSrc, resolveMediaUrl } from "../../utils/shared/mediaUrl.js";
+import { RefreshIconButton } from "../../components/shared/RefreshIconButton.jsx";
 
 function formatCheckInAt(value) {
   if (!value) return "—";
@@ -87,15 +88,7 @@ export function AdminBookingCheckIns() {
           title="Ảnh check-in webcam"
           subtitle="Danh sách buổi mentor đã chụp ảnh qua webcam trước khi vào phòng họp. Dùng để đối chiếu danh tính."
         />
-        <button
-          type="button"
-          onClick={() => void load()}
-          disabled={loading}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-black uppercase tracking-widest text-slate-700 hover:bg-slate-50 disabled:opacity-60"
-        >
-          <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-          Làm mới
-        </button>
+        <RefreshIconButton onClick={() => void load()} loading={loading} />
       </div>
 
       <motion.div

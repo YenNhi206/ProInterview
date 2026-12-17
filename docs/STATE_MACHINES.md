@@ -47,6 +47,7 @@ stateDiagram-v2
 | `confirmed → completed` (tự động) | `maybeAutoCompleteStaleBooking` — chỉ khi mentor đã check-in (`mentorCheckInAt`) và không có báo cáo no-show đang mở (`hasOpenNoShowDispute`), A-04 | — |
 | `* → cancelled` (ứng viên) | `cancelMyBooking` + `applyUserCancellationLedger` | `DELETE /api/bookings/:id` |
 | `* → cancelled` (mentor) | `cancelMentorBooking` — đặt `mentorCancelResolution` = `late_cancel_refund` (< 24h) hoặc `awaiting_user` (≥ 24h) | `PATCH /api/bookings/mentor/:id/cancel` |
+| `pending`/`confirmed` → `cancelled` (admin khóa cố vấn) | `cancelBookingsOfSuspendedMentor` — chỉ buổi chưa bắt đầu; đã trả → `cancelledBy: "mentor"`, `mentorCancelResolution` = `mentor_suspended_refund`, `paymentStatus` = `refund_pending` (hoàn 100%); chưa trả → `failed`; buổi lộ trình / đánh giá 0đ đóng như mentor hủy. Bỏ qua buổi đang diễn ra và buổi đã báo chuyển khoản chưa xác nhận | `PATCH /api/admin/mentors/:id/status` (`isActive: false`)
 | `cancelled → confirmed` | `resolveMentorCancelBooking` (choice `reschedule`) | `PATCH /api/bookings/:id/mentor-cancel-resolution` |
 | `confirmed → confirmed` (dời) | `rescheduleMentorBooking` | `PATCH /api/bookings/mentor/:id/reschedule` |
 | `* → no_show` | `processBookingNoShow` — ứng viên báo mentor vắng mà mentor **đã check-in** thì không đổi status, không hoàn: mở `Report` (`targetType: booking`, `reason: no_show`) cho Admin, response `disputed: true` (A-04) | `POST /api/bookings/:id/report-no-show` |
@@ -356,13 +357,19 @@ stateDiagram-v2
     }
     state "Hoạt động" as Ops {
         [*] --> active
-        active --> suspended : Admin khóa
+        active --> suspended : Admin khóa ngay<br/>(chặn nếu còn lộ trình)
+        active --> lock_pending : Admin "ngừng nhận học viên mới"<br/>(lockPending)
+        lock_pending --> suspended : Job tự khóa khi hết buổi hẹn,<br/>lộ trình active / chờ thanh toán
+        lock_pending --> suspended : Admin khóa ngay
+        lock_pending --> active : Admin hủy lệnh chờ khóa
         suspended --> active : Admin mở
         active --> closed : Đóng tài khoản
         suspended --> closed : Đóng tài khoản
         closed --> [*] : Không mở lại được (409)
     }
 ```
+
+`lock_pending` không phải giá trị của `Mentor.status` (vẫn `active`): là `Mentor.lockPending` khác `null`. Trong lúc đó mentor không nhận học viên mới nhưng vẫn dạy buổi đã đặt và lộ trình đang học (`services/mentorLockService.js`).
 
 ---
 

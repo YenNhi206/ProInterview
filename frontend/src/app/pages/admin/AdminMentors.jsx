@@ -1,258 +1,413 @@
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { Users, Search, Filter, CheckCircle, XCircle, Eye, ShieldCheck, Star, TrendingUp } from "lucide-react";
+import { motion } from "motion/react";
+import { CheckCircle, Eye, Hourglass, Lock, TrendingUp, Unlock, UserCheck, UserX, Users } from "lucide-react";
 import { adminApi } from "../../api/adminApi.js";
 import { tryApi } from "../../utils/shared/apiToast.js";
-import { UserOnlineStatus } from "../../components/admin/UserOnlineStatus.jsx";
 import { getInitials } from "../../utils/auth/auth.js";
+import { filterPendingMentors } from "../../utils/admin/adminNavCounts.js";
+import { AdminFilterSelect, AdminListFilterBar } from "../../components/admin/AdminListFilters.jsx";
+import { StatusPill } from "../../components/admin/AdminStatusPill.jsx";
+import { UserOnlineStatus } from "../../components/admin/UserOnlineStatus.jsx";
+import { MentorLockDialog } from "../../components/admin/MentorLockDialog.jsx";
+import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
+import {
+  AdminPageToolbar,
+  adminGlassTable,
+  adminHeaderRow,
+  adminPageWrap,
+  adminStatGrid4,
+  adminTdCell,
+  adminThCell,
+} from "../../components/admin/AdminPageShell.jsx";
+
+const STATUS_OPTIONS = [
+  { id: "", label: "Mọi trạng thái" },
+  { id: "active", label: "Đang hoạt động" },
+  { id: "pending", label: "Chờ khóa" },
+  { id: "locked", label: "Đã khóa" },
+];
+const ONLINE_OPTIONS = [
+  { id: "", label: "Mọi người" },
+  { id: "online", label: "Đang online" },
+];
+
+const LIGHT_TEXT = "[html[data-workspace-theme=light]_&]:text-slate-900";
+const ACTIVE_TONE =
+  "border-[#93f72b]/40 bg-[#93f72b]/12 text-[#93f72b] [html[data-workspace-theme=light]_&]:border-[#7fd925] [html[data-workspace-theme=light]_&]:bg-[#93f72b]/25 [html[data-workspace-theme=light]_&]:text-[#131f00]";
+const PENDING_TONE =
+  "border-amber-400/40 bg-amber-400/10 text-amber-300 [html[data-workspace-theme=light]_&]:border-amber-300 [html[data-workspace-theme=light]_&]:bg-amber-50 [html[data-workspace-theme=light]_&]:text-amber-800";
+const LOCKED_TONE =
+  "border-rose-500/30 bg-rose-500/10 text-rose-400 [html[data-workspace-theme=light]_&]:border-rose-300 [html[data-workspace-theme=light]_&]:bg-rose-50 [html[data-workspace-theme=light]_&]:text-rose-700";
+const ICON_BTN =
+  "inline-flex size-8 items-center justify-center rounded-lg border transition disabled:opacity-50";
+
+/** Cố vấn đang chờ khóa: ngừng nhận học viên mới, dạy nốt rồi hệ thống tự khóa. */
+const isPendingLock = (m) => m.isActive && Boolean(m.lockPending?.requestedAt);
+
+/** Cố vấn đã được duyệt (đang hoạt động, chờ khóa hoặc đã khóa). Hồ sơ chưa duyệt nằm ở trang Duyệt cố vấn. */
+function isApprovedMentor(m) {
+  return m?.isVerified === true && m?.userId?.role === "mentor" && m?.status !== "closed";
+}
+
+function StatCard({ label, value, icon: Icon, iconTone, hint, to }) {
+  const body = (
+    <>
+      <div className="min-w-0">
+        <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</p>
+        <h3 className={`text-3xl font-extrabold tracking-tight text-white sm:text-4xl ${LIGHT_TEXT}`}>{value}</h3>
+      </div>
+      <div className={`flex size-12 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] sm:size-14 ${iconTone}`}>
+        <Icon size={24} strokeWidth={2.2} aria-hidden />
+      </div>
+    </>
+  );
+  const cls =
+    "glass-card flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-6 shadow-xl backdrop-blur-md transition-all hover:border-violet-500/30";
+  return to ? (
+    <Link to={to} title={hint} className={cls}>
+      {body}
+    </Link>
+  ) : (
+    <div title={hint} className={cls}>
+      {body}
+    </div>
+  );
+}
+
+function MentorAvatar({ mentor }) {
+  const [failed, setFailed] = useState(false);
+  const avatar = mentor.userId?.avatar;
+  return (
+    <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-violet-500/20 text-xs font-black text-violet-200 [html[data-workspace-theme=light]_&]:bg-[#efe9fc] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">
+      {avatar && !failed ? (
+        <img src={avatar} alt="" className="size-full object-cover" onError={() => setFailed(true)} />
+      ) : (
+        getInitials(mentor.userId?.name || "M")
+      )}
+    </span>
+  );
+}
 
 export function AdminMentors() {
-  const [mentors, setMentors] = useState([]);
+  const [all, setAll] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [onlineFilter, setOnlineFilter] = useState("");
+  const [locking, setLocking] = useState(null);
+  const [busyId, setBusyId] = useState("");
 
-  const loadMentors = async (silent = false) => {
+  const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
-    const res = await tryApi(() => adminApi.getMentors(), {
-      fallback: "Không thể tải danh sách cố vấn.",
-      silent: true,
-    });
+    const res = await tryApi(() => adminApi.getMentors(), { fallback: "Không tải được danh sách cố vấn.", silent: true });
     if (res.success) {
-      const active = res.mentors.filter(
-        (m) => m.isActive && m.isVerified && m.userId?.role === "mentor",
-      );
-      setMentors(active);
+      setAll(res.mentors || []);
+      setError("");
+    } else if (!silent) {
+      setError(res.error || "Không tải được danh sách cố vấn.");
     }
     if (!silent) setLoading(false);
-  };
-
-  useEffect(() => {
-    void loadMentors();
-    const timer = window.setInterval(() => void loadMentors(true), 45_000);
-    return () => window.clearInterval(timer);
   }, []);
 
-  const handleToggleActive = async (mentor) => {
-    const nextStatus = !mentor.isActive;
-    const res = await tryApi(() => adminApi.updateMentorStatus(mentor._id, nextStatus), {
-      fallback: "Không thể cập nhật trạng thái cố vấn.",
-      successMessage: nextStatus ? "Đã duyệt cố vấn" : "Đã khóa cố vấn",
+  useEffect(() => {
+    void load();
+    // Cập nhật trạng thái online định kỳ, không hiện vòng tải.
+    const timer = window.setInterval(() => void load(true), 45_000);
+    return () => window.clearInterval(timer);
+  }, [load]);
+
+  const mentors = useMemo(() => all.filter(isApprovedMentor), [all]);
+  const pendingCount = useMemo(() => filterPendingMentors(all).length, [all]);
+  const stats = useMemo(
+    () => ({
+      active: mentors.filter((m) => m.isActive && !isPendingLock(m)).length,
+      pending: mentors.filter(isPendingLock).length,
+      locked: mentors.filter((m) => !m.isActive).length,
+    }),
+    [mentors],
+  );
+
+  const filtered = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return mentors
+      .filter((m) => {
+        if (statusFilter === "active") return m.isActive && !isPendingLock(m);
+        if (statusFilter === "pending") return isPendingLock(m);
+        if (statusFilter === "locked") return !m.isActive;
+        return true;
+      })
+      .filter((m) => (onlineFilter === "online" ? m.isOnline : true))
+      .filter((m) => {
+        if (!q) return true;
+        return [m.userId?.name, m.userId?.email, m.title, m.company, ...(m.specialties || [])]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase()
+          .includes(q);
+      })
+      .sort((a, b) => Number(b.isActive) - Number(a.isActive) || Number(b.isOnline) - Number(a.isOnline));
+  }, [mentors, statusFilter, onlineFilter, searchTerm]);
+
+  const unlock = async (mentor) => {
+    const pending = isPendingLock(mentor);
+    const ok = await confirmDialog({
+      title: pending ? `Hủy lệnh khóa ${mentor.userId?.name || "cố vấn"}?` : `Mở khóa ${mentor.userId?.name || "cố vấn"}?`,
+      message: pending
+        ? "Cố vấn nhận học viên mới trở lại và hiện lại trên trang công khai. Yêu cầu mentor đã mở lại cho ứng viên không tự quay về. Cố vấn sẽ nhận thông báo."
+        : "Cố vấn vào lại được khu vực Mentor, hồ sơ hiện lại trên trang công khai và nhận lịch mới. Cố vấn sẽ nhận thông báo.",
+      confirmLabel: pending ? "Hủy lệnh khóa" : "Mở khóa",
+      tone: "primary",
     });
-    if (!res.success) return;
-    setMentors((prev) =>
-      prev.map((m) =>
-        m._id === mentor._id
-          ? {
-              ...m,
-              isActive: nextStatus,
-              isVerified: nextStatus ? true : m.isVerified,
-            }
-          : m,
-      ),
-    );
+    if (!ok) return;
+    setBusyId(mentor._id);
+    const res = await tryApi(() => adminApi.updateMentorStatus(mentor._id, true), {
+      fallback: "Không mở khóa được cố vấn.",
+      successMessage: pending ? "Đã hủy lệnh khóa" : "Đã mở khóa cố vấn",
+    });
+    setBusyId("");
+    if (res.success) void load(true);
   };
 
-  const filtered = mentors
-    .filter(
-      (m) =>
-        m.userId?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        m.userId?.email?.toLowerCase().includes(searchTerm.toLowerCase()),
-    )
-    .sort((a, b) => {
-      if (a.isOnline === b.isOnline) return 0;
-      return a.isOnline ? -1 : 1;
-    });
+  const hasFilter = Boolean(statusFilter || onlineFilter);
 
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
-        <div>
-          <p className="admin-kicker text-[11px] font-bold uppercase tracking-[0.16em] text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9] mb-1">
-            Hệ thống Cố vấn
-          </p>
-          <h2 className="font-headline text-2xl sm:text-3xl font-extrabold tracking-tight text-white [html[data-workspace-theme=light]_&]:text-slate-900">
-            Quản lý <span className="admin-title-accent text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">Cố vấn</span>
+    <div className={adminPageWrap}>
+      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={adminHeaderRow}>
+        <div className="min-w-0 flex-1">
+          <h2 className="font-headline text-3xl font-black uppercase tracking-tighter text-white [html[data-workspace-theme=light]_&]:text-slate-900">
+            <span className="admin-title-accent text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">Cố vấn</span>
           </h2>
-          <p className="text-sm font-medium text-slate-400 mt-1">Danh sách toàn bộ cố vấn trên hệ thống ProInterview.</p>
         </div>
-        <div className="flex items-center gap-3">
-          <div className="relative min-w-[240px] sm:w-72">
-            <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              placeholder="Tìm tên, email..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-white/[0.05] py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-slate-400 outline-none backdrop-blur-sm transition-all focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20"
-            />
-          </div>
-          <button
-            type="button"
-            className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] text-slate-300 transition-all hover:bg-white/10 hover:text-white"
-            title="Bộ lọc"
-          >
-            <Filter size={18} />
-          </button>
-        </div>
-      </div>
+        <AdminPageToolbar
+          loading={loading}
+          onRefresh={() => void load()}
+          searchTerm={searchTerm}
+          onSearchChange={setSearchTerm}
+          searchPlaceholder="Tìm tên, email, chuyên môn…"
+        />
+      </motion.div>
 
-      <div className="glass-card overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02] shadow-2xl backdrop-blur-md">
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left">
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className={adminStatGrid4}>
+        <StatCard label="Đang hoạt động" value={stats.active} icon={UserCheck} iconTone="text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]" />
+        <StatCard label="Chờ khóa" value={stats.pending} icon={Hourglass} iconTone="text-amber-400" hint="Ngừng nhận học viên mới, đang dạy nốt" />
+        <StatCard label="Đã khóa" value={stats.locked} icon={UserX} iconTone="text-rose-400" />
+        <StatCard
+          label="Hồ sơ chờ duyệt"
+          value={pendingCount}
+          icon={Users}
+          iconTone="text-violet-400"
+          hint="Mở trang Duyệt cố vấn"
+          to="/admin/mentors/pending"
+        />
+      </motion.div>
+
+      <AdminListFilterBar
+        countText={`${filtered.length} / ${mentors.length} cố vấn`}
+        showReset={hasFilter}
+        onReset={() => {
+          setStatusFilter("");
+          setOnlineFilter("");
+        }}
+      >
+        <AdminFilterSelect id="mentor-status-filter" label="Trạng thái" value={statusFilter} onChange={setStatusFilter} options={STATUS_OPTIONS} />
+        <AdminFilterSelect id="mentor-online-filter" label="Trực tuyến" value={onlineFilter} onChange={setOnlineFilter} options={ONLINE_OPTIONS} />
+      </AdminListFilterBar>
+
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className={adminGlassTable}>
+        <div className="max-w-full overflow-x-auto overscroll-x-contain">
+          <table className="w-full min-w-[900px] border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-white/10 bg-white/[0.04]">
-                <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-wider text-slate-400">Cố vấn</th>
-                <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-wider text-slate-400">Chuyên môn</th>
-                <th className="px-6 py-4 text-center text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Hồ sơ
+              <tr className="border-b border-slate-200 bg-slate-50/90">
+                <th className={adminThCell}>Cố vấn</th>
+                <th className={adminThCell}>Chuyên môn</th>
+                <th className={adminThCell}>Trạng thái</th>
+                <th className={`${adminThCell} text-center`}>Đánh giá</th>
+                <th className={`${adminThCell} text-center`} title="Buổi chờ xác nhận, đã xác nhận hoặc đang diễn ra">
+                  Lịch sắp tới
                 </th>
-                <th className="px-6 py-4 text-center text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Trực tuyến
+                <th className={`${adminThCell} text-center`} title="Số buổi cố vấn vắng mặt đã ghi nhận">
+                  Vắng mặt
                 </th>
-                <th className="px-6 py-4 text-center text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Đánh giá
-                </th>
-                <th className="px-6 py-4 text-center text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  No-show
-                </th>
-                <th className="px-6 py-4 text-right text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Hành động
-                </th>
+                <th className={`${adminThCell} text-right`}>Thao tác</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/[0.06] text-sm">
-              {loading ? (
+            <tbody>
+              {loading && all.length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="px-6 py-16 text-center text-sm text-slate-400">
+                  <td colSpan={7} className={`${adminTdCell} py-16 text-center text-slate-400`}>
                     <div className="flex flex-col items-center justify-center gap-3">
                       <div className="admin-orbital-loader" />
-                      <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Đang tải danh sách cố vấn...</span>
+                      <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Đang tải danh sách cố vấn…</span>
                     </div>
+                  </td>
+                </tr>
+              ) : error ? (
+                <tr>
+                  <td colSpan={7} className={`${adminTdCell} py-16 text-center`}>
+                    <p role="alert" className="font-semibold text-rose-400 [html[data-workspace-theme=light]_&]:text-rose-700">{error}</p>
+                    <button
+                      type="button"
+                      onClick={() => void load()}
+                      className="mt-3 text-xs font-bold uppercase tracking-wider text-[#93f72b] hover:underline [html[data-workspace-theme=light]_&]:text-[#6d28d9]"
+                    >
+                      Thử lại
+                    </button>
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="px-6 py-16 text-center text-sm italic text-slate-400">
-                    Không tìm thấy cố vấn nào.
+                  <td colSpan={7} className={`${adminTdCell} py-16 text-center italic text-slate-400`}>
+                    {hasFilter || searchTerm.trim() ? "Không có cố vấn nào khớp bộ lọc." : "Chưa có cố vấn nào được duyệt."}
                   </td>
                 </tr>
               ) : (
-                filtered.map((mentor) => (
-                  <tr key={mentor._id} className="group transition-colors hover:bg-white/[0.03]">
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-3.5">
-                        <div className="relative size-10 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-violet-950/40">
-                          {mentor.userId?.avatar ? (
-                            <img
-                              src={mentor.userId.avatar}
-                              alt={mentor.userId?.name || ""}
-                              className="size-full object-cover"
-                              onError={(e) => {
-                                e.currentTarget.style.display = "none";
-                                const next = e.currentTarget.nextElementSibling;
-                                if (next) next.classList.remove("hidden");
-                              }}
-                            />
-                          ) : null}
-                          <div
-                            className={`flex size-full items-center justify-center font-bold text-xs text-violet-200 bg-[#8037f4]/30 ${
-                              mentor.userId?.avatar ? "hidden" : ""
-                            }`}
-                          >
-                            {mentor.userId?.name ? getInitials(mentor.userId.name) : "M"}
+                filtered.map((m) => {
+                  const rating = Number(m.stats?.rating) || 0;
+                  const reviewCount = Number(m.stats?.reviewCount) || 0;
+                  const noShow = Number(m.stats?.noShowCount) || 0;
+                  const upcoming = Number(m.upcomingBookings) || 0;
+                  const busy = busyId === m._id;
+                  return (
+                    <tr key={m._id} className={`group border-b border-white/[0.06] transition-colors ${m.isActive ? "" : "opacity-75"}`}>
+                      <td className={adminTdCell}>
+                        <div className="flex items-center gap-3">
+                          <MentorAvatar mentor={m} />
+                          <div className="min-w-0">
+                            <p className={`truncate font-semibold text-white ${LIGHT_TEXT}`}>{m.userId?.name || "Chưa đặt tên"}</p>
+                            <p className="truncate text-xs text-slate-400">{m.userId?.email || ""}</p>
+                            {m.pendingPricePerHour ? (
+                              <Link
+                                to={`/admin/mentors/${m._id}`}
+                                className="mt-1 inline-flex items-center gap-1 rounded-full border border-violet-400/35 bg-violet-500/12 px-2 py-0.5 text-[10px] font-bold text-violet-300 hover:bg-violet-500/20 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-[#efe9fc] [html[data-workspace-theme=light]_&]:text-[#6d28d9]"
+                                title={`Đề xuất giá mới: ${Number(m.pendingPricePerHour).toLocaleString("vi-VN")} đ/giờ`}
+                              >
+                                <TrendingUp size={11} aria-hidden /> Chờ duyệt đổi giá
+                              </Link>
+                            ) : null}
                           </div>
                         </div>
-                        <div className="min-w-0">
-                          <p className="truncate font-semibold text-white">{mentor.userId?.name || "Chưa đặt tên"}</p>
-                          <p className="truncate text-xs text-slate-400">{mentor.userId?.email || ""}</p>
-                          {mentor.pendingPricePerHour ? (
-                            <Link
-                              to={`/admin/mentors/${mentor._id}`}
-                              className="mt-1 inline-flex items-center gap-1 rounded-full border border-violet-400/35 bg-violet-500/12 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-violet-300 hover:bg-violet-500/20 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-[#efe9fc] [html[data-workspace-theme=light]_&]:text-[#6d28d9]"
-                              title={`Đề xuất giá mới: ${Number(mentor.pendingPricePerHour).toLocaleString("vi-VN")} Đ/giờ`}
-                            >
-                              <TrendingUp size={10} /> Đổi giá
-                            </Link>
+                      </td>
+                      <td className={`${adminTdCell} max-w-[15rem]`}>
+                        <p className={`line-clamp-2 font-medium text-slate-200 ${LIGHT_TEXT}`}>
+                          {m.title && m.title !== "Mentor" ? m.title : <span className="italic text-slate-400">Chưa cập nhật</span>}
+                        </p>
+                        {m.company && m.company.trim() !== "—" ? <p className="truncate text-xs text-slate-400">{m.company}</p> : null}
+                      </td>
+                      <td className={adminTdCell}>
+                        <div className="flex flex-col items-start gap-1.5">
+                          {isPendingLock(m) ? (
+                            <span title={m.lockPending.reason ? `Lý do: ${m.lockPending.reason}` : undefined}>
+                              <StatusPill icon={Hourglass} label="Chờ khóa" toneClass={PENDING_TONE} />
+                            </span>
+                          ) : (
+                            <StatusPill
+                              icon={m.isActive ? CheckCircle : Lock}
+                              label={m.isActive ? "Hoạt động" : "Đã khóa"}
+                              toneClass={m.isActive ? ACTIVE_TONE : LOCKED_TONE}
+                            />
+                          )}
+                          {isPendingLock(m) && Number(m.openLearningPaths) > 0 ? (
+                            <span className="text-[11px] font-semibold text-slate-400">{m.openLearningPaths} lộ trình đang dạy nốt</span>
+                          ) : null}
+                          {m.isActive ? (
+                            <UserOnlineStatus isOnline={Boolean(m.isOnline)} lastSeenAt={m.lastSeenAt} isActive={m.userId?.isActive !== false} />
                           ) : null}
                         </div>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <p className="font-medium text-slate-200">{mentor.title || "—"}</p>
-                      <p className="text-[11px] uppercase tracking-wider text-slate-400">{mentor.company || "—"}</p>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex justify-center">
-                        {mentor.isActive ? (
-                          <span className="admin-shimmer-badge inline-flex items-center gap-1.5 rounded-full border border-[#93f72b]/40 bg-[#93f72b]/12 px-2.5 py-1 text-xs font-semibold text-[#93f72b] [html[data-workspace-theme=light]_&]:border-[#7fd925] [html[data-workspace-theme=light]_&]:bg-[#93f72b]/25 [html[data-workspace-theme=light]_&]:text-[#131f00]">
-                            <CheckCircle size={12} /> Hoạt động
-                          </span>
-                        ) : mentor.isVerified ? (
-                          <span className="admin-shimmer-badge inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-xs font-semibold text-rose-400">
-                            <XCircle size={12} /> Đã khóa
+                      </td>
+                      <td className={`${adminTdCell} text-center`}>
+                        {reviewCount > 0 ? (
+                          <span className="inline-flex flex-col items-center">
+                            <span className={`font-bold tabular-nums text-white ${LIGHT_TEXT}`}>
+                              <span className="text-amber-400" aria-hidden>★</span> {rating.toLocaleString("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+                            </span>
+                            <span className="text-xs text-slate-400">{reviewCount} lượt</span>
                           </span>
                         ) : (
-                          <span className="admin-shimmer-badge inline-flex items-center gap-1.5 rounded-full border border-violet-400/35 bg-violet-500/12 px-2.5 py-1 text-xs font-semibold text-violet-300 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-[#efe9fc] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">
-                            <XCircle size={12} /> Chờ duyệt
-                          </span>
+                          <span className="text-xs italic text-slate-400">Chưa có</span>
                         )}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <UserOnlineStatus
-                        isOnline={Boolean(mentor.isOnline)}
-                        lastSeenAt={mentor.lastSeenAt}
-                        isActive={mentor.isActive !== false && mentor.userId?.isActive !== false}
-                      />
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center justify-center gap-1.5 text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#8037f4]">
-                        <Star size={13} className="fill-current" />
-                        <span className="font-bold text-white text-sm">{mentor.rating || "0.0"}</span>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 text-center">
-                      {Number(mentor.stats?.noShowCount || 0) > 0 ? (
-                        <span
-                          className="inline-flex rounded-full border border-rose-500/30 bg-rose-500/15 px-2.5 py-0.5 text-xs font-bold text-rose-400"
-                          title="Số lần no-show đã ghi nhận"
-                        >
-                          {mentor.stats.noShowCount}
-                        </span>
-                      ) : (
-                        <span className="text-xs font-medium text-slate-500">0</span>
-                      )}
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleActive(mentor)}
-                          className={`size-8 inline-flex items-center justify-center rounded-xl border transition-all ${
-                            mentor.isActive
-                              ? "border-rose-500/30 bg-rose-500/10 text-rose-400 hover:bg-rose-500 hover:text-white"
-                              : "border-[#93f72b]/40 bg-[#93f72b]/12 text-[#93f72b] hover:bg-[#93f72b] hover:text-[#131f00] [html[data-workspace-theme=light]_&]:border-[#7fd925] [html[data-workspace-theme=light]_&]:bg-[#93f72b]/25 [html[data-workspace-theme=light]_&]:text-[#131f00]"
-                          }`}
-                          title={mentor.isActive ? "Khóa cố vấn" : "Kích hoạt cố vấn"}
-                        >
-                          <ShieldCheck size={16} />
-                        </button>
-                        <Link
-                          to={`/admin/mentors/${mentor._id}`}
-                          title="Xem chi tiết"
-                          className="size-8 inline-flex items-center justify-center rounded-xl border border-white/10 bg-white/5 text-slate-300 transition-all hover:bg-white/15 hover:text-white"
-                        >
-                          <Eye size={16} />
-                        </Link>
-                      </div>
-                    </td>
-                  </tr>
-                ))
+                      </td>
+                      <td className={`${adminTdCell} text-center`}>
+                        <span className={`font-bold tabular-nums ${upcoming > 0 ? `text-white ${LIGHT_TEXT}` : "text-slate-500"}`}>{upcoming}</span>
+                      </td>
+                      <td className={`${adminTdCell} text-center`}>
+                        {noShow > 0 ? (
+                          <span className="inline-flex rounded-full border border-rose-500/30 bg-rose-500/15 px-2.5 py-0.5 text-xs font-bold text-rose-400 [html[data-workspace-theme=light]_&]:text-rose-700">
+                            {noShow}
+                          </span>
+                        ) : (
+                          <span className="text-slate-500">0</span>
+                        )}
+                      </td>
+                      <td className={`${adminTdCell} text-right`}>
+                        <div className="flex items-center justify-end gap-1.5">
+                          {isPendingLock(m) ? (
+                            <button
+                              type="button"
+                              data-button-surface="none"
+                              disabled={busy}
+                              onClick={() => void unlock(m)}
+                              title="Hủy lệnh chờ khóa"
+                              aria-label={`Hủy lệnh chờ khóa ${m.userId?.name || "cố vấn"}`}
+                              className={`${ICON_BTN} border-[#93f72b]/40 text-[#93f72b] hover:bg-[#93f72b]/10 [html[data-workspace-theme=light]_&]:border-[#7fd925] [html[data-workspace-theme=light]_&]:text-[#4d7c0f]`}
+                            >
+                              <Unlock size={15} />
+                            </button>
+                          ) : null}
+                          {m.isActive ? (
+                            <button
+                              type="button"
+                              data-button-surface="none"
+                              onClick={() => setLocking(m)}
+                              title="Khóa cố vấn"
+                              aria-label={`Khóa ${m.userId?.name || "cố vấn"}`}
+                              className={`${ICON_BTN} border-rose-500/30 text-rose-400 hover:bg-rose-500/10 [html[data-workspace-theme=light]_&]:border-rose-200 [html[data-workspace-theme=light]_&]:text-rose-600`}
+                            >
+                              <Lock size={15} />
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              data-button-surface="none"
+                              disabled={busy}
+                              onClick={() => void unlock(m)}
+                              title="Mở khóa cố vấn"
+                              aria-label={`Mở khóa ${m.userId?.name || "cố vấn"}`}
+                              className={`${ICON_BTN} border-[#93f72b]/40 text-[#93f72b] hover:bg-[#93f72b]/10 [html[data-workspace-theme=light]_&]:border-[#7fd925] [html[data-workspace-theme=light]_&]:text-[#4d7c0f]`}
+                            >
+                              <Unlock size={15} />
+                            </button>
+                          )}
+                          <Link
+                            to={`/admin/mentors/${m._id}`}
+                            title="Xem chi tiết"
+                            aria-label={`Xem chi tiết ${m.userId?.name || "cố vấn"}`}
+                            className={`${ICON_BTN} border-white/10 text-slate-300 hover:border-violet-400 hover:text-violet-300 [html[data-workspace-theme=light]_&]:border-slate-200 [html[data-workspace-theme=light]_&]:text-slate-600`}
+                          >
+                            <Eye size={15} />
+                          </Link>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
         </div>
-      </div>
+      </motion.div>
+
+      {locking ? (
+        <MentorLockDialog
+          mentor={locking}
+          onClose={() => setLocking(null)}
+          onLocked={() => {
+            setLocking(null);
+            void load(true);
+          }}
+        />
+      ) : null}
     </div>
   );
 }
