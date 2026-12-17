@@ -70,6 +70,7 @@ ensureCollection("mentors", {
     pricePerHour: num,
     status: en("active", "suspended", "closed"),
     isVerified: bool,
+    lockPending: { bsonType: ["object", "null"] },
   },
 }, [
   [{ userId: 1 }, { unique: true, sparse: true }],

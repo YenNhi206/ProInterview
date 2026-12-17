@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { motion } from "motion/react";
-import { CheckCircle, Eye, Lock, TrendingUp, Unlock, UserCheck, UserX, Users, Wifi } from "lucide-react";
+import { CheckCircle, Eye, Hourglass, Lock, TrendingUp, Unlock, UserCheck, UserX, Users } from "lucide-react";
 import { adminApi } from "../../api/adminApi.js";
 import { tryApi } from "../../utils/shared/apiToast.js";
 import { getInitials } from "../../utils/auth/auth.js";
@@ -24,6 +24,7 @@ import {
 const STATUS_OPTIONS = [
   { id: "", label: "Mọi trạng thái" },
   { id: "active", label: "Đang hoạt động" },
+  { id: "pending", label: "Chờ khóa" },
   { id: "locked", label: "Đã khóa" },
 ];
 const ONLINE_OPTIONS = [
@@ -34,12 +35,17 @@ const ONLINE_OPTIONS = [
 const LIGHT_TEXT = "[html[data-workspace-theme=light]_&]:text-slate-900";
 const ACTIVE_TONE =
   "border-[#93f72b]/40 bg-[#93f72b]/12 text-[#93f72b] [html[data-workspace-theme=light]_&]:border-[#7fd925] [html[data-workspace-theme=light]_&]:bg-[#93f72b]/25 [html[data-workspace-theme=light]_&]:text-[#131f00]";
+const PENDING_TONE =
+  "border-amber-400/40 bg-amber-400/10 text-amber-300 [html[data-workspace-theme=light]_&]:border-amber-300 [html[data-workspace-theme=light]_&]:bg-amber-50 [html[data-workspace-theme=light]_&]:text-amber-800";
 const LOCKED_TONE =
   "border-rose-500/30 bg-rose-500/10 text-rose-400 [html[data-workspace-theme=light]_&]:border-rose-300 [html[data-workspace-theme=light]_&]:bg-rose-50 [html[data-workspace-theme=light]_&]:text-rose-700";
 const ICON_BTN =
   "inline-flex size-8 items-center justify-center rounded-lg border transition disabled:opacity-50";
 
-/** Cố vấn đã được duyệt (đang hoạt động hoặc đã khóa). Hồ sơ chưa duyệt nằm ở trang Duyệt cố vấn. */
+/** Cố vấn đang chờ khóa: ngừng nhận học viên mới, dạy nốt rồi hệ thống tự khóa. */
+const isPendingLock = (m) => m.isActive && Boolean(m.lockPending?.requestedAt);
+
+/** Cố vấn đã được duyệt (đang hoạt động, chờ khóa hoặc đã khóa). Hồ sơ chưa duyệt nằm ở trang Duyệt cố vấn. */
 function isApprovedMentor(m) {
   return m?.isVerified === true && m?.userId?.role === "mentor" && m?.status !== "closed";
 }
@@ -116,9 +122,9 @@ export function AdminMentors() {
   const pendingCount = useMemo(() => filterPendingMentors(all).length, [all]);
   const stats = useMemo(
     () => ({
-      active: mentors.filter((m) => m.isActive).length,
+      active: mentors.filter((m) => m.isActive && !isPendingLock(m)).length,
+      pending: mentors.filter(isPendingLock).length,
       locked: mentors.filter((m) => !m.isActive).length,
-      online: mentors.filter((m) => m.isActive && m.isOnline).length,
     }),
     [mentors],
   );
@@ -126,7 +132,12 @@ export function AdminMentors() {
   const filtered = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
     return mentors
-      .filter((m) => (statusFilter === "active" ? m.isActive : statusFilter === "locked" ? !m.isActive : true))
+      .filter((m) => {
+        if (statusFilter === "active") return m.isActive && !isPendingLock(m);
+        if (statusFilter === "pending") return isPendingLock(m);
+        if (statusFilter === "locked") return !m.isActive;
+        return true;
+      })
       .filter((m) => (onlineFilter === "online" ? m.isOnline : true))
       .filter((m) => {
         if (!q) return true;
@@ -140,17 +151,20 @@ export function AdminMentors() {
   }, [mentors, statusFilter, onlineFilter, searchTerm]);
 
   const unlock = async (mentor) => {
+    const pending = isPendingLock(mentor);
     const ok = await confirmDialog({
-      title: `Mở khóa ${mentor.userId?.name || "cố vấn"}?`,
-      message: "Cố vấn vào lại được khu vực Mentor, hồ sơ hiện lại trên trang công khai và nhận lịch mới. Cố vấn sẽ nhận thông báo.",
-      confirmLabel: "Mở khóa",
+      title: pending ? `Hủy lệnh khóa ${mentor.userId?.name || "cố vấn"}?` : `Mở khóa ${mentor.userId?.name || "cố vấn"}?`,
+      message: pending
+        ? "Cố vấn nhận học viên mới trở lại và hiện lại trên trang công khai. Yêu cầu mentor đã mở lại cho ứng viên không tự quay về. Cố vấn sẽ nhận thông báo."
+        : "Cố vấn vào lại được khu vực Mentor, hồ sơ hiện lại trên trang công khai và nhận lịch mới. Cố vấn sẽ nhận thông báo.",
+      confirmLabel: pending ? "Hủy lệnh khóa" : "Mở khóa",
       tone: "primary",
     });
     if (!ok) return;
     setBusyId(mentor._id);
     const res = await tryApi(() => adminApi.updateMentorStatus(mentor._id, true), {
       fallback: "Không mở khóa được cố vấn.",
-      successMessage: "Đã mở khóa cố vấn",
+      successMessage: pending ? "Đã hủy lệnh khóa" : "Đã mở khóa cố vấn",
     });
     setBusyId("");
     if (res.success) void load(true);
@@ -177,7 +191,7 @@ export function AdminMentors() {
 
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className={adminStatGrid4}>
         <StatCard label="Đang hoạt động" value={stats.active} icon={UserCheck} iconTone="text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]" />
-        <StatCard label="Đang online" value={stats.online} icon={Wifi} iconTone="text-violet-400" />
+        <StatCard label="Chờ khóa" value={stats.pending} icon={Hourglass} iconTone="text-amber-400" hint="Ngừng nhận học viên mới, đang dạy nốt" />
         <StatCard label="Đã khóa" value={stats.locked} icon={UserX} iconTone="text-rose-400" />
         <StatCard
           label="Hồ sơ chờ duyệt"
@@ -283,11 +297,20 @@ export function AdminMentors() {
                       </td>
                       <td className={adminTdCell}>
                         <div className="flex flex-col items-start gap-1.5">
-                          <StatusPill
-                            icon={m.isActive ? CheckCircle : Lock}
-                            label={m.isActive ? "Hoạt động" : "Đã khóa"}
-                            toneClass={m.isActive ? ACTIVE_TONE : LOCKED_TONE}
-                          />
+                          {isPendingLock(m) ? (
+                            <span title={m.lockPending.reason ? `Lý do: ${m.lockPending.reason}` : undefined}>
+                              <StatusPill icon={Hourglass} label="Chờ khóa" toneClass={PENDING_TONE} />
+                            </span>
+                          ) : (
+                            <StatusPill
+                              icon={m.isActive ? CheckCircle : Lock}
+                              label={m.isActive ? "Hoạt động" : "Đã khóa"}
+                              toneClass={m.isActive ? ACTIVE_TONE : LOCKED_TONE}
+                            />
+                          )}
+                          {isPendingLock(m) && Number(m.openLearningPaths) > 0 ? (
+                            <span className="text-[11px] font-semibold text-slate-400">{m.openLearningPaths} lộ trình đang dạy nốt</span>
+                          ) : null}
                           {m.isActive ? (
                             <UserOnlineStatus isOnline={Boolean(m.isOnline)} lastSeenAt={m.lastSeenAt} isActive={m.userId?.isActive !== false} />
                           ) : null}
@@ -319,6 +342,19 @@ export function AdminMentors() {
                       </td>
                       <td className={`${adminTdCell} text-right`}>
                         <div className="flex items-center justify-end gap-1.5">
+                          {isPendingLock(m) ? (
+                            <button
+                              type="button"
+                              data-button-surface="none"
+                              disabled={busy}
+                              onClick={() => void unlock(m)}
+                              title="Hủy lệnh chờ khóa"
+                              aria-label={`Hủy lệnh chờ khóa ${m.userId?.name || "cố vấn"}`}
+                              className={`${ICON_BTN} border-[#93f72b]/40 text-[#93f72b] hover:bg-[#93f72b]/10 [html[data-workspace-theme=light]_&]:border-[#7fd925] [html[data-workspace-theme=light]_&]:text-[#4d7c0f]`}
+                            >
+                              <Unlock size={15} />
+                            </button>
+                          ) : null}
                           {m.isActive ? (
                             <button
                               type="button"

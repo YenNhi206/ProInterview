@@ -9,6 +9,7 @@ import Joi from "joi";
 import { LearningPath } from "../models/LearningPath.js";
 import { LearningPathSession } from "../models/LearningPathSession.js";
 import { MentorshipRequest } from "../models/MentorshipRequest.js";
+import { requireTakingNewStudents } from "./mentorshipRequestsService.js";
 import { Booking } from "../models/Booking.js";
 import { User } from "../models/User.js";
 import { Mentor } from "../models/Mentor.js";
@@ -262,6 +263,7 @@ export async function getLearningPath(actor, pathId) {
  */
 export async function createLearningPathDraft(actor, body) {
   requireMentor(actor);
+  requireTakingNewStudents(actor);
   const input = validate(createInput, body);
   const request = await MentorshipRequest.findById(input.mentorshipRequestId).lean();
   if (!request || String(request.selectedMentorId || "") !== String(actor.mentor._id)) {

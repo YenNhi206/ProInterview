@@ -16,3 +16,17 @@ describe("lockSummary", () => {
     assert.match(text, /còn 1 lịch cần xử lý tay\.$/);
   });
 });
+
+describe("lockSummary — chờ khóa", () => {
+  it("nêu việc cố vấn phải dạy nốt và yêu cầu đã mở lại", () => {
+    const text = lockSummary({
+      locked: false,
+      releasedRequests: 1,
+      obligations: { openBookings: 2, activePaths: 1, payingPaths: 0, total: 3 },
+    });
+    assert.equal(
+      text,
+      "Đã ngừng nhận học viên mới, mở lại 1 yêu cầu mentor cho ứng viên chọn cố vấn khác. Hệ thống tự khóa sau khi cố vấn dạy nốt 2 buổi hẹn, 1 lộ trình đang học.",
+    );
+  });
+});

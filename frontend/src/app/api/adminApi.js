@@ -5,11 +5,14 @@ export const adminApi = {
   getStats: () => authedFetch("/api/admin/stats"),
   getMentors: () => authedFetch("/api/admin/mentors"),
   getMentorById: (id) => authedFetch(`/api/admin/mentors/${encodeURIComponent(id)}`),
-  /** Khóa (`isActive: false`) bắt buộc `reason`; cố vấn nhận thông báo kèm lý do. */
-  updateMentorStatus: (id, isActive, reason = "") =>
+  /**
+   * Khóa (`isActive: false`) bắt buộc `reason`; `mode`: `after_obligations` (ngừng nhận học viên mới, tự khóa khi dạy xong)
+   * hoặc `immediate` (khóa ngay, hủy + hoàn tiền buổi chưa bắt đầu). `isActive: true` cũng dùng để hủy lệnh chờ khóa.
+   */
+  updateMentorStatus: (id, isActive, reason = "", mode = "immediate") =>
     authedFetch(`/api/admin/mentors/${id}/status`, {
       method: "PATCH",
-      body: JSON.stringify(isActive ? { isActive } : { isActive, reason }),
+      body: JSON.stringify(isActive ? { isActive } : { isActive, reason, mode }),
     }),
   rejectMentorApplication: (id, reason) =>
     authedFetch(`/api/admin/mentors/${id}/reject`, {

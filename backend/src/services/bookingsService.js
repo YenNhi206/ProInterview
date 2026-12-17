@@ -616,6 +616,9 @@ export async function createBooking(userId, body) {
       error: "Mentor chưa được duyệt. Admin cần phê duyệt tại /admin/mentors/pending.",
     };
   }
+  if (mentor.lockPending?.requestedAt) {
+    return { ok: false, status: 409, error: "Cố vấn đang tạm ngừng nhận học viên mới." };
+  }
   // Mentor đã duyệt nhưng còn available=false (đăng ký cũ / chưa sync) — tự bật lại.
   if (mentor.available === false) {
     await Mentor.updateOne({ _id: mentor._id }, { $set: { available: true } });

@@ -357,13 +357,19 @@ stateDiagram-v2
     }
     state "Hoạt động" as Ops {
         [*] --> active
-        active --> suspended : Admin khóa
+        active --> suspended : Admin khóa ngay<br/>(chặn nếu còn lộ trình)
+        active --> lock_pending : Admin "ngừng nhận học viên mới"<br/>(lockPending)
+        lock_pending --> suspended : Job tự khóa khi hết buổi hẹn,<br/>lộ trình active / chờ thanh toán
+        lock_pending --> suspended : Admin khóa ngay
+        lock_pending --> active : Admin hủy lệnh chờ khóa
         suspended --> active : Admin mở
         active --> closed : Đóng tài khoản
         suspended --> closed : Đóng tài khoản
         closed --> [*] : Không mở lại được (409)
     }
 ```
+
+`lock_pending` không phải giá trị của `Mentor.status` (vẫn `active`): là `Mentor.lockPending` khác `null`. Trong lúc đó mentor không nhận học viên mới nhưng vẫn dạy buổi đã đặt và lộ trình đang học (`services/mentorLockService.js`).
 
 ---
 

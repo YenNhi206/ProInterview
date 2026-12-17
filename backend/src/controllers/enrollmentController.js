@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import { Enrollment } from "../models/Enrollment.js";
 import { Course } from "../models/Course.js";
-import { Mentor } from "../models/Mentor.js";
+import { Mentor, mentorTakesNewStudents } from "../models/Mentor.js";
 import { User } from "../models/User.js";
 import { enrollmentAccessGranted } from "../helpers/enrollmentAccess.js";
 import { recordTransferPending, recordTransferSubmitted } from "../services/paymentsService.js";
@@ -47,9 +47,9 @@ export const EnrollmentController = {
 
       const price = Number(course.price || 0);
       const courseMentor = course?.mentorId
-        ? await Mentor.findById(course.mentorId).select("pricing userId isActive status").lean()
+        ? await Mentor.findById(course.mentorId).select("pricing userId isActive status lockPending").lean()
         : null;
-      if (courseMentor?.isActive === false || courseMentor?.status === "closed") {
+      if (courseMentor && !mentorTakesNewStudents(courseMentor)) {
         return res.status(409).json({ success: false, error: "Mentor đã ngừng nhận học viên mới." });
       }
       if (courseMentor?.userId && String(courseMentor.userId) === String(userId)) {

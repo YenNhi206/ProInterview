@@ -16,6 +16,7 @@ import {
   Check,
   X,
   Banknote,
+  Hourglass,
 } from "lucide-react";
 import {
   adminGlassTable,
@@ -152,6 +153,23 @@ export function AdminMentorDetail() {
     }
   };
 
+  const cancelPendingLock = async () => {
+    const ok = await confirmDialog({
+      title: "Hủy lệnh khóa?",
+      message: "Cố vấn nhận học viên mới trở lại và hiện lại trên trang công khai. Yêu cầu mentor đã mở lại cho ứng viên không tự quay về.",
+      confirmLabel: "Hủy lệnh khóa",
+      tone: "primary",
+    });
+    if (!ok) return;
+    setBusy(true);
+    const res = await tryApi(() => adminApi.updateMentorStatus(mentor._id, true), {
+      fallback: "Không hủy được lệnh khóa.",
+      successMessage: "Đã hủy lệnh khóa",
+    });
+    setBusy(false);
+    if (res.success) setMentor({ ...mentor, lockPending: null });
+  };
+
   const saveCommissionOverride = async () => {
     if (!mentor) return;
     const b = bookingFeePct.trim() === "" ? null : Number(bookingFeePct) / 100;
@@ -248,6 +266,11 @@ export function AdminMentorDetail() {
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusPill ok={mentor.isVerified} labelOk="Đã duyệt" labelNo="Chưa duyệt" />
                   <StatusPill ok={mentor.isActive} labelOk="Đang hoạt động" labelNo="Đã khóa" />
+                  {mentor.isActive && mentor.lockPending?.requestedAt ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/10 px-2.5 py-1 text-xs font-semibold text-amber-300 [html[data-workspace-theme=light]_&]:border-amber-300 [html[data-workspace-theme=light]_&]:bg-amber-50 [html[data-workspace-theme=light]_&]:text-amber-800">
+                      <Hourglass className="h-3.5 w-3.5" aria-hidden /> Chờ khóa
+                    </span>
+                  ) : null}
                   <UserOnlineStatus
                     isOnline={Boolean(mentor.isOnline)}
                     lastSeenAt={mentor.lastSeenAt}
@@ -260,6 +283,27 @@ export function AdminMentorDetail() {
                   <Mail className="h-4 w-4 shrink-0" />
                   {email}
                 </p>
+                {mentor.isActive && mentor.lockPending?.requestedAt ? (
+                  <div className="mt-3 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3.5 py-2.5 text-sm text-amber-200 [html[data-workspace-theme=light]_&]:border-amber-300 [html[data-workspace-theme=light]_&]:bg-amber-50 [html[data-workspace-theme=light]_&]:text-amber-900">
+                    <p className="font-semibold">
+                      Đã ngừng nhận học viên mới. Hệ thống tự khóa khi cố vấn dạy xong
+                      {Number(mentor.upcomingBookings) ? ` ${mentor.upcomingBookings} buổi hẹn` : ""}
+                      {Number(mentor.upcomingBookings) && Number(mentor.openLearningPaths) ? " và" : ""}
+                      {Number(mentor.openLearningPaths) ? ` ${mentor.openLearningPaths} lộ trình` : ""}
+                      {!Number(mentor.upcomingBookings) && !Number(mentor.openLearningPaths) ? " các việc còn lại (trong vòng 20 phút)" : ""}.
+                    </p>
+                    {mentor.lockPending.reason ? <p className="mt-0.5 text-xs">Lý do: {mentor.lockPending.reason}</p> : null}
+                    <button
+                      type="button"
+                      data-button-surface="none"
+                      disabled={busy}
+                      onClick={() => void cancelPendingLock()}
+                      className="mt-2 text-xs font-bold underline disabled:opacity-50"
+                    >
+                      Hủy lệnh khóa
+                    </button>
+                  </div>
+                ) : null}
                 {mentor.company ? (
                   <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-300 [html[data-workspace-theme=light]_&]:text-slate-600">
                     <Building2 className="h-4 w-4 shrink-0" />
@@ -502,9 +546,14 @@ export function AdminMentorDetail() {
         <MentorLockDialog
           mentor={mentor}
           onClose={() => setLockOpen(false)}
-          onLocked={() => {
+          onLocked={(res) => {
             setLockOpen(false);
-            setMentor({ ...mentor, isActive: false });
+            setMentor({
+              ...mentor,
+              isActive: res.mentor?.isActive ?? (res.locked ? false : mentor.isActive),
+              status: res.mentor?.status ?? mentor.status,
+              lockPending: res.mentor?.lockPending ?? null,
+            });
           }}
         />
       ) : null}

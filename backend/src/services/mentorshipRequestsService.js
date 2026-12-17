@@ -46,6 +46,12 @@ export async function requestActor(userId) {
 }
 function requireMentee(actor) { if (actor.mentor) throw httpError(403, "Chỉ mentee được đăng hoặc chọn đề nghị."); }
 function requireMentor(actor) { if (!actor.mentor) throw httpError(403, "Chỉ Mentor đã được duyệt được gửi đề nghị."); }
+/** Mentor đang chờ khóa (admin chọn "Ngừng nhận học viên mới") không nhận yêu cầu / buổi đánh giá mới. */
+export function requireTakingNewStudents(actor) {
+  if (actor?.mentor?.lockPending?.requestedAt) {
+    throw httpError(409, "Tài khoản của bạn đang chờ khóa nên không nhận học viên mới. Bạn vẫn dạy nốt các buổi và lộ trình đã nhận.");
+  }
+}
 export async function loadRequest(requestId) {
   const request = await MentorshipRequest.findById(id(requestId)).lean();
   if (!request) throw httpError(404, "Không tìm thấy yêu cầu.");
@@ -111,6 +117,7 @@ export async function createRequest(actor, body, files) {
 }
 export async function sendOffer(actor, requestId, body) {
   requireMentor(actor);
+  requireTakingNewStudents(actor);
   const input = validate(offerInput, body);
   const request = await loadRequest(requestId);
   if (own(request, actor)) throw httpError(403, "Không thể gửi đề nghị cho chính mình.");
@@ -125,7 +132,7 @@ export async function selectOffer(actor, requestId, offerId) {
   const original = await loadRequest(requestId);
   const selected = original.offers.find(o => String(o._id) === offerId);
   if (!selected) throw httpError(404, "Không tìm thấy đề nghị.");
-  const mentor = await Mentor.findOne({ _id: selected.mentorId, isActive: true, isVerified: true });
+  const mentor = await Mentor.findOne({ _id: selected.mentorId, isActive: true, isVerified: true, lockPending: null });
   if (!mentor) throw httpError(409, "Mentor không còn khả dụng.");
   const updated = await MentorshipRequest.findOneAndUpdate({ _id: id(requestId), userId: actor.userId, status: "open", offers: { $elemMatch: { _id: offerId, status: "pending" } } }, { $set: { status: "selected", selectedOfferId: offerId, selectedMentorId: selected.mentorId } }, { returnDocument: "after" }).lean();
   if (!updated) throw httpError(409, "Yêu cầu không còn mở hoặc đề nghị không khả dụng.");
@@ -273,6 +280,7 @@ async function assertCandidateAssessmentLimit(candidateId, { excludeBookingId = 
 
 export async function acceptAssessment(actor, requestId, body) {
   requireMentor(actor);
+  requireTakingNewStudents(actor);
   const input = validate(assessmentInput, body ?? {});
   const request = await loadRequest(requestId);
   if (String(request.selectedMentorId || "") !== String(actor.mentor._id)) {

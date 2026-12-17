@@ -92,6 +92,21 @@ const mentorSchema = new Schema(
     status: { type: String, enum: ["active", "suspended", "closed"], default: "active" },
     closedAt: Date,
     closedBy: { type: Schema.Types.ObjectId, ref: "User" },
+    /**
+     * Admin chọn "Ngừng nhận học viên mới": cố vấn vẫn dạy nốt buổi đã đặt và lộ trình đang học, không nhận ai mới;
+     * job `bookingStaleSweepJob` tự khóa khi xong hết (`services/mentorLockService.js`). `null` khi không chờ khóa.
+     */
+    lockPending: {
+      type: new Schema(
+        {
+          reason: { type: String, default: "" },
+          requestedAt: { type: Date, required: true },
+          requestedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
+        },
+        { _id: false },
+      ),
+      default: null,
+    },
     verifiedAt: { type: Date },
     adminReview: {
       status: { type: String, enum: ["pending", "approved", "rejected"], default: "pending" },
@@ -119,6 +134,14 @@ mentorSchema.index({ pricePerHour: 1 });
 mentorSchema.index({ available: 1 });
 
 export const Mentor = mongoose.models.Mentor ?? mongoose.model("Mentor", mentorSchema);
+
+/**
+ * Cố vấn còn nhận học viên mới (đặt lịch lẻ, đề nghị / chọn đề nghị, lộ trình mới, mua khóa học):
+ * đang hoạt động và không ở trạng thái chờ khóa.
+ */
+export function mentorTakesNewStudents(m) {
+  return Boolean(m) && m.isActive !== false && m.status !== "closed" && !m.lockPending?.requestedAt;
+}
 
 /**
  * Giữ hình dạng JSON cũ cho GET /api/mentors (id, price, reviews, tags, field, sessionsDone, …).
