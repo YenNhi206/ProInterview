@@ -79,8 +79,34 @@ export async function cancelCartOrder(userId, orderId = null) {
     validId(orderId);
     query._id = orderId;
   }
-  const order = await CartOrder.findOne(query);
-  if (!order) return false;
+  const found = await CartOrder.findOne(query);
+  if (!found) return false;
+
+  // Đề xuất (ar)/(as) áp cho giỏ hàng: tiền về sau khi đơn đã hủy thì SePay không khớp được (thành `unmatched`,
+  // Admin đối soát tay). Đơn `pending` đã hiện QR: chặn khi mã còn hạn hoặc học viên đã báo chuyển.
+  if (found.status === "pending") {
+    const submitted = await Payment.exists({
+      referenceId: { $in: (found.items || []).map((i) => i.enrollmentId) },
+      provider: "transfer",
+      status: "pending",
+      "providerResponse.submittedAt": { $exists: true, $ne: null },
+    });
+    if (submitted) {
+      fail("Bạn đã báo chuyển khoản cho đơn này. Chờ Admin đối soát; nếu chưa chuyển tiền thật, liên hệ hỗ trợ để hủy.", 409);
+    }
+    if (remainingTransferPaymentMs(found) > 0) {
+      const until = new Date(found.paymentExpiresAt).toLocaleTimeString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit" });
+      fail(`Mã chuyển khoản ${found.orderRef} còn hạn tới ${until}. Nếu bạn đã chuyển tiền, chờ hệ thống xác nhận; nếu chưa, hủy đơn sau khi mã hết hạn.`, 409);
+    }
+  }
+
+  // Ghi có điều kiện trước rồi mới dọn: SePay xác nhận cùng lúc thì chỉ một bên thắng.
+  const order = await CartOrder.findOneAndUpdate(
+    { _id: found._id, active: true, status: found.status },
+    { $set: { status: "expired", active: false } },
+    { returnDocument: "after" },
+  );
+  if (!order) fail("Đơn hàng vừa đổi trạng thái. Vui lòng tải lại trang.", 409);
 
   const orderCourseIds = (order.items || []).map((i) => i.courseId);
   if (orderCourseIds.length) {
@@ -91,10 +117,6 @@ export async function cancelCartOrder(userId, orderId = null) {
     );
   }
 
-  await CartOrder.updateOne(
-    { _id: order._id },
-    { $set: { status: "expired", active: false } }
-  );
   if (order.couponCode) await releaseCouponReservation(order.couponCode, userId, order._id);
   await Payment.updateMany(
     { referenceId: { $in: order.items.map((i) => i.enrollmentId) }, provider: "transfer", status: "pending" },

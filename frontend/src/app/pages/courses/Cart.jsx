@@ -524,10 +524,8 @@ export function Cart() {
                         setOrder(null);
                         await refresh();
                       } catch (err) {
-                        console.error("Cancel order error:", err);
-                        setParams({});
-                        setOrder(null);
-                        await refresh();
+                        // Server từ chối (mã CK còn hạn / đã báo chuyển): giữ màn QR, báo lý do.
+                        setError(err.message);
                       } finally {
                         setBusy("");
                       }

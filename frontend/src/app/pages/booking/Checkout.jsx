@@ -1767,7 +1767,7 @@ export function Checkout() {
         if (!apiRes.success || !apiRes.booking?.id) {
           // Rollback: cancel all bookings already created in this order (A1).
           for (const id of createdIds) {
-            cancelBooking(id).catch(() => {});
+            cancelBooking(id, { rollback: true }).catch(() => {});
           }
           const msg = apiRes.error || `Không thể tạo lịch buổi ${slot.time} ngày ${slot.dateKey}.`;
           setCardError(msg);
@@ -2503,10 +2503,12 @@ export function Checkout() {
                           type="button"
                           onClick={async () => {
                             if (isBooking && bankBookingId) {
-                              try {
-                                await cancelBooking(bankBookingId);
-                              } catch {
-                                /* ignore */
+                              // Mã CK còn hạn / đã báo chuyển thì server từ chối hủy (tiền về sau không khớp được đơn):
+                              // ở lại màn QR và báo lý do.
+                              const res = await cancelBooking(bankBookingId).catch((e) => ({ success: false, error: e?.message }));
+                              if (!res?.success) {
+                                toastApiError(res?.error || "Không hủy được đơn.");
+                                return;
                               }
                               navigate(`/mentors/${mentorId}/book`);
                             } else if (isPlanCheckout) {

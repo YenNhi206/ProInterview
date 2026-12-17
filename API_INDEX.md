@@ -35,6 +35,7 @@ Không nâng `admin` qua API (phải sửa trực tiếp DB).
 | DELETE | `/api/cart/items/:courseId` | AUTH | Xóa khỏi giỏ; đơn đã tạo giữ nguyên danh sách và tổng tiền |
 | POST | `/api/cart/checkout` | AUTH | Body `{ couponCode? }`; trả `{ success, order }`, tự dùng lại đơn đang chờ |
 | GET | `/api/cart/orders/:id` | AUTH, chủ đơn | Trả `{ success, order }`; trạng thái `preparing/pending/processing/paid/expired` |
+| DELETE | `/api/cart/orders/:id` | AUTH, chủ đơn | Hủy đơn, trả khóa về giỏ, nhả mã giảm giá. Đơn `pending` còn hạn mã CK hoặc đã báo chuyển khoản → **409** (tiền về sau khi hủy không khớp được đơn); đơn vừa đổi trạng thái → 409 |
 | POST | `/api/admin/cart-orders/:id/confirm-transfer` | ADMIN | Body `{ force: true, forceNote, amount }`; đối soát đúng **tổng đơn** |
 
 `order` có `id`, `orderRef`, `items`, `totalAmount`, `couponCode`, `status`, `paymentExpiresAt`.
@@ -465,7 +466,7 @@ Routers mount: `/api/auth`, `/api/mentors`, `/api/bookings`, `/api/plans`, `/api
 | PATCH | `/api/bookings/mentor/:id/cancel` | Bearer + Mentor | Hủy (mentor) |
 | PATCH | `/api/bookings/:id/refund-destination` | Bearer | Cập nhật tài khoản hoàn tiền |
 | PATCH | `/api/bookings/:id/mentor-cancel-resolution` | Bearer | Xử lý hủy từ mentor. Chọn `reschedule` mà giờ mới chồng buổi khác của mình → 409, lựa chọn chưa được ghi |
-| POST | `/api/bookings/:id/report-no-show` | Bearer | Báo no-show. Mentor đã check-in → không tự hoàn: trả `{ disputed: true, reportId, message, refundAmountVnd: 0 }`, mở báo cáo cho Admin (bấm lại không tạo trùng) (A-04) |
+| POST | `/api/bookings/:id/report-no-show` | Bearer | Báo no-show. Chỉ buổi `paid` đang `confirmed`/`in_progress` (khác → **409**). Mentor đã check-in → không tự hoàn: trả `{ disputed: true, reportId, message, refundAmountVnd: 0 }`, mở báo cáo cho Admin (bấm lại không tạo trùng) (A-04) |
 | GET | `/api/bookings/:id/rebook-credit` | Bearer | Credit đặt lại |
 | POST | `/api/bookings/:id/mentor-knowledge` | Bearer + Mentor | Ghi chú kiến thức sau buổi |
 
@@ -969,7 +970,7 @@ Danh sách phẳng method/path (C.1–C.17) để tra cứu nhanh. **Đã có ro
 | GET | `/api/bookings/:id/rebook-credit` |
 | POST | `/api/bookings/:id/mentor-knowledge` |
 
-*Hủy booking:* chỉ dùng **`DELETE /api/bookings/:id`** (cập nhật trạng thái, vd. `cancelled` — không dùng `PATCH .../cancel` để tránh trùng contract).
+*Hủy booking:* chỉ dùng **`DELETE /api/bookings/:id`** (cập nhật trạng thái, vd. `cancelled` — không dùng `PATCH .../cancel` để tránh trùng contract). Booking chờ chuyển khoản (`paymentMethod: transfer`, `paymentStatus: pending`) đã báo chuyển hoặc mã CK còn hạn → **409**; ngoại lệ body `{ rollback: true }` cho buổi tạo trong 2 phút chưa báo chuyển (trang đặt nhiều buổi hủy các buổi vừa tạo khi buổi sau lỗi).
 
 ### C.4. CV trên Express — `/api/cv`
 
