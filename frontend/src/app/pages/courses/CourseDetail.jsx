@@ -226,6 +226,7 @@ export function CourseDetail() {
           <h2 className="mb-2 text-xl font-bold text-white">Không tìm thấy khóa học</h2>
           <p className="mb-6 text-sm text-slate-300">Khóa học không tồn tại hoặc đã bị ẩn.</p>
           <button
+            data-button-surface="none"
             type="button"
             onClick={() => {
               if (isStaffViewer) clearAdminCourseReturnPath();

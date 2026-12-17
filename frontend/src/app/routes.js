@@ -80,7 +80,6 @@ import {
   AdminFinance,
   AdminTransactions,
   AdminPayouts,
-  AdminContentQuestions,
   AdminSystemSettings,
 } from "./pages/admin/AdminPlaceholders.jsx";
 import { AdminContentCourses } from "./pages/admin/AdminContentCourses.jsx";
@@ -282,7 +281,8 @@ export const router = createBrowserRouter([
       { path: "learning-path-payments", Component: AdminLearningPathPayments },
       // CP-14: gói luyện công ty — đối soát CK, huỷ và hoàn, vòng gắn cờ Q17.
       { path: "company-practices", Component: AdminCompanyPractices },
-      { path: "content/questions", Component: AdminContentQuestions },
+      // Trang "Phỏng vấn AI" đã gỡ: nội dung phỏng vấn AI thuộc moderator (PM-01, PM-03, PM-06); link cũ về trang chủ admin.
+      { path: "content/questions", loader: () => redirect("/admin") },
       // Duyệt khóa học đã chuyển sang khu vực kiểm duyệt viên — admin không còn quyền.
       {
         path: "content/videos",
@@ -293,7 +293,7 @@ export const router = createBrowserRouter([
       { path: "reviews", Component: AdminReviews },
       { path: "support", Component: AdminSupport },
       { path: "achievements", loader: () => redirect("/admin") },
-      { path: "interview-metrics", loader: () => redirect("/admin/content/questions") },
+      { path: "interview-metrics", loader: () => redirect("/admin") },
     ],
   },
   {

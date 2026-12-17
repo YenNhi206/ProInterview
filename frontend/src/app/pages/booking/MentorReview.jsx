@@ -1,16 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useParams, useNavigate, useLocation } from "react-router";
-import {
-  Star,
-  Check,
-  Sparkles,
-  Trophy,
-  ThumbsUp,
-  ThumbsDown,
-  ChevronRight,
-  User,
-  AlertCircle
-} from "lucide-react";
+import { AlertCircle, Check, ChevronRight, Loader2, Star } from "lucide-react";
 import { toastApiError, tryApi } from "../../utils/shared/apiToast.js";
 import { isLoggedIn } from "../../utils/auth/auth.js";
 import { submitReview } from "../../api/reviewsApi.js";
@@ -33,6 +23,44 @@ const HIGHLIGHT_OPTIONS = [
 ];
 
 const OVERALL_LABELS = ["", "Chưa hài lòng", "Tạm ổn", "Khá tốt", "Tốt lắm!", "Xuất sắc!"];
+const COMMENT_MAX = 2000;
+
+const PANEL = "rounded-[20px] border border-white/10 bg-[#18113c]/80 p-5 backdrop-blur-xl sm:p-6";
+const PRIMARY_BTN =
+  "inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border border-[#b8ff78] bg-[#93f72b] px-6 text-base font-black text-[#131f00] transition-colors hover:bg-[#a8ff4e] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#93f72b]";
+const SECONDARY_BTN =
+  "inline-flex h-10 items-center justify-center gap-2 rounded-full border border-white/15 bg-white/5 px-5 text-sm font-bold text-white transition-colors hover:border-violet-400/60 hover:bg-white/10";
+
+/** Avatar mentor: ảnh nếu tải được, ngược lại chữ cái đầu trên nền tím thương hiệu. */
+function MentorAvatar({ src, name }) {
+  const [broken, setBroken] = useState(false);
+  const initial = (name || "M").trim().charAt(0).toUpperCase();
+  if (!src || broken) {
+    return (
+      <span aria-hidden="true" className="flex size-16 shrink-0 items-center justify-center rounded-full bg-[#8037f4] text-2xl font-black text-white">
+        {initial}
+      </span>
+    );
+  }
+  return <img src={src} alt="" onError={() => setBroken(true)} className="size-16 shrink-0 rounded-full border border-white/10 object-cover" />;
+}
+
+/** Khung trạng thái giữa trang (đang tải / chưa đánh giá được / đã đánh giá / không tìm thấy). */
+function StateBox({ icon, tone = "neutral", title, children, action }) {
+  const tones = {
+    neutral: "border-white/15 bg-white/5 text-slate-300",
+    warn: "border-amber-400/30 bg-amber-400/10 text-amber-300",
+    ok: "border-emerald-400/30 bg-emerald-400/10 text-emerald-300",
+  };
+  return (
+    <div className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center p-6 text-center">
+      <span className={`mb-5 flex size-14 items-center justify-center rounded-full border ${tones[tone]}`}>{icon}</span>
+      <h1 className="font-headline text-2xl font-black text-white">{title}</h1>
+      <p className="mt-2 text-sm leading-relaxed text-slate-400">{children}</p>
+      {action && <div className="mt-6">{action}</div>}
+    </div>
+  );
+}
 
 export function MentorReview() {
   const { sessionId } = useParams();
@@ -104,237 +132,190 @@ export function MentorReview() {
   };
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] antialiased">
-        <div className="w-12 h-12 rounded-full border-4 border-slate-100 border-t-indigo-500 animate-spin mb-4" />
-        <p className="text-slate-400 font-bold text-xs uppercase tracking-widest">Đang tải thông tin...</p>
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3" role="status">
+        <Loader2 className="size-8 animate-spin text-[#c4b5fd]" aria-hidden="true" />
+        <p className="text-sm font-semibold text-slate-400">Đang tải thông tin buổi hẹn…</p>
       </div>
     );
   }
 
+  const sessionLink = session ? `/session/${session.backendId || session.sessionId}` : "/";
+
   if (session && session.status !== "done") {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] p-8 antialiased">
-        <div className="w-16 h-16 rounded-3xl bg-amber-50 flex items-center justify-center mb-6">
-          <AlertCircle className="w-8 h-8 text-amber-500" />
-        </div>
-        <p className="text-xl font-black text-slate-900 mb-2">Chưa thể đánh giá</p>
-        <p className="text-slate-500 mb-8 text-center max-w-sm text-sm font-medium">
-          Chỉ đánh giá được sau khi buổi phỏng vấn đã hoàn thành.
-        </p>
-        <button
-          onClick={() => navigate(`/session/${session.backendId || session.sessionId}`)}
-          className="px-8 py-3 rounded-2xl text-sm font-black text-white shadow-xl shadow-violet-900/20"
-          style={{ background: "linear-gradient(135deg, #6E35E8, #8B4DFF)" }}
-        >
-          Về chi tiết buổi hẹn
-        </button>
-      </div>
+      <StateBox
+        tone="warn"
+        icon={<AlertCircle className="size-6" aria-hidden="true" />}
+        title="Chưa thể đánh giá"
+        action={<button type="button" data-button-surface="none" className={SECONDARY_BTN} onClick={() => navigate(sessionLink)}>Về chi tiết buổi hẹn</button>}
+      >
+        Chỉ đánh giá được sau khi buổi hẹn đã hoàn thành.
+      </StateBox>
     );
   }
 
   if (session?.isReviewed) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] p-8 antialiased">
-        <div className="w-16 h-16 rounded-3xl bg-emerald-50 flex items-center justify-center mb-6">
-          <Check className="w-8 h-8 text-emerald-500" />
-        </div>
-        <p className="text-xl font-black text-slate-900 mb-2">Bạn đã đánh giá buổi này</p>
-        <p className="text-slate-500 mb-8 text-center max-w-xs text-sm font-medium">
-          Cảm ơn phản hồi của bạn cho mentor {session.mentorName}.
-        </p>
-        <button
-          onClick={() => navigate(`/session/${session.backendId || session.sessionId}`)}
-          className="px-8 py-3 rounded-2xl text-sm font-black text-white shadow-xl shadow-violet-900/20"
-          style={{ background: "#8037f4" }}
-        >
-          Xem buổi phỏng vấn
-        </button>
-      </div>
+      <StateBox
+        tone="ok"
+        icon={<Check className="size-6" aria-hidden="true" />}
+        title="Bạn đã đánh giá buổi này"
+        action={<button type="button" data-button-surface="none" className={SECONDARY_BTN} onClick={() => navigate(sessionLink)}>Xem buổi hẹn</button>}
+      >
+        Cảm ơn phản hồi của bạn cho mentor {session.mentorName}.
+      </StateBox>
     );
   }
 
   if (!session) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] p-8 antialiased">
-        <div className="w-16 h-16 rounded-3xl bg-slate-50 flex items-center justify-center mb-6">
-          <AlertCircle className="w-8 h-8 text-slate-300" />
-        </div>
-        <p className="text-xl font-black text-slate-900 mb-2">Không tìm thấy thông tin</p>
-        <p className="text-slate-500 mb-8 text-center max-w-xs text-sm font-medium">
-          {loadError || "Buổi phỏng vấn này không tồn tại hoặc bạn không có quyền xem."}
-        </p>
-        {!isLoggedIn() ? (
-          <button
-            onClick={() => navigate("/login")}
-            className="px-8 py-3 rounded-2xl text-sm font-black text-white shadow-xl shadow-violet-900/20"
-            style={{ background: "#8037f4" }}
-          >
-            Đăng nhập
+      <StateBox
+        icon={<AlertCircle className="size-6" aria-hidden="true" />}
+        title="Không tìm thấy buổi hẹn"
+        action={
+          <button type="button" data-button-surface="none" className={SECONDARY_BTN} onClick={() => navigate(isLoggedIn() ? "/" : "/login")}>
+            {isLoggedIn() ? "Về trang chủ" : "Đăng nhập"}
           </button>
-        ) : (
-          <button
-            onClick={() => navigate("/")}
-            className="px-8 py-3 rounded-2xl text-sm font-black text-white shadow-xl shadow-violet-900/20"
-            style={{ background: "#8037f4" }}
-          >
-            Về trang chủ
-          </button>
-        )}
-      </div>
+        }
+      >
+        {loadError || "Buổi hẹn này không tồn tại hoặc bạn không có quyền xem."}
+      </StateBox>
     );
   }
 
   if (submitted) {
     return (
-      <div className="mx-auto max-w-2xl p-6 py-20 antialiased">
-        <div className="relative overflow-hidden rounded-[3rem] p-12 text-center shadow-2xl shadow-violet-900/10 border border-slate-100 bg-white">
-          <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-indigo-50 to-violet-50 blur-3xl -z-10" />
-          
-          <div className="w-24 h-24 rounded-[2rem] flex items-center justify-center mx-auto mb-8 shadow-xl shadow-indigo-900/10 bg-white border border-indigo-50">
-            <Trophy className="w-10 h-10 text-indigo-500" />
-          </div>
-          
-          <h1 className="app-page-title mb-3">
-            Đã lưu đánh giá! 🎉
-          </h1>
-          <p className="text-slate-500 mb-10 text-lg font-medium leading-relaxed max-w-md mx-auto">
-            Cảm ơn bạn đã đóng góp. Nhận xét của bạn giúp <span className="text-indigo-600 font-bold">{session.mentorName}</span> phát triển và hỗ trợ cộng đồng tốt hơn.
+      <div className="mx-auto max-w-2xl px-4 py-12 sm:py-16">
+        <section className={`${PANEL} text-center`}>
+          <span className="mx-auto mb-5 flex size-14 items-center justify-center rounded-full border border-emerald-400/30 bg-emerald-400/10 text-emerald-300">
+            <Check className="size-6" aria-hidden="true" />
+          </span>
+          <h1 className="font-headline text-2xl font-black text-white sm:text-3xl">Đã gửi đánh giá</h1>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-300">
+            Cảm ơn bạn. Nhận xét của bạn giúp {session.mentorName} cải thiện buổi hẹn sau và giúp ứng viên khác chọn mentor.
           </p>
-
-          <div className="flex items-center justify-center gap-3 mb-10">
-            {[1,2,3,4,5].map(i => (
-              <Star
-                key={i}
-                className="w-10 h-10"
-                fill={i <= overallRating ? "#FFD600" : "none"}
-                style={{ color: i <= overallRating ? "#FFD600" : "#E2E8F0" }}
-              />
+          <div className="mt-6 flex items-center justify-center gap-1.5" aria-label={`${overallRating} trên 5 sao`}>
+            {[1, 2, 3, 4, 5].map((i) => (
+              <Star key={i} aria-hidden="true" className={`size-7 ${i <= overallRating ? "fill-amber-400 text-amber-400" : "text-slate-600"}`} />
             ))}
           </div>
-
-          <button
-            onClick={() => navigate("/profile")}
-            className="w-full py-5 rounded-[2rem] font-black text-lg text-white shadow-2xl shadow-indigo-900/20 transition-all hover:scale-[1.02] active:scale-95"
-            style={{ background: "#8037f4" }}
-          >
-            Về hồ sơ
-          </button>
-        </div>
+          <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:justify-center">
+            <button type="button" data-button-surface="none" className={SECONDARY_BTN} onClick={() => navigate(sessionLink)}>Xem buổi hẹn</button>
+            <button type="button" data-button-surface="none" className={`${PRIMARY_BTN} h-10 w-auto px-5 text-sm`} onClick={() => navigate("/my-bookings")}>
+              Về lịch hẹn của tôi
+            </button>
+          </div>
+        </section>
       </div>
     );
   }
 
+  const shownRating = hoverRating || overallRating;
+
   return (
-    <div className="mx-auto max-w-2xl p-6 py-10 antialiased">
-      {/* Header Card */}
-      <div className="relative overflow-hidden bg-white rounded-[2.5rem] p-10 shadow-[0_20px_50px_rgba(0,0,0,0.04)] border border-slate-100 mb-8">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-indigo-50/50 to-violet-50/30 blur-3xl -z-10" />
-        
-        <div className="flex items-center gap-6">
-          <img
-            src={session.mentorAvatar}
-            alt={session.mentorName}
-            className="w-20 h-20 rounded-[1.5rem] object-cover shadow-lg shadow-indigo-900/10 border-2 border-white"
-          />
-          <div className="flex-1">
-            <h5 className="text-[10px] font-black text-indigo-500 uppercase tracking-[0.3em] mb-2">ĐÁNH GIÁ MENTOR</h5>
-            <h2 className="text-2xl font-black text-slate-900 tracking-tight">{session.mentorName}</h2>
-            <p className="text-sm font-bold text-slate-400 mt-1">{session.date} · {session.time}</p>
+    <div className="mx-auto max-w-2xl space-y-5 px-4 py-8 sm:py-10">
+      {/* Mentor và buổi hẹn */}
+      <section className={PANEL}>
+        <div className="flex items-center gap-4">
+          <MentorAvatar src={session.mentorAvatar} name={session.mentorName} />
+          <div className="min-w-0">
+            <p className="text-xs font-black uppercase tracking-wider text-[#c4b5fd]">Đánh giá mentor</p>
+            <h1 className="mt-1 truncate font-headline text-2xl font-black text-white sm:text-3xl">{session.mentorName}</h1>
+            <p className="mt-1 text-xs font-semibold text-slate-400 tabular-nums">{session.date} · {session.time}</p>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Star Rating Section */}
-      <div className="bg-white rounded-[2.5rem] p-10 shadow-[0_20px_50px_rgba(0,0,0,0.02)] border border-slate-100 mb-8 text-center">
-        <h3 className="text-lg font-black text-slate-900 mb-8 tracking-tight">Trải nghiệm của bạn thế nào?</h3>
-        
-        <div className="flex flex-col items-center gap-6">
-          <div className="flex items-center gap-4">
-            {[1, 2, 3, 4, 5].map((i) => (
-              <button
-                key={i}
-                onMouseEnter={() => setHoverRating(i)}
-                onMouseLeave={() => setHoverRating(0)}
-                onClick={() => setOverallRating(i)}
-                className="transition-all hover:scale-125 active:scale-90"
-              >
-                <Star
-                  className="w-12 h-12"
-                  fill={i <= (hoverRating || overallRating) ? "#FFD600" : "none"}
-                  style={{ color: i <= (hoverRating || overallRating) ? "#FFD600" : "#F1F5F9" }}
-                />
-              </button>
-            ))}
-          </div>
-          
-          <div className="h-6 flex items-center">
-            <span className="text-xs font-black uppercase tracking-widest text-indigo-500">
-              {OVERALL_LABELS[hoverRating || overallRating]}
-            </span>
-          </div>
+      {/* Số sao */}
+      <section className={`${PANEL} text-center`} aria-labelledby="review-rating-title">
+        <h2 id="review-rating-title" className="text-lg font-black text-white sm:text-xl">Trải nghiệm của bạn thế nào?</h2>
+        <div
+          className="mt-5 flex items-center justify-center gap-1 sm:gap-2"
+          role="radiogroup"
+          aria-label="Số sao"
+          onMouseLeave={() => setHoverRating(0)}
+        >
+          {[1, 2, 3, 4, 5].map((i) => (
+            <button
+              key={i}
+              type="button"
+              data-button-surface="none"
+              role="radio"
+              aria-checked={overallRating === i}
+              aria-label={`${i} sao: ${OVERALL_LABELS[i]}`}
+              onMouseEnter={() => setHoverRating(i)}
+              onFocus={() => setHoverRating(i)}
+              onBlur={() => setHoverRating(0)}
+              onClick={() => setOverallRating(i)}
+              className="rounded-full p-1.5 transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#93f72b]"
+            >
+              <Star
+                aria-hidden="true"
+                className={`size-10 sm:size-11 ${i <= shownRating ? "fill-amber-400 text-amber-400" : "text-slate-600"}`}
+              />
+            </button>
+          ))}
         </div>
-      </div>
+        <p className="mt-3 h-5 text-sm font-bold text-[#c4b5fd]" aria-live="polite">
+          {shownRating ? OVERALL_LABELS[shownRating] : "Chọn số sao"}
+        </p>
+      </section>
 
-      {/* Highlights Section */}
-      <div className="bg-white rounded-[2.5rem] p-10 shadow-[0_20px_50px_rgba(0,0,0,0.02)] border border-slate-100 mb-8">
-        <h3 className="text-sm font-black text-slate-900 mb-6 uppercase tracking-widest">Điểm nổi bật</h3>
-        <div className="flex flex-wrap gap-3">
-          {HIGHLIGHT_OPTIONS.map(opt => {
+      {/* Điểm nổi bật */}
+      <section className={PANEL} aria-labelledby="review-highlights-title">
+        <h2 id="review-highlights-title" className="text-xs font-black uppercase tracking-wider text-slate-500">Điểm nổi bật</h2>
+        <p className="mt-1 text-xs font-semibold text-slate-400">Chọn những điều bạn thấy đúng (tùy chọn).</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {HIGHLIGHT_OPTIONS.map((opt) => {
             const isSelected = highlights.includes(opt);
             return (
               <button
                 key={opt}
-                onClick={() =>
-                  setHighlights(prev =>
-                    isSelected ? prev.filter(h => h !== opt) : [...prev, opt]
-                  )
-                }
-                className={`px-6 py-3 rounded-2xl text-xs font-bold transition-all border-2 ${
-                  isSelected 
-                    ? "bg-slate-900 border-slate-900 text-white shadow-lg shadow-slate-900/20" 
-                    : "bg-white border-slate-100 text-slate-400 hover:border-slate-200"
+                type="button"
+                data-button-surface="none"
+                aria-pressed={isSelected}
+                onClick={() => setHighlights((prev) => (isSelected ? prev.filter((h) => h !== opt) : [...prev, opt]))}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#93f72b] ${
+                  isSelected
+                    ? "border-[#93f72b] bg-[#93f72b]/10 text-[#93f72b] [html[data-workspace-theme=light]_&]:border-[#6d28d9] [html[data-workspace-theme=light]_&]:bg-[#efe9fc]"
+                    : "border-white/15 bg-white/5 text-slate-300 hover:border-violet-400/60 hover:bg-white/10"
                 }`}
               >
+                {isSelected && <Check className="size-3.5 shrink-0" aria-hidden="true" />}
                 {opt}
               </button>
             );
           })}
         </div>
-      </div>
+      </section>
 
-      {/* Detailed Feedback Section */}
-      <div className="bg-white rounded-[2.5rem] p-10 shadow-[0_20px_50px_rgba(0,0,0,0.02)] border border-slate-100 mb-10">
-        <h3 className="text-sm font-black text-slate-900 mb-6 uppercase tracking-widest">Nhận xét chi tiết</h3>
+      {/* Nhận xét */}
+      <section className={PANEL}>
+        <label htmlFor="review-comment" className="text-xs font-black uppercase tracking-wider text-slate-500">Nhận xét chi tiết</label>
         <textarea
+          id="review-comment"
           value={text}
-          onChange={e => setText(e.target.value)}
-          placeholder={`Ví dụ: Buổi phỏng vấn với ${session.mentorName} rất bổ ích. Mentor đặt câu hỏi thực tế và cho feedback rõ ràng...`}
-          className="w-full min-h-[160px] bg-slate-50/50 rounded-3xl p-6 text-sm font-bold text-slate-700 placeholder:text-slate-300 outline-none focus:ring-4 focus:ring-violet-50 border border-slate-100 transition-all resize-none"
+          maxLength={COMMENT_MAX}
+          rows={5}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={`Ví dụ: Buổi hẹn với ${session.mentorName} rất bổ ích, mentor đặt câu hỏi sát thực tế và góp ý rõ ràng…`}
+          className="mt-3 w-full resize-y rounded-[12px] border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-violet-400/60 focus:outline-none"
         />
-        <p className="text-[10px] font-bold text-slate-400 mt-4 text-right uppercase tracking-widest">
-          {text.length} / 2000 ký tự
-        </p>
-      </div>
+        <p className="mt-1 text-right text-xs font-semibold text-slate-400 tabular-nums">{text.length} / {COMMENT_MAX} ký tự</p>
+      </section>
 
-      {/* Submit Button */}
-      <div className="flex flex-col gap-4">
+      <div className="space-y-2 pt-1">
         <button
+          type="button"
+          data-button-surface="none"
           onClick={handleSubmit}
           disabled={!canSubmit || submitting}
-          className="w-full py-6 rounded-[2rem] font-black text-lg text-white shadow-2xl shadow-indigo-900/20 transition-all disabled:opacity-50 disabled:scale-100 hover:scale-[1.02] active:scale-95 flex items-center justify-center gap-3"
-          style={{ background: "#8037f4" }}
+          title={!canSubmit ? "Chọn số sao để gửi đánh giá" : undefined}
+          className={PRIMARY_BTN}
         >
-          {submitting ? (
-            <div className="w-6 h-6 rounded-full border-3 border-white/30 border-t-white animate-spin" />
-          ) : (
-            <>
-              Gửi đánh giá <ChevronRight className="w-5 h-5" />
-            </>
-          )}
+          {submitting ? <><Loader2 className="size-5 animate-spin" aria-hidden="true" />Đang gửi…</> : <>Gửi đánh giá <ChevronRight className="size-5" aria-hidden="true" /></>}
         </button>
-        <p className="text-center text-[10px] font-black text-slate-400 uppercase tracking-widest">
-          Chỉ mất 1 phút · Đánh giá của bạn rất quan trọng
-        </p>
+        <p className="text-center text-xs font-semibold text-slate-400">Chỉ mất khoảng 1 phút.</p>
       </div>
     </div>
   );

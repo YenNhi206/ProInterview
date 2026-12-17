@@ -2560,6 +2560,7 @@
 
  /* Khối nền màu thương hiệu (tím đậm…) giữ chữ trắng, lớp trắng mờ và viền trắng như bản tối:
    các luật chuyển sáng chung ở trên không áp vào bên trong. Đánh dấu bằng `data-on-brand` trên khối. */
+ :root[data-workspace-theme="light"] [data-on-brand]:is(.text-white, [class~="text-white"]),
  :root[data-workspace-theme="light"] [data-on-brand] :is(.text-white, [class~="text-white"]) {
    color: #ffffff;
  }

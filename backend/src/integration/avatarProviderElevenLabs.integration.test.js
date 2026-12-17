@@ -52,8 +52,12 @@ const TTS_BYTES = 32_000;
 
 let harness, http, avatar, providers, CostEvent, logger, fetchMock, warnMock;
 let calls;
-/** "ok" | "failed" | "create_401" */
+/** "ok" | "failed" | "create_401" | "tts_429_once" | "tts_429_always" */
 let elevenMode;
+/** TTS đang chạy cùng lúc và đỉnh cao nhất (kiểm giới hạn đồng thời của pregen). */
+let ttsInFlight = 0;
+let ttsPeak = 0;
+let tts429Sent = 0;
 let seq = 0;
 
 const jsonRes = (body, status = 200) =>
@@ -74,6 +78,14 @@ before(async () => {
     calls.push({ method, url: u, body: init.body ? JSON.parse(init.body) : null });
 
     if (u.startsWith("https://api.elevenlabs.io/v1/text-to-speech/")) {
+      if (elevenMode === "tts_429_always" || (elevenMode === "tts_429_once" && tts429Sent === 0)) {
+        tts429Sent += 1;
+        return new Response(JSON.stringify({ detail: { status: "too_many_concurrent_requests" } }), { status: 429 });
+      }
+      ttsInFlight += 1;
+      ttsPeak = Math.max(ttsPeak, ttsInFlight);
+      await new Promise((r) => setTimeout(r, 15));
+      ttsInFlight -= 1;
       return new Response(Buffer.alloc(TTS_BYTES, 1), { status: 200, headers: { "Content-Type": "audio/mpeg" } });
     }
     if (u === "https://api.elevenlabs.io/v1/flows/video" && method === "POST") {
@@ -119,6 +131,10 @@ beforeEach(async () => {
   setEnv();
   calls = [];
   elevenMode = "ok";
+  ttsInFlight = 0;
+  ttsPeak = 0;
+  tts429Sent = 0;
+  process.env.AVATAR_TTS_RETRY_MS = "1";
   providers.__setAvatarProviderForTest(null);
   for (const p of Object.values(providers.AVATAR_PROVIDERS)) p.circuit.reset();
   warnMock?.mock?.restore();
@@ -126,6 +142,8 @@ beforeEach(async () => {
   await CostEvent.deleteMany({});
 });
 
+/** D-ID đọc giọng Azure (không cấu hình giọng ElevenLabs): test không có Cloudinary nên không gửi được audio ElevenLabs cho D-ID. */
+const DID_AZURE = { AVATAR_PROVIDER: "did", ELEVENLABS_VOICE_ID_FEMALE: "", ELEVENLABS_VOICE_ID_MALE: "" };
 const newQuestion = () => `Câu hỏi AI-15 số ${++seq}: bạn xử lý xung đột trong nhóm thế nào?`;
 const flowsCreates = () => calls.filter((c) => c.method === "POST" && c.url.endsWith("/v1/flows/video"));
 const didCalls = () => calls.filter((c) => c.url.startsWith("https://api.d-id.com"));
@@ -174,7 +192,7 @@ describe("AI-15: provider ElevenLabs", () => {
 
   it("không trả video D-ID cũ từ cache khi đổi sang ElevenLabs; đổi lại D-ID vẫn trúng cache cũ", async () => {
     const q = newQuestion();
-    setEnv({ AVATAR_PROVIDER: "did" });
+    setEnv(DID_AZURE);
     const fromDid = await avatar.generateVideoForQuestion(q, { gender: "female" });
     assert.equal(fromDid.videoUrl, "https://d-id.example/video.mp4");
 
@@ -191,7 +209,7 @@ describe("AI-15: provider ElevenLabs", () => {
     assert.equal(again.videoUrl, fromEleven.videoUrl);
     assert.equal(flowsCreates().length, 0, "trúng cache thì không gọi ElevenLabs");
 
-    setEnv({ AVATAR_PROVIDER: "did" });
+    setEnv(DID_AZURE);
     const backToDid = await avatar.generateVideoForQuestion(q, { gender: "female" });
     assert.equal(backToDid.fromCache, true);
     assert.equal(backToDid.videoUrl, fromDid.videoUrl);
@@ -260,7 +278,7 @@ describe("AI-15: provider ElevenLabs", () => {
     await assert.rejects(avatar.generateVideoForQuestion(newQuestion()), /elevenlabs circuit open/);
     assert.equal(calls.length, 0, "circuit mở thì không gọi ElevenLabs");
 
-    setEnv({ AVATAR_PROVIDER: "did" });
+    setEnv(DID_AZURE);
     assert.equal(avatar.isCircuitOpen(), false);
     const out = await avatar.generateVideoForQuestion(newQuestion());
     assert.equal(out.provider, "did");
@@ -366,5 +384,44 @@ describe("AI-15: provider giả lập qua lớp provider", () => {
     const again = await avatar.generateVideoForQuestion(q, { gender: "male" });
     assert.equal(again.fromCache, true);
     assert.equal(seen.length, 1);
+  });
+});
+
+describe("Giọng avatar không bị trộn khi ElevenLabs TTS lỗi (gói Starter giới hạn 3 request đồng thời)", () => {
+  const ttsCalls = () => calls.filter((c) => c.url.startsWith("https://api.elevenlabs.io/v1/text-to-speech/"));
+
+  it("TTS trả 429 một lần: thử lại rồi dựng video đúng giọng ElevenLabs", async () => {
+    elevenMode = "tts_429_once";
+    const out = await avatar.generateVideoForQuestion(newQuestion(), { gender: "male" });
+    assert.equal(out.fromCache, false);
+    assert.equal(ttsCalls().length, 2, "1 lần 429 + 1 lần thành công");
+    assert.equal(flowsCreates().length, 1);
+    assert.ok(flowsCreates()[0].body.audio || flowsCreates()[0].body.audio_base64 || JSON.stringify(flowsCreates()[0].body).includes("audio"));
+  });
+
+  it("D-ID + ElevenLabs: TTS lỗi hết lượt thử thì báo lỗi, không để D-ID đọc giọng Azure và không ghi cache", async () => {
+    setEnv({ AVATAR_PROVIDER: "did" });
+    elevenMode = "tts_429_always";
+    const question = newQuestion();
+    await assert.rejects(avatar.generateVideoForQuestion(question, { gender: "male" }), /không dựng video bằng giọng dự phòng/);
+    assert.equal(ttsCalls().length, 3, "thử tối đa 3 lần");
+    assert.equal(calls.filter((c) => c.url.startsWith("https://api.d-id.com/talks") && c.method === "POST").length, 0, "không tạo job D-ID");
+    assert.equal(await avatar.hasCachedVideo(question, { gender: "male" }), false, "không cache video sai giọng");
+  });
+
+  it("D-ID không cấu hình ElevenLabs: vẫn dùng giọng Azure như trước (key cache ghi rõ azure)", async () => {
+    setEnv({ AVATAR_PROVIDER: "did", ELEVENLABS_VOICE_ID_MALE: "", ELEVENLABS_VOICE_ID_FEMALE: "" });
+    const out = await avatar.generateVideoForQuestion(newQuestion(), { gender: "male" });
+    assert.equal(out.fromCache, false);
+    assert.equal(calls.filter((c) => c.url.startsWith("https://api.d-id.com/talks") && c.method === "POST").length, 1);
+  });
+
+  it("pregenerate 8 câu: TTS chạy cùng lúc không quá 3 (AVATAR_PREGEN_CONCURRENCY mặc định)", async () => {
+    const questions = Array.from({ length: 8 }, () => newQuestion());
+    const results = await avatar.pregenerateVideos(questions, { gender: "female" });
+    assert.ok(results.every((r) => r.videoUrl), JSON.stringify(results.map((r) => r.error).filter(Boolean)));
+    assert.equal(ttsCalls().length, 8);
+    assert.ok(ttsPeak <= 3, `đỉnh đồng thời ${ttsPeak}`);
+    assert.ok(ttsPeak >= 2, "vẫn chạy song song");
   });
 });

@@ -684,7 +684,7 @@ export function PaymentHistory() {
           >
             {/* Apple-style Segmented Glass Dock for Status */}
             <div
-              className="relative flex items-center p-1 sm:p-1.5 rounded-2xl border border-white/15 bg-gradient-to-b from-[#1c183d]/85 via-[#14122e]/90 to-[#0e0c24]/95 shadow-[0_8px_32px_rgba(5,3,20,0.5),inset_0_1px_1px_rgba(255,255,255,0.12)] backdrop-blur-2xl w-full sm:w-auto overflow-x-auto no-scrollbar"
+              className="relative flex items-center p-1 border w-full sm:w-auto overflow-x-auto no-scrollbar rounded-full border-white/10 bg-white/5 gap-1"
               role="tablist"
               aria-label="Lọc trạng thái thanh toán"
             >
@@ -700,14 +700,15 @@ export function PaymentHistory() {
                       setStatus(tabItem.id);
                       setPage(1);
                     }}
-                    className={`relative z-10 flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-semibold tracking-tight transition-all duration-200 cursor-pointer whitespace-nowrap select-none ${
-                      isSelected ? "text-white font-bold" : "text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]"
+                    data-on-brand={isSelected ? "" : undefined}
+                    className={`relative z-10 flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-semibold tracking-tight transition-colors duration-200 cursor-pointer whitespace-nowrap select-none ${
+                      isSelected ? "font-bold text-white" : "text-slate-400 hover:text-white hover:bg-white/5"
                     }`}
                   >
                     {isSelected && (
                       <motion.div
                         layoutId="payment-status-dock-glow"
-                        className="absolute inset-0 rounded-xl bg-gradient-to-b from-white/[0.18] via-white/[0.08] to-transparent border border-white/20 border-t-white/35 shadow-[0_4px_16px_rgba(0,0,0,0.45),0_1px_2px_rgba(0,0,0,0.3),inset_0_1px_1px_rgba(255,255,255,0.25)] backdrop-blur-md"
+                        className="absolute inset-0 rounded-full bg-[#8037f4]"
                         transition={{ type: "spring", stiffness: 450, damping: 35 }}
                       />
                     )}
@@ -731,7 +732,7 @@ export function PaymentHistory() {
                     setType(val);
                     setPage(1);
                   }}
-                  triggerClassName="min-h-[46px] h-[46px] rounded-2xl border border-white/15 bg-gradient-to-b from-[#1c183d]/85 via-[#14122e]/90 to-[#0e0c22]/95 shadow-[0_8px_32px_rgba(5,3,20,0.5),inset_0_1px_1px_rgba(255,255,255,0.12)] backdrop-blur-2xl text-xs sm:text-sm font-semibold text-slate-100 hover:border-violet-400/40 transition-all px-4"
+                  triggerClassName="min-h-[46px] h-[46px] rounded-[12px] border border-white/10 bg-white/5 text-xs sm:text-sm font-semibold text-slate-100 hover:border-violet-400/40 transition-colors px-4"
                   options={[
                     { value: "", label: "Tất cả loại giao dịch" },
                     ...Object.entries(types).map(([val, label]) => ({ value: val, label })),

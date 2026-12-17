@@ -119,8 +119,12 @@ export async function applyToJob(userId, jobId, body = {}) {
   if (!found) throw httpError(404, "Không tìm thấy tin tuyển dụng đang mở.");
   const { job, company } = found;
 
-  if (await Application.exists({ jobPostId: job._id, candidateId: userId })) {
-    throw httpError(409, "Bạn đã ứng tuyển tin này rồi.");
+  const existing = await Application.findOne({ jobPostId: job._id, candidateId: userId }).select("status").lean();
+  if (existing) {
+    // Mỗi tin một đơn (unique index), kể cả đơn đã rút: trang job cũng báo không ứng tuyển lại được.
+    throw httpError(409, existing.status === "withdrawn"
+      ? "Bạn đã rút đơn cho tin này nên không thể ứng tuyển lại."
+      : "Bạn đã ứng tuyển tin này rồi.");
   }
   const cv = await CVDocument.findOne({ _id: cvId, userId }).lean();
   if (!cv) throw httpError(404, "Không tìm thấy CV của bạn.");

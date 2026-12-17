@@ -44,6 +44,9 @@ describe("IV-19 warmup video ngân hàng fresher", () => {
     assert.ok(lines.includes(INTERVIEW_PROMPT_LINES.greeting));
     assert.ok(lines.includes(INTERVIEW_PROMPT_LINES.silence_check));
     assert.ok(!lines.includes(INTERVIEW_PROMPT_LINES.mic_issue));
+    // IV-15: câu đào sâu đã duyệt cũng được render để cả buổi một giọng.
+    const { PROBE_LINES } = await import("../config/interviewProbes.js");
+    for (const p of Object.values(PROBE_LINES)) assert.ok(lines.includes(p.text));
   });
 
   it("dry: đếm video chưa cache × 2 giới tính và chi phí ước tính; giá ElevenLabs chưa cấu hình thì báo", async () => {

@@ -201,7 +201,7 @@ export function MentorFeatureShowcase() {
                         {tags.map((tag) => (
                           <span
                             key={tag}
-                            className="liquid-glass text-[11px] font-medium px-2.5 py-0.5 rounded-full text-white/80 [html[data-workspace-theme=light]_&]:text-slate-700 border border-white/10 [html[data-workspace-theme=light]_&]:border-slate-200"
+                            className="liquid-glass max-w-full break-words text-[11px] leading-snug font-medium px-3 py-1.5 rounded-xl text-white/80 [html[data-workspace-theme=light]_&]:text-slate-700 border border-white/10 [html[data-workspace-theme=light]_&]:border-slate-200"
                           >
                             {tag}
                           </span>

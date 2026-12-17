@@ -206,7 +206,7 @@ export function AdminBookingCheckIns() {
                   <div className="flex flex-wrap gap-2 pt-1">
                     <Link
                       to={`/admin/bookings/${id}`}
-                      className="rounded-lg bg-[#a3e635] px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-slate-900 hover:bg-[#84cc16]"
+                      className="rounded-lg bg-[#93f72b] px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-[#131f00] hover:bg-[#a8ff4e]"
                     >
                       Chi tiết buổi
                     </Link>
