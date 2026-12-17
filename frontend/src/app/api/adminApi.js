@@ -154,6 +154,8 @@ export const adminApi = {
     if (params.limit) q.set("limit", String(params.limit));
     if (params.page) q.set("page", String(params.page));
     if (params.visible) q.set("visible", params.visible);
+    if (params.rating) q.set("rating", params.rating);
+    if (params.q) q.set("q", params.q);
     const qs = q.toString();
     return authedFetch(`/api/admin/reviews${qs ? `?${qs}` : ""}`);
   },

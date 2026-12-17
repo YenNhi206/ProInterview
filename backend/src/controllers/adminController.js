@@ -1335,6 +1335,7 @@ export const AdminController = {
         success: true,
         reviews: result.reviews,
         counts: result.counts,
+        summary: result.summary,
         pagination: result.pagination,
       });
     } catch (error) {

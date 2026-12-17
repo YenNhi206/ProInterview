@@ -363,7 +363,7 @@ Routers mount: `/api/auth`, `/api/mentors`, `/api/bookings`, `/api/plans`, `/api
 | GET | `/api/admin/bookings/:id` | Chi tiết booking (populate user/mentor) |
 | GET | `/api/admin/reports` | Danh sách báo cáo (`?status`, `?targetType`, `?page`, `?limit`) → `counts`, `pagination` |
 | PATCH | `/api/admin/reports/:id` | Cập nhật trạng thái — `{ status, resolution? }` (`reviewing` / `resolved` / `dismissed`); đóng ticket → thông báo người gửi |
-| GET | `/api/admin/reviews` | Tất cả đánh giá (`?page=1`, `?limit=50` max 100, `?targetType`, `?visible`) → `reviews`, `counts`, `pagination` |
+| GET | `/api/admin/reviews` | Tất cả đánh giá (`?page=1`, `?limit=50` max 100, `?targetType`, `?visible`, `?rating=low\|mid\|high` (≤ 2 / 3 / ≥ 4 sao, giá trị lạ → 400), `?q` tìm theo nội dung, tên/email người đánh giá, tên cố vấn, tên khóa học trên toàn bộ dữ liệu) → `reviews` (kèm `replyContent`, `repliedAt`), `counts` (theo bộ lọc), `summary` (`total`, `mentor`, `course`, `hidden`, `visible`, `avgRating` và `lowVisible` chỉ tính đánh giá đang hiện; không theo bộ lọc), `pagination` |
 | PATCH | `/api/admin/reviews/:id/visibility` | Ẩn/hiện — body `{ isVisible: boolean }`, cập nhật lại stats mentor/khóa |
 | GET | `/api/reviews/mine` | `[AUTH]` Đánh giá của user cho `targetType` + `targetId` → `{ hasReview, review? }` |
 | GET | `/api/admin/system/overview` | Auth, gói, dịch vụ, Mongo topology |
