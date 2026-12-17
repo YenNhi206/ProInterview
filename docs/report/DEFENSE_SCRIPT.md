@@ -625,7 +625,7 @@ Từ 12/2026 mọi câu là câu đã duyệt trong kịch bản của vị trí
 Mỗi lời gọi LLM, TTS, video ghi một `CostEvent` theo loại. Ngưỡng ngày theo loại (ví dụ chấm rubric mặc định 2 USD hoặc 300 lần) vượt thì gửi Slack. Sàng lọc khóa dùng model rẻ riêng (`LLM_PRESCREEN_MODEL`).
 
 **15. Kiểm thử ở mức nào?**
-124 file test integration trong `backend/src/integration/` (đếm 17/12/2026) chạy trên `mongodb-memory-server`, cộng unit test `node:test`, jest cho DTO và unittest Python. Kiểm thử thủ công QA-06 trên môi trường thật **chưa chạy**. Số test pass ghi theo lần chạy gần nhất ở Bước 8.
+124 file test integration trong `backend/src/integration/` (đếm 17/12/2026) chạy trên `mongodb-memory-server`, cộng unit test `node:test`, jest cho DTO và unittest Python. Kiểm thử thủ công QA-06 trên môi trường thật **chưa chạy**. Lần chạy 17/12/2026 trên `main`: 1.488 test pass, 0 fail (chi tiết ở Bước 8).
 
 ---
 
@@ -643,7 +643,7 @@ Mỗi lời gọi LLM, TTS, video ghi một `CostEvent` theo loại. Ngưỡng n
 | 8 | Không có luồng "dispute" riêng (A-04) | Tranh chấp đi qua Report/support và cờ Q17 của vòng luyện | Gom vào một hàng đợi tranh chấp cho Admin nếu có thời gian |
 | 9 | Hạ tầng gói free | Render ngủ sau 15 phút, 1 instance; không có staging riêng nên demo chạy trên production | Tách môi trường staging; nâng gói trước khi đo tải |
 | 10 | Một số ngưỡng còn CẦN CHỐT | "within seconds" (NFR-03), "almost instantly" (NFR-02), mức giảm lệch để duyệt đề xuất AI (AIS-06) | Nhóm chốt số, ghi vào `REQUIREMENTS.md` |
-| 11 | Số test pass | Chưa chạy `npm test` trong phiên soạn file này nên không ghi số | Chạy `npm test` trong `backend/` trên `main` trước buổi bảo vệ, chép tổng pass/fail vào dòng này |
+| 11 | Số test pass | 17/12/2026, `npm test` trong `backend/` trên `main` (`e5a93389`): node:test 1.416/1.416 pass (354 suite, 85 giây), jest DTO 25/25, unittest Python 47/47; tổng **1.488 pass, 0 fail** | Chạy lại trên `main` trước buổi bảo vệ và cập nhật dòng này nếu có commit mới |
 
 Hướng phát triển ngoài đơn (không làm trong capstone): fine-tune khi đủ dữ liệu chấm lại; nhiều Company Moderator mỗi công ty (model đã cho phép); cổng thanh toán thẻ; ứng dụng di động.
 
