@@ -4,7 +4,6 @@ import * as bookingsService from "../services/bookingsService.js";
 import * as paymentsService from "../services/paymentsService.js";
 import { tryCreditMentorForPaidEnrollment, tryCreditMentorForCompletedBooking } from "../services/mentorEarningsService.js";
 import { normalizeTransferRefs } from "../services/normalizeTransferRefsService.js";
-import { runInTransaction } from "../helpers/dbHelper.js";
 
 import { PayoutRequest } from "../models/PayoutRequest.js";
 import { Enrollment } from "../models/Enrollment.js";
@@ -622,23 +621,6 @@ export const AdminController = {
     }
   },
 
-  getPendingEnrollmentTransfers: async (_req, res, next) => {
-    try {
-      const enrollments = await Enrollment.find({
-        paymentMethod: "transfer",
-        paymentStatus: "pending",
-      })
-        .populate("userId", "name email")
-        .populate("courseId", "title price")
-        .sort({ updatedAt: -1 })
-        .limit(200)
-        .lean();
-      res.json({ success: true, enrollments });
-    } catch (error) {
-      next(error);
-    }
-  },
-
   /** Danh sách ghi danh có học phí (CK) — chờ + đã xác nhận, cho màn admin Học phí khóa học */
   getCoursePaymentEnrollments: async (_req, res, next) => {
     try {
@@ -1012,25 +994,6 @@ export const AdminController = {
     }
   },
 
-  getTransactionSupport: async (_req, res, next) => {
-    try {
-      const hello = await mongoose.connection.db.admin().command({ hello: 1 });
-      const setName = String(hello?.setName || "").trim();
-      const msg = String(hello?.msg || "").trim();
-      const supported = Boolean(setName) || msg === "isdbgrid";
-      res.json({
-        success: true,
-        mongo: {
-          transactionSupported: supported,
-          topology: msg === "isdbgrid" ? "sharded-cluster" : setName ? "replica-set" : "standalone",
-          setName: setName || null,
-        },
-      });
-    } catch (error) {
-      next(error);
-    }
-  },
-
   getContentStats: async (_req, res, next) => {
     try {
       const CVAnalysis = mongoose.model("CVAnalysis");
@@ -1091,51 +1054,6 @@ export const AdminController = {
           },
         },
       });
-    } catch (error) {
-      next(error);
-    }
-  },
-
-  getCourseMediaOverview: async (req, res, next) => {
-    try {
-      const scope = String(req.query.scope || "all").toLowerCase();
-      const statusFilter =
-        scope === "published"
-          ? { status: "published" }
-          : scope === "pending"
-            ? { status: { $in: ["pending_review", "pending_update"] } }
-            : { status: { $in: ["published", "pending_update", "pending_review", "draft"] } };
-
-      const courses = await Course.find(statusFilter)
-        .select("title status modules thumbnail updatedAt publishedAt")
-        .populate({
-          path: "mentorId",
-          select: "userId",
-          populate: { path: "userId", select: "name email" },
-        })
-        .sort({ updatedAt: -1 })
-        .limit(100)
-        .lean();
-
-      const items = courses.map((c) => {
-        const modules = Array.isArray(c.modules) ? c.modules : [];
-        const lessons = modules.flatMap((m) => (Array.isArray(m.lessons) ? m.lessons : []));
-        const videoCount = lessons.filter((l) => String(l?.videoUrl || l?.contentUrl || "").trim()).length;
-        return {
-          _id: c._id,
-          title: c.title,
-          status: c.status,
-          mentorName: c.mentorId?.userId?.name || "—",
-          mentorEmail: c.mentorId?.userId?.email || "",
-          lessonCount: lessons.length,
-          videoCount,
-          thumbnail: c.thumbnail || "",
-          updatedAt: c.updatedAt,
-          publishedAt: c.publishedAt || null,
-        };
-      });
-
-      res.json({ success: true, scope, courses: items });
     } catch (error) {
       next(error);
     }
@@ -1647,108 +1565,6 @@ export const AdminController = {
       res.json({ success: true, payout });
     } catch (error) {
       next(error);
-    }
-  },
-
-  /** GET /api/admin/interview-metrics — 7-day operational snapshot */
-  getInterviewMetrics: async (req, res) => {
-    try {
-      const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-
-      const [
-        sessionsByStatus,
-        evalDurationStats,
-        scoreStats,
-        sessionsByDay,
-        topRoles,
-        fewShotReadyCount,
-        totalAllTime,
-      ] = await Promise.all([
-        // Sessions by status — last 7 days
-        InterviewSession.aggregate([
-          { $match: { createdAt: { $gte: since } } },
-          { $group: { _id: "$status", count: { $sum: 1 } } },
-        ]),
-
-        // Avg LLM evaluation latency (feedbackGeneratedAt − completedAt)
-        InterviewSession.aggregate([
-          { $match: {
-            feedbackGeneratedAt: { $exists: true },
-            completedAt:         { $exists: true },
-            createdAt:           { $gte: since },
-          }},
-          { $project: {
-            evalMs: { $subtract: ["$feedbackGeneratedAt", "$completedAt"] },
-          }},
-          { $group: {
-            _id:   null,
-            avgMs: { $avg: "$evalMs" },
-            count: { $sum: 1 },
-          }},
-        ]),
-
-        // Avg overall score for evaluated sessions
-        InterviewSession.aggregate([
-          { $match: {
-            status: "completed",
-            ...visibleOverallScoreFilter({ $gt: 0 }),
-            createdAt: { $gte: since },
-          }},
-          { $group: {
-            _id:      null,
-            avgScore: { $avg: VISIBLE_OVERALL_SCORE_EXPR },
-            count:    { $sum: 1 },
-          }},
-        ]),
-
-        // Daily session count — last 7 days (N-07: bỏ buổi abandoned)
-        InterviewSession.aggregate([
-          { $match: { ...EXCLUDE_ABANDONED_SESSIONS, createdAt: { $gte: since } } },
-          { $group: {
-            _id:   { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } },
-            count: { $sum: 1 },
-          }},
-          { $sort: { _id: 1 } },
-        ]),
-
-        // Top role categories in completed sessions
-        InterviewSession.aggregate([
-          { $match: {
-            status: "completed",
-            "competencyProfile.roleCategory": { $exists: true, $ne: "" },
-            createdAt: { $gte: since },
-          }},
-          { $group: {
-            _id:   "$competencyProfile.roleCategory",
-            count: { $sum: 1 },
-          }},
-          { $sort: { count: -1 } },
-          { $limit: 5 },
-        ]),
-
-        // Few-shot pool: completed sessions with high scores (eligible as training examples)
-        InterviewSession.countDocuments({
-          status: "completed",
-          ...visibleOverallScoreFilter({ $gte: 80 }),
-        }),
-
-        // All-time total (N-07: bỏ buổi abandoned)
-        InterviewSession.countDocuments(EXCLUDE_ABANDONED_SESSIONS),
-      ]);
-
-      res.json({
-        success: true,
-        period: "7d",
-        sessionsByStatus,
-        evalDuration: evalDurationStats[0] ?? { avgMs: null, count: 0 },
-        scoreStats:   scoreStats[0]        ?? { avgScore: null, count: 0 },
-        sessionsByDay,
-        topRoles,
-        fewShotReadyCount,
-        totalAllTime,
-      });
-    } catch (error) {
-      res.status(500).json({ success: false, error: error.message });
     }
   },
 

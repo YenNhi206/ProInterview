@@ -44,15 +44,12 @@ export const adminApi = {
 
   getBookings: () => authedFetch("/api/admin/bookings"),
   getBookingById: (id) => authedFetch(`/api/admin/bookings/${encodeURIComponent(id)}`),
-  getTransactionSupport: () => authedFetch("/api/admin/system/transaction-support"),
   getSystemOverview: () => authedFetch("/api/admin/system/overview"),
   /** IV-18: cấu hình Admin chỉnh được → `{ settings, schema }`. */
   getSettings: () => authedFetch("/api/admin/settings"),
   /** Body `{ interview: { silenceCheckAfterSec?, repromptWaitSec?, maxReprompts? } }`. */
   updateSettings: (patch) => authedFetch("/api/admin/settings", { method: "PATCH", body: JSON.stringify(patch) }),
   getContentStats: () => authedFetch("/api/admin/content/stats"),
-  getCourseMediaOverview: (scope = "all") =>
-    authedFetch(`/api/admin/content/course-media?scope=${encodeURIComponent(scope)}`),
   updateBookingStatus: (id, status, reason = "") =>
     authedFetch(`/api/admin/bookings/${id}/status`, {
       method: "PATCH",
@@ -69,7 +66,6 @@ export const adminApi = {
       method: "PATCH",
       body: JSON.stringify({}),
     }),
-  getPendingEnrollmentTransfers: () => authedFetch("/api/admin/enrollments/pending-transfer"),
   getCoursePaymentEnrollments: () => authedFetch("/api/admin/enrollments/course-payments"),
   getCourseFinanceSummary: () => authedFetch("/api/admin/finance/courses"),
   getSubscriptionFinanceSummary: () => authedFetch("/api/admin/finance/subscriptions"),

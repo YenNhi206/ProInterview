@@ -198,7 +198,6 @@ export function AdminUserDetail() {
 }
 
 /** @deprecated — dùng `AdminMentorDetail.jsx` */
-export { AdminMentorDetail } from "./AdminMentorDetail.jsx";
 
 function bookingAmount(b) {
   return Number(b?.totalAmount ?? b?.price ?? 0);
@@ -1399,10 +1398,7 @@ export function AdminPayouts() {
   );
 }
 
-/** @deprecated — dùng `AdminBookingDetail.jsx` */
-export { AdminBookingDetail } from "./AdminBookingDetail.jsx";
 
-export { AdminContentCourses } from "./AdminContentCourses.jsx";
 
 export function AdminSystemSettings() {
   const [overview, setOverview] = useState(null);
@@ -1483,4 +1479,3 @@ export function AdminSystemSettings() {
 }
 
 /** @deprecated — dùng `AdminSupport.jsx` */
-export { AdminSupport } from "./AdminSupport.jsx";

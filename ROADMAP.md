@@ -453,11 +453,10 @@ Admin list user/mentor trả thêm `isOnline`, `lastSeenAt` (cửa sổ 3 phút 
 | ✅ | GET | `/api/courses/me`, mentor QA routes | `[AUTH][MENTOR]` |
 | ✅ | PATCH | `/api/admin/mentors/:id/reject` | `[ADMIN]` — từ chối hồ sơ mentor |
 | ✅ | PATCH | `/api/admin/mentors/:id/commission` | `[ADMIN]` |
-| ✅ | GET | `/api/admin/system/overview`, `/api/admin/system/transaction-support` | `[ADMIN]` |
+| ✅ | GET | `/api/admin/system/overview` | `[ADMIN]` |
 | ✅ | GET · PATCH | `/api/admin/settings` — ngưỡng im lặng phòng phỏng vấn AI, áp dụng cho buổi tạo sau (IV-18) | `[ADMIN]` |
-| ✅ | GET | `/api/admin/content/stats`, `/api/admin/content/course-media` | `[ADMIN]` |
+| ✅ | GET | `/api/admin/content/stats` | `[ADMIN]` |
 | ✅ | GET | `/api/admin/finance/courses`, `/api/admin/finance/platform-summary` | `[ADMIN]` |
-| ✅ | GET | `/api/admin/interview-metrics` | `[ADMIN]` |
 | ✅ | GET | `/api/admin/analytics/user-behavior`, `/api/admin/analytics/users/:id/journey` | `[ADMIN]` |
 | ✅ | *Nhiều route* | `/api/admin/*` (finance CK, payouts, enrollments CK, course approve/reject/archive, …) | `[ADMIN]` |
 

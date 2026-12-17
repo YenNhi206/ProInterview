@@ -59,7 +59,6 @@ adminRouter.patch("/users/:id/status", asyncHandler(AdminController.toggleUserSt
 
 adminRouter.get("/bookings", asyncHandler(AdminController.getAllBookings));
 adminRouter.get("/bookings/:id", asyncHandler(AdminController.getBookingById));
-adminRouter.get("/system/transaction-support", asyncHandler(AdminController.getTransactionSupport));
 adminRouter.get("/system/overview", asyncHandler(AdminController.getSystemOverview));
 // IV-18: cấu hình hệ thống Admin chỉnh được (ngưỡng im lặng phòng phỏng vấn AI). adminAuditLog ghi PATCH.
 adminRouter.get("/settings", asyncHandler(async (_req, res) => {
@@ -71,7 +70,6 @@ adminRouter.patch("/settings", asyncHandler(async (req, res) => {
   res.json({ success: true, settings: result.settings, schema: systemSettingsSchema() });
 }));
 adminRouter.get("/content/stats", asyncHandler(AdminController.getContentStats));
-adminRouter.get("/content/course-media", asyncHandler(AdminController.getCourseMediaOverview));
 adminRouter.get("/finance/courses", asyncHandler(AdminController.getCourseFinanceSummary));
 adminRouter.get("/finance/subscriptions", asyncHandler(AdminController.getSubscriptionFinanceSummary));
 adminRouter.get("/finance/platform-summary", asyncHandler(AdminController.getPlatformFinanceSummary));
@@ -80,7 +78,6 @@ adminRouter.patch(
   asyncHandler(AdminController.confirmBookingTransferPayment),
 );
 adminRouter.patch("/bookings/:id/confirm-refund", asyncHandler(AdminController.confirmBookingRefund));
-adminRouter.get("/enrollments/pending-transfer", asyncHandler(AdminController.getPendingEnrollmentTransfers));
 adminRouter.get("/enrollments/course-payments", asyncHandler(AdminController.getCoursePaymentEnrollments));
 adminRouter.patch(
   "/enrollments/:id/confirm-transfer-payment",
@@ -161,7 +158,6 @@ adminRouter.patch("/payouts/:id/mark-paid", asyncHandler(AdminAccountController.
 adminRouter.patch("/payouts/:id/reject", asyncHandler(AdminAccountController.reject));
 // Duyệt khóa học đã chuyển sang `/api/moderator/courses/*` (routes/moderator.js) —
 // kiểm định nội dung thuộc moderator, không còn là quyền của admin.
-adminRouter.get("/interview-metrics", asyncHandler(AdminController.getInterviewMetrics));
 adminRouter.get("/analytics/user-behavior", asyncHandler(AdminController.getPlatformBehavior));
 adminRouter.get("/analytics/users/:id/journey", asyncHandler(AdminController.getUserJourney));
 // N-08: doanh thu theo nguồn (booking, khóa, gói, lộ trình) — ?days=30 hoặc ?month=YYYY-MM.
