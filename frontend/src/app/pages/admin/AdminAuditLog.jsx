@@ -8,7 +8,6 @@ import {
   AdminPageToolbar,
   adminGlassTable,
   adminHeaderRow,
-  adminPageSubtitle,
   adminPageWrap,
   adminTdCell,
   adminThCell,
@@ -119,10 +118,6 @@ export function AdminAuditLog() {
           <h2 className="font-headline text-3xl font-black uppercase tracking-tighter text-white [html[data-workspace-theme=light]_&]:text-slate-900">
             <span className="admin-title-accent text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">Nhật ký</span> thao tác
           </h2>
-          <p className={adminPageSubtitle}>
-            Tra lại ai đã làm gì, lúc nào, khi có tranh chấp tiền, khiếu nại hoặc dấu hiệu bất thường. Trang chỉ để xem, không có việc cần xử lý.
-            Mật khẩu và token bị che, số tài khoản chỉ giữ 4 số cuối.
-          </p>
         </div>
         <AdminPageToolbar
           loading={loading}
