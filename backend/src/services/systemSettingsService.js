@@ -49,7 +49,8 @@ export function settingsPatchErrors(patch) {
   const errors = [];
   let count = 0;
   for (const [group, values] of Object.entries(patch)) {
-    const defs = SYSTEM_SETTINGS[group];
+    // Chỉ khóa khai báo trong danh mục: `SYSTEM_SETTINGS.constructor`, `defs.toString` là thuộc tính có sẵn của object.
+    const defs = Object.hasOwn(SYSTEM_SETTINGS, group) ? SYSTEM_SETTINGS[group] : null;
     if (!defs) {
       errors.push(`Nhóm cấu hình "${group}" không tồn tại.`);
       continue;
@@ -59,7 +60,7 @@ export function settingsPatchErrors(patch) {
       continue;
     }
     for (const [name, value] of Object.entries(values)) {
-      const def = defs[name];
+      const def = Object.hasOwn(defs, name) ? defs[name] : null;
       count += 1;
       if (!def) errors.push(`Khóa "${group}.${name}" không tồn tại.`);
       else if (!Number.isInteger(value) || value < def.min || value > def.max) {
