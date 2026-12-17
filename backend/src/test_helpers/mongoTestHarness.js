@@ -48,3 +48,15 @@ export async function stopHttpServer(server) {
     server.close((err) => (err ? reject(err) : resolve()));
   });
 }
+
+/**
+ * Tắt `console.log` / `console.info` trong lúc chạy script seed trong test; trả hàm khôi phục. Seed in nhiều dòng
+ * (có emoji) ra stdout của tiến trình test con; trên CI có lúc làm bộ chạy `node --test` đọc hỏng kết quả của file
+ * ("Unable to deserialize cloned data", file fail dù mọi test pass).
+ */
+export function muteConsoleOutput() {
+  const saved = { log: console.log, info: console.info };
+  console.log = () => {};
+  console.info = () => {};
+  return () => Object.assign(console, saved);
+}
