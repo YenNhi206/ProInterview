@@ -17,6 +17,7 @@ import {
   countPaidEnrollmentsByCourseIds,
 } from "../services/courseStatsService.js";
 import { isUserOnline } from "../utils/userPresence.js";
+import { adminUserRoleStats } from "../services/adminUserRoleStats.js";
 import { parseBookingEndMs } from "../utils/bookingSchedule.js";
 import { getPlatformBehavior, getUserJourney } from "../services/analyticsService.js";
 import { CVAnalysis, CV_ANALYSIS_DONE_FILTER } from "../models/CVAnalysis.js";
@@ -560,9 +561,10 @@ export const AdminController = {
         .lean();
       if (!user) return res.status(404).json({ success: false, error: "Không tìm thấy người dùng." });
 
-      const [bookingsCount, enrollmentsCount, mentor] = await Promise.all([
+      const [bookingsCount, enrollmentsCount, roleStats, mentor] = await Promise.all([
         Booking.countDocuments({ userId: user._id }),
         Enrollment.countDocuments({ userId: user._id }),
+        adminUserRoleStats(user),
         user.role === "mentor"
           ? Mentor.findOne({ userId: user._id }).select("userId isVerified isActive status lockPending").lean()
           : null,
@@ -574,6 +576,7 @@ export const AdminController = {
           ...adminUserView(user, mentor, Date.now()),
           hasGoogleLogin: Boolean(user.googleId),
           stats: { bookingsCount, enrollmentsCount },
+          roleStats,
         },
       });
     } catch (error) {

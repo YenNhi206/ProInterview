@@ -2,7 +2,17 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { motion } from "motion/react";
 import {
+  AlertTriangle,
   ArrowLeft,
+  Briefcase,
+  Clock,
+  Hourglass,
+  Inbox,
+  Route,
+  ScrollText,
+  Star,
+  Target,
+  Wallet,
   Ban,
   BookOpen,
   Building2,
@@ -26,7 +36,7 @@ import {
 import { adminApi } from "../../api/adminApi.js";
 import { getInitials, getUser } from "../../utils/auth/auth.js";
 import { roleLabel } from "../../utils/auth/roleLabels.js";
-import { planDisplayName } from "../../utils/plans/planQueue.js";
+import { userRoleCards } from "../../utils/admin/userRoleCards.js";
 import { toastApiError, toastApiSuccess, tryApi } from "../../utils/shared/apiToast.js";
 import { toastUserLockError } from "../../utils/admin/userLockError.js";
 import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
@@ -36,7 +46,7 @@ import { formatLastSeenVi } from "../../components/admin/UserOnlineStatus.jsx";
 import { UserLockDialog } from "../../components/admin/UserLockDialog.jsx";
 import { UserJourneyPanel } from "../../components/admin/UserJourneyPanel.jsx";
 import { AccountClosurePanel } from "../../components/admin/AccountClosurePanel.jsx";
-import { adminGlassTable, adminPageWrap, adminStatGrid4 } from "../../components/admin/AdminPageShell.jsx";
+import { adminGlassTable, adminPageWrap, adminStatGrid3, adminStatGrid4 } from "../../components/admin/AdminPageShell.jsx";
 
 const LIGHT = "[html[data-workspace-theme=light]_&]";
 const TEXT_STRONG = `text-white ${LIGHT}:text-slate-900`;
@@ -59,6 +69,29 @@ const BTN = "inline-flex items-center justify-center gap-2 rounded-xl border px-
 const BTN_DANGER = `${BTN} border-rose-500/40 bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 ${LIGHT}:border-rose-200 ${LIGHT}:bg-rose-50 ${LIGHT}:text-rose-700 ${LIGHT}:hover:bg-rose-100`;
 const BTN_OK = `${BTN} border-[#93f72b]/40 bg-[#93f72b]/15 text-[#93f72b] hover:bg-[#93f72b]/25 ${LIGHT}:border-[#7fd925] ${LIGHT}:bg-[#93f72b]/25 ${LIGHT}:text-[#131f00]`;
 const BTN_NEUTRAL = `${BTN} border-white/15 bg-white/[0.04] text-slate-200 hover:bg-white/10 ${LIGHT}:border-[#ddd3f5] ${LIGHT}:bg-white ${LIGHT}:text-[#6d28d9] ${LIGHT}:hover:bg-[#efe9fc]`;
+
+/** Icon + màu cho từng thẻ số liệu (khóa trùng `userRoleCards`). */
+const CARD_ICONS = {
+  plan: [Crown, "text-amber-300"],
+  cv: [FileText, "text-violet-300"],
+  interview: [Mic, "text-sky-300"],
+  learning: [Calendar, "text-[#93f72b]"],
+  rating: [Star, "text-amber-300"],
+  sessions: [Calendar, "text-[#93f72b]"],
+  paths: [Route, "text-sky-300"],
+  wallet: [Wallet, "text-[#93f72b]"],
+  company: [Building2, "text-sky-300"],
+  jobs: [Briefcase, "text-violet-300"],
+  applications: [Inbox, "text-amber-300"],
+  practices: [Target, "text-[#93f72b]"],
+  inReview: [Hourglass, "text-amber-300"],
+  resolved: [CheckCircle2, "text-[#93f72b]"],
+  questions: [FileText, "text-violet-300"],
+  actions: [ScrollText, "text-violet-300"],
+  failed: [AlertTriangle, "text-rose-400"],
+  last: [Clock, "text-sky-300"],
+  missing: [AlertTriangle, "text-amber-300"],
+};
 
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString("vi-VN") : "—");
 const fmtDateTime = (d) =>
@@ -86,7 +119,7 @@ function Avatar({ user }) {
 }
 
 /** Thẻ số liệu: nhãn, giá trị lớn, dòng phụ, thanh tiến độ (nếu có hạn mức). */
-function MetricCard({ icon: Icon, label, value, hint, used, limit, iconTone = "text-violet-300" }) {
+function MetricCard({ icon: Icon, label, value, hint, used, limit, to, iconTone = "text-violet-300" }) {
   const pct = limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : null;
   return (
     <div className={`glass-card rounded-2xl border border-white/10 bg-white/[0.03] p-5 shadow-xl backdrop-blur-md`}>
@@ -96,7 +129,7 @@ function MetricCard({ icon: Icon, label, value, hint, used, limit, iconTone = "t
           <Icon size={18} aria-hidden />
         </span>
       </div>
-      <p className={`mt-2 text-2xl font-extrabold tabular-nums ${TEXT_STRONG}`}>{value}</p>
+      <p className={`mt-2 truncate text-2xl font-extrabold tabular-nums ${TEXT_STRONG}`} title={value}>{value}</p>
       {pct !== null ? (
         <div className={`mt-3 h-1.5 overflow-hidden rounded-full bg-white/10 ${LIGHT}:bg-slate-200`}>
           <div
@@ -106,6 +139,11 @@ function MetricCard({ icon: Icon, label, value, hint, used, limit, iconTone = "t
         </div>
       ) : null}
       {hint ? <p className={`mt-2 text-xs ${TEXT_MUTED}`}>{hint}</p> : null}
+      {to ? (
+        <Link to={to} className={`mt-2 inline-block text-xs font-bold text-[#93f72b] hover:underline ${LIGHT}:text-[#6d28d9]`}>
+          Xem chi tiết →
+        </Link>
+      ) : null}
     </div>
   );
 }
@@ -237,17 +275,7 @@ export function AdminUserDetail() {
     );
   }
 
-  const quota = user.quota || {};
-  const cvUsed = quota.cvAnalysisUsed ?? 0;
-  const cvLimit = quota.cvAnalysisLimit ?? 3;
-  const ivUsed = quota.interviewUsed ?? 0;
-  const ivLimit = quota.interviewLimit ?? 1;
-  const paid = user.plan && user.plan !== "free";
-  const planHint = paid
-    ? user.planExpiresAt
-      ? `${user.planActive ? "Còn hạn đến" : "Đã hết hạn"} ${fmtDate(user.planExpiresAt)}`
-      : "Không giới hạn thời gian"
-    : "Chưa mua gói trả phí";
+const cards = userRoleCards(user);
 
   return (
     <div className={adminPageWrap}>
@@ -346,39 +374,11 @@ export function AdminUserDetail() {
         ) : null}
       </motion.div>
 
-      {/* Số liệu sử dụng */}
-      <div className={adminStatGrid4}>
-        <MetricCard
-          icon={Crown}
-          iconTone="text-amber-300"
-          label="Gói dịch vụ"
-          value={planDisplayName(user.plan)}
-          hint={planHint}
-        />
-        <MetricCard
-          icon={FileText}
-          label="Phân tích CV"
-          value={`${cvUsed} / ${cvLimit}`}
-          used={cvUsed}
-          limit={cvLimit}
-          hint={cvUsed >= cvLimit ? "Đã dùng hết lượt" : `Còn ${cvLimit - cvUsed} lượt`}
-        />
-        <MetricCard
-          icon={Mic}
-          iconTone="text-sky-300"
-          label="Phỏng vấn AI"
-          value={`${ivUsed} / ${ivLimit}`}
-          used={ivUsed}
-          limit={ivLimit}
-          hint={ivUsed >= ivLimit ? "Đã dùng hết lượt" : `Còn ${ivLimit - ivUsed} lượt`}
-        />
-        <MetricCard
-          icon={Calendar}
-          iconTone="text-[#93f72b]"
-          label="Lịch hẹn · Khóa học"
-          value={`${user.stats?.bookingsCount ?? 0} · ${user.stats?.enrollmentsCount ?? 0}`}
-          hint={`${user.stats?.bookingsCount ?? 0} buổi đã đặt, ${user.stats?.enrollmentsCount ?? 0} khóa đã ghi danh`}
-        />
+      {/* Số liệu theo vai trò */}
+      <div className={cards.length === 4 ? adminStatGrid4 : cards.length === 3 ? adminStatGrid3 : "grid gap-4 sm:grid-cols-2 lg:grid-cols-4"}>
+        {cards.map((c) => (
+          <MetricCard key={c.key} icon={CARD_ICONS[c.key]?.[0] ?? Calendar} iconTone={CARD_ICONS[c.key]?.[1]} {...c} />
+        ))}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
@@ -387,8 +387,15 @@ export function AdminUserDetail() {
           <h3 className={SECTION_TITLE}>Thông tin liên hệ</h3>
           <div className={`mt-3 divide-y divide-white/5 ${LIGHT}:divide-slate-100`}>
             <InfoRow icon={Phone} label="Số điện thoại">{user.phone || missing}</InfoRow>
-            <InfoRow icon={UserRound} label="Vị trí mong muốn">{user.desiredPosition || user.position || missing}</InfoRow>
-            <InfoRow icon={BookOpen} label="Trường">{user.school || missing}</InfoRow>
+            {user.role === "customer" ? (
+              <>
+                <InfoRow icon={UserRound} label="Vị trí mong muốn">{user.desiredPosition || user.position || missing}</InfoRow>
+                <InfoRow icon={BookOpen} label="Trường">{user.school || missing}</InfoRow>
+              </>
+            ) : null}
+            {user.role === "mentor" ? (
+              <InfoRow icon={UserRound} label="Chức danh">{user.position || missing}</InfoRow>
+            ) : null}
             {user.role === "company_moderator" ? (
               <InfoRow icon={Building2} label="Công ty phụ trách">
                 {user.company ? (
@@ -400,7 +407,7 @@ export function AdminUserDetail() {
                   missing
                 )}
               </InfoRow>
-            ) : user.currentCompany ? (
+            ) : ["customer", "mentor"].includes(user.role) && user.currentCompany ? (
               <InfoRow icon={Building2} label="Công ty hiện tại">{user.currentCompany}</InfoRow>
             ) : null}
             {user.role === "mentor" && user.mentor?._id ? (

@@ -206,3 +206,46 @@ describe("GET /api/admin/users/:id", () => {
     assert.deepEqual(res.body.user.stats, { bookingsCount: 0, enrollmentsCount: 0 });
   });
 });
+
+describe("GET /api/admin/users/:id: roleStats theo vai trò", () => {
+  const detail = async (u) => (await call(admin, `/api/admin/users/${u._id}`)).body.user.roleStats;
+
+  it("ứng viên: lịch hẹn, lộ trình đang học", async () => {
+    const { mentor } = await newActiveMentor();
+    const u = await newUser();
+    await LearningPath.collection.insertOne({ candidateId: u._id, mentorId: mentor._id, mentorshipRequestId: await openRequestOf(u), status: "active" });
+    const s = await detail(u);
+    assert.equal(s.kind, "customer");
+    assert.equal(s.activeLearningPaths, 1);
+    assert.equal(s.bookingsCount, 0);
+  });
+
+  it("cố vấn: đánh giá, ví, lộ trình đang dạy", async () => {
+    const { user, mentor } = await newActiveMentor();
+    await M.Mentor.updateOne({ _id: mentor._id }, { $set: { "stats.rating": 4.5, "stats.reviewCount": 6, "finance.availableBalance": 300000 } });
+    const learner = await newUser();
+    await LearningPath.collection.insertOne({ candidateId: learner._id, mentorId: mentor._id, mentorshipRequestId: await openRequestOf(learner), status: "active" });
+    const s = await detail(user);
+    assert.equal(s.kind, "mentor");
+    assert.equal(s.rating, 4.5);
+    assert.equal(s.reviewCount, 6);
+    assert.equal(s.availableBalance, 300000);
+    assert.equal(s.activeLearningPaths, 1);
+    assert.equal(s.completedSessions, 0);
+  });
+
+  it("HR công ty, moderator, admin có số liệu riêng", async () => {
+    const hr = await newCompanyModerator(await newCompany({ name: "Công ty Theta" }));
+    const hrStats = await detail(hr);
+    assert.equal(hrStats.kind, "company_moderator");
+    assert.equal(hrStats.hasCompany, true);
+    assert.equal(hrStats.publishedJobs, 0);
+
+    const mod = await newUser({ role: "moderator" });
+    assert.deepEqual(await detail(mod), { kind: "moderator", inReview: 0, resolvedItems: 0, finalizedSessions: 0, reviewedQuestions: 0 });
+
+    const adminStats = await detail(admin);
+    assert.equal(adminStats.kind, "admin");
+    assert.ok(adminStats.actions30d >= 0);
+  });
+});
