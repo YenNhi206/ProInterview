@@ -1,0 +1,102 @@
+/* Popup xem nhanh giỏ hàng trên navbar (CartPreview.jsx); khung và header dùng chung notifications.css. */
+.cart-preview[data-slot="popover-content"] { width: min(380px, calc(100vw - 24px)); }
+.cart-preview .notification-header h2 { display: flex; align-items: baseline; gap: 8px; }
+.cart-preview-count { color: #94a3b8; font-size: 12px; font-weight: 500; letter-spacing: 0; }
+
+.cart-preview-error,
+.cart-preview-pending {
+  margin: 10px 14px 0 !important;
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.cart-preview-error { background: rgba(239, 68, 68, 0.12); color: #fca5a5; }
+.cart-preview-pending { background: rgba(147, 247, 43, 0.1); color: #d9f99d; }
+
+.cart-preview-loading { display: grid; place-items: center; padding: 32px 0; color: #c4b5fd; }
+
+.cart-preview-list { margin: 0; padding: 6px 0; list-style: none; border-top: 0; }
+.cart-preview-item {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px 10px 18px;
+}
+.cart-preview-item + .cart-preview-item { border-top: 1px solid rgba(255, 255, 255, 0.06); }
+.cart-preview-thumb {
+  display: grid;
+  width: 56px;
+  height: 40px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 8px;
+  background: rgba(147, 51, 234, 0.18);
+  color: #c4b5fd;
+}
+.cart-preview-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.cart-preview-info { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+.cart-preview-title {
+  display: -webkit-box;
+  overflow: hidden;
+  color: #f8fafc;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.cart-preview-title:hover { color: #c4b5fd; }
+.cart-preview-mentor { overflow: hidden; color: #94a3b8; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.cart-preview-price { display: flex; align-items: baseline; gap: 6px; color: #ffffff; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cart-preview-price s { color: #64748b; font-size: 11px; font-weight: 400; }
+.cart-preview-unavailable { color: #fca5a5; font-size: 11px; font-weight: 600; }
+.cart-preview-remove {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 8px;
+  color: #94a3b8;
+  transition: background-color 160ms, color 160ms;
+}
+.cart-preview-remove:hover:not(:disabled) { background: rgba(239, 68, 68, 0.14); color: #fca5a5; }
+
+.cart-preview-footer {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.cart-preview-total { display: flex; align-items: baseline; justify-content: space-between; font-size: 13px; color: #94a3b8; }
+.cart-preview-total strong { color: #ffffff; font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.cart-preview-cta {
+  min-height: 40px;
+  border-radius: 12px;
+  background: #8037f4;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  transition: background-color 160ms;
+}
+.cart-preview-cta:hover { background: #6d28d9; }
+
+/* Chế độ sáng (cùng cách quy đổi với ô thông báo trong mentor-workspace-light.css). */
+:root[data-workspace-theme="light"] .cart-preview-count,
+:root[data-workspace-theme="light"] .cart-preview-mentor,
+:root[data-workspace-theme="light"] .cart-preview-total,
+:root[data-workspace-theme="light"] .cart-preview-remove { color: var(--mw-muted); }
+:root[data-workspace-theme="light"] .cart-preview-item + .cart-preview-item,
+:root[data-workspace-theme="light"] .cart-preview-footer { border-color: var(--mw-border); }
+:root[data-workspace-theme="light"] .cart-preview-title,
+:root[data-workspace-theme="light"] .cart-preview-price,
+:root[data-workspace-theme="light"] .cart-preview-total strong { color: var(--mw-text); }
+:root[data-workspace-theme="light"] .cart-preview-title:hover { color: #6d28d9; }
+:root[data-workspace-theme="light"] .cart-preview-thumb { background: #f3f0ff; color: #6d28d9; }
+:root[data-workspace-theme="light"] .cart-preview-error { background: #fef2f2; color: #b91c1c; }
+:root[data-workspace-theme="light"] .cart-preview-unavailable { color: #b91c1c; }
+:root[data-workspace-theme="light"] .cart-preview-pending { background: #f3f0ff; color: #4c1d95; }
+:root[data-workspace-theme="light"] .cart-preview-loading { color: #6d28d9; }
