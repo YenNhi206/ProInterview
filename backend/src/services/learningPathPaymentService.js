@@ -18,6 +18,7 @@ import { Payment } from "../models/Payment.js";
 import { Mentor } from "../models/Mentor.js";
 import { User } from "../models/User.js";
 import { httpError } from "../utils/apiErrors.js";
+import { assertPaidMeetingReady } from "./jaasService.js";
 import { generatePiOrderRef } from "../utils/orderRef.js";
 import {
   newPaymentExpiresAt,
@@ -76,6 +77,7 @@ export async function checkoutLearningPath(actor, pathId, _retry = 0) {
   if (!Number.isInteger(amount) || amount <= 0) {
     throw httpError(409, "Giá lộ trình không hợp lệ. Liên hệ hỗ trợ để được kiểm tra.");
   }
+  assertPaidMeetingReady();
 
   let payment = await Payment.findOne(ledgerFilter(path._id));
   if (payment) {

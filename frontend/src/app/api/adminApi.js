@@ -44,17 +44,12 @@ export const adminApi = {
 
   getBookings: () => authedFetch("/api/admin/bookings"),
   getBookingById: (id) => authedFetch(`/api/admin/bookings/${encodeURIComponent(id)}`),
-  getTransactionSupport: () => authedFetch("/api/admin/system/transaction-support"),
   getSystemOverview: () => authedFetch("/api/admin/system/overview"),
   /** IV-18: cấu hình Admin chỉnh được → `{ settings, schema }`. */
   getSettings: () => authedFetch("/api/admin/settings"),
   /** Body `{ interview: { silenceCheckAfterSec?, repromptWaitSec?, maxReprompts? } }`. */
   updateSettings: (patch) => authedFetch("/api/admin/settings", { method: "PATCH", body: JSON.stringify(patch) }),
   getContentStats: () => authedFetch("/api/admin/content/stats"),
-  getRecentInterviewSessions: (limit = 30) =>
-    authedFetch(`/api/admin/content/interview-sessions?limit=${encodeURIComponent(limit)}`),
-  getCourseMediaOverview: (scope = "all") =>
-    authedFetch(`/api/admin/content/course-media?scope=${encodeURIComponent(scope)}`),
   updateBookingStatus: (id, status, reason = "") =>
     authedFetch(`/api/admin/bookings/${id}/status`, {
       method: "PATCH",
@@ -71,7 +66,6 @@ export const adminApi = {
       method: "PATCH",
       body: JSON.stringify({}),
     }),
-  getPendingEnrollmentTransfers: () => authedFetch("/api/admin/enrollments/pending-transfer"),
   getCoursePaymentEnrollments: () => authedFetch("/api/admin/enrollments/course-payments"),
   getCourseFinanceSummary: () => authedFetch("/api/admin/finance/courses"),
   getSubscriptionFinanceSummary: () => authedFetch("/api/admin/finance/subscriptions"),
@@ -171,6 +165,8 @@ export const adminApi = {
   getUserBehavior: (days = 7) =>
     authedFetch(`/api/admin/analytics/user-behavior?days=${encodeURIComponent(days)}`),
   /** N-08: doanh thu theo nguồn. `{ days }` (1–366, mặc định 30) hoặc `{ month: "YYYY-MM" }`. */
+  /** AIS-08: chi phí AI theo ngày và loại (`CostEvent`), `days` 1–90. */
+  getAiCostDashboard: (days = 14) => authedFetch(`/api/admin/cost-dashboard?days=${encodeURIComponent(days)}`),
   getRevenueBySource: (params = {}) => {
     const q = new URLSearchParams();
     if (params.month) q.set("month", String(params.month));
