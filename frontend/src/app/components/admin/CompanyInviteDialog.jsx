@@ -4,12 +4,12 @@ import { companyApi } from "../../api/companyApi.js";
 import { tryApi } from "../../utils/shared/apiToast.js";
 import { confirmDialog } from "../shared/ConfirmDialog.jsx";
 import {
-  CompanyDialogShell,
+  AdminDialogShell,
   DIALOG_BTN_GHOST,
   DIALOG_BTN_PRIMARY,
   DIALOG_INPUT,
   DIALOG_LABEL,
-} from "./CompanyFormDialog.jsx";
+} from "./AdminDialogShell.jsx";
 
 const LIGHT = "[html[data-workspace-theme=light]_&]";
 const NOTE_BOX = `mt-5 space-y-2 rounded-xl border border-violet-400/30 bg-violet-500/10 px-4 py-3 text-xs text-violet-100 ${LIGHT}:border-[#ddd3f5] ${LIGHT}:bg-[#efe9fc] ${LIGHT}:text-[#4c1d95]`;
@@ -94,7 +94,7 @@ export function CompanyInviteDialog({ company, onClose, onChanged }) {
   const hasHolder = ctx.moderators.length > 0 || ctx.pending.length > 0;
 
   return (
-    <CompanyDialogShell
+    <AdminDialogShell
       titleId="company-invite-title"
       icon={Mail}
       title="Mời HR (Company Moderator)"
@@ -212,6 +212,6 @@ export function CompanyInviteDialog({ company, onClose, onChanged }) {
           </div>
         </div>
       )}
-    </CompanyDialogShell>
+    </AdminDialogShell>
   );
 }

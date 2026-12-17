@@ -54,7 +54,7 @@ describe("1. Khóa người dùng là cố vấn", () => {
 
   it("cố vấn đang hoạt động → 409 kèm mentorId, tài khoản và cố vấn giữ nguyên", async () => {
     const { user, mentor } = await newMentor();
-    const res = await call(admin, `/api/admin/users/${user._id}/status`, "PATCH", { isActive: false });
+    const res = await call(admin, `/api/admin/users/${user._id}/status`, "PATCH", { isActive: false, reason: "Vi phạm điều khoản" });
     assert.equal(res.status, 409);
     assert.equal(res.body.mentorId, String(mentor._id));
     assert.match(res.body.error, /trang Cố vấn/);
@@ -66,7 +66,7 @@ describe("1. Khóa người dùng là cố vấn", () => {
     const { user, mentor } = await newMentor();
     await M.Mentor.updateOne({ _id: mentor._id }, { $set: { isActive: false, available: false, status: "suspended" } });
 
-    const lock = await call(admin, `/api/admin/users/${user._id}/status`, "PATCH", { isActive: false });
+    const lock = await call(admin, `/api/admin/users/${user._id}/status`, "PATCH", { isActive: false, reason: "Vi phạm điều khoản" });
     assert.equal(lock.status, 200);
     assert.equal((await M.User.findById(user._id).lean()).isActive, false);
 
@@ -80,7 +80,7 @@ describe("1. Khóa người dùng là cố vấn", () => {
 
   it("hồ sơ cố vấn chưa duyệt đi theo tài khoản như trước", async () => {
     const { user, mentor } = await newMentor({ verified: false });
-    assert.equal((await call(admin, `/api/admin/users/${user._id}/status`, "PATCH", { isActive: false })).status, 200);
+    assert.equal((await call(admin, `/api/admin/users/${user._id}/status`, "PATCH", { isActive: false, reason: "Vi phạm điều khoản" })).status, 200);
     assert.equal((await M.Mentor.findById(mentor._id).lean()).status, "suspended");
     assert.equal((await call(admin, `/api/admin/users/${user._id}/status`, "PATCH", { isActive: true })).status, 200);
     assert.equal((await M.Mentor.findById(mentor._id).lean()).status, "active");

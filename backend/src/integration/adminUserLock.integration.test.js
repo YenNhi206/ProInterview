@@ -1,0 +1,104 @@
+/**
+ * Trang admin Người dùng: `PATCH /api/admin/users/:id/status` và `GET /api/admin/users`.
+ * - Không tự khóa mình, không khóa tài khoản admin khác, khóa phải có lý do (≤ 500 ký tự).
+ * - Khóa lưu `adminLock` {reason, lockedAt, lockedBy}, đăng xuất mọi phiên; mở khóa xóa `adminLock`.
+ * - Danh sách kèm công ty của HR, trạng thái cố vấn, gói còn hạn, tài khoản đã đóng và tổng số.
+ */
+import { describe, it, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { applyTestEnv, startMongoHarness, stopMongoHarness, startHttpServer, stopHttpServer } from "../test_helpers/mongoTestHarness.js";
+import { M, initPracticeFixtures, makeCaller, newAdmin, newCompany, newCompanyModerator } from "../test_helpers/companyPracticeFixtures.js";
+
+applyTestEnv();
+
+let harness, http, call, admin;
+let seq = 0;
+
+before(async () => {
+  harness = await startMongoHarness();
+  await initPracticeFixtures();
+  http = await startHttpServer((await import("../app.js")).createApp());
+  call = makeCaller(http);
+  admin = await newAdmin();
+});
+
+after(async () => {
+  if (http?.server) await stopHttpServer(http.server);
+  if (harness) await stopMongoHarness(harness);
+});
+
+const newUser = (overrides = {}) => {
+  seq += 1;
+  return M.User.create({ name: `Người ${seq}`, email: `ul-${seq}-${Date.now()}@test.local`, role: "customer", ...overrides });
+};
+const setStatus = (target, body) => call(admin, `/api/admin/users/${target._id}/status`, "PATCH", body);
+
+describe("PATCH /api/admin/users/:id/status", () => {
+  it("không tự khóa mình, không khóa admin khác", async () => {
+    const self = await setStatus(admin, { isActive: false, reason: "thử" });
+    assert.equal(self.status, 400);
+    assert.match(self.body.error, /chính mình/);
+
+    const other = await newAdmin();
+    const res = await setStatus(other, { isActive: false, reason: "thử" });
+    assert.equal(res.status, 409);
+    assert.notEqual((await M.User.findById(other._id).lean()).isActive, false);
+  });
+
+  it("khóa phải có lý do, tối đa 500 ký tự", async () => {
+    const u = await newUser();
+    assert.equal((await setStatus(u, { isActive: false })).status, 400);
+    assert.equal((await setStatus(u, { isActive: false, reason: "   " })).status, 400);
+    assert.equal((await setStatus(u, { isActive: false, reason: "x".repeat(501) })).status, 400);
+    assert.notEqual((await M.User.findById(u._id).lean()).isActive, false);
+  });
+
+  it("khóa lưu lý do, đăng xuất phiên; mở khóa xóa lý do", async () => {
+    const u = await newUser({ tokenVersion: 2 });
+    const res = await setStatus(u, { isActive: false, reason: "Spam đánh giá" });
+    assert.equal(res.status, 200);
+    let doc = await M.User.findById(u._id).lean();
+    assert.equal(doc.isActive, false);
+    assert.equal(doc.tokenVersion, 3);
+    assert.equal(doc.adminLock.reason, "Spam đánh giá");
+    assert.equal(String(doc.adminLock.lockedBy), String(admin._id));
+
+    assert.equal((await setStatus(u, { isActive: true })).status, 200);
+    doc = await M.User.findById(u._id).lean();
+    assert.equal(doc.isActive, true);
+    assert.equal(doc.adminLock, null);
+  });
+
+  it("tài khoản đã đóng → 409", async () => {
+    const u = await newUser({ accountClosedAt: new Date(), isActive: false });
+    assert.equal((await setStatus(u, { isActive: true })).status, 409);
+  });
+});
+
+describe("GET /api/admin/users", () => {
+  it("kèm công ty của HR, trạng thái cố vấn, gói còn hạn, tổng số", async () => {
+    const company = await newCompany({ name: "Công ty Zeta" });
+    const hr = await newCompanyModerator(company);
+    const expired = await newUser({ plan: "starter_pro", planExpiresAt: new Date(Date.now() - 86_400_000) });
+    const paid = await newUser({ plan: "elite_pro", planExpiresAt: new Date(Date.now() + 86_400_000) });
+    const mentorUser = await newUser({ role: "mentor" });
+    await M.Mentor.updateOne(
+      { userId: mentorUser._id },
+      { $setOnInsert: { name: "M", title: "Mentor", company: "—", pricePerHour: 100000 }, $set: { isVerified: true, status: "active" } },
+      { upsert: true },
+    );
+
+    const res = await call(admin, "/api/admin/users?limit=1000");
+    assert.equal(res.status, 200);
+    assert.equal(res.body.total, await M.User.countDocuments());
+    const byId = Object.fromEntries(res.body.users.map((u) => [String(u._id), u]));
+
+    assert.equal(byId[String(hr._id)].company.name, "Công ty Zeta");
+    assert.equal(byId[String(expired._id)].planActive, false);
+    assert.equal(byId[String(paid._id)].planActive, true);
+    assert.equal(byId[String(mentorUser._id)].mentor.status, "active");
+    assert.equal(byId[String(mentorUser._id)].mentor.isVerified, true);
+    assert.equal(byId[String(paid._id)].mentor, null);
+    assert.equal(byId[String(paid._id)].passwordHash, undefined);
+  });
+});

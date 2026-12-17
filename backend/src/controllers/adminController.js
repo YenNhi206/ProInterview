@@ -504,16 +504,43 @@ export const AdminController = {
 
     try {
       const limit = Math.min(Math.max(Number(req.query.limit) || 500, 1), 1000);
-      const users = await User.find()
-        .select("name email avatar role plan planExpiresAt quota isActive lastSeenAt lastLoginAt createdAt")
-        .sort({ createdAt: -1 })
-        .limit(limit)
-        .lean();
-      const rows = users.map((u) => ({
-        ...u,
-        isOnline: isUserOnline(u.lastSeenAt),
-      }));
-      res.json({ success: true, users: rows });
+      const [users, total] = await Promise.all([
+        User.find()
+          .select("name email avatar role plan planExpiresAt isActive adminLock accountClosedAt companyId lastSeenAt lastLoginAt createdAt")
+          .populate("companyId", "name status")
+          .sort({ createdAt: -1 })
+          .limit(limit)
+          .lean(),
+        User.countDocuments(),
+      ]);
+      // Cố vấn: trạng thái hồ sơ cố vấn để trang Người dùng dẫn sang trang Cố vấn khi cần khóa.
+      const mentorIds = users.filter((u) => u.role === "mentor").map((u) => u._id);
+      const mentors = mentorIds.length
+        ? await Mentor.find({ userId: { $in: mentorIds } }).select("userId isVerified isActive status lockPending").lean()
+        : [];
+      const mentorByUser = new Map(mentors.map((m) => [String(m.userId), m]));
+      const now = Date.now();
+      const rows = users.map((u) => {
+        const m = mentorByUser.get(String(u._id));
+        const { companyId, ...rest } = u;
+        return {
+          ...rest,
+          company: companyId ? { _id: companyId._id, name: companyId.name, status: companyId.status } : null,
+          mentor: m
+            ? {
+                _id: m._id,
+                status: m.status,
+                isVerified: Boolean(m.isVerified),
+                isActive: m.isActive !== false,
+                lockPending: Boolean(m.lockPending?.requestedAt),
+              }
+            : null,
+          // Gói trả phí đã quá hạn nhưng chưa bị hạ về free (job chưa chạy): admin cần thấy là hết hạn.
+          planActive: u.plan && u.plan !== "free" ? !u.planExpiresAt || new Date(u.planExpiresAt).getTime() > now : false,
+          isOnline: isUserOnline(u.lastSeenAt),
+        };
+      });
+      res.json({ success: true, users: rows, total });
     } catch (error) {
       next(error);
     }
@@ -552,10 +579,28 @@ export const AdminController = {
   toggleUserStatus: async (req, res, next) => {
     try {
       const { id } = req.params;
+      if (!mongoose.isValidObjectId(id)) return res.status(400).json({ success: false, error: "userId không hợp lệ." });
       const { isActive } = req.body;
-      const currentUser = await User.findById(id).select("accountClosedAt role").lean();
-      if (currentUser?.accountClosedAt) return res.status(409).json({ success: false, error: "Tài khoản đã đóng vĩnh viễn." });
+      const currentUser = await User.findById(id).select("accountClosedAt role name email companyId isActive").lean();
+      if (!currentUser) return res.status(404).json({ success: false, error: "Không tìm thấy người dùng" });
+      if (currentUser.accountClosedAt) return res.status(409).json({ success: false, error: "Tài khoản đã đóng vĩnh viễn." });
       const shouldBeActive = isActive === true || isActive === "true";
+      if (!shouldBeActive) {
+        // Tự khóa mình thì mất quyền admin ngay; tài khoản admin chỉ cấp / thu hồi qua script (A-04).
+        if (String(id) === String(req.userId)) {
+          return res.status(400).json({ success: false, error: "Không thể tự khóa tài khoản của chính mình." });
+        }
+        if (currentUser.role === "admin") {
+          return res.status(409).json({ success: false, error: "Không khóa tài khoản quản trị ở đây." });
+        }
+      }
+      const reason = String(req.body?.reason ?? "").trim();
+      if (!shouldBeActive && !reason) {
+        return res.status(400).json({ success: false, error: "Nhập lý do khóa tài khoản." });
+      }
+      if (reason.length > MENTOR_LOCK_REASON_MAX) {
+        return res.status(400).json({ success: false, error: `Lý do tối đa ${MENTOR_LOCK_REASON_MAX} ký tự.` });
+      }
       // Cố vấn đang dạy: khóa tài khoản ở đây sẽ bỏ qua hủy lịch, hoàn tiền và lộ trình đang học.
       // Phải khóa ở trang Cố vấn trước (chọn "Ngừng nhận học viên mới" hoặc "Khóa ngay"); khi cố vấn đã khóa
       // thì mới khóa được cả tài khoản đăng nhập.
@@ -572,11 +617,14 @@ export const AdminController = {
       if (!shouldBeActive) {
         user = await User.findByIdAndUpdate(
           id,
-          { $set: { isActive: false, authSessions: [] }, $inc: { tokenVersion: 1 } },
+          {
+            $set: { isActive: false, authSessions: [], adminLock: { reason, lockedAt: new Date(), lockedBy: req.userId } },
+            $inc: { tokenVersion: 1 },
+          },
           { new: true },
         );
       } else {
-        user = await User.findByIdAndUpdate(id, { $set: { isActive: shouldBeActive } }, { new: true });
+        user = await User.findByIdAndUpdate(id, { $set: { isActive: true, adminLock: null } }, { new: true });
       }
       if (!user) return res.status(404).json({ success: false, error: "Không tìm thấy người dùng" });
       // Cố vấn đã duyệt bị khóa qua trang Cố vấn: mở tài khoản đăng nhập không tự mở lại cố vấn (mở ở trang Cố vấn,
@@ -585,6 +633,8 @@ export const AdminController = {
         await Mentor.updateOne({ userId: id, status: { $ne: "closed" } },
           { $set: { isActive: shouldBeActive, available: shouldBeActive, status: shouldBeActive ? "active" : "suspended" } });
       }
+      const who = currentUser.email || currentUser.name || id;
+      res.locals.auditSummary = shouldBeActive ? `Mở khóa tài khoản ${who}` : `Khóa tài khoản ${who}. Lý do: ${reason}`;
       res.json({ success: true, user });
     } catch (error) {
       next(error);

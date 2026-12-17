@@ -1,5 +1,8 @@
 import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 import { AccountClosurePanel } from "../../components/admin/AccountClosurePanel.jsx";
+import { UserLockDialog } from "../../components/admin/UserLockDialog.jsx";
+import { planDisplayName } from "../../utils/plans/planQueue.js";
+import { getUser } from "../../utils/auth/auth.js";
 import { useParams, Link, useNavigate } from "react-router";
 import { toastUserLockError } from "../../utils/admin/userLockError.js";
 import { AdminPanel } from "./AdminPanel.jsx";
@@ -98,9 +101,24 @@ export function AdminUserDetail() {
     };
   }, [id]);
 
+  const [lockOpen, setLockOpen] = useState(false);
+  const me = getUser();
+  const isSelf = user && String(user._id) === String(me?.id || me?._id || "");
+  const canToggle = user && !user.accountClosedAt && user.role !== "admin" && !isSelf;
+
   const toggleActive = async () => {
     if (!user) return;
-    const res = await tryApi(() => adminApi.updateUserStatus(user._id, user.isActive === false), {
+    if (user.isActive !== false) {
+      setLockOpen(true);
+      return;
+    }
+    if (!(await confirmDialog({
+      title: `Mở khóa ${user.name || user.email}?`,
+      message: "Người này đăng nhập và dùng lại các tính năng như trước. Hồ sơ cố vấn đã khóa (nếu có) mở ở trang Cố vấn.",
+      confirmLabel: "Mở khóa",
+      tone: "primary",
+    }))) return;
+    const res = await tryApi(() => adminApi.updateUserStatus(user._id, true), {
       fallback: "Không cập nhật được trạng thái.",
       silent: true,
     });
@@ -108,8 +126,8 @@ export function AdminUserDetail() {
       toastUserLockError(res, navigate, "Không cập nhật được trạng thái.");
       return;
     }
-    toastApiSuccess(user.isActive !== false ? "Đã khóa" : "Đã mở khóa");
-    if (res.success) setUser({ ...user, isActive: user.isActive === false });
+    toastApiSuccess("Đã mở khóa");
+    setUser({ ...user, isActive: true, adminLock: null });
   };
 
   // Cấp / thu hồi Platform Moderator ngay trên giao diện (trước đây chỉ có API). Hệ thống chỉ 1 Platform Moderator
@@ -147,7 +165,9 @@ export function AdminUserDetail() {
           <p className="text-sm text-slate-600">{user.email}</p>
           <div className="grid gap-3 sm:grid-cols-2 text-sm">
             <p><span className="font-semibold">Vai trò:</span> {roleLabel(user.role)}</p>
-            <p><span className="font-semibold">Gói:</span> {user.plan || "free"}</p>
+            <p><span className="font-semibold">Gói:</span> {planDisplayName(user.plan)}
+              {user.plan && user.plan !== "free" && user.planExpiresAt ? ` (${new Date(user.planExpiresAt) > new Date() ? "đến" : "hết hạn"} ${new Date(user.planExpiresAt).toLocaleDateString("vi-VN")})` : ""}
+            </p>
             <p>
               <span className="font-semibold">CV đã dùng:</span> {cvUsed} / {user.quota?.cvAnalysisLimit ?? 3}
             </p>
@@ -168,16 +188,21 @@ export function AdminUserDetail() {
                         : "chưa từng"
                     }`}
             </p>
-            <p><span className="font-semibold">Tài khoản:</span> {user.isActive === false ? "Đã khóa" : "Đang mở"}</p>
+            <p><span className="font-semibold">Tài khoản:</span>{" "}
+              {user.accountClosedAt ? "Đã đóng vĩnh viễn" : user.isActive === false ? "Đã khóa" : "Đang mở"}
+              {user.isActive === false && user.adminLock?.reason ? ` · Lý do: ${user.adminLock.reason}` : ""}
+            </p>
             <p><span className="font-semibold">Đăng ký:</span> {user.createdAt ? new Date(user.createdAt).toLocaleString("vi-VN") : "—"}</p>
           </div>
-          <button
-            type="button"
-            onClick={toggleActive}
-            className="rounded-xl bg-violet-600 px-4 py-2 text-sm font-bold text-white"
-          >
-            {user.isActive === false ? "Mở khóa" : "Khóa tài khoản"}
-          </button>
+          {canToggle ? (
+            <button
+              type="button"
+              onClick={toggleActive}
+              className="rounded-xl bg-violet-600 px-4 py-2 text-sm font-bold text-white"
+            >
+              {user.isActive === false ? "Mở khóa" : "Khóa tài khoản"}
+            </button>
+          ) : null}
           {["customer", "moderator"].includes(user.role) && (
             <button
               type="button"
@@ -200,6 +225,16 @@ export function AdminUserDetail() {
         </motion.div>
       )}
     <AccountClosurePanel userId={id} />
+      {lockOpen && user ? (
+        <UserLockDialog
+          user={user}
+          onClose={() => setLockOpen(false)}
+          onLocked={(updated) => {
+            setLockOpen(false);
+            setUser({ ...user, isActive: false, adminLock: updated?.adminLock ?? { reason: "" } });
+          }}
+        />
+      ) : null}
     </AdminPanel>
   );
 }

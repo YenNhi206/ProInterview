@@ -124,7 +124,7 @@ Mỗi domain một file trong **`src/models/`**. Import chung: **`src/models/ind
 
 | File model | Collection (trong MongoDB) | Ghi chú ngắn |
 |------------|----------------------------|--------------|
-| `User.js` | `users` | Tài khoản, plan, quota, profile… `planQueue[]` {plan `starter_pro`\|`elite_pro`, months, paymentId, addedAt}: gói đã mua chờ bắt đầu khi gói hiện tại hết hạn (A-04) |
+| `User.js` | `users` | Tài khoản, plan, quota, profile… `planQueue[]` {plan `starter_pro`\|`elite_pro`, months, paymentId, addedAt}: gói đã mua chờ bắt đầu khi gói hiện tại hết hạn (A-04) `adminLock` {`reason`, `lockedAt`, `lockedBy`} (mặc định `null`): admin khóa tài khoản qua `PATCH /api/admin/users/:id/status` (bắt buộc lý do), mở khóa thì về `null` |
 | `Mentor.js` | `mentors` | Hồ sơ mentor; `publicId` cho URL/seed. `lockPending` {`reason`, `requestedAt`, `requestedBy`} (mặc định `null`): admin chọn "ngừng nhận học viên mới", mentor dạy nốt rồi job tự khóa (`services/mentorLockService.js`); kiểm "còn nhận học viên mới" bằng `mentorTakesNewStudents()` |
 | `Booking.js` | `bookings` | Đặt lịch với mentor |
 | `CVAnalysis.js` | `cv_analyses` | Phân tích CV / JD. N-11: một lần phân tích = một bản ghi, mở `processing` trước khi gọi Python rồi `completed`/`failed`; `meta.processingTimeMs` đo ở server; `quotaCharged` (Boolean) = đã trừ 1 lượt cho bản ghi này. Đề xuất bd: `meta.promptVersion` (String, `cvp-<12 hex>`, header `X-Prompt-Version` của service Python; trống với lượt cũ) |
