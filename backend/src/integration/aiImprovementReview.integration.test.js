@@ -191,6 +191,43 @@ describe("duyệt / từ chối / rollback (AI-05)", () => {
     assert.equal((await api(moderator, "PATCH", `/${p._id}`, { action: "rebase" })).status, 409);
   });
 
+  it("rebase khi backtest đang chạy → 409 (kết quả bản cũ sẽ ghi đè đề xuất vừa dựng lại)", async () => {
+    const a = await proposal({ groupKey: "a", examples: [example(1)] });
+    const b = await proposal({ groupKey: "b", examples: [example(2)] });
+    assert.equal((await api(moderator, "PATCH", `/${a._id}`, { action: "approve" })).status, 200);
+    await AIImprovementProposal.updateOne({ _id: b._id }, { $set: { backtest: { status: "running", ranAt: new Date() } } });
+    const res = await api(moderator, "PATCH", `/${b._id}`, { action: "rebase" });
+    assert.equal(res.status, 409);
+    assert.match((await res.json()).error, /Backtest đang chạy/);
+    assert.equal((await AIImprovementProposal.findById(b._id).lean()).before.version, "eval-v1");
+  });
+
+  it("duyệt khi đề xuất vừa bị dựng lại (before/after đã đổi) → 409, không bật phiên bản cũ", async () => {
+    const p = await proposal();
+    // Mô phỏng người khác dựng lại đề xuất giữa lúc đọc và lúc ghi duyệt.
+    const original = AIImprovementProposal.findOneAndUpdate;
+    let injected = false;
+    AIImprovementProposal.findOneAndUpdate = function (filter, ...rest) {
+      const query = original.call(this, filter, ...rest);
+      if (!injected && filter?.status === "proposed" && String(filter._id) === String(p._id)) {
+        injected = true;
+        const exec = query.exec.bind(query);
+        query.exec = async (...args) => {
+          await AIImprovementProposal.updateOne({ _id: p._id }, { $set: { "after.version": "eval-moi" } });
+          return exec(...args);
+        };
+      }
+      return query;
+    };
+    try {
+      await assert.rejects(review.reviewProposal(p._id, { action: "approve" }, moderator._id), (e) => e.status === 409);
+    } finally {
+      AIImprovementProposal.findOneAndUpdate = original;
+    }
+    assert.equal((await AIImprovementProposal.findById(p._id).lean()).status, "proposed");
+    assert.equal(await review.runningVersion("evaluation"), "eval-v1");
+  });
+
   it("action lạ → 400", async () => {
     const p = await proposal();
     assert.equal((await api(moderator, "PATCH", `/${p._id}`, { action: "delete" })).status, 400);

@@ -31,6 +31,8 @@ import { generatePiOrderRef } from "../utils/orderRef.js";
 import { tryCreditCompanyForRound, COMPANY_PRACTICE_PLATFORM_FEE_RATE } from "../services/companyPracticeEarningsService.js";
 import { upsertSessionReviewItem } from "../services/interviewEvaluationService.js";
 import { buildFinalEvaluation } from "../services/sessionReviewService.js";
+import { applyToJob, changeCompanyApplicationStatus, withdrawApplication } from "../services/applicationsService.js";
+import { Application } from "../models/Application.js";
 
 const SALT_ROUNDS = 10;
 const DEMO_PASSWORD = "Password123!";
@@ -77,6 +79,116 @@ const FPT_COMPANY_ANSWERS = [
       "Designer muốn màn hình lọc đơn hàng tải toàn bộ dữ liệu một lần, còn backend lo quá tải. Em làm một bản prototype có phân trang và đo thời gian tải để cả hai bên cùng xem. Cuối cùng nhóm chọn phân trang 50 dòng và giữ hiệu ứng lọc tức thì ở phía giao diện.",
     scores: { teamwork: [3, "Em làm một bản prototype có phân trang và đo thời gian tải để cả hai bên cùng xem"] },
   },
+];
+
+/**
+ * Ứng viên phụ đã ứng tuyển job FPT Senior Frontend (JB-08, JB-09, JB-19): mỗi người đã luyện phỏng vấn AI
+ * có 2 câu của FPT (chấm rubric FPT, trích dẫn nguyên văn), rồi nộp đơn bằng `applyToJob` nên bản chụp đơn
+ * giống đơn thật. Trạng thái khác nhau để `/company/applications` có đủ: chờ xem, đã xem, shortlist, từ chối, đã rút.
+ * `scores[shrmKey] = [điểm 0–5, trích dẫn nằm trong transcript]`.
+ */
+const FPT_DEMO_APPLICANTS = [
+  {
+    email: "applicant.thu@prointerview.vn",
+    name: "Trần Minh Thư",
+    headline: "Frontend Engineer, React và hiệu năng web",
+    years: 5,
+    skills: ["React", "TypeScript", "Next.js", "Web Vitals", "Playwright"],
+    submittedDaysAgo: 6,
+    status: "shortlisted",
+    note: "Câu trả lời có số đo cụ thể, rubric giải quyết vấn đề 5/5. Mời vòng phỏng vấn kỹ thuật.",
+    overall: [4.2, 4.4, 4.0, 4.8, 4.4],
+    generalComment: "Câu trả lời có cấu trúc rõ, nêu nguyên nhân gốc, cách đo và kết quả bằng số.",
+    answers: [
+      {
+        transcript:
+          "Trang danh sách sản phẩm có chỉ số LCP 4,8 giây trên điện thoại. Em dùng Lighthouse và Web Vitals đo từng bước, phát hiện ảnh banner không nén và bundle chứa cả thư viện biểu đồ. Em chuyển ảnh sang WebP, tách bundle theo route và tải biểu đồ khi cần, LCP còn 1,9 giây và tỉ lệ thoát trang giảm 18% sau một tháng.",
+        scores: { problem_solving: [5, "Em chuyển ảnh sang WebP, tách bundle theo route và tải biểu đồ khi cần, LCP còn 1,9 giây"] },
+      },
+      {
+        transcript:
+          "Khi backend và designer tranh luận về màn hình báo cáo, em gom yêu cầu của hai bên vào một trang tài liệu, đề xuất ba phương án kèm ước lượng công sức và tổ chức buổi họp 30 phút để chốt. Nhóm chọn phương án tải dữ liệu theo trang và em nhận phần giao diện, giao đúng hạn trong sprint.",
+        scores: { teamwork: [4, "đề xuất ba phương án kèm ước lượng công sức và tổ chức buổi họp 30 phút để chốt"] },
+      },
+    ],
+  },
+  {
+    email: "applicant.bao@prointerview.vn",
+    name: "Lê Quốc Bảo",
+    headline: "Frontend Developer, React",
+    years: 3,
+    skills: ["React", "JavaScript", "Redux", "SCSS"],
+    submittedDaysAgo: 4,
+    status: "viewed",
+    note: "",
+    overall: [3.4, 3.2, 3.0, 3.4, 3.0],
+    generalComment: "Có ví dụ thật nhưng phần kết quả chưa đo được, nên nói rõ phần việc của bản thân.",
+    answers: [
+      {
+        transcript:
+          "Form đăng ký bị gửi hai lần khi người dùng bấm nhanh. Em thêm trạng thái đang gửi để khóa nút và hiện vòng quay, sau đó không thấy khách báo lỗi này nữa.",
+        scores: { problem_solving: [3, "Em thêm trạng thái đang gửi để khóa nút và hiện vòng quay"] },
+      },
+      {
+        transcript:
+          "Nhóm em có lần bất đồng về cách đặt tên component. Em góp ý trong buổi họp và mọi người thống nhất theo quy ước của thư viện giao diện, sau đó code review nhanh hơn.",
+        scores: { teamwork: [3, "Em góp ý trong buổi họp và mọi người thống nhất theo quy ước của thư viện giao diện"] },
+      },
+    ],
+  },
+  {
+    email: "applicant.han@prointerview.vn",
+    name: "Phạm Gia Hân",
+    headline: "Fresher Frontend",
+    years: 1,
+    skills: ["HTML", "CSS", "JavaScript", "React"],
+    submittedDaysAgo: 5,
+    status: "rejected",
+    note: "Câu trả lời chưa có ví dụ cụ thể, chưa đạt mức yêu cầu cho vị trí Senior. Khuyến khích ứng tuyển lại vị trí Junior.",
+    overall: [2.6, 2.4, 2.2, 2.0, 1.6],
+    generalComment: "Câu trả lời còn chung chung, thiếu hành động cụ thể và kết quả.",
+    answers: [
+      {
+        transcript:
+          "Khi gặp lỗi giao diện em thường tìm trên Google và Stack Overflow rồi thử từng cách cho tới khi chạy được.",
+        scores: { problem_solving: [2, "em thường tìm trên Google và Stack Overflow rồi thử từng cách"] },
+      },
+      {
+        transcript: "Em làm việc nhóm tốt, luôn lắng nghe ý kiến mọi người và hoàn thành phần việc được giao.",
+        scores: { teamwork: [1, "luôn lắng nghe ý kiến mọi người"] },
+      },
+    ],
+  },
+  {
+    email: "applicant.dat@prointerview.vn",
+    name: "Võ Thành Đạt",
+    headline: "Frontend Engineer, Vue và React",
+    years: 4,
+    skills: ["Vue", "React", "TypeScript", "Vite"],
+    submittedDaysAgo: 3,
+    status: "withdrawn",
+    note: "",
+    overall: [3.6, 3.6, 3.4, 3.8, 3.4],
+    generalComment: "Ví dụ cụ thể, kết quả rõ ở câu xử lý lỗi.",
+    answers: [
+      {
+        transcript:
+          "Ứng dụng bị rò bộ nhớ sau khi mở tab biểu đồ nhiều lần. Em dùng Chrome DevTools chụp heap, thấy listener resize không được gỡ khi component hủy. Em gỡ listener trong hàm dọn dẹp, bộ nhớ ổn định sau một giờ sử dụng.",
+        scores: { problem_solving: [4, "Em dùng Chrome DevTools chụp heap, thấy listener resize không được gỡ khi component hủy"] },
+      },
+      {
+        transcript:
+          "Em hướng dẫn một bạn mới vào nhóm bằng cách ghép cặp code hai tuần đầu, sau đó bạn tự nhận ticket được.",
+        scores: { teamwork: [3, "ghép cặp code hai tuần đầu"] },
+      },
+    ],
+  },
+];
+
+const DEFAULT_BASELINE_ANSWERS = [
+  "Em là lập trình viên frontend 4 năm kinh nghiệm, chủ yếu làm React và TypeScript cho sản phẩm thương mại điện tử.",
+  "Dự án gần nhất bị trễ vì API thay đổi liên tục, em đề xuất viết hợp đồng API bằng OpenAPI để hai bên cùng theo, nhóm kịp phát hành đúng hạn.",
+  "Em muốn làm ở môi trường có quy trình kỹ thuật rõ ràng và sản phẩm nhiều người dùng để học cách làm hệ thống lớn.",
 ];
 
 /** 5 câu trả lời cùng năng lực problem_solving, AI chấm thấp, moderator chấm lại (bằng chứng cho miner AI-03). */
@@ -161,19 +273,25 @@ async function ensureCompanyQuestions({ company, job, rubric, questions }) {
  * Buổi phỏng vấn đã hoàn thành: 3 câu baseline + 2 câu doanh nghiệp, câu doanh nghiệp đã chấm rubric (JB-07)
  * với trích dẫn nguyên văn. Đủ dữ liệu cho trang feedback (JB-14) và chỉ số ứng viên – doanh nghiệp (JB-19).
  */
-async function ensureCompanyInterviewSession({ candidate, company, job, rubricId, questionIds }) {
-  if (!job || questionIds.length < FPT_COMPANY_ANSWERS.length) return null;
+async function ensureCompanyInterviewSession({
+  candidate,
+  company,
+  job,
+  rubricId,
+  questionIds,
+  companyAnswers = FPT_COMPANY_ANSWERS,
+  baselineAnswers = DEFAULT_BASELINE_ANSWERS,
+  overall = [3.8, 3.6, 3.4, 4.2, 3.6],
+  generalComment = "Ứng viên kể ví dụ cụ thể, có số liệu ở câu xử lý lỗi; câu phối hợp nhóm nên nói rõ hơn phần việc của bản thân.",
+  completedDaysAgo = 2,
+}) {
+  if (!job || questionIds.length < companyAnswers.length) return null;
   const existing = await InterviewSession.findOne({ userId: candidate._id, "companyQuestions.questionId": questionIds[0] });
   if (existing) return existing;
 
   const rubric = await CompanyRubric.findById(rubricId).lean();
   const questions = await QuestionBank.find({ _id: { $in: questionIds } }).lean();
   const qById = new Map(questions.map((q) => [String(q._id), q]));
-  const baselineAnswers = [
-    "Em là lập trình viên frontend 4 năm kinh nghiệm, chủ yếu làm React và TypeScript cho sản phẩm thương mại điện tử.",
-    "Dự án gần nhất bị trễ vì API thay đổi liên tục, em đề xuất viết hợp đồng API bằng OpenAPI để hai bên cùng theo, nhóm kịp phát hành đúng hạn.",
-    "Em muốn làm ở môi trường có quy trình kỹ thuật rõ ràng và sản phẩm nhiều người dùng để học cách làm hệ thống lớn.",
-  ];
   const sessionQuestions = [
     ...BASELINE_QUESTIONS.map((b, i) => ({ id: `b${i + 1}`, layer: "behavior", competencyId: b.competencyId, question: b.question, source: "baseline" })),
     ...questionIds.map((id, i) => {
@@ -183,7 +301,7 @@ async function ensureCompanyInterviewSession({ candidate, company, job, rubricId
   ];
   const answers = [
     ...baselineAnswers.map((transcript, i) => ({ questionIndex: i, transcript, wordCount: transcript.split(/\s+/).length, durationSeconds: 45 })),
-    ...FPT_COMPANY_ANSWERS.map((a, i) => {
+    ...companyAnswers.map((a, i) => {
       const questionIndex = BASELINE_QUESTIONS.length + i;
       const qid = String(questionIds[i]);
       const criteria = (rubric?.criteria ?? []).filter((c) => (c.questionIds ?? []).some((x) => String(x) === qid));
@@ -199,11 +317,10 @@ async function ensureCompanyInterviewSession({ candidate, company, job, rubricId
         durationSeconds: 70,
         questionBankId: questionIds[i],
         rubricScores,
-        rubricScoring: { status: "scored", rubricId, companyId: company._id, promptVersion: "rubric-v1", model: "seed", scoredAt: daysAgo(2) },
+        rubricScoring: { status: "scored", rubricId, companyId: company._id, promptVersion: "rubric-v1", model: "seed", scoredAt: daysAgo(completedDaysAgo) },
       };
     }),
   ];
-  const overall = [3.8, 3.6, 3.4, 4.2, 3.6];
   const levelOf = (o) => (o >= 4 ? "excellent" : o >= 3 ? "proficient" : "developing");
   return InterviewSession.create({
     userId: candidate._id,
@@ -211,14 +328,14 @@ async function ensureCompanyInterviewSession({ candidate, company, job, rubricId
     status: "completed",
     planAtTime: "free",
     questionsAllowed: 5,
-    completedAt: daysAgo(2),
+    completedAt: daysAgo(completedDaysAgo),
     totalDurationSeconds: 300,
     questions: sessionQuestions,
     companyQuestions: questionIds.map((id) => ({ questionId: id, companyId: company._id, jobPostId: job._id, rubricId })),
     answers,
     feedback: {
       overallScore: Math.round((overall.reduce((s, x) => s + x, 0) / overall.length) * 20),
-      generalComment: "Ứng viên kể ví dụ cụ thể, có số liệu ở câu xử lý lỗi; câu phối hợp nhóm nên nói rõ hơn phần việc của bản thân.",
+      generalComment,
       perQuestion: overall.map((o, i) => ({
         questionIndex: i,
         score: Math.round(o * 20),
@@ -230,8 +347,97 @@ async function ensureCompanyInterviewSession({ candidate, company, job, rubricId
       })),
       promptVersion: "eval-v1",
     },
-    feedbackGeneratedAt: daysAgo(2),
+    feedbackGeneratedAt: daysAgo(completedDaysAgo),
   });
+}
+
+/**
+ * Ứng viên phụ + đơn ứng tuyển job FPT (xem `FPT_DEMO_APPLICANTS`). Đơn tạo qua `applyToJob`, đổi trạng thái qua
+ * `changeCompanyApplicationStatus` / `withdrawApplication`, rồi lùi mốc thời gian cho giống thật. Đã có đơn thì bỏ qua.
+ * @returns {Promise<number>} số đơn tạo mới
+ */
+async function ensureDemoApplications({ job, company, rubricId, questionIds, hr, passwordHash }) {
+  if (!job || !hr || questionIds.length < 2) return 0;
+  let created = 0;
+  for (const a of FPT_DEMO_APPLICANTS) {
+    let user = await User.findOne({ email: a.email });
+    if (!user) {
+      user = await User.create({
+        email: a.email,
+        name: a.name,
+        passwordHash,
+        role: "customer",
+        desiredPosition: "Frontend Engineer",
+        isEmailVerified: true,
+        isActive: true,
+      });
+    }
+    if (await Application.exists({ jobPostId: job._id, candidateId: user._id })) continue;
+
+    let cv = await CVDocument.findOne({ userId: user._id });
+    if (!cv) {
+      cv = await CVDocument.create({
+        userId: user._id,
+        title: `CV ${a.headline}`,
+        fileName: `CV_${a.email.split("@")[0].replace(/\W/g, "_")}.pdf`,
+        fileUrl: "https://res.cloudinary.com/prointerview/image/upload/sample_cv1.pdf",
+        fileSize: 512000,
+        isDefault: true,
+        content: {
+          personalInfo: { fullName: a.name, email: a.email, title: a.headline },
+          summary: `${a.years} năm kinh nghiệm phát triển giao diện web.`,
+          skills: a.skills,
+        },
+      });
+    }
+    if (!(await CandidateProfile.exists({ userId: user._id }))) {
+      await CandidateProfile.create({
+        userId: user._id,
+        headline: a.headline,
+        targetRole: "Frontend Engineer",
+        targetRoles: ["Frontend Engineer"],
+        yearsOfExperience: a.years,
+        defaultCvId: cv._id,
+      });
+    }
+    await ensureCompanyInterviewSession({
+      candidate: user,
+      company,
+      job,
+      rubricId,
+      questionIds,
+      companyAnswers: a.answers,
+      overall: a.overall,
+      generalComment: a.generalComment,
+      completedDaysAgo: a.submittedDaysAgo + 1,
+    });
+    await recomputeCompetencyProfile(user._id);
+
+    const app = await applyToJob(String(user._id), String(job._id), { cvId: String(cv._id), consent: true });
+    if (a.status === "withdrawn") {
+      await withdrawApplication(String(user._id), app.id);
+    } else {
+      await changeCompanyApplicationStatus(company._id, hr._id, app.id, { status: "viewed" });
+      if (a.status !== "viewed") await changeCompanyApplicationStatus(company._id, hr._id, app.id, { status: a.status, note: a.note });
+    }
+
+    // Lùi mốc: nộp `submittedDaysAgo` ngày trước, mỗi bước sau cách nhau 1 ngày (không vượt quá hôm nay).
+    const saved = await Application.findById(app.id);
+    const stepAt = (i) => daysAgo(Math.max(a.submittedDaysAgo - i, 0));
+    saved.submittedAt = stepAt(0);
+    saved.consent.at = stepAt(0);
+    saved.history.forEach((h, i) => { h.at = stepAt(i); });
+    if (saved.viewedAt) saved.viewedAt = stepAt(1);
+    if (saved.decidedAt) saved.decidedAt = stepAt(saved.history.length - 1);
+    if (saved.withdrawnAt) saved.withdrawnAt = stepAt(saved.history.length - 1);
+    if (saved.snapshot) {
+      saved.snapshot = { ...saved.snapshot, capturedAt: stepAt(0) };
+      saved.markModified("snapshot");
+    }
+    await saved.save();
+    created += 1;
+  }
+  return created;
 }
 
 /**
@@ -1188,6 +1394,18 @@ export async function seedStagingDemo({ shouldDisconnect = false } = {}) {
   await ensurePracticeProgram(jobVng, rubricVng?._id);
   const demoPractice = await ensureDemoPractice({ candidate, cv: cv1, company: fpt, job: jobFe });
   if (demoPractice) console.log("  ✓ Gói luyện 3 vòng cho job FPT (vòng 1 đã có kết quả, vòng 2 đang mở) + bật bán gói cho job VNG");
+
+  // ── 10. Đơn ứng tuyển job FPT Senior Frontend của 4 ứng viên phụ (JB-08, JB-09, JB-19) → B6 ──
+  // Ứng viên demo chính KHÔNG nộp sẵn: B6 nộp trực tiếp khi demo.
+  const demoApps = await ensureDemoApplications({
+    job: jobFe,
+    company: fpt,
+    rubricId: rubricFpt?._id,
+    questionIds: fptQuestionIds,
+    hr: hrFpt,
+    passwordHash,
+  });
+  if (demoApps) console.log(`  ✓ ${demoApps} đơn ứng tuyển job FPT Senior Frontend (đã xem, shortlist, từ chối, đã rút) có câu trả lời chấm rubric FPT`);
 
   // PR-06: gộp hồ sơ năng lực từ dữ liệu nguồn vừa tạo (không ghi tay).
   await recomputeCompetencyProfile(candidate._id);

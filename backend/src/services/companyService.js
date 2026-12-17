@@ -406,6 +406,9 @@ async function upsertCompanyModerator({ user, invite, cleanName, passwordHash })
     user.passwordHash = passwordHash;
     user.companyId = invite.companyId._id;
     user.role = "company_moderator";
+    // Đặt lại mật khẩu như đổi mật khẩu: thu hồi mọi phiên cũ (access token theo `tv`, refresh session).
+    user.tokenVersion = (user.tokenVersion ?? 0) + 1;
+    user.authSessions = [];
     await user.save();
   }
   return user;

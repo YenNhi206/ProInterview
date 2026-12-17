@@ -359,6 +359,8 @@ FE (LP-11): ✅ `/admin/learning-path-payments` (sidebar admin, nhóm «Đối s
 
 FE (LP-20): ✅ `/mentor/learning-paths` (danh sách, lọc theo trạng thái, yêu cầu sẵn sàng soạn), ✅ `/mentor/learning-paths/new?requestId=` và `/mentor/learning-paths/:id/edit` (trình soạn: mục tiêu, giá trọn gói, thêm / sắp xếp / xóa buổi, mục tiêu buổi, năng lực SHRM, hồ sơ mentee, checklist và gửi). Lối vào từ trang `/mentor/requests/:id` và mục "Lộ trình học" trên sidebar mentor. Chi tiết: **API_INDEX.md A.17**.
 
+✅ M-02 / LP-21: `PUT /api/learning-paths/:id/assessment` + mục "Đánh giá đầu vào" trong trình soạn (mentor chấm 1–10 năng lực LP-01 mức 0–5 sau buổi 0đ, điền sẵn năng lực gợi ý LP-23; lưu `LearningPath.assessment`).
+
 ✅ LP-23: `GET /api/learning-paths/:id/competency-hints` + mục "Năng lực nên rèn" trong trình soạn (năng lực job yêu cầu và năng lực ứng viên còn thiếu; nút "Thêm buổi" điền sẵn buổi, mentor vẫn sửa tự do).
 
 ### Yêu cầu mentor và buổi đánh giá 0đ (LP-05)
@@ -414,7 +416,7 @@ Admin list user/mentor trả thêm `isOnline`, `lastSeenAt` (cửa sổ 3 phút 
 |:---|:-------|:---------|:-----|
 | ✅ | GET/POST | `/api/moderator/session-reviews`, `/session-reviews/:id`, `/session-reviews/:id/finalize` — IV-12: Platform Moderator duyệt, chốt kết quả buổi; thông báo `interview_feedback_ready` | `[MODERATOR]` |
 | ✅ | POST | `/api/interviews/sessions/:id/evaluate` — IV-11: buổi theo kịch bản chỉ trả kết quả moderator đã chốt; chưa chốt trả `evaluationStatus: pending_review`, AI chấm nháp nền khi `/complete` (item `session_review`) | `[AUTH]` |
-| ✅ | GET | `/api/interviews/sessions/:id/room-config` — ngưỡng im lặng của buổi + câu nhắc đã duyệt + link video câu nhắc đã warmup (`promptVideos`); `PATCH /sessions/:id` nhận `responseStatus`, `interactionEvents` (IV-10) | `[AUTH]` |
+| ✅ | GET | `/api/interviews/sessions/:id/room-config` — ngưỡng im lặng của buổi + câu nhắc đã duyệt + link video câu nhắc, lời dẫn từng câu, câu đào sâu đã warmup (`promptVideos`, `transitionVideos`, `probeVideos`); `PATCH /sessions/:id` nhận `responseStatus`, `interactionEvents` (IV-10) | `[AUTH]` |
 | ✅ | POST/PATCH | `/api/interviews/sessions/:id/probe` — chọn câu đào sâu đã duyệt cho câu vừa trả lời (gói Pro) / lưu câu trả lời đào sâu (IV-15) | `[AUTH]` |
 | ✅ | POST | `/api/interviews/sessions/:id/analyze-face` | `[AUTH]` |
 | ⛔ | POST | `/api/interviews/generate-questions`, `/api/interviews/sessions/:id/generate-followup-questions` — trả 410 từ IV-09 | `[AUTH]` |

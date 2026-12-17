@@ -872,7 +872,7 @@ export function MentorshipRequests() {
                               ? "Đã rút đề nghị"
                               : request.selectedOfferId === offer.id
                               ? "✓ Đề nghị đã được chọn"
-                              : request.status === "selected"
+                              : request.selectedOfferId
                               ? "Mentee đã chọn đề nghị khác"
                               : date(offer.createdAt)}
                           </span>

@@ -47,6 +47,7 @@ stateDiagram-v2
 | `confirmed → completed` (tự động) | `maybeAutoCompleteStaleBooking` — chỉ khi mentor đã check-in (`mentorCheckInAt`) và không có báo cáo no-show đang mở (`hasOpenNoShowDispute`), A-04 | — |
 | `* → cancelled` (ứng viên) | `cancelMyBooking` + `applyUserCancellationLedger` | `DELETE /api/bookings/:id` |
 | `* → cancelled` (mentor) | `cancelMentorBooking` — đặt `mentorCancelResolution` = `late_cancel_refund` (< 24h) hoặc `awaiting_user` (≥ 24h) | `PATCH /api/bookings/mentor/:id/cancel` |
+| `pending`/`confirmed` → `cancelled` (admin khóa cố vấn) | `cancelBookingsOfSuspendedMentor` — chỉ buổi chưa bắt đầu; đã trả → `cancelledBy: "mentor"`, `mentorCancelResolution` = `mentor_suspended_refund`, `paymentStatus` = `refund_pending` (hoàn 100%); chưa trả → `failed`; buổi lộ trình / đánh giá 0đ đóng như mentor hủy. Bỏ qua buổi đang diễn ra và buổi đã báo chuyển khoản chưa xác nhận | `PATCH /api/admin/mentors/:id/status` (`isActive: false`)
 | `cancelled → confirmed` | `resolveMentorCancelBooking` (choice `reschedule`) | `PATCH /api/bookings/:id/mentor-cancel-resolution` |
 | `confirmed → confirmed` (dời) | `rescheduleMentorBooking` | `PATCH /api/bookings/mentor/:id/reschedule` |
 | `* → no_show` | `processBookingNoShow` — ứng viên báo mentor vắng mà mentor **đã check-in** thì không đổi status, không hoàn: mở `Report` (`targetType: booking`, `reason: no_show`) cho Admin, response `disputed: true` (A-04) | `POST /api/bookings/:id/report-no-show` |
@@ -356,13 +357,19 @@ stateDiagram-v2
     }
     state "Hoạt động" as Ops {
         [*] --> active
-        active --> suspended : Admin khóa
+        active --> suspended : Admin khóa ngay<br/>(chặn nếu còn lộ trình)
+        active --> lock_pending : Admin "ngừng nhận học viên mới"<br/>(lockPending)
+        lock_pending --> suspended : Job tự khóa khi hết buổi hẹn,<br/>lộ trình active / chờ thanh toán
+        lock_pending --> suspended : Admin khóa ngay
+        lock_pending --> active : Admin hủy lệnh chờ khóa
         suspended --> active : Admin mở
         active --> closed : Đóng tài khoản
         suspended --> closed : Đóng tài khoản
         closed --> [*] : Không mở lại được (409)
     }
 ```
+
+`lock_pending` không phải giá trị của `Mentor.status` (vẫn `active`): là `Mentor.lockPending` khác `null`. Trong lúc đó mentor không nhận học viên mới nhưng vẫn dạy buổi đã đặt và lộ trình đang học (`services/mentorLockService.js`).
 
 ---
 
@@ -620,7 +627,8 @@ stateDiagram-v2
 | `proposed` → `done` | tới giờ hẹn chưa trả lời **và lịch gửi trước giờ bắt đầu ≥ 24 giờ** (`proposalForfeitsIfUnanswered`): `expireUnansweredProposals` trong `bookingStaleSweepJob` (`not_passed`, `noShowBy: candidate`, công ty vẫn được ghi tiền) | đề xuất (av), A-04 |
 | `proposed` → `open` | tới giờ hẹn chưa trả lời mà lịch gửi sát giờ hơn 24 giờ: vòng quay về chờ HR xếp lại, không ghi kết quả, không ghi tiền (event `unanswered_reopened`) | A-04 |
 | `scheduled` → `done` | Company Mod ghi `outcome`, điểm rubric, nhận xét, `interviewerName` | CP-08 |
-| `scheduled` → `open` | công ty vắng; Admin xử lý vòng gắn cờ `staleFlaggedAt` (Q17, phương án 1) | CP-08, CP-09b |
+| `scheduled` → `proposed` | công ty dời lịch đã chốt trước giờ bắt đầu, kèm lý do: `proposeRoundSchedule` (`movedByCompany: true`; ứng viên không trả lời thì `proposed → open`, không huỷ vòng) | 17/12/2026 |
+| `scheduled` → `open` | công ty vắng (chỉ sau giờ bắt đầu); Admin xử lý vòng gắn cờ `staleFlaggedAt` (Q17, phương án 1) | CP-08, CP-09b |
 | → `cancelled` | huỷ gói; Q17 phương án 2 (hoàn `shareAmount` vòng đó, mở vòng sau) | CP-09b |
 
 `outcome`: `passed` hoặc `not_passed`; không có học lại (Q8). **Đã code (CP-02):** chỉ model và index. **CP-09b (Q17):** Admin `resolveFlaggedRound` — `reopen` (`scheduled → open`, như công ty vắng) hoặc `cancel_round` (`scheduled → cancelled`, hoàn `shareAmount`, mở vòng sau). **CP-08:** `scheduled → done` qua `recordRoundOutcome` / ứng viên vắng `recordRoundNoShow(candidate)`, rồi `afterRoundDone` (ghi có công ty `tryCreditCompanyForRound`, vòng kế `locked → open`, vòng cuối → gói `completed`); công ty vắng `scheduled → open` qua `reopenRoundAsCompanyNoShow` (`noShowBy`, `companyNoShowCount`); Q17 `flagStalePracticeRounds` trong `bookingStaleSweepJob` gắn `staleFlaggedAt` sau 48 giờ (`companyPracticeOutcomeService.js`). **CP-07, đề xuất (av) 03/12/2026:** HR xếp lịch `open | proposed → proposed` qua `proposeRoundSchedule`, ứng viên trả lời qua `respondRoundSchedule` (`proposed → scheduled` hoặc `proposed → open`), lịch không trả lời tới giờ hẹn → `done` qua `expireUnansweredProposals` (`companyPracticeRoundsService.js`; mọi cập nhật có điều kiện theo `status` và giờ hẹn). Vòng `proposed` cũng giữ giờ của ứng viên trong `findCandidateBookingConflict`; nhắc lịch ~1 giờ trước qua `runPracticeRoundReminders` trong `bookingReminderJob`. Unique `{practiceId, order}`; partial unique `slot_scheduled_unique` trên `{jobPostId, date, timeSlot}` khi `status: scheduled` (mỗi khung giờ của job 1 vòng).

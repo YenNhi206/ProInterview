@@ -15,6 +15,8 @@ export const PRACTICE_FORFEIT_NOTICE_HOURS = 24;
  */
 export function proposalForfeitsIfUnanswered(round) {
   if (!round?.proposedAt) return false;
+  // Công ty dời lịch đã chốt: ứng viên không có lỗi nên không mất vòng.
+  if (round.movedByCompany) return false;
   const start = parseBookingStartMs(round.date, round.timeSlot);
   const proposedMs = new Date(round.proposedAt).getTime();
   if (!Number.isFinite(start) || !Number.isFinite(proposedMs)) return false;

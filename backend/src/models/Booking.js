@@ -100,6 +100,8 @@ const bookingSchema = new Schema(
         "awaiting_user",
         "late_cancel_refund",
         "no_show_refund",
+        /** Admin khóa cố vấn: buổi đã trả tự hủy, hoàn 100%. */
+        "mentor_suspended_refund",
         "reschedule",
         "change_mentor",
         "refund",

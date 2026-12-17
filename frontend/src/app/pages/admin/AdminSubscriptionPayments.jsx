@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CheckCircle2, Clock, Crown, RefreshCw, Search, User } from "lucide-react";
+import { CheckCircle2, Clock, Crown, Search, User } from "lucide-react";
 import { motion } from "motion/react";
 import { tryApi } from "../../utils/shared/apiToast.js";
 import { adminApi } from "../../api/adminApi.js";
@@ -7,6 +7,7 @@ import { AdminSepayOverrideAction } from "../../components/admin/AdminSepayOverr
 import { StatusPill } from "../../components/admin/AdminStatusPill.jsx";
 
 import { formatVnd } from "../../utils/shared/formatVnd.js";
+import { RefreshIconButton } from "../../components/shared/RefreshIconButton.jsx";
 
 function vnd(n) {
   return formatVnd(n);
@@ -134,15 +135,7 @@ export function AdminSubscriptionPayments() {
           <p className="mt-1 text-xs text-slate-400 [html[data-workspace-theme=light]_&]:text-slate-500">Theo dõi kích hoạt và đối soát các giao dịch nâng cấp tài khoản học viên.</p>
         </div>
         <div className="flex w-full min-w-0 flex-wrap items-center gap-3 sm:w-auto sm:justify-end">
-          <button
-            type="button"
-            onClick={() => void loadAll()}
-            disabled={loading}
-            className="inline-flex items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-[10px] font-black uppercase tracking-wider text-slate-200 transition hover:border-white/20 hover:bg-white/[0.08] hover:text-white disabled:opacity-50"
-          >
-            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-            Làm mới
-          </button>
+          <RefreshIconButton onClick={() => void loadAll()} loading={loading} />
           <div className="relative min-w-0 flex-1 sm:flex-none sm:w-72">
             <Search className="absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-slate-400" />
             <input

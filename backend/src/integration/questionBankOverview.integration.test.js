@@ -176,7 +176,7 @@ describe("Danh sách câu: đã duyệt, đã áp dụng, thời gian", () => {
   });
 
   it("chi tiết câu có lịch sử kèm tên người thao tác", async () => {
-    const q = await question("Câu có lịch sử", { status: "pending_review" });
+    const q = await question("Câu có lịch sử", { status: "pending_review", skillKeys: ["sql"] });
     assert.equal(
       (await fetch(`${http.baseUrl}/api/moderator/questions/${q._id}/approve`, {
         method: "PATCH",

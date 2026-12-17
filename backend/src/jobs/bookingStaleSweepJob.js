@@ -10,6 +10,7 @@ import { flagStalePracticeRounds } from "../services/companyPracticeOutcomeServi
 import { expireUnansweredProposals } from "../services/companyPracticeRoundsService.js";
 import { markAbandonedInterviewSessions } from "../services/interviewSessionCleanupService.js";
 import { sweepExpiredCourseTransfers } from "../services/transferPaymentExpiryService.js";
+import { finalizePendingMentorLocks } from "../services/mentorLockService.js";
 
 export const STALE_GRACE_MS = 60 * 60 * 1000;
 const INTERVAL_MS = 20 * 60 * 1000;
@@ -105,6 +106,11 @@ export function startBookingStaleSweepJob() {
         if (enrollments || cartOrders) console.log(`[bookingStaleSweepJob] Đã hủy ${enrollments} ghi danh + ${cartOrders} đơn giỏ hàng CK quá hạn.`);
       }
     } catch (error) { console.error("[bookingStaleSweepJob] course transfers:", error.message); }
+    // Cố vấn đang chờ khóa (admin chọn "Ngừng nhận học viên mới") đã dạy xong hết: khóa hẳn.
+    try {
+      const lockedMentors = await finalizePendingMentorLocks();
+      if (lockedMentors) console.log(`[bookingStaleSweepJob] Đã khóa ${lockedMentors} cố vấn chờ khóa đã hoàn tất lịch.`);
+    } catch (error) { console.error("[bookingStaleSweepJob] mentor locks:", error.message); }
     if (!stopped) {
       timer = setTimeout(tick, INTERVAL_MS);
       timer.unref?.();

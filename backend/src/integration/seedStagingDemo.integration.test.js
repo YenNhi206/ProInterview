@@ -7,6 +7,7 @@ import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
+import { muteConsoleOutput } from "../test_helpers/mongoTestHarness.js";
 import { User } from "../models/User.js";
 import { Company } from "../models/Company.js";
 import { CompanyRubric } from "../models/CompanyRubric.js";
@@ -19,6 +20,8 @@ import { InterviewSession } from "../models/InterviewSession.js";
 import { LearningPath } from "../models/LearningPath.js";
 import { ModerationItem } from "../models/ModerationItem.js";
 import { AIImprovementProposal } from "../models/AIImprovementProposal.js";
+import { Application } from "../models/Application.js";
+import { getCompanyApplication } from "../services/applicationsService.js";
 import { seedStagingDemo } from "../scripts/seedStagingDemo.js";
 import { isValidCompetencyKey } from "../services/competencyFramework.js";
 import { isValidRoleCategory } from "../services/roleCategories.js";
@@ -41,6 +44,7 @@ const counts = async () => ({
   moderation: await ModerationItem.countDocuments(),
   practices: await mongoose.model("CompanyPractice").countDocuments(),
   practiceRounds: await mongoose.model("CompanyPracticeRound").countDocuments(),
+  applications: await Application.countDocuments(),
 });
 
 describe("QA-05: Seed dữ liệu demo kịch bản 7 bước cho staging", () => {
@@ -51,9 +55,14 @@ describe("QA-05: Seed dữ liệu demo kịch bản 7 bước cho staging", () =
     mongod = await MongoMemoryServer.create();
     process.env.MONGO_URI = mongod.getUri();
     delete process.env.TARGET_MONGO_URI;
-    await seedStagingDemo();
-    firstRun = await counts();
-    await seedStagingDemo();
+    const restoreConsole = muteConsoleOutput();
+    try {
+      await seedStagingDemo();
+      firstRun = await counts();
+      await seedStagingDemo();
+    } finally {
+      restoreConsole();
+    }
   });
 
   after(async () => {
@@ -195,5 +204,40 @@ describe("QA-05: Seed dữ liệu demo kịch bản 7 bước cho staging", () =
     assert.equal(await Booking.countDocuments({ learningPathId: path._id }), booked.length);
     // Booking demo không cộng vào ví mentor.
     assert.equal(await Booking.countDocuments({ mentorId: mentor._id, earningsClearAt: { $exists: true } }), 0);
+  });
+
+  it("B6: 4 đơn ứng tuyển job FPT Senior Frontend có sẵn, đủ trạng thái, đơn có câu trả lời chấm rubric FPT; ứng viên demo chưa nộp", async () => {
+    const job = await JobPost.findOne({ title: "Senior Frontend Engineer (React/TypeScript)" }).lean();
+    const apps = await Application.find({ jobPostId: job._id }).lean();
+    assert.equal(apps.length, 4);
+    assert.deepEqual(apps.map((a) => a.status).sort(), ["rejected", "shortlisted", "viewed", "withdrawn"]);
+    const demo = await User.findOne({ email: "candidate.demo@prointerview.vn" }).lean();
+    assert.equal(await Application.exists({ candidateId: demo._id }), null);
+
+    const hr = await User.findOne({ email: "hr.fpt@prointerview.vn" }).lean();
+    for (const app of apps) {
+      assert.ok(app.consent?.given);
+      assert.ok(app.submittedAt < new Date(Date.now() - 86400 * 1000), "mốc nộp đã lùi về quá khứ");
+      for (let i = 1; i < app.history.length; i += 1) assert.ok(app.history[i].at >= app.history[i - 1].at);
+      if (app.status === "withdrawn") {
+        assert.equal(app.snapshot, null);
+        continue;
+      }
+      const m = app.snapshot.companyMetrics;
+      assert.equal(m.answeredCount, 2, app.candidateName);
+      assert.equal(m.scoredCount, 2, app.candidateName);
+      assert.ok(m.rubricScoreAvg > 0);
+      assert.ok(m.answers.length >= 2);
+      for (const ans of m.answers) {
+        for (const r of ans.rubricScores ?? []) if (r.evidenceQuote) assert.ok(ans.transcript.includes(r.evidenceQuote));
+      }
+      assert.ok(app.snapshot.profile?.competencies?.some((c) => c.evidenceCount > 0), "thẻ năng lực có dữ liệu");
+      // HR-F mở được đơn qua API thật (đơn công ty khác bị chặn ở test applications).
+      const detail = await getCompanyApplication(hr.companyId, hr._id, String(app._id));
+      assert.equal(detail.status, app.status);
+    }
+    const shortlisted = apps.find((a) => a.status === "shortlisted");
+    const rejected = apps.find((a) => a.status === "rejected");
+    assert.ok(shortlisted.snapshot.companyMetrics.rubricScoreAvg > rejected.snapshot.companyMetrics.rubricScoreAvg);
   });
 });

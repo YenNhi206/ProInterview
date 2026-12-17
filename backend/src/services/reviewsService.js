@@ -3,6 +3,7 @@ import { Review } from "../models/Review.js";
 import { Mentor } from "../models/Mentor.js";
 import { Booking } from "../models/Booking.js";
 import { Course } from "../models/Course.js";
+import { User } from "../models/User.js";
 import { Enrollment } from "../models/Enrollment.js";
 import { deliverNotification } from "./notificationDeliveryService.js";
 import { enrollmentAccessGranted } from "../helpers/enrollmentAccess.js";
@@ -158,7 +159,74 @@ export async function getMyReviewForTarget(userId, query = {}) {
   };
 }
 
-/** Admin — toàn bộ review (không bắt buộc targetId). */
+const ADMIN_RATING_FILTERS = {
+  low: { $lte: 2 },
+  mid: 3,
+  high: { $gte: 4 },
+};
+
+function escapeRegex(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * Điều kiện tìm kiếm của admin: khớp nội dung đánh giá, tên / email người đánh giá,
+ * tên cố vấn hoặc tên khóa học. Tìm trên toàn bộ dữ liệu, không chỉ trang đang xem.
+ */
+async function adminReviewSearchClause(rawQuery) {
+  const q = String(rawQuery ?? "").trim().slice(0, 100);
+  if (!q) return null;
+  const re = new RegExp(escapeRegex(q), "i");
+  const [users, courses] = await Promise.all([
+    User.find({ $or: [{ name: re }, { email: re }] }).select("_id").limit(500).lean(),
+    Course.find({ title: re }).select("_id").limit(500).lean(),
+  ]);
+  const userIds = users.map((u) => u._id);
+  const mentors = userIds.length
+    ? await Mentor.find({ userId: { $in: userIds } }).select("_id").lean()
+    : [];
+  const or = [{ comment: re }];
+  if (userIds.length) or.push({ userId: { $in: userIds } });
+  if (mentors.length) or.push({ targetType: "mentor", targetId: { $in: mentors.map((m) => m._id) } });
+  if (courses.length) or.push({ targetType: "course", targetId: { $in: courses.map((c) => c._id) } });
+  return { $or: or };
+}
+
+/** Số tổng quan cho admin, không phụ thuộc bộ lọc: đang hiện tính điểm trung bình và số đánh giá thấp. */
+async function adminReviewSummary() {
+  const [row] = await Review.aggregate([
+    {
+      $group: {
+        _id: null,
+        total: { $sum: 1 },
+        mentor: { $sum: { $cond: [{ $eq: ["$targetType", "mentor"] }, 1, 0] } },
+        course: { $sum: { $cond: [{ $eq: ["$targetType", "course"] }, 1, 0] } },
+        hidden: { $sum: { $cond: [{ $eq: ["$isVisible", false] }, 1, 0] } },
+        visibleRatingSum: { $sum: { $cond: [{ $ne: ["$isVisible", false] }, "$rating", 0] } },
+        lowVisible: {
+          $sum: { $cond: [{ $and: [{ $ne: ["$isVisible", false] }, { $lte: ["$rating", 2] }] }, 1, 0] },
+        },
+      },
+    },
+  ]);
+  const total = row?.total ?? 0;
+  const hidden = row?.hidden ?? 0;
+  const visible = total - hidden;
+  return {
+    total,
+    mentor: row?.mentor ?? 0,
+    course: row?.course ?? 0,
+    hidden,
+    visible,
+    avgRating: visible > 0 ? Math.round((row.visibleRatingSum / visible) * 10) / 10 : null,
+    lowVisible: row?.lowVisible ?? 0,
+  };
+}
+
+/**
+ * Admin — toàn bộ review (không bắt buộc targetId).
+ * Lọc: `targetType` (mentor | course), `visible` (true | false), `rating` (low ≤ 2 | mid = 3 | high ≥ 4), `q` (tìm kiếm).
+ */
 export async function listReviewsForAdmin(query = {}) {
   if (!isMongoReady()) return { ok: false, status: 503, error: MONGO_ERR };
 
@@ -167,6 +235,10 @@ export async function listReviewsForAdmin(query = {}) {
   const skip = (page - 1) * limit;
   const targetType = String(query?.targetType ?? "").trim();
   const visibleFilter = String(query?.visible ?? "").trim().toLowerCase();
+  const ratingFilter = String(query?.rating ?? "").trim().toLowerCase();
+  if (ratingFilter && !ADMIN_RATING_FILTERS[ratingFilter]) {
+    return { ok: false, status: 400, error: "Bộ lọc số sao không hợp lệ." };
+  }
   const filter = {};
   if (targetType && ["mentor", "course"].includes(targetType)) {
     filter.targetType = targetType;
@@ -176,8 +248,11 @@ export async function listReviewsForAdmin(query = {}) {
   } else if (visibleFilter === "false" || visibleFilter === "hidden") {
     filter.isVisible = false;
   }
+  if (ratingFilter) filter.rating = ADMIN_RATING_FILTERS[ratingFilter];
+  const search = await adminReviewSearchClause(query?.q);
+  if (search) Object.assign(filter, search);
 
-  const [rows, total, mentorTotal, courseTotal] = await Promise.all([
+  const [rows, total, mentorTotal, courseTotal, summary] = await Promise.all([
     Review.find(filter)
       .sort({ createdAt: -1 })
       .skip(skip)
@@ -187,6 +262,7 @@ export async function listReviewsForAdmin(query = {}) {
     Review.countDocuments(filter),
     Review.countDocuments({ ...filter, targetType: "mentor" }),
     Review.countDocuments({ ...filter, targetType: "course" }),
+    adminReviewSummary(),
   ]);
 
   const mentorIds = [
@@ -222,6 +298,8 @@ export async function listReviewsForAdmin(query = {}) {
     isVisible: r.isVisible !== false,
     isVerified: Boolean(r.isVerified),
     hasReply: Boolean(r.reply?.content),
+    replyContent: r.reply?.content || "",
+    repliedAt: r.reply?.repliedAt || null,
     userName: r.userId?.name || "",
     userEmail: r.userId?.email || "",
     targetLabel:
@@ -236,6 +314,7 @@ export async function listReviewsForAdmin(query = {}) {
     ok: true,
     reviews,
     counts: { total, mentor: mentorTotal, course: courseTotal },
+    summary,
     pagination: {
       page,
       limit,

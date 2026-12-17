@@ -81,6 +81,7 @@ erDiagram
         object stats "rating, reviewCount, sessionCount, ..."
         object finance "availableBalance, clearingBalance, pendingBalance, totalEarned, bankAccount"
         enum status "active|suspended|closed"
+        object lockPending "reason, requestedAt, requestedBy → USER (chờ khóa)"
         object adminReview "status pending|approved|rejected, reviewedBy → USER"
         object pricing "platformFeeRate, coursePlatformFeeRate, isEarlyMentor"
         bool isVerified
@@ -226,6 +227,7 @@ erDiagram
         ObjectId mentorshipRequestId FK "→ MENTORSHIP_REQUEST, UK khi chưa hủy"
         ObjectId jobPostId FK "→ JOB_POST (tùy chọn)"
         ObjectId assessmentBookingId FK "→ BOOKING"
+        object assessment "đánh giá đầu vào buổi 0đ: scores[] {shrmKey, score 0-5|null, note}, summary, frameworkVersion, recordedAt (M-02)"
         string goal
         enum status "draft|proposed|revision_requested|pending_payment|active|completed|cancelled"
         int version

@@ -154,4 +154,39 @@ describe("Xử lý im lặng (IV-10)", () => {
     r = await call(customer, "GET", `/sessions/${female._id}/room-config`);
     assert.deepEqual(r.body.promptVideos, { repeat_intro: "https://cdn.test/repeat-female.mp4" });
   });
+
+  it("room-config trả video lời dẫn chuyển phần theo từng câu (câu đầu: chào + lời dẫn) và video câu đào sâu", async () => {
+    const { cacheSet } = await import("../services/cacheService.js");
+    const { videoCacheKeyOf } = await import("../services/avatarService.js");
+    const { PROBE_LINES } = await import("../config/interviewProbes.js");
+    const L = INTERVIEW_PROMPT_LINES;
+    await cacheSet(videoCacheKeyOf(L.greeting, { gender: "male" }), "https://cdn.test/greeting-m.mp4", 600);
+    await cacheSet(videoCacheKeyOf(L.to_cv, { gender: "male" }), "https://cdn.test/to-cv-m.mp4", 600);
+    await cacheSet(videoCacheKeyOf(PROBE_LINES.probe_why.text, { gender: "male" }), "https://cdn.test/why-m.mp4", 600);
+
+    const questions = [
+      { id: "q1", question: "Câu một", transitionLineKey: "format_intro" },
+      { id: "q2", question: "Câu hai" },
+      { id: "q3", question: "Câu ba", transitionLineKey: "to_cv" },
+      { id: "q4", question: "Câu bốn", transitionLineKey: "to_technical" },
+    ];
+    const pro = await newSession({ hrGender: "male", questions, plan: { seed: 1, scriptId: new mongoose.Types.ObjectId(), scriptVersion: 1, roleCategory: "frontend", tier: "pro", salaryBand: "standard", probesEnabled: true, silence } });
+    let r = await call(customer, "GET", `/sessions/${pro._id}/room-config`);
+    assert.equal(r.status, 200);
+    // Câu 1: chào có video, lời dẫn phần chưa có → vẫn trả để phòng phát đoạn có video, đọc đoạn còn lại.
+    assert.deepEqual(r.body.transitionVideos, {
+      0: [
+        { key: "greeting", text: L.greeting, url: "https://cdn.test/greeting-m.mp4" },
+        { key: "format_intro", text: L.format_intro, url: null },
+      ],
+      2: [{ key: "to_cv", text: L.to_cv, url: "https://cdn.test/to-cv-m.mp4" }],
+    });
+    assert.deepEqual(r.body.probeVideos, { probe_why: "https://cdn.test/why-m.mp4" });
+
+    // Giới tính khác → không lấy video của HR nam; buổi không bật câu đào sâu → không tra video đào sâu.
+    const free = await newSession({ questions });
+    r = await call(customer, "GET", `/sessions/${free._id}/room-config`);
+    assert.deepEqual(r.body.transitionVideos, {});
+    assert.deepEqual(r.body.probeVideos, {});
+  });
 });

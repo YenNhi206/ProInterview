@@ -221,29 +221,58 @@ export async function resolveItem(id, { action, note = "", payload = {} }, moder
     return { ok: false, status: 400, error: "confirm_ai_error chỉ dùng cho báo cáo phân tích CV." };
   }
 
-  let outcome = { ok: true };
-  if (action === "deprecate_question" || action === "edit_question") {
-    const bankId = item.refs?.questionBankId;
-    if (!bankId) return { ok: false, status: 400, error: "Mục này không gắn với câu hỏi nào trong ngân hàng." };
-    outcome =
-      action === "deprecate_question"
-        ? await deprecateQuestion(bankId, { reason: payload.reason || note || "Moderator khai tử từ hàng đợi" }, moderatorId)
-        : await editQuestion(bankId, { ...payload, reason: note || "Sửa từ hàng đợi kiểm định" }, moderatorId);
-  } else if (action === "override_score") {
-    outcome = await writeModeratorOverride(item, payload, note, moderatorId);
+  // Đóng item có điều kiện TRƯỚC khi làm thao tác: hai moderator (hoặc hai lần bấm) cùng xử lý thì chỉ một lần
+  // thắng, thao tác (khai tử / sửa câu / chấm lại) và thông báo không chạy hai lần. Thao tác lỗi thì mở lại item.
+  const now = new Date();
+  const previous = { status: item.status, assignee: item.assignee ?? null, resolution: item.toObject().resolution ?? null };
+  const closedStatus = action === "dismiss" ? "dismissed" : "resolved";
+  const closed = await ModerationItem.findOneAndUpdate(
+    { _id: item._id, status: { $nin: CLOSED }, assignee: { $in: [null, moderatorId] } },
+    {
+      $set: {
+        status: closedStatus,
+        assignee: item.assignee ?? moderatorId,
+        resolution: { action, note, by: moderatorId, at: now },
+      },
+    },
+    { returnDocument: "after" },
+  );
+  if (!closed) {
+    const current = await ModerationItem.findById(item._id).select("status").lean();
+    if (current && CLOSED.includes(current.status)) return { ok: false, status: 409, error: "Mục này đã được xử lý." };
+    return { ok: false, status: 409, error: "Mục này đang được moderator khác xử lý." };
   }
-  if (!outcome.ok) return outcome;
+  const reopen = () =>
+    ModerationItem.updateOne(
+      { _id: item._id, status: closedStatus, "resolution.at": now },
+      { $set: { status: previous.status, assignee: previous.assignee, resolution: previous.resolution } },
+    );
+
+  let outcome = { ok: true };
+  try {
+    if (action === "deprecate_question" || action === "edit_question") {
+      const bankId = item.refs?.questionBankId;
+      outcome = !bankId
+        ? { ok: false, status: 400, error: "Mục này không gắn với câu hỏi nào trong ngân hàng." }
+        : action === "deprecate_question"
+          ? await deprecateQuestion(bankId, { reason: payload.reason || note || "Moderator khai tử từ hàng đợi" }, moderatorId, { allowCompany: true })
+          : await editQuestion(bankId, { ...payload, reason: note || "Sửa từ hàng đợi kiểm định" }, moderatorId, { allowCompany: true });
+    } else if (action === "override_score") {
+      outcome = await writeModeratorOverride(item, payload, note, moderatorId);
+    }
+  } catch (err) {
+    await reopen().catch(() => {});
+    throw err;
+  }
+  if (!outcome.ok) {
+    await reopen();
+    return outcome;
+  }
   if (action === "override_score") {
     // PR-06: điểm moderator thay điểm AI trong hồ sơ năng lực của chủ buổi.
     const owner = await InterviewSession.findById(item.refs.sessionId).select("userId").lean();
     if (owner?.userId) scheduleCompetencyRecompute(owner.userId);
   }
-
-  const now = new Date();
-  item.status = action === "dismiss" ? "dismissed" : "resolved";
-  item.assignee = item.assignee ?? moderatorId;
-  item.resolution = { action, note, by: moderatorId, at: now };
-  await item.save();
 
   let notifyUserId = null;
   if (item.refs?.reportId) {
@@ -275,7 +304,7 @@ export async function resolveItem(id, { action, note = "", payload = {} }, moder
     }).catch((err) => logger.warn("moderation_notify_failed", { itemId: String(item._id), error: err?.message }));
   }
 
-  return { ok: true, item: item.toObject(), ...(outcome.override && { moderatorOverride: outcome.override }) };
+  return { ok: true, item: closed.toObject(), ...(outcome.override && { moderatorOverride: outcome.override }) };
 }
 
 /**

@@ -21,6 +21,8 @@ export const createLearningPath = (payload) => call("", "POST", payload);
 /** payload: { goal?, totalAmount?, sessions? } — sessions thay toàn bộ danh sách buổi. */
 export const updateLearningPath = (id, payload) => call(`/${encodeURIComponent(id)}`, "PATCH", payload);
 export const proposeLearningPath = (id) => call(`/${encodeURIComponent(id)}/propose`, "POST", {});
+/** M-02 / LP-21: payload { scores: [{ shrmKey, score: 0–5 | null, note? }], summary? } — thay toàn bộ lần ghi trước. */
+export const recordLearningPathAssessment = (id, payload) => call(`/${encodeURIComponent(id)}/assessment`, "PUT", payload);
 
 const sessionPath = (id, sid, action) => `/${encodeURIComponent(id)}/sessions/${encodeURIComponent(sid)}/${action}`;
 

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertTriangle, Ban, CheckCircle2, Loader2, Presentation, RefreshCw, RotateCcw, Undo2, X } from "lucide-react";
+import { AlertTriangle, Ban, CheckCircle2, Loader2, Presentation, RotateCcw, Undo2, X } from "lucide-react";
 import { adminPracticeApi } from "../../api/companyPracticesApi.js";
 import { PRACTICE_STATUS, ROUND_OUTCOME, ROUND_STATUS } from "../../utils/practice/practiceView.js";
 import { RoundHistory } from "../../components/practice/RoundHistory.jsx";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
+import { RefreshIconButton } from "../../components/shared/RefreshIconButton.jsx";
 
 /**
  * CP-14 (A-06): Admin quản lý gói luyện công ty.
@@ -138,7 +139,7 @@ export function AdminCompanyPractices() {
           <h2 className="font-headline text-3xl font-black uppercase tracking-tighter"><span className="text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">Gói luyện</span> công ty</h2>
           <p className={`text-sm ${muted}`}>Đối soát chuyển khoản, huỷ và hoàn tiền, xử lý vòng quá 48 giờ chưa có kết quả. Duyệt rút tiền của công ty ở trang Rút tiền.</p>
         </div>
-        <button type="button" className={btn} onClick={load}><RefreshCw className="size-3" />Làm mới</button>
+        <RefreshIconButton onClick={load} />
       </div>
 
       <div className="flex flex-wrap gap-1.5" role="tablist">

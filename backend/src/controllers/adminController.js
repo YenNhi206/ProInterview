@@ -17,6 +17,7 @@ import {
   countPaidEnrollmentsByCourseIds,
 } from "../services/courseStatsService.js";
 import { isUserOnline } from "../utils/userPresence.js";
+import { parseBookingEndMs } from "../utils/bookingSchedule.js";
 import { getPlatformBehavior, getUserJourney } from "../services/analyticsService.js";
 import { CVAnalysis, CV_ANALYSIS_DONE_FILTER } from "../models/CVAnalysis.js";
 import { EXCLUDE_LEARNING_PATH_BOOKINGS } from "../utils/learningPathBookingMoney.js";
@@ -34,6 +35,7 @@ import {
 const User = mongoose.model("User");
 const Mentor = mongoose.model("Mentor");
 const Booking = mongoose.model("Booking");
+import { LearningPath } from "../models/LearningPath.js";
 const Course = mongoose.model("Course");
 const Report = mongoose.model("Report");
 // Report AI (interview_*) thuộc hàng đợi moderator — không đếm vào báo cáo mở của admin.
@@ -128,6 +130,28 @@ function serializeRecentBookingForAdmin(booking) {
   };
 }
 
+const MENTOR_LOCK_REASON_MAX = 500;
+const OPEN_BOOKING_STATUSES = ["pending", "confirmed", "in_progress"];
+
+/**
+ * Số buổi chưa kết thúc (chờ, đã xác nhận, đang diễn ra) của từng cố vấn, theo `mentorId`.
+ * Admin cần biết trước khi khóa: khóa cố vấn không tự hủy hay hoàn tiền các buổi này.
+ */
+async function countUpcomingBookingsByMentor(mentorIds = null) {
+  const match = { status: { $in: OPEN_BOOKING_STATUSES } };
+  if (mentorIds) match.mentorId = { $in: mentorIds };
+  const rows = await Booking.find(match).select("mentorId date timeSlot durationMinutes").lean();
+  const now = Date.now();
+  const counts = new Map();
+  for (const b of rows) {
+    const end = parseBookingEndMs(b);
+    if (Number.isFinite(end) && end <= now) continue;
+    const key = String(b.mentorId);
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  return counts;
+}
+
 export const AdminController = {
   // Lấy danh sách mentor (có cả ứng viên chờ duyệt role customer) — admin UI lọc theo ngữ cảnh.
   getAllMentors: async (req, res, next) => {
@@ -145,12 +169,22 @@ export const AdminController = {
         .lean();
       
       // Có userId: gồm cố vấn đã duyệt (role mentor) và ứng viên đang chờ (role customer).
+      const [upcoming, pathCounts] = await Promise.all([
+        countUpcomingBookingsByMentor(),
+        LearningPath.aggregate([
+          { $match: { status: { $in: ["active", "pending_payment"] } } },
+          { $group: { _id: "$mentorId", n: { $sum: 1 } } },
+        ]),
+      ]);
+      const openPaths = new Map(pathCounts.map((r) => [String(r._id), r.n]));
       const filtered = mentors
         .filter((m) => m.userId)
         .map((m) => ({
           ...m,
           lastSeenAt: m.userId?.lastSeenAt ?? null,
           isOnline: isUserOnline(m.userId?.lastSeenAt),
+          upcomingBookings: upcoming.get(String(m._id)) || 0,
+          openLearningPaths: openPaths.get(String(m._id)) || 0,
         }));
       
       res.json({ success: true, mentors: filtered });
@@ -170,13 +204,19 @@ export const AdminController = {
         .lean();
       if (!mentor) return res.status(404).json({ success: false, error: "Không tìm thấy cố vấn." });
 
-      const sessionsCount = await Booking.countDocuments({ mentorId: mentor._id });
+      const [sessionsCount, upcoming, openLearningPaths] = await Promise.all([
+        Booking.countDocuments({ mentorId: mentor._id }),
+        countUpcomingBookingsByMentor([mentor._id]),
+        LearningPath.countDocuments({ mentorId: mentor._id, status: { $in: ["active", "pending_payment"] } }),
+      ]);
       res.json({
         success: true,
         mentor: {
           ...mentor,
           lastSeenAt: mentor.userId?.lastSeenAt ?? null,
           isOnline: isUserOnline(mentor.userId?.lastSeenAt),
+          upcomingBookings: upcoming.get(String(mentor._id)) || 0,
+          openLearningPaths,
           stats: { ...(mentor.stats || {}), sessionsCount },
         },
       });
@@ -194,8 +234,50 @@ export const AdminController = {
         return res.status(400).json({ success: false, error: "isActive phải là boolean." });
       }
 
-      const currentMentor = await Mentor.findById(id).select("status").lean();
+      const reason = String(req.body?.reason ?? "").trim();
+      if (!isActive && !reason) {
+        return res.status(400).json({ success: false, error: "Vui lòng nhập lý do khóa cố vấn." });
+      }
+      if (reason.length > MENTOR_LOCK_REASON_MAX) {
+        return res.status(400).json({ success: false, error: `Lý do tối đa ${MENTOR_LOCK_REASON_MAX} ký tự.` });
+      }
+
+      if (!isActive) {
+        // Khóa: admin chọn "Khóa ngay" (`immediate`) hoặc "Ngừng nhận học viên mới" (`after_obligations`).
+        const { requestMentorLock, describeObligations } = await import("../services/mentorLockService.js");
+        const mode = String(req.body?.mode || "immediate");
+        let result;
+        try {
+          result = await requestMentorLock(id, { mode, reason, adminUserId: req.userId || null });
+        } catch (err) {
+          if (err?.expose) return res.status(err.status).json({ success: false, error: err.message });
+          throw err;
+        }
+        const c = result.cancelledBookings;
+        const parts = [result.locked ? "Đã khóa cố vấn" : `Ngừng nhận học viên mới; tự khóa sau khi dạy nốt ${describeObligations(result.obligations)}`];
+        if (c?.cancelled) parts.push(`hủy ${c.cancelled} lịch hẹn`);
+        if (c?.refundPending) parts.push(`${c.refundPending} khoản chờ hoàn (${c.refundTotalVnd.toLocaleString("vi-VN")}₫)`);
+        if (result.pipeline.requestsReleased) parts.push(`mở lại ${result.pipeline.requestsReleased} yêu cầu mentor`);
+        if (result.locked && result.obligations.openBookings) parts.push(`còn ${result.obligations.openBookings} lịch cần xử lý tay`);
+        res.locals.auditSummary = parts.join("; ");
+        return res.json({
+          success: true,
+          mentor: result.mentor,
+          locked: result.locked,
+          mode: result.mode,
+          obligations: result.obligations,
+          upcomingBookings: result.obligations.openBookings,
+          cancelledBookings: c,
+          releasedRequests: result.pipeline.requestsReleased,
+        });
+      }
+
+      const currentMentor = await Mentor.findById(id).select("status isVerified lockPending").lean();
       if (currentMentor?.status === "closed") return res.status(409).json({ success: false, error: "Hồ sơ đã đóng, không thể mở lại." });
+      // Mở lại cố vấn đã từng được duyệt (bị khóa) khác với duyệt hồ sơ mới: thông báo khác nhau.
+      const isReopen = isActive && currentMentor?.status === "suspended" && currentMentor?.isVerified === true;
+      // Hủy lệnh chờ khóa (cố vấn vẫn đang hoạt động).
+      const isCancelPending = isActive && Boolean(currentMentor?.lockPending?.requestedAt) && currentMentor?.status === "active";
 
       const update = isActive
         ? {
@@ -207,6 +289,7 @@ export const AdminController = {
             "adminReview.reason": "",
             "adminReview.reviewedAt": new Date(),
             "adminReview.reviewedBy": req.userId || null,
+            lockPending: null,
           }
         : { isActive: false, available: false };
 
@@ -239,8 +322,14 @@ export const AdminController = {
           await Notification.create({
             userId: mentor.userId,
             type: "system",
-            title: "Hồ sơ mentor đã được duyệt",
-            body: "Chúc mừng! Bạn có thể truy cập khu vực Mentor trên ProInterview.",
+            title: isCancelPending
+              ? "Đã hủy lệnh khóa tài khoản cố vấn"
+              : isReopen ? "Tài khoản cố vấn đã được mở lại" : "Hồ sơ mentor đã được duyệt",
+            body: isCancelPending
+              ? "Bạn nhận học viên mới trở lại như bình thường."
+              : isReopen
+                ? "Bạn có thể nhận lịch hẹn và truy cập khu vực Mentor trở lại."
+                : "Chúc mừng! Bạn có thể truy cập khu vực Mentor trên ProInterview.",
             metadata: { actionUrl: "/mentor/dashboard" },
           });
         } catch (notifErr) {
@@ -248,6 +337,7 @@ export const AdminController = {
         }
       }
 
+      if (isCancelPending) res.locals.auditSummary = "Hủy lệnh chờ khóa cố vấn";
       res.json({ success: true, mentor });
     } catch (error) {
       next(error);
@@ -1160,9 +1250,21 @@ export const AdminController = {
   approveCourse: async (req, res, next) => {
     try {
       const { id } = req.params;
-      const course = await Course.findById(id);
+      const course = await Course.findById(id).populate({
+        path: "mentorId",
+        select: "userId",
+        populate: { path: "userId", select: "name email" },
+      });
       if (!course) return res.status(404).json({ success: false, error: "Không tìm thấy khóa học" });
-      if (course.status === "pending_update" && course.pendingUpdate) {
+      // Chỉ duyệt khóa mentor đã gửi duyệt: bản nháp chưa gửi, khóa đã gỡ, khóa đang hiển thị không đi qua đây.
+      if (!["pending_review", "pending_update"].includes(course.status)) {
+        return res.status(400).json({
+          success: false,
+          error: "Chỉ duyệt được khóa đang chờ duyệt hoặc bản cập nhật chờ duyệt.",
+        });
+      }
+      const wasUpdate = course.status === "pending_update";
+      if (wasUpdate && course.pendingUpdate) {
         const next = course.pendingUpdate;
         course.title = next.title ?? course.title;
         course.description = next.description ?? course.description;
@@ -1181,6 +1283,19 @@ export const AdminController = {
       course.adminReview = { reason: "", reviewedAt: null, reviewedBy: null, lastAction: "" };
       await course.save();
       await closePrescreenItem(course._id, { decision: "approve", moderatorId: req.userId });
+
+      const mentorUserId = course.mentorId?.userId?._id || course.mentorId?.userId;
+      if (mentorUserId) {
+        await Notification.create({
+          userId: mentorUserId,
+          type: "system",
+          title: wasUpdate ? "Bản cập nhật khóa học đã được duyệt" : "Khóa học đã được duyệt",
+          body: wasUpdate
+            ? `Bản cập nhật khóa "${course.title}" đã được duyệt và hiển thị cho học viên.`
+            : `Khóa "${course.title}" đã được duyệt và đang hiển thị trên marketplace.`,
+          metadata: { courseId: course._id, actionUrl: "/mentor/courses" },
+        }).catch((notifErr) => console.error("[Moderator] approveCourse notification:", notifErr));
+      }
       res.json({ success: true, course: serializePendingCourseForAdmin(course) });
     } catch (error) {
       next(error);
@@ -1231,8 +1346,8 @@ export const AdminController = {
           const title = wasUpdate ? "Bản cập nhật khóa học bị từ chối" : "Khóa học bị từ chối";
           const reasonShort = reason.length > 200 ? `${reason.slice(0, 197)}…` : reason;
           const body = wasUpdate
-            ? `Admin không duyệt bản cập nhật "${course.title}". Lý do: ${reasonShort}`
-            : `Admin từ chối khóa "${course.title}". Lý do: ${reasonShort}. Vui lòng chỉnh sửa và gửi duyệt lại.`;
+            ? `Kiểm duyệt viên không duyệt bản cập nhật "${course.title}". Lý do: ${reasonShort}`
+            : `Kiểm duyệt viên từ chối khóa "${course.title}". Lý do: ${reasonShort}. Vui lòng chỉnh sửa và gửi duyệt lại.`;
           await Notification.create({
             userId: mentorUserId,
             type: "feedback",
@@ -1336,6 +1451,7 @@ export const AdminController = {
         success: true,
         reviews: result.reviews,
         counts: result.counts,
+        summary: result.summary,
         pagination: result.pagination,
       });
     } catch (error) {

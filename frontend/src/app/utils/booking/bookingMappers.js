@@ -144,6 +144,21 @@ export function buildMentorIssueAlerts(bookings = []) {
       continue;
     }
 
+    if (cancelledByMentor && st === "cancelled" && res === "mentor_suspended_refund") {
+      alerts.push({
+        ...row,
+        alertId: `${row.sessionId}-suspended`,
+        priority: 2,
+        tone: "amber",
+        headline: "Cố vấn tạm ngừng hoạt động",
+        detail: hasStk
+          ? "Buổi đã bị hủy. Đã có STK nhận hoàn, chờ admin chuyển khoản."
+          : `Buổi đã bị hủy, bạn được hoàn 100%${refundAmt > 0 ? ` (${formatVnd(refundAmt)})` : ""}: vui lòng điền tài khoản nhận hoàn.`,
+        cta: hasStk ? "Xem buổi hẹn" : "Điền STK nhận hoàn",
+      });
+      continue;
+    }
+
     if (st === "no_show" || res === "no_show_refund") {
       alerts.push({
         ...row,

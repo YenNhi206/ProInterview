@@ -57,12 +57,14 @@ export function MentorCancelSessionPanel({
                 ? "Mentor không tham gia"
                 : mode === "late_refund"
                   ? "Mentor hủy gấp"
-                  : "Mentor đã hủy lịch hẹn"}
+                  : mode === "suspended_refund"
+                    ? "Cố vấn tạm ngừng hoạt động"
+                    : "Mentor đã hủy lịch hẹn"}
             </p>
             <h2 className="mt-1 text-xl font-black tracking-tight text-slate-900">
               {mode === "choose"
                 ? "Chọn phương án xử lý"
-                : mode === "late_refund" || mode === "no_show"
+                : mode === "late_refund" || mode === "no_show" || mode === "suspended_refund"
                   ? "Hoàn tiền ưu tiên 100%"
                   : mode === "change_mentor_done"
                     ? "Đã chọn đổi mentor"
@@ -84,6 +86,13 @@ export function MentorCancelSessionPanel({
                 </>
               ) : mode === "late_refund" ? (
                 <>Mentor hủy khi còn dưới 24 giờ. Hoàn ưu tiên 100% — điền STK nhận hoàn bên dưới.</>
+              ) : mode === "suspended_refund" ? (
+                <>
+                  Cố vấn <strong>{sessionData.mentorName}</strong> tạm ngừng hoạt động nên buổi{" "}
+                  <strong>{sessionData.date}</strong> lúc <strong>{sessionData.time}</strong> đã bị hủy. Bạn được hoàn
+                  100%{refundAmt > 0 ? <> (<strong>{formatVnd(refundAmt)}</strong>)</> : null}: điền STK nhận hoàn bên
+                  dưới.
+                </>
               ) : mode === "no_show" ? (
                 <>Buổi ghi nhận no-show. Hoàn ưu tiên 100% — điền STK nếu chưa có.</>
               ) : mode === "change_mentor_done" ? (
@@ -195,7 +204,7 @@ export function MentorCancelSessionPanel({
           </button>
         ) : null}
 
-        {(mode === "late_refund" || mode === "no_show" || (needsRefundBankForm && !needsChoose)) &&
+        {(mode === "late_refund" || mode === "no_show" || mode === "suspended_refund" || (needsRefundBankForm && !needsChoose)) &&
         mentorResolutionStep !== "refund" ? (
           <RefundForm
             title={refundBankFormTitle}
