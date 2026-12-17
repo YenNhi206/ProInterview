@@ -84,8 +84,10 @@ export async function notifyCompanyPractice(event, ctx = {}) {
       const isChange = Boolean(ctx.isChange);
       await sendAll([practice.candidateId], {
         type: "company_practice_round_proposed",
-        title: isChange ? "Doanh nghiệp đổi lịch vòng luyện" : "Doanh nghiệp đã xếp lịch vòng luyện",
-        body: `${roundLabel} của gói "${practice.jobTitle}" lúc ${round.timeSlot} ngày ${round.date} (${round.durationMinutes} phút). Xác nhận tham gia hoặc báo không tham gia trước giờ hẹn; ${proposalForfeitsIfUnanswered(round) ? "không trả lời thì vòng bị huỷ và không hoàn tiền." : "lịch này gửi chưa tới 24 giờ trước giờ hẹn nên nếu bạn không kịp trả lời, doanh nghiệp sẽ xếp lại lịch khác."}`,
+        title: round.movedByCompany ? "Doanh nghiệp dời lịch vòng luyện" : isChange ? "Doanh nghiệp đổi lịch vòng luyện" : "Doanh nghiệp đã xếp lịch vòng luyện",
+        body: round.movedByCompany
+          ? `${roundLabel} của gói "${practice.jobTitle}" được doanh nghiệp dời sang ${round.timeSlot} ngày ${round.date} (${round.durationMinutes} phút). Lý do: ${round.proposalNote}. Xác nhận tham gia hoặc báo không tham gia; nếu bạn không kịp trả lời, doanh nghiệp sẽ xếp lại lịch khác, vòng không bị huỷ.`
+          : `${roundLabel} của gói "${practice.jobTitle}" lúc ${round.timeSlot} ngày ${round.date} (${round.durationMinutes} phút). Xác nhận tham gia hoặc báo không tham gia trước giờ hẹn; ${proposalForfeitsIfUnanswered(round) ? "không trả lời thì vòng bị huỷ và không hoàn tiền." : "lịch này gửi chưa tới 24 giờ trước giờ hẹn nên nếu bạn không kịp trả lời, doanh nghiệp sẽ xếp lại lịch khác."}`,
         metadata: { ...meta, actionUrl: candidateUrl(practice) },
       }, logCtx);
       const candidate = await User.findById(practice.candidateId).select("_id name email").lean();

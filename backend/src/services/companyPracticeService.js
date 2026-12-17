@@ -73,6 +73,8 @@ export function roundDTO(round) {
     /** Lịch đang chờ trả lời: true → tới giờ mà ứng viên chưa trả lời thì vòng bị huỷ, không hoàn tiền (báo trước ≥ 24h);
      *  false → vòng quay về chờ HR xếp lại (A-04). */
     unansweredForfeits: round.status === "proposed" ? proposalForfeitsIfUnanswered(round) : false,
+    /** Lịch đang chờ là do công ty dời lịch đã chốt. */
+    movedByCompany: round.status === "proposed" && Boolean(round.movedByCompany),
     /** Lần gần nhất ứng viên báo không tham gia (giờ đã xếp + lý do), để HR xếp lại. */
     lastDecline: round.declines?.length ? round.declines[round.declines.length - 1] : null,
     declineCount: round.declines?.length ?? 0,

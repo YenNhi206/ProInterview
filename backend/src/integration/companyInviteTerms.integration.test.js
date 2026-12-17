@@ -165,4 +165,21 @@ describe("CO-02 — token lời mời", () => {
     assert.match(res.body.error, /vai trò khác/);
     assert.equal((await CompanyInvite.findById(invite._id).lean()).status, "pending");
   });
+
+  it("email đã là Company Moderator: nhận lời mời đặt lại mật khẩu thì thu hồi mọi phiên cũ", async () => {
+    const { company, invite, rawToken } = await seedInvite();
+    const existing = await User.create({
+      name: "HR cũ",
+      email: invite.email,
+      role: "company_moderator",
+      companyId: company._id,
+      tokenVersion: 3,
+      authSessions: [{ tokenHash: "h", expiresAt: new Date(Date.now() + 86400000) }],
+    });
+    const res = await accept(validBody(rawToken));
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    const after = await User.findById(existing._id).select("+authSessions +tokenVersion").lean();
+    assert.equal(after.tokenVersion, 4, "access token cũ (tv 3) hết hiệu lực");
+    assert.ok(!after.authSessions.some((x) => x.tokenHash === "h"), "refresh session cũ bị xoá (chỉ còn phiên vừa tạo khi nhận lời mời)");
+  });
 });
