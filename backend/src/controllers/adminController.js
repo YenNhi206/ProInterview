@@ -152,6 +152,27 @@ async function countUpcomingBookingsByMentor(mentorIds = null) {
   return counts;
 }
 
+/** Người dùng cho admin: công ty của HR, trạng thái cố vấn, gói còn hạn, online. */
+function adminUserView(u, m, now) {
+  const { companyId, ...rest } = u;
+  return {
+    ...rest,
+    company: companyId?._id ? { _id: companyId._id, name: companyId.name, status: companyId.status } : null,
+    mentor: m
+      ? {
+          _id: m._id,
+          status: m.status || "active",
+          isVerified: Boolean(m.isVerified),
+          isActive: m.isActive !== false,
+          lockPending: Boolean(m.lockPending?.requestedAt),
+        }
+      : null,
+    // Gói trả phí đã quá hạn nhưng chưa bị hạ về free (job chưa chạy): admin cần thấy là hết hạn.
+    planActive: u.plan && u.plan !== "free" ? !u.planExpiresAt || new Date(u.planExpiresAt).getTime() > now : false,
+    isOnline: isUserOnline(u.lastSeenAt),
+  };
+}
+
 export const AdminController = {
   // Lấy danh sách mentor (có cả ứng viên chờ duyệt role customer) — admin UI lọc theo ngữ cảnh.
   getAllMentors: async (req, res, next) => {
@@ -277,7 +298,7 @@ export const AdminController = {
       // Mở lại cố vấn đã từng được duyệt (bị khóa) khác với duyệt hồ sơ mới: thông báo khác nhau.
       const isReopen = isActive && currentMentor?.status === "suspended" && currentMentor?.isVerified === true;
       // Hủy lệnh chờ khóa (cố vấn vẫn đang hoạt động).
-      const isCancelPending = isActive && Boolean(currentMentor?.lockPending?.requestedAt) && currentMentor?.status === "active";
+      const isCancelPending = isActive && Boolean(currentMentor?.lockPending?.requestedAt) && (currentMentor?.status ?? "active") === "active";
 
       const update = isActive
         ? {
@@ -520,26 +541,7 @@ export const AdminController = {
         : [];
       const mentorByUser = new Map(mentors.map((m) => [String(m.userId), m]));
       const now = Date.now();
-      const rows = users.map((u) => {
-        const m = mentorByUser.get(String(u._id));
-        const { companyId, ...rest } = u;
-        return {
-          ...rest,
-          company: companyId ? { _id: companyId._id, name: companyId.name, status: companyId.status } : null,
-          mentor: m
-            ? {
-                _id: m._id,
-                status: m.status,
-                isVerified: Boolean(m.isVerified),
-                isActive: m.isActive !== false,
-                lockPending: Boolean(m.lockPending?.requestedAt),
-              }
-            : null,
-          // Gói trả phí đã quá hạn nhưng chưa bị hạ về free (job chưa chạy): admin cần thấy là hết hạn.
-          planActive: u.plan && u.plan !== "free" ? !u.planExpiresAt || new Date(u.planExpiresAt).getTime() > now : false,
-          isOnline: isUserOnline(u.lastSeenAt),
-        };
-      });
+      const rows = users.map((u) => adminUserView(u, mentorByUser.get(String(u._id)), now));
       res.json({ success: true, users: rows, total });
     } catch (error) {
       next(error);
@@ -554,19 +556,23 @@ export const AdminController = {
       }
       const user = await User.findById(id)
         .select("-passwordHash -authSessions -integrations.googleCalendar.accessToken -integrations.googleCalendar.refreshToken")
+        .populate("companyId", "name status")
         .lean();
       if (!user) return res.status(404).json({ success: false, error: "Không tìm thấy người dùng." });
 
-      const [bookingsCount, enrollmentsCount] = await Promise.all([
+      const [bookingsCount, enrollmentsCount, mentor] = await Promise.all([
         Booking.countDocuments({ userId: user._id }),
         Enrollment.countDocuments({ userId: user._id }),
+        user.role === "mentor"
+          ? Mentor.findOne({ userId: user._id }).select("userId isVerified isActive status lockPending").lean()
+          : null,
       ]);
 
       res.json({
         success: true,
         user: {
-          ...user,
-          isOnline: isUserOnline(user.lastSeenAt),
+          ...adminUserView(user, mentor, Date.now()),
+          hasGoogleLogin: Boolean(user.googleId),
           stats: { bookingsCount, enrollmentsCount },
         },
       });
@@ -605,7 +611,7 @@ export const AdminController = {
       // Phải khóa ở trang Cố vấn trước (chọn "Ngừng nhận học viên mới" hoặc "Khóa ngay"); khi cố vấn đã khóa
       // thì mới khóa được cả tài khoản đăng nhập.
       const mentorDoc = await Mentor.findOne({ userId: id }).select("_id isVerified isActive status").lean();
-      const activeMentor = mentorDoc && mentorDoc.isVerified && mentorDoc.isActive !== false && mentorDoc.status === "active";
+      const activeMentor = mentorDoc && mentorDoc.isVerified && mentorDoc.isActive !== false && (mentorDoc.status ?? "active") === "active";
       if (!shouldBeActive && activeMentor) {
         return res.status(409).json({
           success: false,

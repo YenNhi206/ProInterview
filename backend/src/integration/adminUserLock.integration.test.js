@@ -175,3 +175,34 @@ describe("Lỗ hổng quanh khóa tài khoản", () => {
     assert.equal(res.body.impact.asStudent.activeLearningPaths, 2);
   });
 });
+
+describe("Cố vấn cũ không có trường status", () => {
+  it("vẫn được coi là đang hoạt động: khóa và đổi role đều 409", async () => {
+    const { user, mentor } = await newActiveMentor();
+    await M.Mentor.collection.updateOne({ _id: mentor._id }, { $unset: { status: "" } });
+    const lock = await setStatus(user, { isActive: false, reason: "Thử khóa" });
+    assert.equal(lock.status, 409);
+    assert.equal(lock.body.mentorId, String(mentor._id));
+    const role = await call(admin, `/api/users/${user._id}/role`, "PATCH", { role: "customer" });
+    assert.equal(role.status, 409);
+    const detail = await call(admin, `/api/admin/users/${user._id}`);
+    assert.equal(detail.body.user.mentor.status, "active");
+  });
+});
+
+describe("GET /api/admin/users/:id", () => {
+  it("kèm công ty của HR, gói còn hạn, đăng nhập Google; không lộ mật khẩu", async () => {
+    const company = await newCompany({ name: "Công ty Eta" });
+    const hr = await newCompanyModerator(company);
+    await M.User.updateOne({ _id: hr._id }, { $set: { googleId: `g-${Date.now()}`, plan: "starter_pro", planExpiresAt: new Date(Date.now() + 86_400_000) } });
+    const res = await call(admin, `/api/admin/users/${hr._id}`);
+    assert.equal(res.status, 200);
+    assert.equal(res.body.user.company.name, "Công ty Eta");
+    assert.equal(res.body.user.companyId, undefined);
+    assert.equal(res.body.user.planActive, true);
+    assert.equal(res.body.user.hasGoogleLogin, true);
+    assert.equal(res.body.user.mentor, null);
+    assert.equal(res.body.user.passwordHash, undefined);
+    assert.deepEqual(res.body.user.stats, { bookingsCount: 0, enrollmentsCount: 0 });
+  });
+});

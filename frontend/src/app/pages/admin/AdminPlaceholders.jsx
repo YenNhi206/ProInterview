@@ -1,12 +1,5 @@
-import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
-import { AccountClosurePanel } from "../../components/admin/AccountClosurePanel.jsx";
-import { UserLockDialog } from "../../components/admin/UserLockDialog.jsx";
-import { planDisplayName } from "../../utils/plans/planQueue.js";
-import { getUser } from "../../utils/auth/auth.js";
-import { useParams, Link, useNavigate } from "react-router";
-import { toastUserLockError } from "../../utils/admin/userLockError.js";
+import { Link } from "react-router";
 import { AdminPanel } from "./AdminPanel.jsx";
-import { UserJourneyPanel } from "../../components/admin/UserJourneyPanel.jsx";
 import { InterviewSettingsCard } from "../../components/admin/InterviewSettingsCard.jsx";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -37,7 +30,6 @@ import { toastApiError, toastApiSuccess, tryApi } from "../../utils/shared/apiTo
 import { AnimatePresence, motion } from "motion/react";
 
 import { formatVnd } from "../../utils/shared/formatVnd.js";
-import { roleLabel } from "../../utils/auth/roleLabels.js";
 import { RefreshIconButton } from "../../components/shared/RefreshIconButton.jsx";
 
 function vnd(amount) {
@@ -70,174 +62,7 @@ function statusLabel(status) {
   return key || "Không xác định";
 }
 
-export function AdminUserDetail() {
-  const { id } = useParams();
-  const navigate = useNavigate();
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      setLoading(true);
-      const res = await tryApi(() => adminApi.getUserById(id), {
-        fallback: "Không tải được người dùng.",
-        silent: true,
-      });
-      if (cancelled) return;
-      if (!res.success) {
-        const msg = res.error || "Không tải được";
-        setError(msg);
-        toastApiError(msg);
-      } else {
-        setUser(res.user || null);
-        if (!res.user) setError("Không tìm thấy người dùng.");
-      }
-      if (!cancelled) setLoading(false);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [id]);
-
-  const [lockOpen, setLockOpen] = useState(false);
-  const me = getUser();
-  const isSelf = user && String(user._id) === String(me?.id || me?._id || "");
-  const canToggle = user && !user.accountClosedAt && user.role !== "admin" && !isSelf;
-
-  const toggleActive = async () => {
-    if (!user) return;
-    if (user.isActive !== false) {
-      setLockOpen(true);
-      return;
-    }
-    if (!(await confirmDialog({
-      title: `Mở khóa ${user.name || user.email}?`,
-      message: "Người này đăng nhập và dùng lại các tính năng như trước. Hồ sơ cố vấn đã khóa (nếu có) mở ở trang Cố vấn.",
-      confirmLabel: "Mở khóa",
-      tone: "primary",
-    }))) return;
-    const res = await tryApi(() => adminApi.updateUserStatus(user._id, true), {
-      fallback: "Không cập nhật được trạng thái.",
-      silent: true,
-    });
-    if (!res.success) {
-      toastUserLockError(res, navigate, "Không cập nhật được trạng thái.");
-      return;
-    }
-    toastApiSuccess("Đã mở khóa");
-    setUser({ ...user, isActive: true, adminLock: null });
-  };
-
-  // Cấp / thu hồi Platform Moderator ngay trên giao diện (trước đây chỉ có API). Hệ thống chỉ 1 Platform Moderator
-  // (quyết định #15): server trả 409 kèm email người đang giữ.
-  const changeModeratorRole = async () => {
-    if (!user) return;
-    const grant = user.role === "customer";
-    if (!(await confirmDialog({
-      title: grant ? "Cấp quyền Platform Moderator?" : "Thu hồi quyền Platform Moderator?",
-      message: grant
-        ? `${user.name || user.email} sẽ vào khu kiểm định (/moderator) sau khi đăng nhập lại. Hệ thống chỉ có 1 Platform Moderator.`
-        : `${user.name || user.email} trở lại tài khoản Ứng viên và không vào khu kiểm định được nữa.`,
-      confirmLabel: grant ? "Cấp quyền" : "Thu hồi",
-      tone: grant ? "primary" : "danger",
-    }))) return;
-    const nextRole = grant ? "moderator" : "customer";
-    const res = await tryApi(() => adminApi.setUserRole(user._id, nextRole), {
-      fallback: "Không đổi được vai trò.",
-      successMessage: grant ? "Đã cấp quyền Platform Moderator." : "Đã thu hồi quyền Platform Moderator.",
-    });
-    if (res.success) setUser({ ...user, role: nextRole });
-  };
-
-  // N-09: số lượt đã dùng lấy thẳng từ quota thật, không bù.
-  const cvUsed = user?.quota?.cvAnalysisUsed ?? 0;
-  const interviewUsed = user?.quota?.interviewUsed ?? 0;
-
-  return (
-    <AdminPanel title="Chi tiết người dùng" description="Thông tin tài khoản, quota và hành trình trên nền tảng.">
-      {loading && <p className="text-sm text-slate-500">Đang tải…</p>}
-      {error && !loading && <p className="text-sm text-red-600">{error}</p>}
-      {user && (
-        <motion.div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
-          <p className="text-xl font-black text-slate-900">{user.name}</p>
-          <p className="text-sm text-slate-600">{user.email}</p>
-          <div className="grid gap-3 sm:grid-cols-2 text-sm">
-            <p><span className="font-semibold">Vai trò:</span> {roleLabel(user.role)}</p>
-            <p><span className="font-semibold">Gói:</span> {planDisplayName(user.plan)}
-              {user.plan && user.plan !== "free" && user.planExpiresAt ? ` (${new Date(user.planExpiresAt) > new Date() ? "đến" : "hết hạn"} ${new Date(user.planExpiresAt).toLocaleDateString("vi-VN")})` : ""}
-            </p>
-            <p>
-              <span className="font-semibold">CV đã dùng:</span> {cvUsed} / {user.quota?.cvAnalysisLimit ?? 3}
-            </p>
-            <p>
-              <span className="font-semibold">Phỏng vấn AI:</span> {interviewUsed} /{" "}
-              {user.quota?.interviewLimit ?? user.quota?.interviewQuestionsAllowed ?? 1}
-            </p>
-            <p><span className="font-semibold">Lịch hẹn:</span> {user.stats?.bookingsCount ?? 0}</p>
-            <p><span className="font-semibold">Khóa học:</span> {user.stats?.enrollmentsCount ?? 0}</p>
-            <p><span className="font-semibold">Trực tuyến:</span>{" "}
-              {user.isActive === false
-                ? "— (tài khoản khóa)"
-                : user.isOnline
-                  ? "Đang online"
-                  : `Không online · ${
-                      user.lastSeenAt
-                        ? new Date(user.lastSeenAt).toLocaleString("vi-VN")
-                        : "chưa từng"
-                    }`}
-            </p>
-            <p><span className="font-semibold">Tài khoản:</span>{" "}
-              {user.accountClosedAt ? "Đã đóng vĩnh viễn" : user.isActive === false ? "Đã khóa" : "Đang mở"}
-              {user.isActive === false && user.adminLock?.reason ? ` · Lý do: ${user.adminLock.reason}` : ""}
-            </p>
-            <p><span className="font-semibold">Đăng ký:</span> {user.createdAt ? new Date(user.createdAt).toLocaleString("vi-VN") : "—"}</p>
-          </div>
-          {canToggle ? (
-            <button
-              type="button"
-              onClick={toggleActive}
-              className="rounded-xl bg-violet-600 px-4 py-2 text-sm font-bold text-white"
-            >
-              {user.isActive === false ? "Mở khóa" : "Khóa tài khoản"}
-            </button>
-          ) : null}
-          {["customer", "moderator"].includes(user.role) && (
-            <button
-              type="button"
-              onClick={changeModeratorRole}
-              className="ml-3 rounded-xl border border-violet-300 px-4 py-2 text-sm font-bold text-violet-700 hover:bg-violet-50"
-            >
-              {user.role === "customer" ? "Cấp quyền Platform Moderator" : "Thu hồi quyền Platform Moderator"}
-            </button>
-          )}
-        </motion.div>
-      )}
-      {user && (
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="rounded-2xl border border-slate-200 bg-white p-6"
-        >
-          <h3 className="mb-4 text-lg font-black text-slate-900">Hành trình người dùng</h3>
-          <UserJourneyPanel userId={user._id} />
-        </motion.div>
-      )}
-    <AccountClosurePanel userId={id} />
-      {lockOpen && user ? (
-        <UserLockDialog
-          user={user}
-          onClose={() => setLockOpen(false)}
-          onLocked={(updated) => {
-            setLockOpen(false);
-            setUser({ ...user, isActive: false, adminLock: updated?.adminLock ?? { reason: "" } });
-          }}
-        />
-      ) : null}
-    </AdminPanel>
-  );
-}
+export { AdminUserDetail } from "./AdminUserDetail.jsx";
 
 /** @deprecated — dùng `AdminMentorDetail.jsx` */
 

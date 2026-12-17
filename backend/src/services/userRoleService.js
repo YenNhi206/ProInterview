@@ -55,7 +55,7 @@ export async function setRoleByAdmin(adminId, targetUserId, newRole) {
   // Khóa ở trang Cố vấn trước (giống khóa tài khoản ở trang Người dùng).
   if (target.role === "mentor" && r !== "mentor") {
     const m = await Mentor.findOne({ userId: target._id }).select("_id isVerified isActive status").lean();
-    if (m && m.isVerified && m.isActive !== false && m.status === "active") {
+    if (m && m.isVerified && m.isActive !== false && (m.status ?? "active") === "active") {
       return {
         ok: false,
         status: 409,
