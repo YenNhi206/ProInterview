@@ -39,8 +39,8 @@ import {
 import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 
 const STATUS_STYLE = {
-  approved: "bg-emerald-500/10 text-emerald-400",
-  pending_review: "bg-amber-500/10 text-amber-400",
+  approved: "border border-[#93f72b]/40 bg-[#93f72b]/15 text-[#93f72b] [html[data-workspace-theme=light]_&]:!border-[#7fd925]/60 [html[data-workspace-theme=light]_&]:!bg-[#ecfccb] [html[data-workspace-theme=light]_&]:!text-[#365314]",
+  pending_review: "border border-[#8037f4]/35 bg-[#8037f4]/15 text-[#c4b5fd] [html[data-workspace-theme=light]_&]:!border-[#d6c9fa] [html[data-workspace-theme=light]_&]:!bg-[#efe9fc] [html[data-workspace-theme=light]_&]:!text-[#6d28d9]",
   rejected: "bg-rose-500/10 text-rose-400",
   draft: "bg-slate-700/50 text-slate-400",
   archived: "bg-slate-800 text-slate-500",
@@ -316,7 +316,7 @@ function RubricEditorModal({ rubric, framework, onClose, onSaved }) {
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Tiêu chí</span>
-                <span className={`rounded px-2 py-0.5 text-xs font-bold ${total === 100 ? "bg-emerald-500/10 text-emerald-400" : "bg-rose-500/10 text-rose-400"}`}>
+                <span className={`rounded px-2 py-0.5 text-xs font-bold ${total === 100 ? "border border-[#93f72b]/40 bg-[#93f72b]/15 text-[#93f72b] [html[data-workspace-theme=light]_&]:!border-[#7fd925]/60 [html[data-workspace-theme=light]_&]:!bg-[#ecfccb] [html[data-workspace-theme=light]_&]:!text-[#365314]" : "bg-rose-500/10 text-rose-400"}`}>
                   Tổng: {total}% / 100%
                 </span>
               </div>
@@ -374,7 +374,7 @@ function RubricEditorModal({ rubric, framework, onClose, onSaved }) {
                       <button type="button" data-button-surface="none" onClick={() => toggleLevels(idx)} aria-expanded={open} className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-[11px] font-semibold text-slate-300">
                         <span>
                           Mô tả thang 0–5{" "}
-                          <span className={missing.length ? "text-amber-400" : "text-emerald-400"}>
+                          <span className={missing.length ? "text-[#c4b5fd] [html[data-workspace-theme=light]_&]:!text-[#6d28d9]" : "text-[#93f72b] [html[data-workspace-theme=light]_&]:!text-[#365314]"}>
                             {missing.length ? `(còn thiếu ${missing.length} mức)` : "(đủ 6 mức)"}
                           </span>
                         </span>

@@ -1229,11 +1229,17 @@ export function CourseLearning() {
       <header className="z-30 flex min-h-14 shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-900 sm:px-4">
         <div className="min-w-0 flex-1 py-0.5">
           <nav className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 mb-0.5">
-            <Link to="/courses" className="hover:text-slate-900 dark:hover:text-white transition-colors">
-              Khóa học
-            </Link>
+            {getUser()?.role === "moderator" ? (
+              <Link to="/moderator/courses" className="hover:text-slate-900 dark:hover:text-white transition-colors">
+                Duyệt khóa học
+              </Link>
+            ) : (
+              <Link to="/courses" className="hover:text-slate-900 dark:hover:text-white transition-colors">
+                Khóa học
+              </Link>
+            )}
             <span className="text-slate-400 dark:text-slate-600">›</span>
-            <Link to={`/courses/${id}`} className="hover:text-slate-900 dark:hover:text-white transition-colors truncate max-w-[160px] sm:max-w-xs">
+            <Link to={`/courses/${id}${getUser()?.role === "moderator" ? "?adminPreview=1" : ""}`} className="hover:text-slate-900 dark:hover:text-white transition-colors truncate max-w-[160px] sm:max-w-xs">
               {course.title}
             </Link>
             <span className="text-slate-400 dark:text-slate-600">›</span>

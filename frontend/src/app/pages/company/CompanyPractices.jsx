@@ -256,7 +256,7 @@ export function CompanyPracticeDetail() {
         <p className="text-sm text-slate-400">{PRACTICE_STATUS[practice.status]} · {formatVnd(practice.totalAmount)} trọn gói · Công ty nhận {formatVnd(practice.companyNetTotal)}</p>
       </div>
       {state.error && <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200" role="alert">{state.error}</div>}
-      {state.notice && <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-200" role="status"><CheckCircle2 className="mr-1 inline size-4" />{state.notice}</div>}
+      {state.notice && <div className="rounded-xl border border-[#93f72b]/40 bg-[#93f72b]/15 p-3 text-sm text-[#93f72b] [html[data-workspace-theme=light]_&]:!border-[#7fd925]/60 [html[data-workspace-theme=light]_&]:!bg-[#ecfccb] [html[data-workspace-theme=light]_&]:!text-[#365314]" role="status"><CheckCircle2 className="mr-1 inline size-4" />{state.notice}</div>}
 
       <section className={card}>
         <h2 className="mb-2 font-bold text-white">Ứng viên đã đồng ý chia sẻ</h2>

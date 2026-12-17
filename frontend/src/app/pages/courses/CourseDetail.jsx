@@ -17,6 +17,8 @@ import {
   COURSE_DETAIL_SHELL_MAX,
 } from "../../components/layout/customerShellLayout";
 import {
+  clearAdminCourseReturnPath,
+  getAdminCourseReturnPath,
   isAdminCoursePreviewMode,
 } from "../../utils/admin/adminCoursePreview.js";
 import {
@@ -148,7 +150,17 @@ export function CourseDetail() {
   /* Mentors never buy/enroll; the owner manages the course instead. */
   const canTakeStudentActions = !isMentorViewer && !isStoppedSelling;
   const isAdminViewer = currentUser?.role === "admin";
-  const adminPreviewMode = isAdminViewer && isAdminCoursePreviewMode(searchParams);
+  const isModeratorViewer = currentUser?.role === "moderator";
+  const isStaffViewer = isAdminViewer || isModeratorViewer;
+  const adminPreviewMode = isStaffViewer && isAdminCoursePreviewMode(searchParams);
+  const savedReturn = getAdminCourseReturnPath();
+  const staffReturnPath = isModeratorViewer
+    ? savedReturn.startsWith("/moderator")
+      ? savedReturn
+      : "/moderator/courses"
+    : savedReturn.startsWith("/admin")
+      ? savedReturn
+      : "/admin";
 
   const handleEnroll = async () => {
     if (!id || !course) return;
@@ -215,10 +227,13 @@ export function CourseDetail() {
           <p className="mb-6 text-sm text-slate-300">Khóa học không tồn tại hoặc đã bị ẩn.</p>
           <button
             type="button"
-            onClick={() => navigate("/courses")}
+            onClick={() => {
+              if (isStaffViewer) clearAdminCourseReturnPath();
+              navigate(isStaffViewer ? staffReturnPath : "/courses");
+            }}
             className="rounded-2xl bg-gradient-to-r from-violet-600 to-indigo-600 px-6 py-3 font-semibold text-white shadow-lg shadow-violet-500/25 hover:from-violet-500 hover:to-indigo-500 transition-all cursor-pointer"
           >
-            Khám phá khóa học
+            {isModeratorViewer ? "Quay lại Duyệt khóa học" : isAdminViewer ? "Quay lại Quản trị" : "Khám phá khóa học"}
           </button>
         </div>
       </div>
@@ -267,12 +282,26 @@ export function CourseDetail() {
           <motion.div
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="flex flex-col gap-3 rounded-2xl border border-violet-400/30 bg-violet-950/40 p-4 text-violet-200 sm:flex-row sm:items-center sm:justify-between backdrop-blur-md"
+            className="flex flex-col gap-3 rounded-2xl border border-[#8037f4]/35 bg-[#8037f4]/15 p-4 text-violet-100 sm:flex-row sm:items-center sm:justify-between backdrop-blur-md [html[data-workspace-theme=light]_&]:!border-[#d6c9fa] [html[data-workspace-theme=light]_&]:!bg-[#efe9fc] [html[data-workspace-theme=light]_&]:!text-[#23252f]"
           >
             <p className="text-sm">
-              <span className="font-bold text-white">Preview admin</span>: Đây là trang marketplace học viên thấy
-              (chưa mua khóa học nên chỉ xem mô tả / danh sách bài, không vào phòng học đầy đủ).
+              <span className="font-bold text-white [html[data-workspace-theme=light]_&]:!text-[#6d28d9]">
+                {isModeratorViewer ? "Xem trước trang học viên" : "Preview admin"}
+              </span>
+              : Đây là giao diện học viên nhìn thấy (chỉ xem mô tả và danh sách bài).
             </p>
+            <button
+              type="button"
+              data-button-surface="none"
+              onClick={() => {
+                clearAdminCourseReturnPath();
+                navigate(staffReturnPath);
+              }}
+              className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-[#b8ff78] bg-[#93f72b] px-4 py-2 text-xs font-bold text-[#131f00] transition hover:bg-[#a8ff4e] [html[data-workspace-theme=light]_&]:!border-[#7fd925]"
+            >
+              <ArrowLeft className="size-3.5" />
+              <span>{isModeratorViewer ? "Quay lại Duyệt khóa học" : "Quay lại Quản trị"}</span>
+            </button>
           </motion.div>
         ) : null}
 
@@ -288,14 +317,17 @@ export function CourseDetail() {
               transition={{ duration: 0.5 }}
               className="border-b border-white/10 pb-8 pt-2"
             >
-              {/* Breadcrumb — mentors view this page read-only, so no catalog link */}
+              {/* Breadcrumb — mentors view this page read-only; moderator/admin return to their course workspace */}
               {!isMentorViewer ? (
                 <nav className="mb-4 flex flex-wrap items-center gap-2 text-sm sm:text-base font-medium text-slate-300 [html[data-workspace-theme=light]_&]:text-[#5b5772]">
                   <Link
-                    to="/courses"
-                    className="hover:text-white transition-colors"
+                    to={isStaffViewer ? staffReturnPath : "/courses"}
+                    onClick={() => {
+                      if (isStaffViewer) clearAdminCourseReturnPath();
+                    }}
+                    className="hover:text-white transition-colors [html[data-workspace-theme=light]_&]:hover:text-[#6d28d9]"
                   >
-                    Khóa học
+                    {isModeratorViewer ? "Duyệt khóa học" : isAdminViewer ? "Quản trị" : "Khóa học"}
                   </Link>
                   <span className="text-slate-500 [html[data-workspace-theme=light]_&]:text-slate-400">›</span>
                   <span className="text-slate-100 font-semibold truncate max-w-lg [html[data-workspace-theme=light]_&]:text-[#1a1b23]">{course.title}</span>

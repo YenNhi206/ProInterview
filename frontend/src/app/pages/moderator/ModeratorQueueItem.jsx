@@ -29,7 +29,7 @@ const inputClass = "w-full rounded-xl border border-slate-200 bg-white px-3 py-2
 const ACTIONS = [
   { id: "override_score", label: "Chấm lại điểm" },
   { id: "edit_question", label: "Sửa câu hỏi", needsQuestion: true },
-  { id: "deprecate_question", label: "Khai tử câu hỏi", needsQuestion: true },
+  { id: "deprecate_question", label: "Ngừng dùng câu hỏi", needsQuestion: true },
   { id: "dismiss", label: "Bác bỏ (giữ nguyên)" },
 ];
 

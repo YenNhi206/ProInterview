@@ -55,7 +55,7 @@ import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 
 const STATUS_STYLE = {
   draft: "bg-slate-700/50 text-slate-300",
-  published: "bg-emerald-500/10 text-emerald-400",
+  published: "border border-[#93f72b]/40 bg-[#93f72b]/15 text-[#93f72b] [html[data-workspace-theme=light]_&]:!border-[#7fd925]/60 [html[data-workspace-theme=light]_&]:!bg-[#ecfccb] [html[data-workspace-theme=light]_&]:!text-[#365314]",
   hidden: "bg-rose-500/10 text-rose-400",
   closed: "bg-slate-500/15 text-slate-400",
 };

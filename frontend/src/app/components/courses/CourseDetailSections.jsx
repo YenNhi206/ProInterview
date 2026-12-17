@@ -184,7 +184,7 @@ export function CoursePurchaseCard({
         <div className="w-full">
           {price === 0 ? (
             <div className="flex items-center gap-2.5">
-              <span className="rounded-full bg-lime-100 border border-lime-300 text-lime-800 [html:not([data-workspace-theme=light])_&]:bg-[#93f72b]/20 [html:not([data-workspace-theme=light])_&]:border-[#93f72b]/40 [html:not([data-workspace-theme=light])_&]:text-[#93f72b] px-3.5 py-1 text-xs font-black uppercase tracking-wider shadow-sm">
+              <span className="rounded-full border border-[#93f72b]/40 bg-[#93f72b]/20 text-[#93f72b] [html[data-workspace-theme=light]_&]:!bg-[#ecfccb] [html[data-workspace-theme=light]_&]:!border-[#7fd925]/60 [html[data-workspace-theme=light]_&]:!text-[#365314] px-3.5 py-1 text-xs font-black uppercase tracking-wider shadow-sm">
                 Miễn phí
               </span>
               <span className="text-xs text-slate-400 [html[data-workspace-theme=light]_&]:text-[#6b6785]">Trọn đời khóa học</span>
@@ -195,7 +195,7 @@ export function CoursePurchaseCard({
                 {formatCoursePrice(displayPrice)}
               </span>
               {perkDiscountAmount > 0 && (
-                <span className="text-xs font-bold text-lime-800 bg-lime-100 border border-lime-300 [html:not([data-workspace-theme=light])_&]:text-[#93f72b] [html:not([data-workspace-theme=light])_&]:bg-[#93f72b]/15 [html:not([data-workspace-theme=light])_&]:border-[#93f72b]/30 px-2.5 py-1 rounded-full">
+                <span className="text-xs font-bold border border-[#93f72b]/35 bg-[#93f72b]/15 text-[#93f72b] [html[data-workspace-theme=light]_&]:!text-[#365314] [html[data-workspace-theme=light]_&]:!bg-[#ecfccb] [html[data-workspace-theme=light]_&]:!border-[#7fd925]/60 px-2.5 py-1 rounded-full">
                   Ưu đãi hội viên: {formatCoursePrice(perkFinalPrice)}
                 </span>
               )}

@@ -207,8 +207,10 @@ export function AdminReviews() {
           setPage(1);
         }}
       >
-        <AdminFilterSelect value={typeFilter} onChange={setTypeFilter} options={TYPE_TABS} />
+        <AdminFilterSelect id="review-type-filter" label="Loại" value={typeFilter} onChange={setTypeFilter} options={TYPE_TABS} />
         <AdminFilterSelect
+          id="review-visibility-filter"
+          label="Hiển thị"
           value={visibilityFilter}
           onChange={setVisibilityFilter}
           options={VISIBILITY_TABS}
