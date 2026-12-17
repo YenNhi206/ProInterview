@@ -76,7 +76,7 @@ export function PendingReviewScreen({
               animate: { opacity: 1, y: 0, scale: 1 },
               transition: { duration: 0.5, ease: EASE, delay: T.card },
             })}
-        className="rounded-[20px] border border-[#ddd3f5] bg-white p-5 shadow-sm sm:p-6"
+        className="rounded-[20px] border border-white/10 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] bg-[#18113c]/80 p-5 backdrop-blur-xl sm:p-6 [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:shadow-sm"
       >
         <div className="flex flex-col items-center text-center">
           <motion.div
@@ -88,22 +88,22 @@ export function PendingReviewScreen({
                   transition: { type: "spring", stiffness: 320, damping: 18, delay: T.icon },
                 })}
             className={`flex h-14 w-14 items-center justify-center rounded-full ${
-              ready ? "bg-[#93f72b] ring-1 ring-[#7fd925]" : "bg-emerald-50 ring-1 ring-emerald-200"
+              ready ? "bg-[#93f72b] ring-1 ring-[#7fd925]" : "bg-emerald-400/15 [html[data-workspace-theme=light]_&]:bg-emerald-50 ring-1 ring-emerald-400/40 [html[data-workspace-theme=light]_&]:ring-emerald-200"
             }`}
           >
             {ready ? (
               <Sparkles className="h-7 w-7 text-[#131f00]" aria-hidden {...IS} />
             ) : (
-              <Check className="h-7 w-7 text-emerald-700" aria-hidden {...IS} />
+              <Check className="h-7 w-7 text-emerald-300 [html[data-workspace-theme=light]_&]:text-emerald-700" aria-hidden {...IS} />
             )}
           </motion.div>
           <motion.h1
             {...fadeUp(T.title)}
-            className="mt-4 font-headline text-2xl font-black text-[#23252f] sm:text-3xl"
+            className="mt-4 font-headline text-2xl font-black text-white [html[data-workspace-theme=light]_&]:text-[#23252f] sm:text-3xl"
           >
             {ready ? "Đã có kết quả phỏng vấn" : "Bạn đã hoàn thành buổi phỏng vấn"}
           </motion.h1>
-          <motion.p {...fadeUp(T.desc)} className="mt-2 max-w-md text-sm leading-relaxed text-[#5b5772]">
+          <motion.p {...fadeUp(T.desc)} className="mt-2 max-w-md text-sm leading-relaxed text-slate-300 [html[data-workspace-theme=light]_&]:text-[#5b5772]">
             {ready
               ? "Chuyên gia đã xem lại từng câu trả lời và chốt kết quả cho bạn. Xem ngay để biết điểm mạnh và những chỗ cần luyện thêm."
               : "Câu trả lời của bạn đã được lưu an toàn. Một chuyên gia đang xem lại để kết quả công bằng và chính xác hơn, nên bạn không cần ở lại trang này."}
@@ -111,12 +111,12 @@ export function PendingReviewScreen({
           {(position || durationMinutes > 0) && (
             <motion.div {...fadeUp(T.chips, 8)} className="mt-3 flex flex-wrap justify-center gap-2">
               {position && (
-                <span className="inline-flex items-center rounded-full border border-[#ddd3f5] bg-[#efe9fc] px-2.5 py-0.5 text-[11px] font-bold text-[#6d28d9]">
+                <span className="inline-flex items-center rounded-full border border-white/10 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] bg-[#8037f4]/20 [html[data-workspace-theme=light]_&]:bg-[#efe9fc] px-2.5 py-0.5 text-[11px] font-bold text-[#c4b5fd] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">
                   {position}
                 </span>
               )}
               {durationMinutes > 0 && (
-                <span className="inline-flex items-center rounded-full border border-[#ddd3f5] bg-[#f6f3fc] px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-[#5b5772]">
+                <span className="inline-flex items-center rounded-full border border-white/10 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] bg-white/[0.05] [html[data-workspace-theme=light]_&]:bg-[#f6f3fc] px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-slate-300 [html[data-workspace-theme=light]_&]:text-[#5b5772]">
                   {durationMinutes} phút
                 </span>
               )}
@@ -140,7 +140,7 @@ export function PendingReviewScreen({
                           transition: { duration: 0.35, ease: "easeOut", delay: delay + 0.2 },
                         })}
                     style={{ originY: 0 }}
-                    className="absolute left-4 top-9 h-[calc(100%-24px)] w-px bg-[#ddd3f5]"
+                    className="absolute left-4 top-9 h-[calc(100%-24px)] w-px bg-white/15 [html[data-workspace-theme=light]_&]:bg-[#ddd3f5]"
                   />
                 )}
                 <motion.span
@@ -154,12 +154,12 @@ export function PendingReviewScreen({
                       })}
                   className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
                     step.state === "done"
-                      ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"
+                      ? "bg-emerald-400/15 [html[data-workspace-theme=light]_&]:bg-emerald-50 text-emerald-300 [html[data-workspace-theme=light]_&]:text-emerald-700 ring-1 ring-emerald-400/40 [html[data-workspace-theme=light]_&]:ring-emerald-200"
                       : step.state === "ready"
                         ? "bg-[#93f72b] text-[#131f00] ring-1 ring-[#7fd925]"
                         : step.state === "current"
-                        ? "bg-[#efe9fc] text-[#6d28d9] ring-1 ring-[#6d28d9]/40"
-                        : "bg-[#f6f3fc] text-[#5b5772] ring-1 ring-[#ddd3f5]"
+                        ? "bg-[#8037f4]/20 [html[data-workspace-theme=light]_&]:bg-[#efe9fc] text-[#c4b5fd] [html[data-workspace-theme=light]_&]:text-[#6d28d9] ring-1 ring-[#c4b5fd]/40 [html[data-workspace-theme=light]_&]:ring-[#6d28d9]/40"
+                        : "bg-white/[0.05] [html[data-workspace-theme=light]_&]:bg-[#f6f3fc] text-slate-300 [html[data-workspace-theme=light]_&]:text-[#5b5772] ring-1 ring-white/15 [html[data-workspace-theme=light]_&]:ring-[#ddd3f5]"
                   }`}
                 >
                   {step.state === "done" ? (
@@ -182,20 +182,20 @@ export function PendingReviewScreen({
                       })}
                   className="min-w-0 flex-1 pb-1 pt-1"
                 >
-                  <p className="inline-flex items-center gap-2 text-sm font-bold text-[#23252f]">
+                  <p className="inline-flex items-center gap-2 text-sm font-bold text-white [html[data-workspace-theme=light]_&]:text-[#23252f]">
                     {step.title}
                     {step.state === "current" && (
-                      <span className="rounded-full border border-[#ddd3f5] bg-[#efe9fc] px-2 py-0.5 text-[11px] font-bold text-[#6d28d9]">
+                      <span className="rounded-full border border-white/10 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] bg-[#8037f4]/20 [html[data-workspace-theme=light]_&]:bg-[#efe9fc] px-2 py-0.5 text-[11px] font-bold text-[#c4b5fd] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">
                         Đang diễn ra
                       </span>
                     )}
                     {step.state === "ready" && (
-                      <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
+                      <span className="rounded-full border border-emerald-400/40 [html[data-workspace-theme=light]_&]:border-emerald-200 bg-emerald-400/15 [html[data-workspace-theme=light]_&]:bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-300 [html[data-workspace-theme=light]_&]:text-emerald-700">
                         Mới
                       </span>
                     )}
                   </p>
-                  <p className="mt-0.5 text-xs font-semibold text-[#5b5772]">{step.desc}</p>
+                  <p className="mt-0.5 text-xs font-semibold text-slate-300 [html[data-workspace-theme=light]_&]:text-[#5b5772]">{step.desc}</p>
                   {step.state === "ready" && (
                     <button
                       type="button"
@@ -214,10 +214,10 @@ export function PendingReviewScreen({
         </ol>
 
         {!ready && (
-        <div className="mt-6 border-t border-[#ddd3f5] pt-5">
+        <div className="mt-6 border-t border-white/10 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] pt-5">
           <motion.p
             {...fadeUp(T.tips, 8)}
-            className="mb-3 text-xs font-black uppercase tracking-wider text-[#5b5772]"
+            className="mb-3 text-xs font-black uppercase tracking-wider text-slate-300 [html[data-workspace-theme=light]_&]:text-[#5b5772]"
           >
             Trong lúc chờ, bạn có thể
           </motion.p>
@@ -229,12 +229,12 @@ export function PendingReviewScreen({
                 data-button-surface="none"
                 onClick={() => onNavigate(to)}
                 {...fadeUp(T.tips + 0.05 + i * T.tipGap)}
-                className="flex items-start gap-3 rounded-[12px] border border-[#ddd3f5] bg-[#f6f3fc] p-3 text-left transition-colors hover:border-[#6d28d9]/40 hover:bg-[#efe9fc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6d28d9]"
+                className="flex items-start gap-3 rounded-[12px] border border-white/10 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] bg-white/[0.05] [html[data-workspace-theme=light]_&]:bg-[#f6f3fc] p-3 text-left transition-colors hover:border-[#c4b5fd]/50 [html[data-workspace-theme=light]_&]:hover:border-[#6d28d9]/40 hover:bg-white/10 [html[data-workspace-theme=light]_&]:hover:bg-[#efe9fc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6d28d9]"
               >
-                <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[#8037f4]" aria-hidden {...IS} />
+                <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[#c4b5fd] [html[data-workspace-theme=light]_&]:text-[#8037f4]" aria-hidden {...IS} />
                 <span>
-                  <span className="block text-sm font-bold text-[#23252f]">{title}</span>
-                  <span className="mt-0.5 block text-xs font-semibold text-[#5b5772]">{desc}</span>
+                  <span className="block text-sm font-bold text-white [html[data-workspace-theme=light]_&]:text-[#23252f]">{title}</span>
+                  <span className="mt-0.5 block text-xs font-semibold text-slate-300 [html[data-workspace-theme=light]_&]:text-[#5b5772]">{desc}</span>
                 </span>
               </motion.button>
             ))}
@@ -245,13 +245,13 @@ export function PendingReviewScreen({
         {ready ? (
           <motion.div
             {...fadeUp(T.readyActions, 8)}
-            className="mt-6 flex flex-col-reverse gap-3 border-t border-[#ddd3f5] pt-5 sm:flex-row sm:justify-end"
+            className="mt-6 flex flex-col-reverse gap-3 border-t border-white/10 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] pt-5 sm:flex-row sm:justify-end"
           >
             <button
               type="button"
               data-button-surface="none"
               onClick={() => onNavigate("/dashboard")}
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-[#ddd3f5] bg-white px-5 text-sm font-bold text-[#23252f] transition-colors hover:bg-[#efe9fc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6d28d9]"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-white/10 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] bg-white/5 [html[data-workspace-theme=light]_&]:bg-white px-5 text-sm font-bold text-white [html[data-workspace-theme=light]_&]:text-[#23252f] transition-colors hover:bg-white/10 [html[data-workspace-theme=light]_&]:hover:bg-[#efe9fc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6d28d9]"
             >
               Về trang tổng quan
             </button>
@@ -274,7 +274,7 @@ export function PendingReviewScreen({
             type="button"
             data-button-surface="none"
             onClick={() => onNavigate("/interview")}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-[#ddd3f5] bg-white px-5 text-sm font-bold text-[#23252f] transition-colors hover:bg-[#efe9fc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6d28d9]"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-white/10 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] bg-white/5 [html[data-workspace-theme=light]_&]:bg-white px-5 text-sm font-bold text-white [html[data-workspace-theme=light]_&]:text-[#23252f] transition-colors hover:bg-white/10 [html[data-workspace-theme=light]_&]:hover:bg-[#efe9fc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6d28d9]"
           >
             Phỏng vấn buổi khác
           </button>

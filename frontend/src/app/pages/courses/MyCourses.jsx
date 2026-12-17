@@ -502,7 +502,7 @@ export function MyCourses() {
           >
             {/* Apple & Uiverse-style Floating Glass Segmented Dock */}
             <div
-              className="relative flex items-center p-1 sm:p-1.5 rounded-2xl border border-white/15 bg-gradient-to-b from-[#1c183d]/85 via-[#14122e]/90 to-[#0e0c24]/95 shadow-[0_8px_32px_rgba(5,3,20,0.5),inset_0_1px_1px_rgba(255,255,255,0.12)] backdrop-blur-2xl w-full sm:w-auto [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-none [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:shadow-sm"
+              className="relative flex items-center p-1 border w-full sm:w-auto rounded-full border-white/10 bg-white/5 gap-1"
               role="tablist"
               aria-label="Lọc khóa học"
             >
@@ -519,16 +519,17 @@ export function MyCourses() {
                     tabIndex={isSelected ? 0 : -1}
                     onClick={() => setTab(item.id)}
                     onKeyDown={(event) => handleTabKeyDown(event, index)}
-                    className={`relative flex-1 sm:flex-initial px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 sm:gap-2.5 select-none outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
+                    data-on-brand={isSelected ? "" : undefined}
+                    className={`relative flex-1 sm:flex-initial px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-colors duration-200 flex items-center justify-center gap-2 sm:gap-2.5 select-none outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
                       isSelected
-                        ? "text-white font-bold [html[data-workspace-theme=light]_&]:text-[#6d28d9]"
-                        : "text-slate-400 hover:text-slate-200 hover:bg-white/[0.04] [html[data-workspace-theme=light]_&]:text-[#5b5772] [html[data-workspace-theme=light]_&]:hover:bg-[#f6f3fc] [html[data-workspace-theme=light]_&]:hover:text-[#23252f]"
+                        ? "font-bold text-white"
+                        : "text-slate-400 hover:text-white hover:bg-white/5"
                     }`}
                   >
                     {isSelected && (
                       <motion.div
                         layoutId="my-courses-segmented-dock"
-                        className="absolute inset-0 rounded-xl bg-gradient-to-b from-white/[0.18] via-white/[0.08] to-transparent border border-white/20 border-t-white/35 shadow-[0_4px_16px_rgba(0,0,0,0.45),0_1px_2px_rgba(0,0,0,0.3),inset_0_1px_1px_rgba(255,255,255,0.25)] backdrop-blur-md [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:!bg-none [html[data-workspace-theme=light]_&]:!bg-[#efe9fc] [html[data-workspace-theme=light]_&]:shadow-none"
+                        className="absolute inset-0 rounded-full bg-[#8037f4]"
                         transition={{ type: "spring", stiffness: 450, damping: 35 }}
                       />
                     )}
@@ -537,7 +538,7 @@ export function MyCourses() {
                       <span
                         className={`relative z-10 inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums transition-colors duration-200 ${
                           isSelected
-                            ? "bg-violet-400/25 text-violet-200 border border-violet-400/40 shadow-[0_0_10px_rgba(167,139,250,0.3)] [html[data-workspace-theme=light]_&]:!bg-[#8037f4] [html[data-workspace-theme=light]_&]:border-[#8037f4] [html[data-workspace-theme=light]_&]:!text-white [html[data-workspace-theme=light]_&]:shadow-none"
+                            ? "border border-white/20 bg-white/20 text-white"
                             : "bg-white/5 text-slate-400 border border-white/5 [html[data-workspace-theme=light]_&]:!bg-[#f6f3fc] [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:text-[#5b5772]"
                         }`}
                       >

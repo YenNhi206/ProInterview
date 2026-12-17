@@ -117,7 +117,7 @@ Feature 6: AI Interview Persona & Context Configuration
 
 Feature 7: AI Avatar Pipeline & Mock Interview Simulation
 
-7.1 Generate Baseline Question Set (SHRM & DDI Grounded)
+7.1 Build Interview Plan from the Approved Role Script (SHRM & DDI Grounded)
 
 7.2 Fetch Pre-Rendered Avatar Video from Redis Cache
 
@@ -131,7 +131,7 @@ Feature 7: AI Avatar Pipeline & Mock Interview Simulation
 
 7.7 Transcribe Candidate Spoken Response (Real-Time STT)
 
-7.8 Generate Context-Aware Adaptive Follow-up Question
+7.8 Select an Approved Probe Question (Pro)
 
 7.9 Complete Interview Session & Trigger Evaluation Pipeline
 
@@ -686,7 +686,7 @@ Table 3.1.2: Screen Descriptions
 | 17 | AI Interview | Interview Landing | Introduction, plan quota and entry to trial or full interview. |
 | 18 | AI Interview | Trial Interview, Trial Done | Baseline 3-question practice and its summary. |
 | 19 | AI Interview | Interviewer Selection | Choose male or female AI interviewer; link CV/JD. |
-| 20 | AI Interview | Interview Room | Avatar video, countdown timer, recording, live transcript and follow-up questions. |
+| 20 | AI Interview | Interview Room | Avatar video, countdown timer, recording, live transcript, silence prompts and approved probe questions (Pro). |
 | 21 | AI Interview | Interview Feedback | Scores, per-question evaluation, behavioural metrics, red flags, recommendations. |
 | 22 | Mentor | Mentor List | Search and filter mentors. |
 | 23 | Mentor | Mentor Profile | Mentor details, services, available slots, reviews. |
@@ -769,12 +769,12 @@ Table 3.1.4: Non-Screen Functions
 | 2 | Authentication | Email Delivery | Sends verification, password reset, booking and payment emails via SMTP. |
 | 3 | Subscription | Plan Expiry & Quota Reset | On each quota check, downgrades expired plans to Free and resets monthly CV and interview usage when the reset date is reached. |
 | 4 | CV Analysis | CV-JD Analyzer Service | Python FastAPI service that parses CV/JD (PDF/DOCX, with OCR fallback), extracts skills, calculates match scores and generates suggestions using an LLM. |
-| 5 | AI Interview | Question Generation | Generates personalised interview questions from CV/JD using an LLM, grounded in SHRM/DDI competencies (layers: theory, project, behaviour). |
-| 6 | AI Interview | Follow-up Generation | Generates adaptive follow-up questions from the candidate’s transcript. |
-| 7 | AI Interview | Avatar Video Generation & Cache | Generates interviewer speech (ElevenLabs) and lip-synced video (D-ID); caches videos by question hash in Redis; pre-generates baseline question videos; circuit breaker on D-ID failures. |
+| 5 | AI Interview | Interview Plan | Builds the session plan from the role's approved script: picks approved bank questions by skills matched in CV/JD and by salary band; no LLM call generates questions from session creation to the end. The LLM only drafts bank questions outside the interview for Platform Moderator review. |
+| 6 | AI Interview | Probe Selection | For Pro sessions, the LLM classifies an answer and picks one of 5 approved probe questions or none; it never writes a new question. |
+| 7 | AI Interview | Avatar Video Generation & Cache | Generates interviewer speech (ElevenLabs) and lip-synced video (D-ID); caches videos by question hash in Redis; pre-renders videos for baseline (trial), approved company and approved bank questions (`warmup:*-videos`); circuit breaker per provider (D-ID or ElevenLabs, `AVATAR_PROVIDER`). |
 | 8 | AI Interview | Speech-to-Text | Transcribes recorded answers via AssemblyAI, falling back to browser speech recognition. |
-| 9 | AI Interview | Face & Emotion Analysis | Receives face metrics computed in the browser (MediaPipe) and one snapshot per question for emotion analysis (Hume AI or Google Vision). |
-| 10 | AI Interview | Evaluation Pipeline | Scores answers against SHRM/DDI rubric anchors and computes overall, communication, confidence, structure, content and timing scores. |
+| 9 | AI Interview | Face & Emotion Analysis | Receives face metrics computed in the browser (MediaPipe) and one snapshot per question for emotion analysis (Google Vision, only after camera consent; the image is not stored). |
+| 10 | AI Interview | Evaluation Pipeline | Drafts scores against SHRM/DDI anchors and company rubrics in the background after the session; only the Platform Moderator sees the draft, and the candidate sees the result after it is finalised. |
 | 11 | Booking | Booking Reminder Job | Sends reminders to customers and mentors before upcoming sessions. |
 | 12 | Booking | Stale Booking Sweep Job | Cancels or cleans bookings left unpaid or unconfirmed past their deadline. |
 | 13 | Booking | Video Meeting Token | Issues JaaS JWT tokens to join the meeting room of a booking. |
@@ -787,7 +787,7 @@ Table 3.1.4: Non-Screen Functions
 | 20 | System | AI Cost Ledger & Alerts | Records token and API usage cost per request; sends Slack alerts on cost or error-rate anomalies. |
 | 21 | System | Prompt Injection Guard | Detects injection attempts in user text sent to LLMs, rate-limits offenders and writes security logs. |
 | 22 | System | Admin Audit Logging | Records every administrative action with actor, target and time. |
-| 23 | Moderation | Auto-create Moderation Item | Creates a high-priority moderation item when the LLM evaluation is incomplete after retries; harvests follow-up questions into the question bank. [In progress] |
+| 23 | Moderation | Auto-create Moderation Item | Creates a high-priority moderation item when the LLM evaluation is incomplete after retries; sessions waiting for moderator review also appear in the review list. |
 
 3.1.5 Entity Relationship Diagram
 
@@ -1549,7 +1549,7 @@ Table 4.1 : External Interfaces
 | --- | --- | --- | --- | --- |
 | 1 | Google Identity Services | Sign in with Google | OAuth 2.0 ID token, verified on the server | User can sign in with email/password |
 | 2 | SMTP mail service | Transactional emails | SMTP (Nodemailer) | Error logged; user can resend |
-| 3 | LLM provider (Groq / Gemini / Anthropic) | Question generation, follow-up, evaluation, CV suggestions | HTTPS REST, OpenAI-compatible or Anthropic API | Retry; incomplete evaluations flagged; usage not charged on error |
+| 3 | LLM provider (Groq / Gemini / Anthropic) | Draft bank questions, probe selection, evaluation, CV suggestions | HTTPS REST, OpenAI-compatible or Anthropic API | Retry; incomplete evaluations flagged; usage not charged on error |
 | 4 | CV-JD Analyzer (FastAPI) | CV/JD parsing and matching | Internal HTTPS REST (multipart upload) | 502 with error detail; quota not consumed |
 | 5 | ElevenLabs | Text-to-speech | HTTPS REST | Fallback to D-ID built-in voice |
 | 6 | MediaPipe Face Landmarker | Eye contact and head pose | Runs in browser | Skipped if camera consent is not given |

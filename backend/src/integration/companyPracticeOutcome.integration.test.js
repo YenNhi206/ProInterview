@@ -81,7 +81,7 @@ describe("CP-08 ghi kết quả vòng", () => {
     const r1 = await M.CompanyPracticeRound.findById(s.rounds[0]._id).lean();
     assert.equal(r1.interviewerName, "Chị Lan");
     const net = s.rounds[0].shareAmount - s.rounds[0].platformFee;
-    assert.equal(net, 500_000 - 150_000);
+    assert.equal(net, 500_000, "công ty nhận 100% tiền vòng");
     const fin = await balance(s.company._id);
     assert.equal(fin.clearingBalance, net);
     assert.equal(fin.totalEarned, net);

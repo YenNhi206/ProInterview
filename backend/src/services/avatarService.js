@@ -114,6 +114,23 @@ function estimateAudioSeconds(buffer) {
  *
  * @returns {Promise<{buffer: Buffer, contentType: string, url: string|null, seconds: number|null}|null>}
  */
+/** ElevenLabs trả 429 khi vượt số request chạy cùng lúc của gói (Starter: 3), 5xx khi quá tải: thử lại. */
+const TTS_RETRYABLE = /\((429|5\d\d)\)/;
+const TTS_MAX_ATTEMPTS = 3;
+const ttsRetryDelayMs = () => Number(process.env.AVATAR_TTS_RETRY_MS ?? 1500);
+
+async function synthesizeWithRetry(text, voiceId) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await synthesizeSpeech(text, { voiceId });
+    } catch (err) {
+      if (attempt >= TTS_MAX_ATTEMPTS || !TTS_RETRYABLE.test(err.message)) throw err;
+      logger.warn("avatar_tts_retry", { attempt, error: err.message.slice(0, 120) });
+      await new Promise((r) => setTimeout(r, ttsRetryDelayMs() * attempt));
+    }
+  }
+}
+
 async function generateAudio(text, { gender = "female", traceId, uploadUrl }) {
   if (!isElevenLabsEnabled()) {
     logger.info("avatar_tts_provider", { provider: "did_azure", reason: "ElevenLabs voice ID not configured" });
@@ -122,7 +139,7 @@ async function generateAudio(text, { gender = "female", traceId, uploadUrl }) {
 
   try {
     const elevenLabsVoiceId = getElevenLabsVoiceId(gender);
-    const ttsResult = await synthesizeSpeech(text, { voiceId: elevenLabsVoiceId });
+    const ttsResult = await synthesizeWithRetry(text, elevenLabsVoiceId);
     if (!ttsResult) return null;
 
     let url = null;
@@ -307,6 +324,12 @@ export async function generateVideoForQuestion(questionText, opts = {}, signal) 
     if (provider.requiresAudio && !audio) {
       throw new Error(`${provider.name} cần audio ElevenLabs TTS (thiếu ELEVENLABS_VOICE_ID_* hoặc TTS lỗi).`);
     }
+    // Đã cấu hình giọng ElevenLabs mà TTS lỗi: không để D-ID đọc bằng giọng Azure. Key cache chứa voice ElevenLabs,
+    // nên video giọng Azure sẽ bị cache vĩnh viễn dưới key đó và mọi buổi sau nghe lẫn giọng. Báo lỗi để câu này
+    // rơi về giọng trình duyệt ở buổi hiện tại và được dựng lại đúng giọng ở lần sau.
+    if (!audio && isElevenLabsEnabled()) {
+      throw new Error("ElevenLabs TTS lỗi: không dựng video bằng giọng dự phòng để tránh cache sai giọng.");
+    }
 
     talkId = await timing.step("videoCreateMs", () => provider.createJob({
       imageUrl: resolvedAvatarUrl, audio, text: questionText, azureVoiceId: resolvedVoiceId,
@@ -370,6 +393,26 @@ export async function generateVideoForQuestion(questionText, opts = {}, signal) 
   return { videoUrl, fromCache: false, talkId, provider: provider.name };
 }
 
+/** Số câu dựng video cùng lúc (mặc định 3 = giới hạn đồng thời của gói ElevenLabs Starter). */
+export function pregenConcurrency() {
+  const n = Number.parseInt(process.env.AVATAR_PREGEN_CONCURRENCY ?? "", 10);
+  return Number.isInteger(n) && n > 0 ? n : 3;
+}
+
+/** Như `Promise.all(items.map(fn))` nhưng chỉ chạy tối đa `limit` phần tử cùng lúc; giữ đúng thứ tự kết quả. */
+async function mapWithConcurrency(items, limit, fn) {
+  const results = new Array(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      results[i] = await fn(items[i], i);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return results;
+}
+
 /**
  * Pre-generate video cho nhiều câu.
  *
@@ -430,7 +473,8 @@ export async function pregenerateVideos(questions, opts = {}, onProgress, signal
   if (total === 1) return [firstResult];
 
   // Ghi lỗi Q2…N vào circuit để học được cả khi Q1 trúng cache (0 lời gọi provider).
-  const remainingResults = await Promise.all(questions.slice(1).map((q) => runOne(q, { recordSuccess: false })));
+  // Chạy tối đa `pregenConcurrency()` câu cùng lúc: gói ElevenLabs Starter chỉ cho 3 request TTS đồng thời, vượt thì 429.
+  const remainingResults = await mapWithConcurrency(questions.slice(1), pregenConcurrency(), (q) => runOne(q, { recordSuccess: false }));
   return [firstResult, ...remainingResults];
 }
 

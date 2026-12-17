@@ -168,6 +168,8 @@ ensureCollection("learning_paths", {
     mentorshipRequestId: oid,
     jobPostId: oidOrNull,
     assessmentBookingId: oidOrNull,
+    // M-02 / LP-21: đánh giá đầu vào sau buổi 0đ ({ scores[], summary, frameworkVersion, recordedAt }), null khi chưa ghi
+    assessment: { bsonType: ["object", "null"] },
     status: en(...LEARNING_PATH_STATUS),
     version: num,
     totalAmount: num,

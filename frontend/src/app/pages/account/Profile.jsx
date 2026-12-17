@@ -1227,7 +1227,7 @@ export function Profile() {
                         <button
                           type="button"
                           onClick={() => toggleCvSection("mentorExtra")}
-                          className="text-xs font-bold text-white bg-gradient-to-b from-white/[0.18] via-white/[0.08] to-transparent border border-white/20 border-t-white/35 shadow-[0_4px_16px_rgba(0,0,0,0.45),0_1px_2px_rgba(0,0,0,0.3),inset_0_1px_1px_rgba(255,255,255,0.25)] backdrop-blur-md px-4 py-2 rounded-xl hover:brightness-110 active:scale-95 transition-all self-start sm:self-auto shrink-0 cursor-pointer"
+                          className="text-xs font-bold text-white bg-white/5 border border-white/10 hover:bg-white/10 px-4 py-2 rounded-full active:scale-95 transition-colors self-start sm:self-auto shrink-0 cursor-pointer"
                         >
                           {openCvSections.mentorExtra ? "Thu gọn đăng ký" : "Thiết lập mức giá"}
                         </button>

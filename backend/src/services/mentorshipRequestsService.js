@@ -145,6 +145,20 @@ export async function selectOffer(actor, requestId, offerId) {
     metadata: { mentorId: mentor._id, actionUrl: `/mentor/requests/${updated._id}` },
   }).catch(() => {});
 
+  // Mentor khác đã gửi đề nghị (còn hiệu lực) được báo là mentee đã chọn người khác, không phải chờ vô hạn.
+  const otherMentorIds = updated.offers
+    .filter((o) => o.status === "pending" && String(o._id) !== offerId)
+    .map((o) => o.mentorId);
+  if (otherMentorIds.length) {
+    const others = await Mentor.find({ _id: { $in: otherMentorIds } }).select("_id userId").lean();
+    await Promise.all(others.filter((m) => m.userId).map((m) => deliverNotification(m.userId, {
+      type: "system",
+      title: "Mentee đã chọn mentor khác",
+      body: `Nhu cầu "${updated.title || updated.position || "mentor"}" đã chọn đề nghị của mentor khác. Cảm ơn bạn đã gửi đề nghị.`,
+      metadata: { mentorId: m._id, actionUrl: `/mentor/requests/${updated._id}` },
+    }).catch(() => {})));
+  }
+
   return loadRequest(requestId);
 }
 /** Yêu cầu ứng viên tự đóng được: mọi bước trước khi trả tiền lộ trình (V4 C-07 "Review and pay"). */

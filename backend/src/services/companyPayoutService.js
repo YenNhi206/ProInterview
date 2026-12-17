@@ -14,7 +14,7 @@ import { CompanyPracticeRound } from "../models/CompanyPracticeRound.js";
 import { runInTransaction } from "../helpers/dbHelper.js";
 import { httpError } from "../utils/apiErrors.js";
 import { notifyCompanyPractice } from "./companyPracticeNotify.js";
-import { PRACTICE_EARNINGS_HOLD_DAYS } from "./companyPracticeEarningsService.js";
+import { PRACTICE_EARNINGS_HOLD_DAYS, COMPANY_PRACTICE_PLATFORM_FEE_RATE } from "./companyPracticeEarningsService.js";
 
 /** Rút tối thiểu 100.000đ (giống mentor). */
 export const COMPANY_PAYOUT_MIN = 100_000;
@@ -35,7 +35,7 @@ function payoutDTO(p) {
 
 export async function getCompanyPracticeFinance(companyId) {
   const [company, payouts, rounds] = await Promise.all([
-    Company.findById(companyId).select("name practiceFeeRate payoutAccount finance").lean(),
+    Company.findById(companyId).select("name payoutAccount finance").lean(),
     PayoutRequest.find({ companyId }).sort({ createdAt: -1 }).limit(50).lean(),
     CompanyPracticeRound.find({ companyId, companyEarningsCreditedAt: { $ne: null } })
       .sort({ companyEarningsCreditedAt: -1 })
@@ -46,7 +46,7 @@ export async function getCompanyPracticeFinance(companyId) {
   if (!company) throw httpError(404, "Không tìm thấy công ty.");
   const f = company.finance ?? {};
   return {
-    practiceFeeRate: company.practiceFeeRate ?? 0.3,
+    practiceFeeRate: COMPANY_PRACTICE_PLATFORM_FEE_RATE,
     holdDays: PRACTICE_EARNINGS_HOLD_DAYS,
     minPayout: COMPANY_PAYOUT_MIN,
     balances: {

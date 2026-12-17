@@ -121,6 +121,8 @@ function ReviewStarFilters({ active, onChange }) {
           <button
             key={item.key}
             type="button"
+            data-button-surface="none"
+            aria-pressed={isActive}
             onClick={() => onChange(item.stars)}
             className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all cursor-pointer ${
               isActive
@@ -359,6 +361,7 @@ export function MentorReviewsSection({ realReviews, reviewSummary, compactTitle 
           {canLoadMore ? (
             <button
               type="button"
+              data-button-surface="none"
               onClick={() => setVisibleCount((n) => n + REVIEW_PAGE_SIZE)}
               className="mx-auto mt-5 flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2 text-xs sm:text-sm font-semibold text-violet-300 hover:text-white hover:bg-white/[0.08] transition-all cursor-pointer"
             >
