@@ -70,7 +70,7 @@
     "warmup:interview-videos": "node src/scripts/warmupInterviewBankVideos.js",
     "warmup:interview-videos:dry": "node src/scripts/warmupInterviewBankVideos.js --dry-run",
     "test": "npm run test:node && npm run test:dto && npm run test:python-cv",
-    "test:node": "node --test src/utils/vnMoneyWords.test.js --test-concurrency=1 \"src/**/*.test.js\"",
+    "test:node": "node --import ./src/test_helpers/testTmpDir.js --test src/utils/vnMoneyWords.test.js --test-concurrency=1 \"src/**/*.test.js\"",
     "test:cart": "node --test src/integration/cart-booking-sweep.integration.test.js",
     "test:payments": "node --test src/integration/payments-transfer.integration.test.js",
     "test:python-cv": "cd ../cv_jd_matching && python -m unittest discover -s tests -p test_*.py -v",

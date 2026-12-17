@@ -1,6 +1,9 @@
 # dependencies
 node_modules/
 
+# thư mục tạm của test (src/test_helpers/testTmpDir.js)
+.tmp-test/
+
 # environment
 .env
 .env.*
