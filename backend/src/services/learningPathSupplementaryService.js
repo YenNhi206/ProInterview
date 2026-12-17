@@ -20,6 +20,7 @@ import { Payment } from "../models/Payment.js";
 import { Report } from "../models/Report.js";
 import { User } from "../models/User.js";
 import { httpError } from "../utils/apiErrors.js";
+import { assertPaidMeetingReady } from "./jaasService.js";
 import { generatePiOrderRef } from "../utils/orderRef.js";
 import { newPaymentExpiresAt, transferPaymentExpiryMeta } from "../utils/transferPaymentExpiry.js";
 import { runInTransaction } from "../helpers/dbHelper.js";
@@ -102,6 +103,7 @@ export async function checkoutSupplementarySession(actor, pathId, sessionId, _re
   if (session.status !== "pending_payment") throw httpError(409, "Buổi bổ sung này đã được thanh toán hoặc đã huỷ.");
   const amount = Number(session.shareAmount);
   if (!Number.isInteger(amount) || amount <= 0) throw httpError(409, "Giá buổi bổ sung không hợp lệ. Liên hệ hỗ trợ.");
+  assertPaidMeetingReady();
 
   let payment = await Payment.findOne(ledgerFilter(session._id));
   if (payment) {

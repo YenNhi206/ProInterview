@@ -64,6 +64,21 @@ function planInputOf(body = {}) {
 }
 
 /**
+ * Trả 1 lượt phỏng vấn đã trừ khi tạo buổi thất bại. Chỉ trả khi quota chưa được làm mới (cùng `resetAt`)
+ * và không xuống dưới 0, giống `interviewSessionCleanupService`.
+ */
+async function refundInterviewQuota(userId, resetAt) {
+  try {
+    await User.updateOne(
+      { _id: userId, "quota.resetAt": resetAt, "quota.interviewUsed": { $gt: 0 } },
+      { $inc: { "quota.interviewUsed": -1 } },
+    );
+  } catch (err) {
+    logger.error("interview_quota_refund_failed", { userId: String(userId), error: err?.message });
+  }
+}
+
+/**
  * IV-08: tạo buổi theo kịch bản. Dựng kế hoạch trước, chỉ trừ lượt khi kế hoạch hợp lệ.
  * `questionsAllowed` = số câu của kế hoạch (gói đã quyết định số câu, không theo quota `interviewQuestionsAllowed`).
  */
@@ -86,35 +101,42 @@ async function createPlannedSession(req, res) {
   );
   if (!user) return res.status(403).json({ success: false, error: "Bạn đã hết lượt phỏng vấn thử miễn phí." });
 
-  const session = await InterviewSession.create({
-    userId,
-    hrGender,
-    questionsAllowed: questions.length,
-    status: "in_progress",
-    // IV-11: kết quả do moderator chốt; AI chấm nháp khi buổi hoàn thành.
-    evaluationStatus: "awaiting_ai",
-    planAtTime: user.plan,
-    quotaCharge: { resetAt: user.quota?.resetAt ?? null },
-    questions,
-    // IV-18: ngưỡng im lặng lấy lúc tạo buổi, buổi đang chạy không đổi theo cấu hình mới.
-    // IV-15: câu đào sâu đã duyệt chỉ cho gói Pro, tắt được bằng `INTERVIEW_PROBES_ENABLED=false`.
-    plan: {
-      ...plan,
-      silence: await getInterviewSilenceSettings(),
-      probesEnabled: plan.tier === "pro" && probesEnabledByFlag(),
-    },
-    companyQuestions,
-    // Phân tích cũ (few-shot, admin analytics) nhóm theo key phỏng vấn (`interviewRole`), không theo key vị trí.
-    competencyProfile: {
-      roleCategory: getRoleCategory(plan.roleCategory)?.interviewRole ?? plan.roleCategory,
-      competencyIds: [...new Set(questions.map((q) => q.competencyId).filter(Boolean))],
-      competencyCoverage: [],
-      detectedFromText: [],
-      generatedAt: new Date().toISOString(),
-    },
-    inferredRole: sessionRoleLabel(req.body?.inferredRole, req.body?.position) || roleCategoryName(plan.roleCategory),
-    inferredSeniority: "fresher",
-  });
+  // Lượt đã trừ ở trên: tạo buổi lỗi thì hoàn lại, vì không có buổi nào để job dọn dẹp (N-07) hoàn sau.
+  let session;
+  try {
+    session = await InterviewSession.create({
+      userId,
+      hrGender,
+      questionsAllowed: questions.length,
+      status: "in_progress",
+      // IV-11: kết quả do moderator chốt; AI chấm nháp khi buổi hoàn thành.
+      evaluationStatus: "awaiting_ai",
+      planAtTime: user.plan,
+      quotaCharge: { resetAt: user.quota?.resetAt ?? null },
+      questions,
+      // IV-18: ngưỡng im lặng lấy lúc tạo buổi, buổi đang chạy không đổi theo cấu hình mới.
+      // IV-15: câu đào sâu đã duyệt chỉ cho gói Pro, tắt được bằng `INTERVIEW_PROBES_ENABLED=false`.
+      plan: {
+        ...plan,
+        silence: await getInterviewSilenceSettings(),
+        probesEnabled: plan.tier === "pro" && probesEnabledByFlag(),
+      },
+      companyQuestions,
+      // Phân tích cũ (few-shot, admin analytics) nhóm theo key phỏng vấn (`interviewRole`), không theo key vị trí.
+      competencyProfile: {
+        roleCategory: getRoleCategory(plan.roleCategory)?.interviewRole ?? plan.roleCategory,
+        competencyIds: [...new Set(questions.map((q) => q.competencyId).filter(Boolean))],
+        competencyCoverage: [],
+        detectedFromText: [],
+        generatedAt: new Date().toISOString(),
+      },
+      inferredRole: sessionRoleLabel(req.body?.inferredRole, req.body?.position) || roleCategoryName(plan.roleCategory),
+      inferredSeniority: "fresher",
+    });
+  } catch (err) {
+    await refundInterviewQuota(userId, user.quota?.resetAt ?? null);
+    throw err;
+  }
   // Ngân hàng câu: số lần áp dụng, lần cuối, buổi mẫu (trang /moderator/questions tab "Đã áp dụng").
   await recordQuestionUsage(session);
   logger.info("interview_session_planned", {
