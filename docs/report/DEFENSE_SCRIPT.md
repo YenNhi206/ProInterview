@@ -7,7 +7,7 @@
 | 1 | Seed dữ liệu demo lên production | Từ máy cá nhân (`NODE_ENV` khác `production`, `_devOnlyGuard.js` chặn nếu là production): `$env:TARGET_MONGO_URI="<URI production>"; npm run seed:demo-staging; Remove-Item Env:TARGET_MONGO_URI` trong `backend/` | Log kết thúc `Hoàn tất`; chạy lại không tạo bản trùng |
 | 2 | Seed khóa học cho Tour nhanh | Cùng cách đặt `TARGET_MONGO_URI`: `npm run seed:samples` | `/courses` có khóa của `mentor.frontend@dev.local` và các mentor mẫu khác (mật khẩu `Dev123456`) |
 | 3 | Đánh thức backend Render (gói free, ngủ sau 15 phút) | Mở `https://prointerview-backend.onrender.com/api/health`; lặp lại 5 phút trước giờ demo | Trả `success: true`, MongoDB `connected` |
-| 4 | Làm nóng video avatar 3 câu baseline | `npm run warmup:baseline-videos` (đặt `TARGET_MONGO_URI` và biến Redis/Cloudinary/D-ID của production) | Log báo đủ 3 câu × 2 giới tính đã có link Cloudinary |
+| 4 | Làm nóng video avatar: 3 câu baseline (phỏng vấn thử) và câu ngân hàng đã duyệt (phỏng vấn theo kịch bản, IV-19) | `npm run warmup:baseline-videos`, rồi `npm run warmup:interview-videos:dry` để đếm và `npm run warmup:interview-videos` (đặt `TARGET_MONGO_URI` và biến Redis/Cloudinary/D-ID của production) | Log baseline báo đủ 3 câu × 2 giới tính có link Cloudinary; chạy lại bản `:dry` của `interview-videos` báo 0 video cần render |
 | 5 | Làm nóng video câu doanh nghiệp đã duyệt | `npm run warmup:company-videos:dry` để đếm, rồi `npm run warmup:company-videos` | Số câu cần render về 0 khi chạy lại bản `:dry` |
 | 6 | Kiểm service Python CV/JD | Mở `<CV_ANALYZER_URL>/health` | Trả 200. Nếu lỗi: `/api/cv/analyze*` trả 503, bỏ phần best-fit ở B3 |
 | 7 | Kiểm JaaS | Mở phòng một buổi bất kỳ (ví dụ vòng luyện seed `QA: seed buổi 08:00–09:00`); xem domain phòng là `8x8.vc` | Nếu thấy `meet.jit.si` thì thiếu `JAAS_*` trên Render: phòng bị cắt sau ~5 phút, không vào phòng khi demo |
@@ -37,7 +37,7 @@ Tài khoản (mật khẩu seed `Password123!`):
 |:--|:--|:--|:--|:--|:--|:--|:--|
 | C-01 | Đăng ký, đăng nhập | Candidate | `/api/auth/register, login, google, refresh` | `/login`, `/register`, `/verify-email` | C | Demo được | Không có bước riêng; đăng nhập thấy ở đầu demo |
 | C-02 | Hồ sơ ứng viên | Candidate | `/api/profile/me`, `/me/competencies`, `/api/cvs` | `/profile`, `/cvs` | C | Demo được (B3) | "Verified" trong REQUIREMENTS vẫn CẦN CHỐT; code theo quyết định PR-06 |
-| C-03 | Phỏng vấn AI | Candidate | `/api/interviews/sessions`, `/:id/evaluate` | `/interview/room`, `/interview/feedback` | C | Demo được (B3) | Follow-up cần gói Pro |
+| C-03 | Phỏng vấn AI | Candidate | `/api/interviews/roles`, `/sessions/plan-preview`, `/sessions`, `/:id/complete` | `/interview/room`, `/interview/feedback` | C | Demo được (B3) | Câu theo kịch bản đã duyệt; câu đào sâu chỉ ở gói Pro (IV-15); điểm chỉ hiện sau khi Platform Moderator chốt (IV-12) |
 | C-04 | So CV với JD, sửa CV | Candidate | `/api/cv/analyze*`, `/api/cv/best-fit`, `/api/cvs/:id/export-pdf` | `/cv-analysis/best-fit`, `/cvs/:id/edit` | C | Demo được (B3) | Cần service Python |
 | C-05 | Xem job, ứng tuyển | Candidate | `/api/jobs`, `/:id/gap`, `/:id/apply` | `/jobs/:id`, `/my-applications` | C | Demo được (B3, B6) | |
 | C-06 | Yêu cầu mentor | Candidate | `/api/mentorship-requests`, `/:id/accept-assessment` | `/mentor-requests` | C | Demo được (B4, dữ liệu seed) | |
@@ -70,8 +70,8 @@ Tài khoản (mật khẩu seed `Password123!`):
 | CM-04 | Xem đơn | Company Moderator | `/api/company/applications` | `/company/applications/:id` | HR-F | Demo được (B6) | |
 | CM-05 | Quy trình luyện | Company Moderator | `PUT /api/company/jobs/:id/practice-program` | `/company/jobs/:id/practice` | HR-F | Demo được (B8, chỉ xem) | |
 | CM-06 | Chấm vòng, thu nhập | Company Moderator | `/practices/:id/rounds/:rid/outcome`, `/guest-link`, `/practice-finance/payouts` | `/company/practices/:id`, `/company/practice-finance` | HR-F | Demo được (B8) | |
-| AIS-01 | Sinh câu hỏi | AI | `generate-followup-questions`, `/api/company/questions/generate` | phòng phỏng vấn | C | Demo được (B3) | |
-| AIS-02 | Chấm câu trả lời | AI | `/sessions/:id/evaluate` | `/interview/feedback` | C | Demo được (B3) | Kiểm trích dẫn chỉ có ở phần chấm rubric công ty |
+| AIS-01 | Sinh câu hỏi | AI | `/api/company/questions/generate` (câu nháp ngoài buổi), `POST /api/interviews/sessions` (chọn câu đã duyệt theo kịch bản, `interviewPlanService.js`), câu đào sâu (`interviewProbeService.js`) | phòng phỏng vấn, `/moderator/questions` | C, PM | Demo được (B3) | Trong buổi không có lời gọi LLM sinh câu; `generate-followup-questions` trả 410 từ IV-09 |
+| AIS-02 | Chấm câu trả lời | AI | chấm nháp nền `runDraftEvaluation` sau `/complete`; chốt `/api/moderator/session-reviews/*` | `/moderator/session-reviews`, `/interview/feedback` | PM, C | Demo được (B3, buổi seed IV-16) | Kiểm trích dẫn chỉ có ở phần chấm rubric công ty |
 | AIS-03 | Phân tích hành vi | AI | `/sessions/:id/analyze-face` | phòng phỏng vấn, feedback | C | Demo được (B3) | |
 | AIS-04 | Avatar | AI | `/api/ai/interview/pregenerate`, `/api/ai/config` | phòng phỏng vấn | C | Demo được (D-ID) | Provider mặc định `did`; chuyển ElevenLabs chưa xong |
 | AIS-05 | Kiểm CV, so CV–JD | AI | Python `/validate`, `/best-fit` | `/cvs`, best-fit | C | Demo được (B3) | |
@@ -97,13 +97,14 @@ Mỗi điểm: vấn đề → cách giải → code → test → cho hội đ�
 
 - **Vấn đề:** LLM chấm điểm có thể bịa bằng chứng, trả mức lạ, hoặc thiếu trường. Câu của doanh nghiệp cần chấm theo tiêu chí riêng mà không làm chậm phần chấm chung.
 - **Cách giải:**
-  - Phần chấm SHRM/DDI và phần chấm rubric công ty chạy song song bằng `Promise.all`. Rubric lỗi thì chỉ ghi log, không chặn phần đánh giá chính (`controllers/interviewsController.js:877`).
+  - AI chỉ chấm **nháp**: sau khi buổi kết thúc, `runDraftEvaluation` chấm nền và ghi `aiDraftEvaluation`, chỉ Platform Moderator xem. Ứng viên, mentor, doanh nghiệp chỉ thấy `finalEvaluation` sau khi moderator chốt ở `/moderator/session-reviews` (IV-11, IV-12; đọc qua `visibleEvaluation`, `utils/sessionEvaluation.js:23`).
+  - Phần chấm SHRM/DDI và phần chấm rubric công ty chạy song song bằng `Promise.all`. Rubric lỗi thì chỉ ghi log, không chặn phần đánh giá chính (`services/interviewEvaluationService.js:162`).
   - Với **chấm rubric công ty**: trích dẫn LLM trả về được chuẩn hóa rồi tìm lại trong transcript. Không tìm thấy thì bỏ trích dẫn. Câu lưu lại là đoạn chữ cắt từ transcript, không phải chữ LLM viết (`services/rubricScoringService.js:82`). Thiếu điểm một tiêu chí thì câu đó bị đánh `failed` (`:126`).
   - Mức SHRM lạ thì để trống, hiện "Chưa đủ dữ liệu", không gán mặc định "Tốt" (AI-13).
   - Đánh giá thiếu trường sau 1 lần thử lại thì tạo `ModerationItem` loại `evaluation_incomplete` cho Platform Moderator.
   - Khóa chấm hai lần cùng lúc bằng cập nhật có điều kiện `feedbackGeneratedAt: null` (trả 429).
 - **Test:** `services/rubricScoringService.test.js` (trích dẫn thật, trích dẫn bịa, trích dẫn quá ngắn), `rubricScoring.integration.test.js`, `evaluationIncomplete.integration.test.js`.
-- **Trong demo:** B3, trang feedback: câu FPT có tên công ty, điểm từng tiêu chí và trích dẫn; câu baseline không có điểm rubric.
+- **Trong demo:** B3, trang feedback của buổi đã chốt: câu FPT có tên công ty, điểm từng tiêu chí và trích dẫn; câu không phải của doanh nghiệp không có điểm rubric.
 - **Giới hạn tự nêu:** phần chấm SHRM/DDI **không** kiểm trích dẫn. Bộ chuẩn AI-01 chỉ có 2 người chấm (Bước 7, câu 2).
 
 ### 2. Vòng cải tiến AI có backtest và rollback an toàn
@@ -161,7 +162,7 @@ Mỗi điểm: vấn đề → cách giải → code → test → cho hội đ�
 
 - **Vấn đề:** sinh video lip-sync chậm (hàng chục giây) và nhà cung cấp có thể lỗi. Link video gốc tự hết hạn.
 - **Cách giải:** video câu cố định dựng sẵn và cache; link đã mirror Cloudinary cache 180 ngày, link gốc chỉ cache 1 giờ (D-ID) hoặc 30 phút (ElevenLabs). Circuit breaker riêng từng provider: 3 lỗi liên tiếp thì mở, 5 phút sau thử lại (`services/avatarProviders/circuitBreaker.js:8`). Tầng cuối: giọng trình duyệt (Web Speech) và ảnh tĩnh.
-- **Phần làm trong capstone:** cache video câu doanh nghiệp đã duyệt (CO-06, `warmup:company-videos`); tách lớp provider và circuit breaker riêng (AI-15); tính chi phí video ElevenLabs vào `CostEvent` (AI-16); log thời gian từng bước `avatar_video_timing` (N-11).
+- **Phần làm trong capstone:** cache video câu doanh nghiệp đã duyệt (CO-06, `warmup:company-videos`); render sẵn video câu ngân hàng đã duyệt và lời dẫn cho phỏng vấn theo kịch bản (IV-19, `warmup:interview-videos`), video chỉ chứa câu, lời dẫn phát riêng; tách lớp provider và circuit breaker riêng (AI-15); tính chi phí video ElevenLabs vào `CostEvent` (AI-16); log thời gian từng bước `avatar_video_timing` (N-11).
 - **Có từ trước capstone:** pipeline TTS ElevenLabs → D-ID, cache câu baseline, chuỗi dự phòng giọng trình duyệt.
 - **Chưa xong:** chuyển sang ElevenLabs (AI-14 đang làm, AI-17 bị chặn, QA-08 chưa đo). Production vẫn chạy D-ID.
 - **Test:** `avatarProviderElevenLabs`, `avatarTiming`, `companyQuestionVideo`.
@@ -216,11 +217,11 @@ Mỗi dòng là một vấn đề trong mục Context của đơn V4.
   2. Best-fit: chọn 2 CV, dán JD → xếp hạng và khoảng thiếu.
   3. Trang job: khoảng thiếu năng lực so với `requiredCompetencies`, khối gói luyện 3 vòng.
   4. `/interview` → thẻ "Luyện theo job bạn quan tâm gần đây" chọn FPT → đồng ý camera → vào phòng; avatar đọc câu 1. Không trả lời hết; thoát.
-  5. `/dashboard` → mở buổi đã chấm của seed → trang feedback.
+  5. `/dashboard` → mở buổi **đã chốt** của seed (IV-16) → trang feedback. Buổi seed còn lại đang chờ duyệt: chỉ hiện nhãn chờ kiểm định, không có điểm.
 - **Lời nói:**
-  - Ở phòng: "Buổi có 3 câu baseline và tối đa 2 câu doanh nghiệp đã duyệt; video câu đã dựng sẵn và cache nên phát ngay. Ánh mắt và độ ổn định đầu tính trên trình duyệt; riêng cảm xúc, mỗi câu gửi một khung hình sang Google Vision, chỉ khi đã đồng ý camera, và ảnh không được lưu."
-  - Ở feedback: "Phần chấm SHRM/DDI và phần chấm rubric FPT chạy song song. Với rubric công ty, trích dẫn mà LLM đưa ra được tìm lại trong transcript, không có thật thì bị bỏ."
-- **Chỉ cho hội đồng:** câu FPT có tên công ty, điểm từng tiêu chí rubric và trích dẫn; câu baseline không có điểm rubric; mức "Chưa đủ dữ liệu" nếu có.
+  - Ở phòng: "Mọi câu lấy từ kịch bản đã duyệt của vị trí, chọn theo kỹ năng khớp CV/JD: gói Free 5 câu chấm và 1 câu kết thúc, Pro 7 và 1, cộng tối đa 2 câu doanh nghiệp đã duyệt. Trong buổi không có lời gọi LLM nào sinh câu hỏi. Video câu đã render sẵn và cache nên phát ngay. Ánh mắt và độ ổn định đầu tính trên trình duyệt; riêng cảm xúc, mỗi câu gửi một khung hình sang Google Vision, chỉ khi đã đồng ý camera, và ảnh không được lưu."
+  - Ở feedback: "AI chỉ chấm nháp; ứng viên thấy kết quả sau khi Platform Moderator duyệt và chốt. Phần chấm SHRM/DDI và phần chấm rubric FPT chạy song song. Với rubric công ty, trích dẫn mà LLM đưa ra được tìm lại trong transcript, không có thật thì bị bỏ."
+- **Chỉ cho hội đồng:** câu FPT có tên công ty, điểm từng tiêu chí rubric và trích dẫn; câu không phải của doanh nghiệp không có điểm rubric; mức "Chưa đủ dữ liệu" nếu có.
 - **Diagram:** Diagram 3 (sequence phỏng vấn → evaluate), chiếu khi mở trang feedback.
 - **Dự phòng:** avatar không phát thì hệ thống tự chuyển giọng trình duyệt + ảnh tĩnh, nói "đây là tầng dự phòng cuối" và đi tiếp; Render chậm thì phát video quay sẵn B3; service Python lỗi (503) thì bỏ best-fit.
 
@@ -305,7 +306,7 @@ Cần `seed:samples` (checklist mục 2). Mục đích: cho thấy các chức n
 
 ## Bước 6: Diagram
 
-Các diagram dưới đây vẽ theo code ở commit `e613919`.
+Các diagram dưới đây vẽ theo code ở commit `e613919`; Diagram 1 (số collection) và Diagram 3 (luồng phỏng vấn theo kịch bản IV-08 → IV-12) cập nhật theo `main` ngày 17/12/2026.
 
 ### Diagram 1. Kiến trúc tổng thể
 
@@ -319,7 +320,7 @@ flowchart LR
     BE["Express 5 API<br/>JWT + RBAC, 5 job nền"]
     PY["FastAPI CV/JD<br/>/validate /best-fit /analyze"]
   end
-  DB[("MongoDB<br/>40 collection")]
+  DB[("MongoDB<br/>44 collection")]
   RD[("Upstash Redis<br/>cache video, rate limit")]
   CL[("Cloudinary<br/>audio, video mirror, CV")]
   LLM["LLM (OpenAI-compatible /<br/>Anthropic / Gemini)"]
@@ -380,7 +381,7 @@ flowchart LR
 
 Không chiếu trong demo; để ở slide phụ, dùng khi hội đồng hỏi phạm vi.
 
-### Diagram 3. Sequence: phỏng vấn đến evaluate
+### Diagram 3. Sequence: phỏng vấn theo kịch bản đến kết quả đã chốt
 
 ```mermaid
 sequenceDiagram
@@ -391,36 +392,41 @@ sequenceDiagram
   participant GV as Google Vision
   participant LLM as LLM
   participant DB as MongoDB
+  actor PM as Platform Moderator
 
-  C->>FE: chọn job gần đây, đồng ý camera
-  FE->>BE: POST /api/interviews/sessions
-  BE->>DB: 3 câu baseline + ≤ 2 câu doanh nghiệp approved
-  BE-->>FE: session
-  FE->>AV: lấy video câu (cache Redis/Cloudinary)
+  C->>FE: chọn vị trí / job gần đây, đồng ý camera
+  FE->>BE: POST /sessions/plan-preview (kỹ năng sẽ hỏi, không trừ lượt)
+  FE->>BE: POST /api/interviews/sessions (roleCategory)
+  BE->>DB: câu approved theo kịch bản + ≤ 2 câu doanh nghiệp approved, lưu plan
+  BE-->>FE: session (không nhận câu hỏi từ client)
+  FE->>BE: POST /api/ai/interview/pregenerate (sessionId + chỉ số câu)
+  BE->>AV: video câu (cache Redis/Cloudinary, render sẵn bằng warmup)
   loop mỗi câu
     C->>FE: trả lời (STT, MediaPipe tính ánh mắt, đầu)
-    FE->>BE: PATCH /sessions/:id (transcript, behavioralData)
+    FE->>BE: PATCH /sessions/:id (transcript, behavioralData, responseStatus)
     FE->>BE: POST /sessions/:id/analyze-face (1 khung hình)
     BE->>DB: kiểm consent.camera
     BE->>GV: ảnh (không lưu)
     GV-->>BE: cảm xúc
-  end
-  opt gói Pro
-    FE->>BE: POST /sessions/:id/generate-followup-questions
-    BE->>LLM: sinh 2 câu từ CV/JD và câu trả lời
+    opt gói Pro, câu trả lời thiếu chi tiết
+      FE->>BE: POST /sessions/:id/probe
+      BE->>LLM: phân loại câu trả lời
+      LLM-->>BE: 1 key trong 5 câu đào sâu đã duyệt, hoặc không hỏi
+    end
   end
   FE->>BE: POST /sessions/:id/complete
-  FE->>BE: POST /sessions/:id/evaluate
-  BE->>DB: khóa feedbackGeneratedAt (429 nếu đang chấm)
-  par SHRM/DDI
+  BE->>DB: completed; startDraftEvaluation (buổi awaiting_ai, khóa chấm bằng feedbackGeneratedAt)
+  par SHRM/DDI (nháp)
     BE->>LLM: chấm mọi câu theo năng lực
   and Rubric công ty
     BE->>LLM: chấm câu doanh nghiệp theo tiêu chí
     BE->>BE: verifyEvidenceQuote (trích dẫn có trong transcript)
   end
-  BE->>DB: feedback, rubricScores; thiếu trường thì ModerationItem evaluation_incomplete
-  BE->>BE: scheduleCompetencyRecompute
-  BE-->>FE: kết quả
+  BE->>DB: aiDraftEvaluation, pending_review; thiếu trường thì evaluation_incomplete
+  PM->>BE: /moderator/session-reviews: xem nháp, sửa, chốt
+  BE->>DB: finalEvaluation, finalized; scheduleCompetencyRecompute
+  BE-->>C: thông báo có kết quả
+  FE->>BE: GET feedback (chỉ finalEvaluation)
 ```
 
 Trình bày ở B3, lúc mở trang feedback.
@@ -619,7 +625,7 @@ Từ 12/2026 mọi câu là câu đã duyệt trong kịch bản của vị trí
 Mỗi lời gọi LLM, TTS, video ghi một `CostEvent` theo loại. Ngưỡng ngày theo loại (ví dụ chấm rubric mặc định 2 USD hoặc 300 lần) vượt thì gửi Slack. Sàng lọc khóa dùng model rẻ riêng (`LLM_PRESCREEN_MODEL`).
 
 **15. Kiểm thử ở mức nào?**
-101 file test integration trong `backend/src/integration/` chạy trên `mongodb-memory-server`, cộng unit test `node:test`, jest cho DTO và unittest Python. Kiểm thử thủ công QA-06 trên môi trường thật **chưa chạy**. Số test pass ghi theo lần chạy gần nhất ở Bước 8.
+124 file test integration trong `backend/src/integration/` (đếm 17/12/2026) chạy trên `mongodb-memory-server`, cộng unit test `node:test`, jest cho DTO và unittest Python. Kiểm thử thủ công QA-06 trên môi trường thật **chưa chạy**. Lần chạy 17/12/2026 trên `main`: 1.488 test pass, 0 fail (chi tiết ở Bước 8).
 
 ---
 
@@ -637,7 +643,7 @@ Mỗi lời gọi LLM, TTS, video ghi một `CostEvent` theo loại. Ngưỡng n
 | 8 | Không có luồng "dispute" riêng (A-04) | Tranh chấp đi qua Report/support và cờ Q17 của vòng luyện | Gom vào một hàng đợi tranh chấp cho Admin nếu có thời gian |
 | 9 | Hạ tầng gói free | Render ngủ sau 15 phút, 1 instance; không có staging riêng nên demo chạy trên production | Tách môi trường staging; nâng gói trước khi đo tải |
 | 10 | Một số ngưỡng còn CẦN CHỐT | "within seconds" (NFR-03), "almost instantly" (NFR-02), mức giảm lệch để duyệt đề xuất AI (AIS-06) | Nhóm chốt số, ghi vào `REQUIREMENTS.md` |
-| 11 | Số test pass | Chưa chạy `npm test` trong phiên soạn file này nên không ghi số | Chạy `npm test` trong `backend/` trên `main` trước buổi bảo vệ, chép tổng pass/fail vào dòng này |
+| 11 | Số test pass | 17/12/2026, `npm test` trong `backend/` trên `main` (`e5a93389`): node:test 1.416/1.416 pass (354 suite, 85 giây), jest DTO 25/25, unittest Python 47/47; tổng **1.488 pass, 0 fail** | Chạy lại trên `main` trước buổi bảo vệ và cập nhật dòng này nếu có commit mới |
 
 Hướng phát triển ngoài đơn (không làm trong capstone): fine-tune khi đủ dữ liệu chấm lại; nhiều Company Moderator mỗi công ty (model đã cho phép); cổng thanh toán thẻ; ứng dụng di động.
 
@@ -649,19 +655,21 @@ Theo code. Đề xuất sửa tài liệu ghi ở cột cuối, chưa sửa.
 
 | # | Tài liệu | Tài liệu ghi | Code thực tế | Đề xuất |
 |:--|:---------|:-------------|:-------------|:--------|
-| 1 | `docs/plan/TASKS.md` | CP-11, CP-12a, CP-12b, CP-13a, CP-13b, CP-14, CP-15, CP-16 ở trạng thái `Review` (PR #334–#337) | PR #334–#339 đã merge vào `main`, code có trên `main` (ví dụ `c866608`, `f962d37`, `49aa7ba`) | Đổi sang `Done` |
-| 2 | `docs/plan/TASKS.md` | QA-02, QA-03, QA-04 `Done` | `nfr-results.md` (24/11/2026) ghi cả ba "chưa đo", không có `docs/report/nfr-raw/` | Đổi về `Doing` hoặc `Todo` kèm ghi chú "đã có script, chưa có số đo" |
-| 3 | `docs/plan/TASKS.md` | CP-18 ghi ERD 41 collection | `models/` có 40 model | Thống nhất số collection |
-| 4 | `docs/plan/REQUIREMENTS.md` NFR-05 | "Chưa có task kiểm chứng hay test" | Có test cổng đồng ý camera (`prodHardening.integration.test.js:141`); chưa có test "không lưu" | Sửa ghi chú cho đúng phạm vi test hiện có |
-| 5 | `docs/plan/REQUIREMENTS.md` AIS-02 "Đạt khi" | "mỗi điểm kèm trích dẫn có thật trong transcript" | Kiểm trích dẫn chỉ có ở phần chấm rubric công ty (`rubricScoringService.js:82`); phần chấm SHRM/DDI không kiểm | Ghi rõ phạm vi, hoặc mở task áp dụng cho SHRM/DDI |
-| 6 | Đơn V4 AIS-03 | "Analyze voice, eye contact, head stability and facial expression in real time" | Giọng, ánh mắt, đầu tính liên tục trên trình duyệt; cảm xúc chỉ từ **1 khung hình mỗi câu** gửi Google Vision, không phải thời gian thực | Khi trình bày nói đúng cơ chế; ghi chú trong SRS |
-| 7 | `docs/report/SRS.md:774` | "one snapshot per question for emotion analysis (Hume AI or Google Vision)" | Phòng phỏng vấn chỉ gọi `analyze-face` → Google Vision. Hume chỉ có ở `/api/ai/emotion` (`emotionService.js`), phòng phỏng vấn không gọi | Bỏ "Hume AI" khỏi luồng phỏng vấn trong SRS |
+| 1 | `docs/plan/TASKS.md` | CP-11, CP-12a, CP-12b, CP-13a, CP-13b, CP-14, CP-15, CP-16 ở trạng thái `Review` (PR #334–#337) | PR #334–#339 đã merge vào `main`, code có trên `main` (ví dụ `c866608`, `f962d37`, `49aa7ba`) | Đổi sang `Done` **Đã sửa 17/12/2026** (CP-11 → CP-18 về `Done`). |
+| 2 | `docs/plan/TASKS.md` | QA-02, QA-03, QA-04 `Done` | `nfr-results.md` (24/11/2026) ghi cả ba "chưa đo", không có `docs/report/nfr-raw/` | Đổi về `Doing` hoặc `Todo` kèm ghi chú "đã có script, chưa có số đo" **Đã sửa 17/12/2026** (QA-02/03/04 về `Doing`). |
+| 3 | `docs/plan/TASKS.md` | CP-18 ghi ERD 41 collection | `models/` có 40 model | Thống nhất số collection **Đã ghi chú 17/12/2026** ở CP-18: code có 44 model, ERD cần đếm lại. |
+| 4 | `docs/plan/REQUIREMENTS.md` NFR-05 | "Chưa có task kiểm chứng hay test" | Có test cổng đồng ý camera (`prodHardening.integration.test.js:141`); chưa có test "không lưu" | Sửa ghi chú cho đúng phạm vi test hiện có **Đã sửa 17/12/2026.** |
+| 5 | `docs/plan/REQUIREMENTS.md` AIS-02 "Đạt khi" | "mỗi điểm kèm trích dẫn có thật trong transcript" | Kiểm trích dẫn chỉ có ở phần chấm rubric công ty (`rubricScoringService.js:82`); phần chấm SHRM/DDI không kiểm | Ghi rõ phạm vi, hoặc mở task áp dụng cho SHRM/DDI **Đã ghi rõ phạm vi 17/12/2026** trong ghi chú AIS-02; task áp dụng cho SHRM/DDI vẫn chưa mở. |
+| 6 | Đơn V4 AIS-03 | "Analyze voice, eye contact, head stability and facial expression in real time" | Giọng, ánh mắt, đầu tính liên tục trên trình duyệt; cảm xúc chỉ từ **1 khung hình mỗi câu** gửi Google Vision, không phải thời gian thực | Khi trình bày nói đúng cơ chế; ghi chú trong SRS **Đã ghi chú 17/12/2026** trong REQUIREMENTS (AIS-03); SRS đã đúng cơ chế. |
+| 7 | `docs/report/SRS.md:774` | "one snapshot per question for emotion analysis (Hume AI or Google Vision)" | Phòng phỏng vấn chỉ gọi `analyze-face` → Google Vision. Hume chỉ có ở `/api/ai/emotion` (`emotionService.js`), phòng phỏng vấn không gọi | Bỏ "Hume AI" khỏi luồng phỏng vấn trong SRS **Đã sửa 17/12/2026.** |
 | 8 | Lời nói trình bày (nhắc nhóm) | Câu "khuôn mặt không rời máy" | Mỗi câu có 1 khung hình rời máy sang Google Vision (khi đã đồng ý) | Không dùng câu này; dùng lời nói ở B3 |
-| 9 | `CLAUDE.md` mục Routes | Thiếu `/jobs`, `/jobs/:id`, `/my-applications`, `/admin/companies`, `/company/*`, `/moderator/company-questions`... | Có trong `frontend/src/app/routes.js` | Bổ sung bảng routes |
+| 9 | `CLAUDE.md` mục Routes | Thiếu `/jobs`, `/jobs/:id`, `/my-applications`, `/admin/companies`, `/company/*`, `/moderator/company-questions`... | Có trong `frontend/src/app/routes.js` | Bổ sung bảng routes **Đã sửa 17/12/2026.** |
 | 10 | `docs/plan/DECISIONS.md` (nguyên tắc) | "Demo chạy trên staging; production chỉ smoke test" | `render.yaml` chỉ có một backend; kịch bản 01/12 và kịch bản này chạy trên production | Ghi quyết định mới: demo trên production, kèm checklist dọn dữ liệu sau demo |
 | 11 | `docs/plan/TASKS.md` LP-13, LP-21 | `Done` | Phần đề xuất (b) (điểm buổi 0đ) chưa làm, ghi trong chính mô tả task | Tách phần (b) thành task riêng hoặc ghi rõ "Done một phần" |
 | 12 | `docs/report/qa-06-test-scenarios.md` | Nhiều bước ghi "Chờ JB-xx", "Chờ merge PR" | Các task đó đã `Done` | Cập nhật khi chạy QA-06 |
-| 13 | `REQUIREMENTS.md` A-04 | "handle refunds, disputes and mentor payouts" | Không có route hay model tranh chấp riêng | Ghi rõ tranh chấp đi qua Report và cờ Q17 |
+| 13 | `REQUIREMENTS.md` A-04 | "handle refunds, disputes and mentor payouts" | Không có route hay model tranh chấp riêng | Ghi rõ tranh chấp đi qua Report và cờ Q17 **Đã ghi rõ 17/12/2026** trong ghi chú A-04 (thêm khiếu nại buổi bổ sung lộ trình). |
+| 14 | `DEFENSE_SCRIPT.md` (file này) | AIS-01 trỏ `generate-followup-questions`; B3 và Diagram 3 mô tả "3 câu baseline + follow-up Pro"; checklist chỉ làm nóng video baseline; "101 file test"; Diagram 1 "40 collection" | Endpoint follow-up trả 410 (IV-09); buổi theo kịch bản, AI chấm nháp, moderator chốt (IV-08 → IV-12); video câu ngân hàng render bằng `warmup:interview-videos` (IV-19); 124 file test integration; 44 model | **Đã sửa 17/12/2026.** |
+| 15 | `docs/report/SRS.md` | Bảng System Functions (Question Generation, Follow-up Generation, Evaluation Pipeline, Moderation Item), màn hình Interview Room, LLM provider và mục 7.1, 7.8 nói LLM sinh câu và follow-up | Câu chọn từ kịch bản đã duyệt; LLM chỉ chọn câu đào sâu đã duyệt (IV-15) và chấm nháp | **Đã sửa 17/12/2026.** |
 
 ### Sau demo
 
