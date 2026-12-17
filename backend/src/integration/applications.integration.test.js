@@ -376,7 +376,9 @@ describe("JB-10 rút đơn: công ty chỉ còn thấy tên và \"Đã rút\"", 
     assert.equal((await withdraw(user, appId)).status, 200);
     assert.equal((await withdraw(user, appId)).status, 409);
     assert.equal((await companySet(modA, appId, { status: "shortlisted" })).status, 409);
-    assert.equal((await apply(user, job._id, { cvId: String(cv._id), consent: true })).status, 409);
+    const again = await apply(user, job._id, { cvId: String(cv._id), consent: true });
+    assert.equal(again.status, 409);
+    assert.match(again.body.error, /đã rút đơn/);
     assert.equal((await withdraw(user, "khong-hop-le")).status, 400);
   });
 

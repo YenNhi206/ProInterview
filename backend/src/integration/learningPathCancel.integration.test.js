@@ -227,3 +227,59 @@ describe("LP-15 — không hoàn trùng và kiểm tra quyền", () => {
     assert.equal(typeof res.stats.refundPendingCount, "number");
   });
 });
+
+/** Khung giờ bắt đầu cách hiện tại `offsetMin` phút (âm = đã bắt đầu). */
+function slotFromNow(offsetMin) {
+  const d = new Date(Date.now() + offsetMin * 60_000);
+  return { date: `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`, timeSlot: `${pad(d.getHours())}:${pad(d.getMinutes())}` };
+}
+const preview = (pathId) => call(admin, `/api/admin/learning-paths/${pathId}/cancel-preview`);
+
+describe("LP-15 — không hủy khi có buổi đang diễn ra", () => {
+  it("booking in_progress: xem trước báo buổi đang diễn ra, hủy → 409, không đổi gì; buổi xong thì hủy được và mentor giữ tiền buổi đó", async () => {
+    const mentee = await newMentee();
+    const lp = await activePath(mentee);
+    const bookingId = await schedule(mentee, lp.id, byOrder(lp, 1));
+    await models.Booking.updateOne({ _id: bookingId }, { $set: { ...slotFromNow(-10), status: "in_progress" } });
+
+    const pv = await preview(lp.id);
+    assert.equal(pv.status, 200, pv.error);
+    assert.equal(pv.preview.liveBookings, 1);
+    assert.equal(pv.preview.liveBookingTimes.length, 1);
+
+    const res = await cancel(lp.id);
+    assert.equal(res.status, 409);
+    assert.match(res.error, /đang có buổi diễn ra/);
+    assert.equal((await models.LearningPath.findById(lp.id).lean()).status, "active");
+    assert.equal((await models.Booking.findById(bookingId).lean()).status, "in_progress");
+    assert.equal((await paymentOf(lp.id)).status, "success");
+
+    await complete(bookingId);
+    const after = await cancel(lp.id);
+    assert.equal(after.status, 200, after.error);
+    assert.equal(after.refundAmount, TOTAL - PLAN[0].shareAmount);
+  });
+
+  it("booking confirmed đã tới giờ bắt đầu (chưa ai vào phòng) cũng chặn hủy", async () => {
+    const mentee = await newMentee();
+    const lp = await activePath(mentee);
+    const bookingId = await schedule(mentee, lp.id, byOrder(lp, 1));
+    await models.Booking.updateOne({ _id: bookingId }, { $set: { ...slotFromNow(-5), status: "confirmed" } });
+    assert.equal((await cancel(lp.id)).status, 409);
+    assert.equal((await models.Booking.findById(bookingId).lean()).status, "confirmed");
+  });
+
+  it("booking confirmed chưa tới giờ, hoặc đã qua giờ kết thúc + 30 phút → hủy được, buổi đó bị hủy và hoàn tiền", async () => {
+    for (const offsetMin of [120, -(60 + 31)]) {
+      const mentee = await newMentee();
+      const lp = await activePath(mentee);
+      const bookingId = await schedule(mentee, lp.id, byOrder(lp, 1));
+      await models.Booking.updateOne({ _id: bookingId }, { $set: { ...slotFromNow(offsetMin), status: "confirmed" } });
+      assert.equal((await preview(lp.id)).preview.liveBookings, 0, `offset ${offsetMin}`);
+      const res = await cancel(lp.id);
+      assert.equal(res.status, 200, res.error);
+      assert.equal(res.refundAmount, TOTAL);
+      assert.equal((await models.Booking.findById(bookingId).lean()).status, "cancelled");
+    }
+  });
+});

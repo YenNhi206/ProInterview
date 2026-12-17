@@ -42,7 +42,7 @@ export function CompanyPracticeFinance() {
     <div className="space-y-5 text-slate-200">
       <div>
         <h1 className="flex items-center gap-2.5 text-2xl font-bold text-white"><Wallet className="size-6 text-violet-400" />Số dư gói luyện</h1>
-        <p className="text-sm text-slate-400">Mỗi vòng có kết quả, phần của công ty (sau phí nền tảng {Math.round(fin.practiceFeeRate * 100)}%) chờ {fin.holdDays} ngày rồi vào số dư khả dụng.</p>
+        <p className="text-sm text-slate-400">Mỗi vòng có kết quả, công ty nhận toàn bộ tiền của vòng (nền tảng không thu phí gói luyện), chờ {fin.holdDays} ngày rồi vào số dư khả dụng.</p>
       </div>
       {state.error && <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200" role="alert">{state.error}</div>}
       {state.notice && <div className="rounded-xl border border-[#93f72b]/40 bg-[#93f72b]/15 p-3 text-sm text-[#93f72b] [html[data-workspace-theme=light]_&]:!border-[#7fd925]/60 [html[data-workspace-theme=light]_&]:!bg-[#ecfccb] [html[data-workspace-theme=light]_&]:!text-[#365314]" role="status">{state.notice}</div>}
