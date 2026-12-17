@@ -711,6 +711,8 @@ Video avatar câu công ty (CO-06): chỉ render cho câu công ty `approved`, t
 
 | Method | Path | Ghi chú |
 |:-------|:-----|:--------|
+| GET | `/api/admin/companies` | `[ADMIN]` Query `search` (tên, lĩnh vực, website; ký tự đặc biệt được escape), `status` (`active` \| `suspended`), `page`, `limit` (≤ 100). Mỗi `items[]` kèm `moderator` {`_id`, `name`, `email`} (HR đang hoạt động hoặc `null`), `pendingInvite` {`_id`, `email`, `expiresAt`} (lời mời chờ nhận mới nhất), `openJobs` (tin `published` chưa hết hạn), `runningPractices` (gói luyện `pending_payment` / `active`). `summary` {`total`, `active`, `suspended`, `withoutModerator`} đếm trên toàn bộ công ty, không theo bộ lọc |
+| POST / PATCH | `/api/admin/companies`, `/api/admin/companies/:id` | `[ADMIN]` Tạo / sửa công ty (`name`, `industry`, `size`, `website`, `address`, `taxCode`, `description`, `logo`). Website thiếu `http(s)://` được thêm `https://` |
 | POST | `/api/admin/companies/:id/invites` | `[ADMIN]` `{ email }` → **201** `{ invite, inviteUrl, expiresAt }`. Công ty đã có Company Moderator đang hoạt động (`isActive ≠ false`) với email khác → **409**; đang có lời mời `pending` chưa hết hạn cho email khác → **409**. Mời lại cùng email: thu hồi lời mời cũ, tạo lời mời mới. Đổi người: khóa tài khoản HR cũ (`PATCH /api/admin/users/:id/status`) hoặc thu hồi lời mời trước |
 | POST | `/api/admin/companies/:id/invites/:inviteId/revoke` | `[ADMIN]` Lời mời `pending` → `revoked`. Đã nhận / thu hồi / hết hạn → 409; lời mời của công ty khác → 404 |
 
