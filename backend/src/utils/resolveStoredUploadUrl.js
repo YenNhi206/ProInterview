@@ -23,6 +23,33 @@ export function isAllowedMediaUrl(value) {
   }
 }
 
+/** Thư mục Cloudinary của ảnh check-in (`UploadController.uploadMeetingCheckIn`). */
+export const MEETING_CHECKIN_FOLDER = "prointerview/meeting-checkins";
+const LOCAL_CHECKIN_IMAGE = /^\/uploads\/[\w.-]+\.(?:jpe?g|png|webp)$/i;
+
+/**
+ * Ảnh check-in mentor phải là file vừa tải qua `POST /api/upload/meeting-checkin`:
+ * Cloudinary của chính hệ thống trong thư mục check-in, hoặc `/uploads/<tên file>` (dev, chưa cấu hình Cloudinary).
+ * Chặt hơn `isAllowedMediaUrl` (nhận mọi host có đường dẫn `/uploads/` và mọi tài khoản Cloudinary):
+ * check-in là bằng chứng có mặt để hoàn thành buổi và ghi tiền mentor.
+ */
+export function isMeetingCheckInImageUrl(value) {
+  const raw = typeof value === "string" ? value.trim() : "";
+  if (!raw || raw.length > 2048) return false;
+  if (LOCAL_CHECKIN_IMAGE.test(raw)) return true;
+  const cloud = String(process.env.CLOUDINARY_CLOUD_NAME || "").trim();
+  if (!cloud) return false;
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== "https:" || u.hostname !== "res.cloudinary.com" || u.username || u.password) return false;
+    const path = decodeURIComponent(u.pathname);
+    if (path.includes("..")) return false;
+    return path.startsWith(`/${cloud}/image/upload/`) && path.includes(`/${MEETING_CHECKIN_FOLDER}/`);
+  } catch {
+    return false;
+  }
+}
+
 /** Lưu MongoDB dạng `/uploads/...` — tránh gắn cứng host/port. */
 export function normalizeUploadPathForStorage(value) {
   const raw = typeof value === "string" ? value.trim() : "";
