@@ -6,6 +6,7 @@ import {
   checkSTTSupport,
 } from "../../components/interview/BrowserCompatibilityWarning";
 import { AiLoadingState } from "../../components/shared/AiLoadingState";
+import { AppSelect } from "../../components/ui/AppSelect";
 import { InterviewStepBar } from "../../components/interview/InterviewStepBar";
 import { InterviewPageTabs } from "../../components/interview/InterviewPageTabs";
 import { InterviewHistoryPanel } from "../../components/interview/InterviewHistoryPanel.jsx";
@@ -340,17 +341,17 @@ function RoleSalaryPanel({ roles, roleCategory, onRoleChange, salaryInput, onSal
         <p className="text-xs text-amber-300 [html[data-workspace-theme=light]_&]:text-amber-700">Chưa có vị trí nào sẵn sàng cho phỏng vấn AI. Vui lòng quay lại sau.</p>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block space-y-1">
-            <span className="text-xs font-semibold text-slate-300 [html[data-workspace-theme=light]_&]:text-[#5b5772]">Vị trí</span>
-            <select value={roleCategory} onChange={(e) => onRoleChange(e.target.value)} className={fieldClass}>
-              <option value="">Chọn vị trí</option>
-              {roles.map((r) => (
-                <option key={r.key} value={r.key}>
-                  {r.name} (fresher)
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="space-y-1">
+            <label htmlFor="interview-role-select" className="block text-xs font-semibold text-slate-300 [html[data-workspace-theme=light]_&]:text-[#5b5772]">Vị trí</label>
+            <AppSelect
+              id="interview-role-select"
+              size="md"
+              value={roleCategory}
+              onValueChange={onRoleChange}
+              placeholder="Chọn vị trí"
+              options={roles.map((r) => ({ value: r.key, label: `${r.name} (fresher)` }))}
+            />
+          </div>
           <label className="block space-y-1">
             <span className="text-xs font-semibold text-slate-300 [html[data-workspace-theme=light]_&]:text-[#5b5772]">Mức lương mong muốn (triệu đồng/tháng)</span>
             <input
