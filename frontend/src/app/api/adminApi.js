@@ -165,6 +165,8 @@ export const adminApi = {
   getUserBehavior: (days = 7) =>
     authedFetch(`/api/admin/analytics/user-behavior?days=${encodeURIComponent(days)}`),
   /** N-08: doanh thu theo nguồn. `{ days }` (1–366, mặc định 30) hoặc `{ month: "YYYY-MM" }`. */
+  /** AIS-08: chi phí AI theo ngày và loại (`CostEvent`), `days` 1–90. */
+  getAiCostDashboard: (days = 14) => authedFetch(`/api/admin/cost-dashboard?days=${encodeURIComponent(days)}`),
   getRevenueBySource: (params = {}) => {
     const q = new URLSearchParams();
     if (params.month) q.set("month", String(params.month));
