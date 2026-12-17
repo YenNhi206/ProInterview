@@ -5,7 +5,7 @@
  *   doanh nghiệp; `questions` trong body không đổi được câu của buổi; thiếu `roleCategory` → 400 (IV-09).
  * - `/evaluate` không nhận `questions` từ body; 2 endpoint sinh câu bằng LLM trả 410 (IV-09); pregen video theo ID câu.
  */
-import { describe, it, before, after } from "node:test";
+import { describe, it, before, after, mock } from "node:test";
 import assert from "node:assert/strict";
 import {
   applyTestEnv,
@@ -268,6 +268,24 @@ describe("IV-08 — tạo buổi theo kịch bản", () => {
     // Vị trí hợp lệ nhưng chưa có kịch bản phỏng vấn.
     assert.equal((await create(user, { roleCategory: "devops", salary: 12 })).status, 409);
     assert.equal((await User.findById(user._id).lean()).quota.interviewUsed ?? 0, 0);
+  });
+
+  it("lưu buổi lỗi sau khi đã trừ lượt → hoàn lại lượt, không có buổi nào", async () => {
+    const user = await makeUser();
+    const createMock = mock.method(InterviewSession, "create", async () => {
+      throw new Error("db write failed");
+    });
+    try {
+      const r = await create(user, { roleCategory: "frontend", salary: 12 });
+      assert.equal(r.status, 500);
+    } finally {
+      createMock.mock.restore();
+    }
+    assert.equal((await User.findById(user._id).lean()).quota.interviewUsed ?? 0, 0);
+    assert.equal(await InterviewSession.countDocuments({ userId: user._id }), 0);
+    // Lần sau tạo bình thường, trừ đúng 1 lượt.
+    assert.equal((await create(user, { roleCategory: "frontend", salary: 12 })).status, 201);
+    assert.equal((await User.findById(user._id).lean()).quota.interviewUsed, 1);
   });
 });
 

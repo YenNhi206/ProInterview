@@ -1525,28 +1525,28 @@ export default function InterviewRoom() {
                 </>
               }
               subtitle="Từ CV của bạn, ProInterview tạo buổi phỏng vấn thử với HR AI (~30 phút), phân tích hành vi và góp ý sau từng câu trả lời để bạn tự tin hơn trước buổi thật."
-              subtitleClassName="mt-3 max-w-full text-sm font-medium leading-relaxed text-slate-600 sm:text-base"
+              subtitleClassName="mt-3 max-w-full text-sm font-medium leading-relaxed text-slate-300 sm:text-base [html[data-workspace-theme=light]_&]:text-[#5b5772]"
             />
 
-            <div className="w-full rounded-[20px] border border-violet-200/80 bg-white px-4 py-5 shadow-sm sm:px-6 sm:py-6">
+            <div className="w-full rounded-[20px] border border-white/10 bg-[#18113c]/80 px-4 py-5 backdrop-blur-xl sm:px-6 sm:py-6 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:shadow-sm">
               <InterviewStepBar current={3} />
               <div className="mb-6">
-                <h2 className="text-sm sm:text-base font-bold text-violet-950">Bước 3: Phỏng vấn</h2>
-                <p className="mt-0.5 text-xs sm:text-sm text-violet-600">
+                <h2 className="text-sm sm:text-base font-bold text-white [html[data-workspace-theme=light]_&]:text-[#1a1b23]">Bước 3: Phỏng vấn</h2>
+                <p className="mt-0.5 text-xs sm:text-sm text-slate-300 [html[data-workspace-theme=light]_&]:text-[#5b5772]">
                   Xác nhận HR và danh sách câu hỏi trước khi bắt đầu với {hrName}.
                 </p>
               </div>
 
               <div className="grid gap-8 lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start lg:gap-x-10">
                 <div className="relative mx-auto w-[300px] shrink-0 lg:mx-0">
-                  <div className="h-[420px] overflow-hidden rounded-[16px] border-2 border-violet-200/80 shadow-[0_12px_32px_rgba(110,53,232,0.12)]">
+                  <div className="h-[420px] overflow-hidden rounded-[16px] border border-white/10 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:shadow-sm">
                     <video src={hrVideoUrl} autoPlay loop muted playsInline className="h-full w-full object-cover" />
                   </div>
                   <div className="absolute top-3 left-3 flex items-center gap-1.5 rounded-full bg-[#8037f4] px-2.5 py-1 text-xs font-bold text-white backdrop-blur-sm">
                     <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#93f72b]" />
                     LIVE
                   </div>
-                  <div className="absolute right-3 bottom-3 left-3 rounded-[12px] border border-white/10 bg-black/70 px-3 py-2 backdrop-blur-md">
+                  <div data-on-brand className="absolute right-3 bottom-3 left-3 rounded-[12px] border border-white/10 bg-black/70 px-3 py-2 backdrop-blur-md">
                     <p className="text-sm font-semibold text-white">{hrName}</p>
                     <p className="text-xs text-white/65">{hrTitle}</p>
                   </div>
@@ -1554,18 +1554,18 @@ export default function InterviewRoom() {
 
                 <div className="flex min-w-0 flex-col gap-4">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-violet-500">Kịch bản buổi phỏng vấn</p>
-                    <h3 className="mt-1 text-xl font-bold leading-tight text-violet-950 sm:text-2xl">
-                      Phỏng vấn với <span className="text-[#6d28d9]">{hrName}</span>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-[#c4b5fd] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">Kịch bản buổi phỏng vấn</p>
+                    <h3 className="mt-1 text-xl font-bold leading-tight text-white sm:text-2xl [html[data-workspace-theme=light]_&]:text-[#1a1b23]">
+                      Phỏng vấn với <span className="text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">{hrName}</span>
                     </h3>
                     <div className="mt-2.5 flex flex-wrap gap-2 text-xs font-semibold">
-                      <span className="rounded-full border border-violet-200 bg-violet-50 px-2.5 py-1 text-violet-800">
+                      <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-slate-200 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-[#f6f2fe] [html[data-workspace-theme=light]_&]:text-[#3b2a6b]">
                         {agenda.sections.length} phần · {agenda.totalQuestions} câu
                       </span>
-                      <span className="inline-flex items-center gap-1 rounded-full border border-violet-200 bg-violet-50 px-2.5 py-1 text-violet-800">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-slate-200 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-[#f6f2fe] [html[data-workspace-theme=light]_&]:text-[#3b2a6b]">
                         <Clock className="h-3.5 w-3.5" aria-hidden /> Khoảng {agenda.totalMinutes} phút trả lời
                       </span>
-                      <span className="rounded-full border border-violet-200 bg-violet-50 px-2.5 py-1 text-violet-800">
+                      <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-slate-200 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-[#f6f2fe] [html[data-workspace-theme=light]_&]:text-[#3b2a6b]">
                         {agenda.scoredCount} câu được chấm điểm
                       </span>
                     </div>
@@ -1575,26 +1575,26 @@ export default function InterviewRoom() {
                     {agenda.sections.map((section, si) => (
                       <li key={`${section.stage ?? "q"}-${si}`} className="relative pl-9">
                         {si < agenda.sections.length - 1 && (
-                          <span className="absolute top-8 bottom-[-1rem] left-[13px] w-px bg-violet-200" aria-hidden />
+                          <span className="absolute top-8 bottom-[-1rem] left-[13px] w-px bg-white/15 [html[data-workspace-theme=light]_&]:bg-[#ddd3f5]" aria-hidden />
                         )}
-                        <span className="absolute top-0.5 left-0 flex h-7 w-7 items-center justify-center rounded-full bg-[#6d28d9] text-xs font-bold text-white">
+                        <span className="absolute top-0.5 left-0 flex h-7 w-7 items-center justify-center rounded-full bg-[#8037f4] text-xs font-bold text-white [html[data-workspace-theme=light]_&]:bg-[#6d28d9]">
                           {si + 1}
                         </span>
                         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                          <p className="text-sm font-bold text-violet-950">
+                          <p className="text-sm font-bold text-white [html[data-workspace-theme=light]_&]:text-[#1a1b23]">
                             Phần {si + 1}: {section.label}
                           </p>
-                          <p className="text-xs font-medium text-violet-500">~{section.minutes} phút</p>
+                          <p className="text-xs font-medium text-slate-400 [html[data-workspace-theme=light]_&]:text-[#5b5772]">~{section.minutes} phút</p>
                         </div>
-                        {section.hint && <p className="mt-0.5 text-xs text-violet-600">{section.hint}</p>}
+                        {section.hint && <p className="mt-0.5 text-xs text-slate-300 [html[data-workspace-theme=light]_&]:text-[#5b5772]">{section.hint}</p>}
                         <ul className="mt-2 flex flex-col gap-1.5">
                           {section.questions.map((q) => (
                             <li key={q.index}
-                              className="flex items-start gap-2.5 rounded-[12px] border border-violet-200/70 bg-violet-50/30 px-3 py-2">
-                              <span className="mt-px shrink-0 text-xs font-bold text-[#6d28d9]">Câu {q.index + 1}</span>
-                              <p className="min-w-0 flex-1 text-xs leading-snug text-violet-800">{q.text}</p>
+                              className="flex items-start gap-2.5 rounded-[12px] border border-white/10 bg-white/[0.04] px-3 py-2 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-[#faf8ff]">
+                              <span className="mt-px shrink-0 text-xs font-bold text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">Câu {q.index + 1}</span>
+                              <p className="min-w-0 flex-1 text-xs leading-snug text-slate-200 [html[data-workspace-theme=light]_&]:text-[#1a1b23]">{q.text}</p>
                               {!q.scored && (
-                                <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                                <span className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-medium text-slate-300 [html[data-workspace-theme=light]_&]:bg-slate-100 [html[data-workspace-theme=light]_&]:text-slate-600">
                                   Không chấm điểm
                                 </span>
                               )}
@@ -1605,8 +1605,8 @@ export default function InterviewRoom() {
                     ))}
                   </ol>
 
-                  <div className="rounded-[12px] border border-violet-200/70 bg-white px-3.5 py-3 text-xs leading-relaxed text-violet-700">
-                    <p className="font-semibold text-violet-900">Trong buổi phỏng vấn</p>
+                  <div className="rounded-[12px] border border-white/10 bg-white/[0.04] px-3.5 py-3 text-xs leading-relaxed text-slate-300 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-[#faf8ff] [html[data-workspace-theme=light]_&]:text-[#5b5772]">
+                    <p className="font-semibold text-white [html[data-workspace-theme=light]_&]:text-[#1a1b23]">Trong buổi phỏng vấn</p>
                     <ul className="mt-1 list-disc space-y-0.5 pl-4">
                       <li>{hrName} đọc từng câu; bạn trả lời bằng giọng nói rồi bấm "Câu tiếp theo".</li>
                       <li>Im lặng lâu, {hrName} sẽ nhắc và có thể đọc lại câu hỏi trước khi chuyển câu.</li>
@@ -1618,7 +1618,7 @@ export default function InterviewRoom() {
                   </div>
 
                   <div className="mt-1 flex flex-col gap-2.5 pt-1">
-                    <button type="button" onClick={() => setPhase("question")}
+                    <button type="button" data-button-surface="none" onClick={() => setPhase("question")}
                       className="w-full rounded-full bg-[#93f72b] py-3.5 text-sm font-bold text-[#131f00] border border-[#7fd925] hover:bg-[#a8ff4e] transition-all">
                       Bắt đầu phỏng vấn →
                     </button>

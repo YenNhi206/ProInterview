@@ -84,14 +84,6 @@ describe("Admin: điểm phỏng vấn tính cả buổi đã chốt", () => {
     assert.equal(body.content.interviewOps.avgScore7d, 87);
     assert.equal(body.content.interviewOps.fewShotReadyCount, 2);
   });
-
-  it("interview-metrics: scoreStats và fewShotReadyCount khớp", async () => {
-    const body = await getAsAdmin("/api/admin/interview-metrics");
-    assert.equal(body.success, true);
-    assert.equal(body.scoreStats.count, 2);
-    assert.equal(body.scoreStats.avgScore, 87);
-    assert.equal(body.fewShotReadyCount, 2);
-  });
 });
 
 describe("Quality Dashboard: bản AI chấm của buổi mới", () => {

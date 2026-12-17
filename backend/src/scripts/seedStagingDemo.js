@@ -28,7 +28,7 @@ import { Payment } from "../models/Payment.js";
 import { planLearningPathMoney } from "../utils/learningPathMoney.js";
 import { learningPathBookingMoney, assessmentBookingMoney } from "../utils/learningPathBookingMoney.js";
 import { generatePiOrderRef } from "../utils/orderRef.js";
-import { tryCreditCompanyForRound } from "../services/companyPracticeEarningsService.js";
+import { tryCreditCompanyForRound, COMPANY_PRACTICE_PLATFORM_FEE_RATE } from "../services/companyPracticeEarningsService.js";
 import { upsertSessionReviewItem } from "../services/interviewEvaluationService.js";
 import { buildFinalEvaluation } from "../services/sessionReviewService.js";
 
@@ -431,7 +431,7 @@ async function ensureDemoPractice({ candidate, cv, company, job }) {
   if (!candidate || !cv || !job) return null;
   const existing = await CompanyPractice.findOne({ candidateId: candidate._id, jobPostId: job._id }).lean();
   if (existing) return existing;
-  const rate = typeof company.practiceFeeRate === "number" ? company.practiceFeeRate : 0.3;
+  const rate = COMPANY_PRACTICE_PLATFORM_FEE_RATE;
   const rounds = [...job.practiceProgram.rounds].sort((a, b) => a.order - b.order);
   const money = planLearningPathMoney(DEMO_PRACTICE_PRICE, rounds.length, rate);
   const paidAt = new Date(Date.now() - 5 * 86_400_000);

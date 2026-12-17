@@ -113,6 +113,10 @@ describe("Cấu hình hệ thống (IV-18)", () => {
       { interview: { maxReprompts: "2" } },
       { interview: { unknownKey: 3 } },
       { billing: { x: 1 } },
+      // Thuộc tính có sẵn của object không phải khóa cấu hình.
+      { constructor: { name: 5 } },
+      { interview: { toString: 5 } },
+      { interview: { hasOwnProperty: 1 } },
       { interview: {} },
       {},
     ]) {

@@ -87,8 +87,8 @@ const companyPracticeSchema = new Schema(
 
     /** Giá trọn gói T (VND, số nguyên). */
     totalAmount: { type: Number, required: true, min: 0, validate: isInt("totalAmount phải là số nguyên (VND)") },
-    /** Chụp `Company.practiceFeeRate` lúc mua (giống `LearningPath.platformFeeRate`). */
-    platformFeeRate: { type: Number, default: 0.3, min: 0, max: 1 },
+    /** Phí nền tảng chụp lúc mua. Từ 17/12/2026 luôn 0 (công ty nhận 100%); gói mua trước đó có thể là 0.3. */
+    platformFeeRate: { type: Number, default: 0, min: 0, max: 1 },
     /** Mã chuyển khoản PI… (`generatePiOrderRef()`, CP-06). */
     paymentRef: { type: String, trim: true, default: "" },
 

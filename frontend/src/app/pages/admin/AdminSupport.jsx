@@ -111,7 +111,7 @@ function statusBadgeClass(status) {
 
 /** Nút hành động, màu sắc tương phản cao, nổi bật, dễ nhìn trên nền tối. */
 const actionBtn = {
-  amber:
+  purple:
     "inline-flex items-center justify-center rounded-xl border border-[#8037f4]/50 bg-[#8037f4]/20 px-3.5 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-violet-200 transition-all hover:bg-[#8037f4] hover:text-white hover:shadow-[0_0_14px_rgba(128,55,244,0.35)] [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-[#efe9fc] [html[data-workspace-theme=light]_&]:text-[#6d28d9] [html[data-workspace-theme=light]_&]:hover:bg-[#8037f4] [html[data-workspace-theme=light]_&]:hover:text-white disabled:opacity-50",
   lime:
     "inline-flex items-center justify-center rounded-xl border border-[#93f72b]/45 bg-[#93f72b]/15 px-3.5 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#93f72b] transition-all hover:bg-[#93f72b] hover:text-[#131f00] hover:shadow-[0_0_14px_rgba(147,247,43,0.3)] [html[data-workspace-theme=light]_&]:border-[#7fd925] [html[data-workspace-theme=light]_&]:bg-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#131f00] [html[data-workspace-theme=light]_&]:hover:bg-[#a8ff4e] disabled:opacity-50",
@@ -420,7 +420,7 @@ export function AdminSupport() {
                               data-button-surface="none"
                               disabled={busy}
                               onClick={() => void applyStatus(rep._id, "reviewing")}
-                              className={actionBtn.amber}
+                              className={actionBtn.purple}
                             >
                               Nhận xử lý
                             </button>

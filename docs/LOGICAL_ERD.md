@@ -429,7 +429,6 @@ erDiagram
     COMPANY_PRACTICE ||--|{ COMPANY_PRACTICE_ROUND : "các vòng"
     COMPANY_RUBRIC |o--o{ COMPANY_PRACTICE_ROUND : "chấm vòng (Q9)"
     COMPANY {
-        number practiceFeeRate "CP-02, mặc định 0.3 (Q6)"
         object payoutAccount "bankName, accountNumber, accountName"
         object finance "availableBalance, clearingBalance, pendingBalance, totalEarned"
     }
@@ -443,7 +442,7 @@ erDiagram
         string jobTitle
         array roundsSnapshot "{order, name, durationMinutes, description, rubricId}, ≥ 1 vòng"
         int totalAmount "VND"
-        number platformFeeRate "chụp Company.practiceFeeRate lúc mua"
+        number platformFeeRate "phí lúc mua; 0 từ 17/12/2026"
         string paymentRef "mã PI… (CP-06)"
         enum status "pending_payment|active|completed|cancelled"
         date paidAt

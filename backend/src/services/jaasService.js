@@ -4,6 +4,8 @@ import path from "path";
 import { fileURLToPath } from "url";
 import jwt from "jsonwebtoken";
 import { resolveStoredUploadUrl } from "../utils/resolveStoredUploadUrl.js";
+import { httpError } from "../utils/apiErrors.js";
+import { isProduction } from "../utils/prodGuard.js";
 
 const BACKEND_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -63,6 +65,24 @@ export function isJaasConfigured() {
   const appId = String(process.env.JAAS_APP_ID || "").trim();
   const kid = String(process.env.JAAS_API_KEY_ID || "").trim();
   return Boolean(appId && kid && loadPrivateKey());
+}
+
+export const MEETING_UNAVAILABLE_MESSAGE =
+  "Hệ thống phòng họp đang bảo trì nên tạm chưa nhận thanh toán. Vui lòng thử lại sau.";
+
+/**
+ * Chặn thu tiền cho buổi cần phòng họp khi production thiếu JaaS (cùng quy tắc `createBooking`): phòng rơi về
+ * meet.jit.si chỉ chạy ~5 phút và tên phòng đoán được. Dùng ở mua gói luyện công ty, thanh toán lộ trình,
+ * thanh toán buổi bổ sung. Ném lỗi 503.
+ */
+export function assertPaidMeetingReady(env = process.env) {
+  if (isProduction(env) && !isJaasConfigured()) {
+    console.warn("[jaas] Chặn thanh toán buổi có phòng họp: JAAS_* chưa cấu hình ở production.");
+    // `error` có sẵn thì `formatApiError` giữ nguyên câu báo (lỗi 5xx khác bị thay bằng câu chung ở production).
+    const err = httpError(503, MEETING_UNAVAILABLE_MESSAGE);
+    err.error = MEETING_UNAVAILABLE_MESSAGE;
+    throw err;
+  }
 }
 
 /** Thông tin không nhạy cảm cho health check / log startup. */

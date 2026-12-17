@@ -2,7 +2,7 @@
  * Company Interview Practice — phía ứng viên (đơn V4, C-11).
  *
  * CP-05: `POST /api/jobs/:id/practice` { cvId, consent: true } → gói `pending_payment` + các vòng `locked`
- * (tiền từng vòng chia theo LP-09 với `Company.practiceFeeRate`). Thanh toán ở CP-06.
+ * (tiền từng vòng chia theo LP-09, phí nền tảng `COMPANY_PRACTICE_PLATFORM_FEE_RATE` = 0). Thanh toán ở CP-06.
  *
  * Quy tắc:
  *   - job phải đang mở (cùng `findPublicJob` của JB-08: published, chưa quá hạn, công ty không bị khoá);
@@ -21,7 +21,9 @@ import {
 import { CompanyPracticeRound } from "../models/CompanyPracticeRound.js";
 import { CVDocument } from "../models/CVDocument.js";
 import { Company } from "../models/Company.js";
+import { COMPANY_PRACTICE_PLATFORM_FEE_RATE } from "./companyPracticeEarningsService.js";
 import { findPublicJob } from "./publicJobsService.js";
+import { assertPaidMeetingReady } from "./jaasService.js";
 import { planLearningPathMoney } from "../utils/learningPathMoney.js";
 import { runInTransaction } from "../helpers/dbHelper.js";
 import { httpError } from "../utils/apiErrors.js";
@@ -134,6 +136,7 @@ export async function purchaseCompanyPractice(userId, jobId, body = {}) {
   if (!found) throw httpError(404, "Không tìm thấy tin tuyển dụng đang mở.");
   const { job, company } = found;
   if (!isPracticeOnSale(job)) throw httpError(400, "Tin này chưa mở bán gói luyện phỏng vấn.");
+  assertPaidMeetingReady();
 
   const cv = await CVDocument.findOne({ _id: cvId, userId }).select("_id isValidCv").lean();
   if (!cv) throw httpError(404, "Không tìm thấy CV của bạn.");
@@ -145,9 +148,8 @@ export async function purchaseCompanyPractice(userId, jobId, body = {}) {
     throw httpError(409, DUPLICATE_MESSAGE);
   }
 
-  // `findPublicJob` chỉ chọn field công khai của công ty; phí lấy riêng.
-  const feeDoc = await Company.findById(job.companyId).select("practiceFeeRate").lean();
-  const feeRate = typeof feeDoc?.practiceFeeRate === "number" ? feeDoc.practiceFeeRate : 0.3;
+  // Quyết định 17/12/2026: không thu phí gói luyện, công ty nhận 100% (không đọc `practiceFeeRate` cũ trong DB).
+  const feeRate = COMPANY_PRACTICE_PLATFORM_FEE_RATE;
   const roundsSnapshot = [...job.practiceProgram.rounds]
     .sort((a, b) => a.order - b.order)
     .map((r) => ({

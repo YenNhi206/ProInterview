@@ -85,7 +85,7 @@ describe("Job đánh abandoned (N-07)", () => {
 });
 
 describe("Loại abandoned khỏi thống kê (N-07)", () => {
-  it("content stats, interview-metrics, số liệu trang chủ không đếm buổi bỏ dở", async () => {
+  it("content stats, số liệu trang chủ không đếm buổi bỏ dở", async () => {
     await session({ status: "completed", completedAt: new Date() });
     await session();
     await session({}, 30 * HOUR); // sẽ bị đánh abandoned
@@ -97,11 +97,6 @@ describe("Loại abandoned khỏi thống kê (N-07)", () => {
     assert.equal(content.status, 200, content.error);
     assert.equal(content.content.interviewSessions, 2);
     assert.equal(content.content.interviewOps.sessions7d, 2);
-
-    const metrics = await call(admin, "/api/admin/interview-metrics");
-    assert.equal(metrics.status, 200, metrics.error);
-    assert.equal(metrics.totalAllTime, 2);
-    assert.equal(metrics.sessionsByDay.reduce((sum, d) => sum + d.count, 0), 2);
 
     const home = await (await fetch(`${http.baseUrl}/api/public/home-data`)).json();
     assert.equal(home.data.stats.totalSessions, 2);

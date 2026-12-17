@@ -616,19 +616,19 @@ export function Profile() {
 
             {/* Account Suite Tab Switcher */}
             <div
-              className="relative flex items-center p-1 sm:p-1.5 rounded-2xl border border-white/15 bg-gradient-to-b from-[#1c183d]/85 via-[#14122e]/90 to-[#0e0c24]/95 shadow-[0_8px_32px_rgba(5,3,20,0.5),inset_0_1px_1px_rgba(255,255,255,0.12)] backdrop-blur-2xl shrink-0 self-start sm:self-auto"
+              className="relative flex items-center gap-1 p-1 rounded-full border border-white/10 bg-white/5 shrink-0 self-start sm:self-auto"
               role="tablist"
               aria-label="Điều hướng tài khoản"
             >
               <span
-                className="relative flex items-center justify-center gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-gradient-to-b from-white/[0.18] via-white/[0.08] to-transparent border border-white/20 border-t-white/35 shadow-[0_4px_16px_rgba(0,0,0,0.45),0_1px_2px_rgba(0,0,0,0.3),inset_0_1px_1px_rgba(255,255,255,0.25)] backdrop-blur-md select-none"
+                className="relative flex items-center justify-center gap-2 px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-bold text-white bg-[#8037f4] select-none"
               >
-                <User size={15} className="text-violet-200" />
+                <User size={15} />
                 <span>Hồ sơ cá nhân</span>
               </span>
               <Link
                 to="/settings"
-                className="relative flex items-center justify-center gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-400 hover:text-slate-200 hover:bg-white/[0.04] transition-all duration-200 select-none"
+                className="relative flex items-center justify-center gap-2 px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-semibold text-slate-400 hover:text-white hover:bg-white/5 transition-colors duration-200 select-none"
               >
                 <Settings size={15} />
                 <span>Cài đặt & Bảo mật</span>
@@ -690,8 +690,8 @@ export function Profile() {
                 
                 {/* Avatar with Glow and Upload Action */}
                 <div className="relative mx-auto mb-4 w-fit">
-                  <div className="relative size-28 sm:size-32 rounded-3xl p-1 bg-gradient-to-tr from-[#8037f4] to-[#93f72b] shadow-[0_10px_35px_rgba(128,55,244,0.35)]">
-                    <div className="size-full rounded-[22px] bg-slate-950 overflow-hidden flex items-center justify-center text-3xl font-black text-violet-200">
+                  <div className="relative size-28 sm:size-32 rounded-full p-1 bg-gradient-to-tr from-[#8037f4] to-[#93f72b] shadow-[0_10px_35px_rgba(128,55,244,0.35)]">
+                    <div className="size-full rounded-full bg-slate-950 overflow-hidden flex items-center justify-center text-3xl font-black text-violet-200">
                       {avatarUrl && !avatarBroken ? (
                         <img
                           src={resolveMediaUrl(avatarUrl)}
@@ -711,7 +711,7 @@ export function Profile() {
                     type="button"
                     disabled={avatarUploading}
                     onClick={() => avatarInputRef.current?.click()}
-                    className="absolute -bottom-1 -right-1 z-10 flex size-9 items-center justify-center rounded-2xl border border-[#c4b5fd]/35 bg-[#8037f4] hover:bg-[#6d28d9] shadow-[0_4px_16px_rgba(128,55,244,0.45)] text-white active:scale-95 disabled:opacity-60 cursor-pointer transition-all"
+                    className="absolute bottom-1 right-1 z-10 flex size-9 items-center justify-center rounded-full border border-[#c4b5fd]/35 bg-[#8037f4] hover:bg-[#6d28d9] shadow-[0_4px_16px_rgba(128,55,244,0.45)] text-white active:scale-95 disabled:opacity-60 cursor-pointer transition-all"
                     title="Đổi ảnh đại diện"
                   >
                     {avatarUploading ? (
@@ -1227,7 +1227,7 @@ export function Profile() {
                         <button
                           type="button"
                           onClick={() => toggleCvSection("mentorExtra")}
-                          className="text-xs font-bold text-white bg-gradient-to-b from-white/[0.18] via-white/[0.08] to-transparent border border-white/20 border-t-white/35 shadow-[0_4px_16px_rgba(0,0,0,0.45),0_1px_2px_rgba(0,0,0,0.3),inset_0_1px_1px_rgba(255,255,255,0.25)] backdrop-blur-md px-4 py-2 rounded-xl hover:brightness-110 active:scale-95 transition-all self-start sm:self-auto shrink-0 cursor-pointer"
+                          className="text-xs font-bold text-white bg-white/5 border border-white/10 hover:bg-white/10 px-4 py-2 rounded-full active:scale-95 transition-colors self-start sm:self-auto shrink-0 cursor-pointer"
                         >
                           {openCvSections.mentorExtra ? "Thu gọn đăng ký" : "Thiết lập mức giá"}
                         </button>

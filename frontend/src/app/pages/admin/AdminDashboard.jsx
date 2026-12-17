@@ -14,6 +14,7 @@ import {
   ArrowRight,
   BookOpen,
   UserCheck,
+  Building2,
 } from "lucide-react";
 import { adminApi } from "../../api/adminApi.js";
 import { toastApiError } from "../../utils/shared/apiToast.js";
@@ -199,7 +200,7 @@ export function AdminDashboard() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           <StatCard
             label={`Tổng thu - ${monthLabel}`}
             value={loading ? "..." : formatVnd(platformFinance?.totals?.grossCollected || 0)}
@@ -219,10 +220,16 @@ export function AdminDashboard() {
             tone="purple"
           />
           <StatCard
+            label={`Trả công ty - ${monthLabel}`}
+            value={loading ? "..." : formatVnd(platformFinance?.totals?.companyNet || 0)}
+            icon={Building2}
+            tone="lime"
+          />
+          <StatCard
             label={`Lợi nhuận nền tảng - ${monthLabel}`}
             value={loading ? "..." : formatVnd(platformFinance?.totals?.platformRevenue || 0)}
             icon={Activity}
-            tone="lime"
+            tone="purple"
           />
         </div>
       </div>

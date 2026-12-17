@@ -12,6 +12,12 @@ import { CompanyPracticeRound } from "../models/CompanyPracticeRound.js";
 import { runInTransaction, supportsTransactions } from "../helpers/dbHelper.js";
 import { logger } from "../config/logger.js";
 
+/**
+ * Quyết định nhóm 17/12/2026 (thay Q6): nền tảng không thu phí gói luyện công ty, công ty nhận 100% giá gói.
+ * Phí booking / lộ trình mentor giữ nguyên. Gói mua trước ngày này giữ `platformFee` đã chụp lúc mua.
+ */
+export const COMPANY_PRACTICE_PLATFORM_FEE_RATE = 0;
+
 /** Q5: tiền vòng ở trạng thái clearing 3 ngày rồi mới rút được. */
 export const PRACTICE_EARNINGS_HOLD_DAYS = 3;
 

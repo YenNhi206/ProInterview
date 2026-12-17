@@ -2,9 +2,6 @@
  * Nhãn thanh toán chuyển khoản — SePay tự đối soát; admin xác nhận thủ công khi cổng lỗi.
  */
 
-export const SEPAY_INCOMING_COPY =
-  "Thanh toán chuyển khoản được SePay tự đối soát. Admin chỉ xác nhận thủ công khi cổng thanh toán lỗi.";
-
 /** Nhãn trạng thái thanh toán (tiếng Việt, không viết tắt). */
 export function labelPaymentStatus(status) {
   const s = String(status || "").toLowerCase();
