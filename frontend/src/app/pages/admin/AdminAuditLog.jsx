@@ -3,13 +3,7 @@ import { financeRequest } from "../../api/financeOperationsApi.js";
 import { AppSelect } from "../../components/ui/AppSelect";
 
 import { ROLE_LABELS } from "../../utils/auth/roleLabels.js";
-
-/** Tên dễ đọc cho các thao tác tiền của mentor; thao tác khác hiện method + path. */
-const MENTOR_ACTION_LABELS = {
-  "POST /api/mentor/payout": "Gửi yêu cầu rút tiền",
-  "PATCH /api/mentor/payout-account": "Đổi tài khoản nhận tiền",
-  "POST /api/mentor/request-price-change": "Yêu cầu đổi giá buổi tư vấn",
-};
+import { auditActionLabel } from "../../utils/admin/auditActionLabel.js";
 
 function actorRoleLabel(row) {
   if (row.userId?.role && ROLE_LABELS[row.userId.role]) return ROLE_LABELS[row.userId.role];
@@ -55,21 +49,30 @@ export function AdminAuditLog() {
         ]}
       />
       <AppSelect
-        aria-label="Phương thức"
+        aria-label="Loại thao tác"
         triggerClassName="w-full sm:w-48"
         value={method}
         onValueChange={(value) => { setMethod(value); setPage(1); }}
         options={[
-          { value: "", label: "Mọi thao tác" },
-          ...["POST", "PATCH", "PUT", "DELETE"].map((value) => ({ value, label: value })),
+          { value: "", label: "Mọi loại thao tác" },
+          { value: "POST", label: "Tạo / thực hiện (POST)" },
+          { value: "PATCH", label: "Cập nhật (PATCH)" },
+          { value: "PUT", label: "Ghi đè (PUT)" },
+          { value: "DELETE", label: "Xóa (DELETE)" },
         ]}
       />
       <button onClick={() => setRevision((n) => n + 1)} className="px-3 text-violet-700">Tải lại</button></div>
     {error && <p role="alert" className="text-red-700">{error}</p>}{!data && !error && <p>Đang tải…</p>}
     <div className="space-y-3">{data?.entries.map((row) => <article className="rounded-xl border bg-white p-4" key={row._id}>
       <div className="flex flex-wrap justify-between gap-2"><span className="flex flex-wrap items-center gap-2"><strong>{row.userId?.name || actorRoleLabel(row)}</strong><span className="rounded-full border px-2 py-0.5 text-xs">{actorRoleLabel(row)}</span>{row.userId?.companyId?.name && <span className="text-xs text-slate-500">{row.userId.companyId.name}</span>}</span><span className="text-xs text-slate-500">{new Date(row.createdAt).toLocaleString("vi-VN")}</span></div>
-      {MENTOR_ACTION_LABELS[`${row.details.method} ${row.details.path}`] && <p className="mt-2 font-semibold">{MENTOR_ACTION_LABELS[`${row.details.method} ${row.details.path}`]}</p>}
-      <p className="mt-2 break-all font-mono text-sm">{row.details.method} {row.details.path}</p><p className={`mt-2 text-sm ${row.details.success ? "text-lime-700" : "text-red-700"}`}>HTTP {row.details.statusCode} · {row.details.success ? "Thành công" : "Không thành công"}</p>
+      {auditActionLabel(row.details.method, row.details.path) ? (
+        <>
+          <p className="mt-2 font-semibold">{auditActionLabel(row.details.method, row.details.path)}</p>
+          <p className="mt-1 break-all font-mono text-xs text-slate-500">{row.details.method} {row.details.path}</p>
+        </>
+      ) : (
+        <p className="mt-2 break-all font-mono text-sm">{row.details.method} {row.details.path}</p>
+      )}<p className={`mt-2 text-sm ${row.details.success ? "text-lime-700" : "text-red-700"}`}>HTTP {row.details.statusCode} · {row.details.success ? "Thành công" : "Không thành công"}</p>
       {row.details.body && <details className="mt-3 text-sm"><summary className="cursor-pointer">Chi tiết yêu cầu</summary><pre className="mt-2 overflow-auto whitespace-pre-wrap break-all rounded bg-slate-50 p-3">{JSON.stringify(row.details.body, null, 2)}</pre></details>}
     </article>)}</div>{data?.entries.length === 0 && <p>Chưa có thao tác phù hợp.</p>}
     {data && <div className="flex gap-4"><button disabled={page === 1} onClick={() => setPage(page - 1)} className="disabled:opacity-40">Trang trước</button><span>{page}/{data.pagination.totalPages}</span><button disabled={page >= data.pagination.totalPages} onClick={() => setPage(page + 1)} className="disabled:opacity-40">Trang sau</button></div>}
