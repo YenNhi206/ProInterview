@@ -417,7 +417,7 @@ export function CVAnalysisResultContent({
       {/* ─── Apple-style Floating Glass Segmented Dock (Identical to Course Page) ─── */}
       <div className="flex items-center justify-center sm:justify-start animate-in fade-in slide-in-from-bottom-2 duration-500 delay-150">
         <div
-          className="relative flex items-center p-1 sm:p-1.5 rounded-2xl border border-white/15 bg-gradient-to-b from-[#1c183d]/85 via-[#14122e]/90 to-[#0e0c24]/95 shadow-[0_8px_32px_rgba(5,3,20,0.5),inset_0_1px_1px_rgba(255,255,255,0.12)] backdrop-blur-2xl w-full sm:w-auto"
+          className="relative flex items-center p-1 border w-full sm:w-auto rounded-full border-white/10 bg-white/5 gap-1"
           role="tablist"
           aria-label="Chuyển mục phân tích"
         >
@@ -431,16 +431,17 @@ export function CVAnalysisResultContent({
                 aria-selected={isSelected}
                 tabIndex={isSelected ? 0 : -1}
                 onClick={() => setActiveTab(item.id)}
-                className={`relative flex-1 sm:flex-initial px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 sm:gap-2.5 select-none outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
+                data-on-brand={isSelected ? "" : undefined}
+                className={`relative flex-1 sm:flex-initial px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-colors duration-200 flex items-center justify-center gap-2 sm:gap-2.5 select-none outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
                   isSelected
-                    ? "text-[#93f72b] font-bold"
-                    : "text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]"
+                    ? "font-bold text-white"
+                    : "text-slate-400 hover:text-white hover:bg-white/5"
                 }`}
               >
                 {isSelected && (
                   <motion.div
                     layoutId="cv-analysis-result-segmented-dock"
-                    className="absolute inset-0 rounded-xl bg-gradient-to-b from-white/[0.18] via-white/[0.08] to-transparent border border-white/20 border-t-white/35 shadow-[0_4px_16px_rgba(0,0,0,0.45),0_1px_2px_rgba(0,0,0,0.3),inset_0_1px_1px_rgba(255,255,255,0.25)] backdrop-blur-md"
+                    className="absolute inset-0 rounded-full bg-[#8037f4]"
                     transition={{ type: "spring", stiffness: 450, damping: 35 }}
                   />
                 )}
@@ -452,7 +453,7 @@ export function CVAnalysisResultContent({
                   <span
                     className={`relative z-10 inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums transition-colors duration-200 ${
                       isSelected
-                        ? "bg-violet-400/25 text-violet-200 border border-violet-400/40 shadow-[0_0_10px_rgba(167,139,250,0.3)]"
+                        ? "border border-white/20 bg-white/20 text-white"
                         : "bg-white/5 text-slate-400 border border-white/5"
                     }`}
                   >
@@ -489,7 +490,7 @@ export function CVAnalysisResultContent({
                 {/* Filter pills (Identical Floating Glass Dock) */}
                 {starCount > 0 && addCount > 0 && (
                   <div
-                    className="relative flex items-center p-1 rounded-2xl border border-white/15 bg-gradient-to-b from-[#1c183d]/85 via-[#14122e]/90 to-[#0e0c24]/95 shadow-[0_4px_16px_rgba(5,3,20,0.4),inset_0_1px_1px_rgba(255,255,255,0.12)] backdrop-blur-2xl"
+                    className="relative flex items-center p-1 border rounded-full border-white/10 bg-white/5 gap-1"
                     role="tablist"
                     aria-label="Lọc đề xuất"
                   >
@@ -504,16 +505,17 @@ export function CVAnalysisResultContent({
                           key={item.id}
                           data-button-surface="none" type="button"
                           onClick={() => setSuggestionFilter(item.id)}
-                          className={`relative px-3 py-1.5 rounded-xl text-xs font-semibold transition-all duration-200 flex items-center gap-1.5 select-none outline-none ${
+                          data-on-brand={isSelected ? "" : undefined}
+                          className={`relative px-3 py-1.5 rounded-full text-xs font-semibold transition-colors duration-200 flex items-center gap-1.5 select-none outline-none ${
                             isSelected
-                              ? "text-[#93f72b] font-bold"
-                              : "text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]"
+                              ? "font-bold text-white"
+                              : "text-slate-400 hover:text-white hover:bg-white/5"
                           }`}
                         >
                           {isSelected && (
                             <motion.div
                               layoutId="cv-suggestion-filter-dock"
-                              className="absolute inset-0 rounded-xl bg-gradient-to-b from-white/[0.18] via-white/[0.08] to-transparent border border-white/20 border-t-white/35 shadow-[0_2px_8px_rgba(0,0,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.25)] backdrop-blur-md"
+                              className="absolute inset-0 rounded-full bg-[#8037f4]"
                               transition={{ type: "spring", stiffness: 450, damping: 35 }}
                             />
                           )}
@@ -521,7 +523,7 @@ export function CVAnalysisResultContent({
                           <span
                             className={`relative z-10 inline-flex items-center justify-center px-1.5 py-0.2 rounded-full text-[10px] font-bold tabular-nums transition-colors duration-200 ${
                               isSelected
-                                ? "bg-violet-400/25 text-violet-200 border border-violet-400/40 shadow-[0_0_8px_rgba(167,139,250,0.3)]"
+                                ? "border border-white/20 bg-white/20 text-white"
                                 : "bg-white/5 text-slate-400 border border-white/5"
                             }`}
                           >
@@ -1006,7 +1008,7 @@ export function CVAnalysisResultContent({
               </div>
 
               <div
-                className="relative flex items-center p-1 rounded-2xl border border-white/15 bg-gradient-to-b from-[#1c183d]/85 via-[#14122e]/90 to-[#0e0c24]/95 shadow-[0_4px_16px_rgba(5,3,20,0.4),inset_0_1px_1px_rgba(255,255,255,0.12)] backdrop-blur-2xl"
+                className="relative flex items-center p-1 border rounded-full border-white/10 bg-white/5 gap-1"
                 role="tablist"
                 aria-label="Lọc từ khóa"
               >
@@ -1021,16 +1023,17 @@ export function CVAnalysisResultContent({
                       key={item.id}
                       data-button-surface="none" type="button"
                       onClick={() => setKeywordFilter(item.id)}
-                      className={`relative px-3 py-1.5 rounded-xl text-xs font-semibold transition-all duration-200 flex items-center gap-1.5 select-none outline-none ${
+                      data-on-brand={isSelected ? "" : undefined}
+                      className={`relative px-3 py-1.5 rounded-full text-xs font-semibold transition-colors duration-200 flex items-center gap-1.5 select-none outline-none ${
                         isSelected
-                          ? "text-[#93f72b] font-bold"
-                          : "text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]"
+                          ? "font-bold text-white"
+                          : "text-slate-400 hover:text-white hover:bg-white/5"
                       }`}
                     >
                       {isSelected && (
                         <motion.div
                           layoutId="cv-keywords-filter-dock"
-                          className="absolute inset-0 rounded-xl bg-gradient-to-b from-white/[0.18] via-white/[0.08] to-transparent border border-white/20 border-t-white/35 shadow-[0_2px_8px_rgba(0,0,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.25)] backdrop-blur-md"
+                          className="absolute inset-0 rounded-full bg-[#8037f4]"
                           transition={{ type: "spring", stiffness: 450, damping: 35 }}
                         />
                       )}
@@ -1038,7 +1041,7 @@ export function CVAnalysisResultContent({
                       <span
                         className={`relative z-10 inline-flex items-center justify-center px-1.5 py-0.2 rounded-full text-[10px] font-bold tabular-nums transition-colors duration-200 ${
                           isSelected
-                            ? "bg-violet-400/25 text-violet-200 border border-violet-400/40 shadow-[0_0_8px_rgba(167,139,250,0.3)]"
+                            ? "border border-white/20 bg-white/20 text-white"
                             : "bg-white/5 text-slate-400 border border-white/5"
                         }`}
                       >
