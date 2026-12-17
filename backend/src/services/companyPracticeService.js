@@ -22,6 +22,7 @@ import { CompanyPracticeRound } from "../models/CompanyPracticeRound.js";
 import { CVDocument } from "../models/CVDocument.js";
 import { Company } from "../models/Company.js";
 import { findPublicJob } from "./publicJobsService.js";
+import { assertPaidMeetingReady } from "./jaasService.js";
 import { planLearningPathMoney } from "../utils/learningPathMoney.js";
 import { runInTransaction } from "../helpers/dbHelper.js";
 import { httpError } from "../utils/apiErrors.js";
@@ -134,6 +135,7 @@ export async function purchaseCompanyPractice(userId, jobId, body = {}) {
   if (!found) throw httpError(404, "Không tìm thấy tin tuyển dụng đang mở.");
   const { job, company } = found;
   if (!isPracticeOnSale(job)) throw httpError(400, "Tin này chưa mở bán gói luyện phỏng vấn.");
+  assertPaidMeetingReady();
 
   const cv = await CVDocument.findOne({ _id: cvId, userId }).select("_id isValidCv").lean();
   if (!cv) throw httpError(404, "Không tìm thấy CV của bạn.");

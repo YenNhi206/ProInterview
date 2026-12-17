@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import { after, before, beforeEach, describe, it } from "node:test";
 import jwt from "jsonwebtoken";
 import {
+  assertPaidMeetingReady,
   buildJaasMeetingLaunch,
   proInterviewJaasRoomSlug,
   resetJaasPrivateKeyCache,
@@ -74,5 +75,52 @@ describe("jaasService — JWT chỉ vào đúng phòng của buổi (SEC-01)", (
     const base = { appId: "app", apiKeyId: "app/kid", userId: "u1", name: "A" };
     assert.throws(() => signJaasMeetingJwt({ ...base, roomSlug: "" }), /tên phòng/);
     assert.throws(() => signJaasMeetingJwt({ ...base, roomSlug: "*" }), /tên phòng/);
+  });
+});
+
+describe("assertPaidMeetingReady — không thu tiền buổi có phòng họp khi production thiếu JaaS", () => {
+  const saved = {};
+  before(() => {
+    for (const k of ENV_KEYS) saved[k] = process.env[k];
+  });
+  beforeEach(() => {
+    for (const k of ENV_KEYS) delete process.env[k];
+    resetJaasPrivateKeyCache();
+  });
+  after(() => {
+    for (const k of ENV_KEYS) {
+      if (saved[k] === undefined) delete process.env[k];
+      else process.env[k] = saved[k];
+    }
+    resetJaasPrivateKeyCache();
+  });
+
+  it("production thiếu JaaS → 503 kèm câu báo (giữ nguyên qua formatApiError)", async () => {
+    const { formatApiError } = await import("../utils/apiErrors.js");
+    let thrown;
+    try {
+      assertPaidMeetingReady({ NODE_ENV: "production" });
+    } catch (err) {
+      thrown = err;
+    }
+    assert.ok(thrown, "phải ném lỗi");
+    assert.equal(thrown.status, 503);
+    const prevEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = "production";
+    try {
+      assert.match(formatApiError(thrown).error, /phòng họp đang bảo trì/);
+    } finally {
+      if (prevEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = prevEnv;
+    }
+  });
+
+  it("production đủ JaaS, hoặc không phải production → cho qua", () => {
+    assert.doesNotThrow(() => assertPaidMeetingReady({ NODE_ENV: "test" }));
+    process.env.JAAS_APP_ID = "vpaas-magic-cookie-test";
+    process.env.JAAS_API_KEY_ID = "vpaas-magic-cookie-test/abc123";
+    process.env.JAAS_PRIVATE_KEY = privateKey;
+    resetJaasPrivateKeyCache();
+    assert.doesNotThrow(() => assertPaidMeetingReady({ NODE_ENV: "production" }));
   });
 });
