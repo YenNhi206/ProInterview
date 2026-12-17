@@ -2575,16 +2575,67 @@ export async function cancelMentorBooking(mentorUserId, rawId, body) {
     };
   }
 
+  // Booking chờ chuyển khoản: học viên đã báo chuyển, hoặc mã CK còn hạn (có thể đã quét QR) → không cho mentor
+  // hủy. Trước đây hủy được, booking thành `failed` và tiền về sau đó không khớp đơn nào (`unmatched`, Admin đối
+  // soát tay) — cùng lỗ hổng đã chặn ở phía học viên (`cancelMyBooking`).
+  if (payStatusBefore === "pending" && String(booking.paymentMethod || "").toLowerCase() === "transfer") {
+    if (booking.transferSubmittedAt) {
+      return {
+        ok: false,
+        status: 409,
+        error: "Học viên đã báo chuyển khoản cho buổi này, đang chờ Admin đối soát. Liên hệ hỗ trợ nếu cần hủy.",
+      };
+    }
+    if (booking.paymentRef && !isTransferPaymentExpired(booking)) {
+      const until = booking.paymentExpiresAt
+        ? new Date(booking.paymentExpiresAt).toLocaleTimeString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit" })
+        : "";
+      return {
+        ok: false,
+        status: 409,
+        error: `Học viên có thể đang chuyển khoản (mã còn hạn${until ? ` tới ${until}` : ""}). Vui lòng hủy sau khi mã hết hạn.`,
+      };
+    }
+  }
+
   const paidBooking = payStatusBefore === "paid";
   const paidTotal = Math.round(Number(booking.totalAmount ?? booking.price ?? 0));
   const isLateCancel =
     hoursUntilStart != null && hoursUntilStart > 0 && hoursUntilStart < MENTOR_CANCEL_MIN_HOURS;
 
+  if (paidBooking && paidTotal > 0 && isLateCancel) {
+    // Kiểm trước khi chuyển trạng thái (bước ghi tiền thật coi `cancelRefundAmountVnd > 0` là đã yêu cầu hoàn).
+    const dry = await applyUserCancellationLedger(booking, 100, { dryRun: true });
+    if (dry.ledger === "refund_already_requested" || Number(booking.cancelRefundAmountVnd || 0) > 0) {
+      return { ok: false, status: 400, error: "Yêu cầu hoàn tiền chỉ được gửi một lần." };
+    }
+  }
+
+  // Chuyển trạng thái có điều kiện trước khi ghi tiền: SePay / Admin xác nhận, hoặc học viên hủy cùng lúc thì chỉ
+  // một bên thắng (trước đây `save()` ghi đè `paid` thành `failed` + `cancelled`).
+  const cancelledAt = new Date();
+  const claimed = await Booking.updateOne(
+    { _id: booking._id, status: booking.status, paymentStatus: booking.paymentStatus },
+    {
+      $set: {
+        status: "cancelled",
+        cancelledBy: "mentor",
+        cancelReason: reason,
+        cancelledAt,
+        mentorCancelResolutionAt: cancelledAt,
+        ...(payStatusBefore === "pending" ? { paymentStatus: "failed" } : {}),
+      },
+    },
+  );
+  if (claimed.modifiedCount !== 1) {
+    return { ok: false, status: 409, error: "Lịch hẹn vừa đổi trạng thái. Vui lòng tải lại trang." };
+  }
+
   booking.status = "cancelled";
   booking.cancelledBy = "mentor";
   booking.cancelReason = reason;
-  booking.cancelledAt = new Date();
-  booking.mentorCancelResolutionAt = new Date();
+  booking.cancelledAt = cancelledAt;
+  booking.mentorCancelResolutionAt = cancelledAt;
 
   if (paidBooking && paidTotal > 0 && isLateCancel) {
     /** <24h: ưu tiên hoàn 100% — không chọn đổi lịch/đổi mentor. */
@@ -2611,7 +2662,14 @@ export async function cancelMentorBooking(mentorUserId, rawId, body) {
     booking.cancelRefundPercent = null;
     booking.cancelRefundAmountVnd = null;
     booking.cancelRetainedAmountVnd = null;
-    if (payStatusBefore === "pending") booking.paymentStatus = "failed";
+    if (payStatusBefore === "pending") {
+      booking.paymentStatus = "failed";
+      // Giao dịch CK chờ (mã đã hết hạn) đóng theo booking, không treo `pending` trên trang tài chính.
+      await Payment.updateMany(
+        { type: "booking", referenceId: booking._id, provider: "transfer", status: "pending" },
+        { $set: { status: "cancelled", failureReason: "mentor_cancelled" } },
+      );
+    }
   }
 
   await booking.save();

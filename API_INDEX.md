@@ -257,7 +257,7 @@ Routers mount: `/api/auth`, `/api/mentors`, `/api/bookings`, `/api/plans`, `/api
 | PUT | `/api/courses/:id/lessons/:lessonId/notes` | Bearer | Lưu ghi chú `{ content }` trên `Enrollment` |
 | POST | `/api/courses` | Bearer + Mentor | Tạo khóa học mới |
 | POST | `/api/courses/prescreen-preview` | Bearer + Mentor | **AI-09.** Xem trước cờ sàng lọc theo luật (`ruleFlags` của AI-08) trên nội dung đang soạn, body cùng dạng tạo / sửa khóa (`chapters`, `outcomes`). Trả `{ flags[] { code, severity, message, evidence, source: "rule" }, rules }`. Không gọi LLM, không ghi DB |
-| PUT | `/api/courses/:id` | Bearer + Mentor | Cập nhật khóa học |
+| PUT | `/api/courses/:id` | Bearer + Mentor | Cập nhật khóa học. Khóa `published` / `pending_update` → lưu vào `pendingUpdate` chờ duyệt; khóa `pending_review` → ghi thẳng và AI sàng lọc lại (AI-08); khóa `archived` còn học viên đã trả tiền → **409** |
 | PATCH | `/api/courses/:id/publish` | Bearer + Mentor | Xuất bản khóa học |
 | DELETE | `/api/courses/:id` | Bearer + Mentor | Lưu trữ / xóa mềm khóa học |
 
@@ -463,7 +463,7 @@ Routers mount: `/api/auth`, `/api/mentors`, `/api/bookings`, `/api/plans`, `/api
 | GET | `/api/bookings/mentor/:id` | Bearer + Mentor | Chi tiết booking phía mentor. Booking buổi lộ trình có thêm `learningPathId`, `learningPathSessionId` (rỗng với booking thường; LP-21 dùng để mở form chấm đạt / chưa đạt) |
 | GET | `/api/bookings/mentor/:id/booked-slots` | — / Mentor | Slot đã đặt |
 | PATCH | `/api/bookings/mentor/:id/reschedule` | Bearer + Mentor | Dời lịch (mentor). 409 nếu mentee có buổi khác chồng giờ mới (xem C.3 "Chặn ứng viên trùng giờ") |
-| PATCH | `/api/bookings/mentor/:id/cancel` | Bearer + Mentor | Hủy (mentor) |
+| PATCH | `/api/bookings/mentor/:id/cancel` | Bearer + Mentor | Hủy (mentor). Booking chờ chuyển khoản mà học viên đã báo chuyển hoặc mã CK còn hạn → **409**; booking vừa đổi trạng thái (vd. vừa được xác nhận thanh toán) → 409. Hủy booking chờ CK đã hết hạn thì giao dịch CK chờ chuyển `cancelled` |
 | PATCH | `/api/bookings/:id/refund-destination` | Bearer | Cập nhật tài khoản hoàn tiền |
 | PATCH | `/api/bookings/:id/mentor-cancel-resolution` | Bearer | Xử lý hủy từ mentor. Chọn `reschedule` mà giờ mới chồng buổi khác của mình → 409, lựa chọn chưa được ghi |
 | POST | `/api/bookings/:id/report-no-show` | Bearer | Báo no-show. Chỉ buổi `paid` đang `confirmed`/`in_progress` (khác → **409**). Mentor đã check-in → không tự hoàn: trả `{ disputed: true, reportId, message, refundAmountVnd: 0 }`, mở báo cáo cho Admin (bấm lại không tạo trùng) (A-04) |
@@ -1082,6 +1082,7 @@ Danh sách phẳng method/path (C.1–C.17) để tra cứu nhanh. **Đã có ro
 | GET | `/api/mentor/finance` |
 | GET | `/api/mentor/analytics` |
 | POST | `/api/mentor/payout` |
+| POST | `/api/mentor/request-price-change` — JSON `{ "newPrice": 350000 }`: số nguyên 10.000–100.000.000đ/giờ, khác giá hiện tại (sai → 400); đã có yêu cầu chờ duyệt → **409** (không ghi đè); báo Admin đang hoạt động. Admin duyệt `POST /api/admin/mentors/:id/approve-price` |
 
 ### C.13. Reports & upload
 

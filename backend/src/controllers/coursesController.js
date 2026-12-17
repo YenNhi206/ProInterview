@@ -291,9 +291,23 @@ export const CoursesController = {
         });
       }
 
+      // Khóa đã gỡ nhưng còn học viên (ngừng bán, học viên cũ vẫn học): ghi thẳng thì nội dung chưa duyệt tới
+      // ngay học viên. Không có luồng duyệt riêng cho khóa đã gỡ nên chặn sửa.
+      if (course.status === "archived") {
+        const learners = await Enrollment.countDocuments({ courseId: course._id, paymentStatus: "paid" });
+        if (learners > 0) {
+          return res.status(409).json({
+            success: false,
+            error: "Khóa học đã ngừng bán nhưng học viên cũ vẫn đang học, nên không sửa nội dung trực tiếp được. Liên hệ hỗ trợ nếu cần chỉnh sửa.",
+          });
+        }
+      }
+
       // Dùng doc.save() thay vì findByIdAndUpdate để pre("save") hook tính lại totalLessons
       Object.assign(course, payload);
       const updated = await course.save();
+      // Khóa đang chờ duyệt: AI sàng lọc lại bản mới, nếu không kiểm duyệt viên thấy kết quả AI của bản cũ.
+      if (updated.status === "pending_review") schedulePrescreen(updated._id, req.userId); // AI-08
       res.json({ success: true, course: serializeCourseForApi(updated) });
     } catch (error) {
       next(error);
