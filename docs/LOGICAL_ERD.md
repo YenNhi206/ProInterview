@@ -226,6 +226,7 @@ erDiagram
         ObjectId mentorshipRequestId FK "→ MENTORSHIP_REQUEST, UK khi chưa hủy"
         ObjectId jobPostId FK "→ JOB_POST (tùy chọn)"
         ObjectId assessmentBookingId FK "→ BOOKING"
+        object assessment "đánh giá đầu vào buổi 0đ: scores[] {shrmKey, score 0-5|null, note}, summary, frameworkVersion, recordedAt (M-02)"
         string goal
         enum status "draft|proposed|revision_requested|pending_payment|active|completed|cancelled"
         int version

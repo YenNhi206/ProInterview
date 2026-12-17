@@ -275,3 +275,30 @@
 .lp-hint-text span { font-size: 11px; color: var(--lp-muted); }
 .lp-hint .lp-chip { flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; }
 .lp-hint .lp-chip:disabled { opacity: .55; cursor: default; }
+
+/* M-02 / LP-21: đánh giá đầu vào sau buổi 0đ (AssessmentResultPanel.jsx). */
+.lp-assessment .mr-eyebrow { display: inline-flex; align-items: center; gap: 5px; }
+.lp-assess-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.lp-assess-row {
+  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(150px, .9fr) minmax(0, 1.3fr) 34px;
+  gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--lp-rule);
+}
+.lp-assess-row:first-child { padding-top: 0; }
+.lp-assess-row strong { font-size: 13px; font-weight: 550; color: #e8dcf5; }
+.lp-assess-add { display: flex; flex-direction: column; gap: 6px; max-width: 320px; }
+.lp-assess-add > span { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: #d2c3e6; }
+.lp-assess-error { font-size: 12px; color: #fda4af; }
+.lp-assess-notice { font-size: 12px; color: #c9fb98; }
+
+@media (max-width: 720px) {
+  .lp-assess-row { grid-template-columns: minmax(0, 1fr) 34px; }
+  .lp-assess-row strong { grid-column: 1 / -1; }
+  .lp-assess-row select, .lp-assess-row input { grid-column: 1; }
+  .lp-assess-row .lp-icon-btn { grid-column: 2; grid-row: 2; }
+}
+
+:root[data-workspace-theme="light"] .lp-assess-row { border-color: var(--mw-border); }
+:root[data-workspace-theme="light"] .lp-assess-row strong { color: #1e1b2e; }
+:root[data-workspace-theme="light"] .lp-assess-add > span { color: #4d2489; }
+:root[data-workspace-theme="light"] .lp-assess-error { color: #b4233a; }
+:root[data-workspace-theme="light"] .lp-assess-notice { color: #3f7a0f; }

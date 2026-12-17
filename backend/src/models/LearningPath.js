@@ -59,6 +59,33 @@ const learningPathSchema = new Schema(
     },
     /** Booking buổi đánh giá 0đ (`sessionType: "assessment"`) dẫn tới lộ trình này. */
     assessmentBookingId: { type: Schema.Types.ObjectId, ref: "Booking", default: null },
+    /**
+     * M-02 / LP-21 (đề xuất b): đánh giá đầu vào mentor ghi sau buổi 0đ, theo bộ tiêu chí LP-01.
+     * `score` 0–5, `null` = chưa đủ dữ liệu. `frameworkVersion` là `version` của `competencies.json` lúc ghi.
+     * `null` khi mentor chưa ghi. Ghi qua `recordLearningPathAssessment`, không `$set` tay.
+     */
+    assessment: {
+      type: new Schema(
+        {
+          scores: {
+            type: [new Schema(
+              {
+                shrmKey: { type: String, trim: true, required: true },
+                score: { type: Number, min: 0, max: 5, default: null },
+                note: { type: String, trim: true, default: "", maxlength: 1000 },
+              },
+              { _id: false },
+            )],
+            default: [],
+          },
+          summary: { type: String, trim: true, default: "", maxlength: 2000 },
+          frameworkVersion: { type: String, trim: true, default: "" },
+          recordedAt: { type: Date, default: null },
+        },
+        { _id: false },
+      ),
+      default: null,
+    },
 
     goal: { type: String, trim: true, default: "", maxlength: 2000 },
     status: { type: String, enum: LEARNING_PATH_STATUSES, default: "draft" },
