@@ -290,21 +290,33 @@ export const AdminController = {
       }
 
       let upcomingBookings = 0;
+      let cancelledBookings = null;
       if (!isActive) {
+        // Khóa cố vấn: hủy các buổi chưa bắt đầu, buổi đã trả hoàn 100% (như khóa công ty hủy gói luyện, CP-09b).
+        cancelledBookings = await bookingsService.cancelBookingsOfSuspendedMentor(mentor._id, { reason });
         upcomingBookings = (await countUpcomingBookingsByMentor([mentor._id])).get(String(mentor._id)) || 0;
         if (mentor.userId) {
+          const cancelledNote = cancelledBookings.cancelled
+            ? ` ${cancelledBookings.cancelled} lịch hẹn sắp tới đã được hủy và hoàn tiền cho ứng viên.`
+            : "";
           await deliverNotification(mentor.userId, {
             type: "system",
             title: "Tài khoản cố vấn bị tạm khóa",
-            body: `Lý do: ${reason}. Bạn tạm thời không vào được khu vực Mentor và không nhận lịch mới. Liên hệ hỗ trợ nếu cần giải thích thêm.`,
+            body: `Lý do: ${reason}. Bạn tạm thời không vào được khu vực Mentor và không nhận lịch mới.${cancelledNote} Liên hệ hỗ trợ nếu cần giải thích thêm.`,
           }).catch((err) => console.error("[Admin] mentor locked notification:", err?.message || err));
         }
-        res.locals.auditSummary = upcomingBookings
-          ? `Đã khóa cố vấn; còn ${upcomingBookings} lịch hẹn chưa diễn ra cần xử lý`
-          : "Đã khóa cố vấn";
+        const parts = ["Đã khóa cố vấn"];
+        if (cancelledBookings.cancelled) {
+          parts.push(`hủy ${cancelledBookings.cancelled} lịch hẹn`);
+        }
+        if (cancelledBookings.refundPending) {
+          parts.push(`${cancelledBookings.refundPending} khoản chờ hoàn (${cancelledBookings.refundTotalVnd.toLocaleString("vi-VN")}₫)`);
+        }
+        if (upcomingBookings) parts.push(`còn ${upcomingBookings} lịch cần xử lý tay`);
+        res.locals.auditSummary = parts.join("; ");
       }
 
-      res.json({ success: true, mentor, upcomingBookings });
+      res.json({ success: true, mentor, upcomingBookings, cancelledBookings });
     } catch (error) {
       next(error);
     }

@@ -47,6 +47,7 @@ stateDiagram-v2
 | `confirmed → completed` (tự động) | `maybeAutoCompleteStaleBooking` — chỉ khi mentor đã check-in (`mentorCheckInAt`) và không có báo cáo no-show đang mở (`hasOpenNoShowDispute`), A-04 | — |
 | `* → cancelled` (ứng viên) | `cancelMyBooking` + `applyUserCancellationLedger` | `DELETE /api/bookings/:id` |
 | `* → cancelled` (mentor) | `cancelMentorBooking` — đặt `mentorCancelResolution` = `late_cancel_refund` (< 24h) hoặc `awaiting_user` (≥ 24h) | `PATCH /api/bookings/mentor/:id/cancel` |
+| `pending`/`confirmed` → `cancelled` (admin khóa cố vấn) | `cancelBookingsOfSuspendedMentor` — chỉ buổi chưa bắt đầu; đã trả → `cancelledBy: "mentor"`, `mentorCancelResolution` = `mentor_suspended_refund`, `paymentStatus` = `refund_pending` (hoàn 100%); chưa trả → `failed`; buổi lộ trình / đánh giá 0đ đóng như mentor hủy. Bỏ qua buổi đang diễn ra và buổi đã báo chuyển khoản chưa xác nhận | `PATCH /api/admin/mentors/:id/status` (`isActive: false`)
 | `cancelled → confirmed` | `resolveMentorCancelBooking` (choice `reschedule`) | `PATCH /api/bookings/:id/mentor-cancel-resolution` |
 | `confirmed → confirmed` (dời) | `rescheduleMentorBooking` | `PATCH /api/bookings/mentor/:id/reschedule` |
 | `* → no_show` | `processBookingNoShow` — ứng viên báo mentor vắng mà mentor **đã check-in** thì không đổi status, không hoàn: mở `Report` (`targetType: booking`, `reason: no_show`) cho Admin, response `disputed: true` (A-04) | `POST /api/bookings/:id/report-no-show` |

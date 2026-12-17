@@ -131,7 +131,7 @@ ensureCollection("bookings", {
     paymentStatus: en("pending", "paid", "refund_pending", "refunded", "partial_refund", "failed"),
     paymentMethod: en("momo", "zalopay", "vnpay", "card", "transfer", "learning_path", ""),
     cancelledBy: en("user", "mentor", "system", ""),
-    mentorCancelResolution: en("", "awaiting_user", "late_cancel_refund", "no_show_refund", "reschedule", "change_mentor", "refund"),
+    mentorCancelResolution: en("", "awaiting_user", "late_cancel_refund", "no_show_refund", "mentor_suspended_refund", "reschedule", "change_mentor", "refund"),
     rebookCreditStatus: en("", "available", "consumed"),
   },
 }, [

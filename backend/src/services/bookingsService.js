@@ -27,6 +27,7 @@ import {
   isBookingInLiveWindow,
   isBookingPastAutoCompleteGrace,
   isBookingSlotInFuture,
+  parseBookingStartMs,
 } from "../utils/bookingSchedule.js";
 import { newPaymentExpiresAt, isTransferPaymentExpired, TRANSFER_PAYMENT_TIMEOUT_MS } from "../utils/transferPaymentExpiry.js";
 import { expireBookingTransferIfNeeded } from "./transferPaymentExpiryService.js";
@@ -2572,6 +2573,104 @@ export async function cancelMentorBooking(mentorUserId, rawId, body) {
     lateCancel: isLateCancel,
     refundPending: String(booking.paymentStatus || "").toLowerCase() === "refund_pending",
   };
+}
+
+/**
+ * Admin khóa cố vấn: hủy mọi buổi chưa bắt đầu của cố vấn đó.
+ * - Đã thanh toán: hoàn 100% (Payment `refund_pending`, ứng viên điền STK, admin CK như hoàn thường),
+ *   `mentorCancelResolution: "mentor_suspended_refund"`.
+ * - Chưa thanh toán: hủy, `paymentStatus: "failed"`.
+ * - Buổi lộ trình / đánh giá 0đ: đóng qua `closeLearningPathOrAssessmentBooking` (không hoàn riêng, buổi lộ trình mở lại).
+ * Không tự xử lý (trả về để admin làm tay): buổi đang diễn ra hoặc đã qua giờ bắt đầu, và buổi ứng viên đã báo
+ * chuyển khoản nhưng chưa xác nhận (hủy lúc này dễ lạc khoản tiền).
+ */
+export async function cancelBookingsOfSuspendedMentor(mentorObjectId, { reason = "" } = {}) {
+  const summary = {
+    cancelled: 0,
+    refundPending: 0,
+    refundTotalVnd: 0,
+    learningPathClosed: 0,
+    skippedStarted: 0,
+    skippedAwaitingTransfer: 0,
+  };
+  if (!isMongoReady() || !mongoose.isValidObjectId(String(mentorObjectId))) return summary;
+  const note = String(reason || "").trim().slice(0, 500);
+  const cancelReason = note ? `Cố vấn tạm ngừng hoạt động. Lý do: ${note}` : "Cố vấn tạm ngừng hoạt động.";
+  const now = Date.now();
+
+  const bookings = await Booking.find({
+    mentorId: mentorObjectId,
+    status: { $in: ["pending", "confirmed", "in_progress"] },
+  });
+
+  for (const booking of bookings) {
+    const startMs = parseBookingStartMs(booking.date, booking.timeSlot);
+    if (booking.status === "in_progress" || !Number.isFinite(startMs) || startMs <= now) {
+      summary.skippedStarted += 1;
+      continue;
+    }
+    const payStatus = String(booking.paymentStatus || "").toLowerCase();
+    if (payStatus === "pending" && booking.transferSubmittedAt) {
+      summary.skippedAwaitingTransfer += 1;
+      continue;
+    }
+
+    if (isLearningPathOrAssessmentBooking(booking)) {
+      const closed = await closeLearningPathOrAssessmentBooking(booking, { cancelledBy: "mentor", reason: cancelReason });
+      if (!closed) continue;
+      summary.cancelled += 1;
+      summary.learningPathClosed += 1;
+      await notifyBookingOwner(closed.booking.userId, {
+        type: "booking_cancelled",
+        title: "Buổi hẹn bị hủy do cố vấn tạm ngừng hoạt động",
+        body: `Buổi ${closed.booking.date} lúc ${closed.booking.timeSlot} đã bị hủy vì cố vấn tạm ngừng hoạt động. ${learningPathCancelNotice(closed.booking)}`,
+        metadata: { bookingId: closed.booking._id, mentorId: closed.booking.mentorId, actionUrl: `/session/${closed.booking._id}` },
+      });
+      continue;
+    }
+
+    const paidTotal = Math.round(Number(booking.totalAmount ?? booking.price ?? 0));
+    const paidBooking = payStatus === "paid" && paidTotal > 0;
+    const settlement = await applyUserCancellationLedger(booking, 100);
+
+    booking.status = "cancelled";
+    booking.cancelledBy = "mentor";
+    booking.cancelReason = cancelReason;
+    booking.cancelledAt = new Date();
+    booking.mentorCancelResolutionAt = new Date();
+    if (paidBooking) {
+      booking.mentorCancelResolution = "mentor_suspended_refund";
+      booking.cancelRefundPercent = 100;
+      booking.cancelRefundAmountVnd = settlement.refundAmountVnd;
+      booking.cancelRetainedAmountVnd = settlement.retainedAmountVnd;
+      booking.paymentStatus = deriveBookingPaymentStatusAfterUserCancel(settlement, { paymentStatus: payStatus });
+    } else {
+      booking.mentorCancelResolution = "";
+      if (payStatus === "pending") booking.paymentStatus = "failed";
+    }
+    await booking.save();
+    summary.cancelled += 1;
+
+    const refundPending = String(booking.paymentStatus || "").toLowerCase() === "refund_pending";
+    if (refundPending) {
+      summary.refundPending += 1;
+      summary.refundTotalVnd += Math.round(Number(booking.cancelRefundAmountVnd) || 0);
+    }
+    await notifyBookingOwner(booking.userId, {
+      type: "booking_cancelled",
+      title: "Buổi hẹn bị hủy do cố vấn tạm ngừng hoạt động",
+      body: paidBooking
+        ? `Buổi ${booking.date} lúc ${booking.timeSlot} đã bị hủy vì cố vấn tạm ngừng hoạt động. Bạn được hoàn 100% (${paidTotal.toLocaleString("vi-VN")}₫): vào trang buổi hẹn để điền tài khoản nhận hoàn.`
+        : `Buổi ${booking.date} lúc ${booking.timeSlot} đã bị hủy vì cố vấn tạm ngừng hoạt động. Bạn chưa thanh toán nên không phát sinh chi phí.`,
+      metadata: {
+        bookingId: booking._id,
+        mentorId: booking.mentorId,
+        actionUrl: `/session/${booking._id}`,
+        refundAmountVnd: paidBooking ? paidTotal : 0,
+      },
+    });
+  }
+  return summary;
 }
 
 const OPEN_REPORT_STATUSES = ["pending", "reviewing"];

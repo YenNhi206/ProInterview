@@ -3,14 +3,17 @@ import { createPortal } from "react-dom";
 import { Link } from "react-router";
 import { AlertTriangle, Lock, X } from "lucide-react";
 import { adminApi } from "../../api/adminApi.js";
+import { toast } from "sonner";
 import { tryApi } from "../../utils/shared/apiToast.js";
+import { lockSummary } from "../../utils/admin/mentorLockSummary.js";
 
 const LIGHT = "[html[data-workspace-theme=light]_&]";
 const REASON_MAX = 500;
 
+
 /**
- * Hộp khóa cố vấn: bắt buộc lý do (gửi kèm thông báo cho cố vấn), cảnh báo số lịch hẹn chưa diễn ra
- * vì khóa không tự hủy hay hoàn tiền các buổi đó. Dùng ở danh sách và trang chi tiết cố vấn.
+ * Hộp khóa cố vấn: bắt buộc lý do (gửi kèm thông báo cho cố vấn), báo trước số lịch hẹn sẽ tự hủy / hoàn tiền.
+ * Sau khi khóa, toast tóm tắt số buổi đã hủy và khoản chờ hoàn. Dùng ở danh sách và trang chi tiết cố vấn.
  */
 export function MentorLockDialog({ mentor, onClose, onLocked }) {
   const [reason, setReason] = useState("");
@@ -32,10 +35,11 @@ export function MentorLockDialog({ mentor, onClose, onLocked }) {
     setBusy(true);
     const res = await tryApi(() => adminApi.updateMentorStatus(mentor._id, false, text), {
       fallback: "Không khóa được cố vấn.",
-      successMessage: "Đã khóa cố vấn",
     });
     setBusy(false);
-    if (res.success) onLocked?.(res);
+    if (!res.success) return;
+    toast.success(lockSummary(res));
+    onLocked?.(res);
   };
 
   return createPortal(
@@ -78,8 +82,10 @@ export function MentorLockDialog({ mentor, onClose, onLocked }) {
           >
             <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
             <p>
-              Cố vấn còn {upcoming} lịch hẹn chưa diễn ra. Khóa không tự hủy hay hoàn tiền các buổi này: hãy xử lý ở{" "}
-              <Link to="/admin/bookings" className="underline">Lịch hẹn &amp; thanh toán</Link>.
+              Cố vấn còn {upcoming} lịch hẹn chưa kết thúc. Khi khóa, các buổi chưa bắt đầu sẽ tự hủy: buổi đã thanh toán
+              được hoàn 100% (chờ ứng viên điền STK, admin chuyển khoản ở{" "}
+              <Link to="/admin/bookings" className="underline">Lịch hẹn &amp; thanh toán</Link>), ứng viên nhận thông báo.
+              Buổi đang diễn ra hoặc đã báo chuyển khoản chưa xác nhận cần xử lý tay.
             </p>
           </div>
         ) : null}
