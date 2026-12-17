@@ -45,9 +45,12 @@ import {
   isMentorNavActive,
 } from "./mentorNav.js";
 import { NavUserAvatar } from "./NavUserAvatar.jsx";
-import { useCart } from "../../hooks/useCart.jsx";
+import { CartPreview } from "./CartPreview.jsx";
 import { useWorkspaceTheme } from "../../hooks/useWorkspaceTheme.js";
 import { WorkspaceThemeContext } from "./WorkspaceNav.jsx";
+
+const CART_TRIGGER_CLASS =
+  "relative inline-flex size-9 items-center justify-center rounded-xl text-slate-300 transition-colors hover:bg-white/10 hover:text-white data-[state=open]:bg-white/10 data-[state=open]:text-white [html[data-workspace-theme=light]_&]:border [html[data-workspace-theme=light]_&]:border-[#e4dbfa] [html[data-workspace-theme=light]_&]:bg-[#faf8ff] [html[data-workspace-theme=light]_&]:text-[#4b4763] [html[data-workspace-theme=light]_&]:hover:border-[#8037f4]/50 [html[data-workspace-theme=light]_&]:hover:bg-[#f3f0ff] [html[data-workspace-theme=light]_&]:hover:text-[#6d28d9]";
 
 const PAGE_TITLES = {
   "/cart": { label: "Giỏ hàng", sub: "Khóa học đã chọn và thanh toán" },
@@ -134,7 +137,6 @@ function ShellNavLinks({ items, pathname, isActive, onNavigate, className = "", 
 }
 
 function CustomerNavbar() {
-  const { cart } = useCart();
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -246,23 +248,21 @@ function CustomerNavbar() {
               <Sun className="size-4 text-amber-300" />
             )}
           </button>
-          <Link
-            to={loggedIn ? "/cart" : buildLoginPath("/cart")}
-            aria-label={`Giỏ hàng, ${cart.items.length} khóa học`}
-            aria-current={location.pathname === "/cart" ? "page" : undefined}
-            title="Giỏ hàng"
-            className="relative inline-flex size-9 items-center justify-center rounded-xl text-slate-300 transition-colors hover:bg-white/10 hover:text-white [html[data-workspace-theme=light]_&]:border [html[data-workspace-theme=light]_&]:border-[#e4dbfa] [html[data-workspace-theme=light]_&]:bg-[#faf8ff] [html[data-workspace-theme=light]_&]:text-[#4b4763] [html[data-workspace-theme=light]_&]:hover:border-[#8037f4]/50 [html[data-workspace-theme=light]_&]:hover:bg-[#f3f0ff] [html[data-workspace-theme=light]_&]:hover:text-[#6d28d9]"
-          >
-            <ShoppingCart className="size-5" />
-            {cart.items.length > 0 && (
-              <span
-                aria-hidden="true"
-                className="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full bg-[#93f72b] text-[10px] font-bold text-slate-900"
-              >
-                {cart.items.length > 99 ? "99+" : cart.items.length}
-              </span>
-            )}
-          </Link>
+          {loggedIn ? (
+            <CartPreview
+              active={location.pathname === "/cart"}
+              triggerClassName={CART_TRIGGER_CLASS}
+            />
+          ) : (
+            <Link
+              to={buildLoginPath("/cart")}
+              aria-label="Giỏ hàng"
+              title="Giỏ hàng"
+              className={CART_TRIGGER_CLASS}
+            >
+              <ShoppingCart className="size-5" />
+            </Link>
+          )}
           {loggedIn ? (
             <>
               <NotificationCenter active={loggedIn} onSelect={handleRead} />

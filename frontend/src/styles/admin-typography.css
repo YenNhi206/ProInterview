@@ -113,21 +113,13 @@
   font-weight: 800 !important;
 }
 
-/* Số tiền / Phụ đề có màu nhấn nhẹ nhàng, tinh tế */
-.admin-shell [data-admin-content] :is([class*="bg-amber-50"], [class*="bg-orange-50"]) p:nth-child(3) {
-  color: #fbbf24 !important;
-  font-weight: 600;
-}
-.admin-shell [data-admin-content] :is([class*="bg-emerald-50"], [class*="bg-green-50"]) p:nth-child(3) {
-  color: #34d399 !important;
-  font-weight: 600;
-}
-.admin-shell [data-admin-content] :is([class*="bg-sky-50"], [class*="bg-blue-50"]) p:nth-child(3) {
-  color: #38bdf8 !important;
-  font-weight: 600;
-}
-.admin-shell [data-admin-content] :is([class*="bg-violet-50"], [class*="bg-purple-50"]) p:nth-child(3) {
+/* Số tiền / Phụ đề giữ đúng 2 tone Tím & Lime */
+.admin-shell [data-admin-content] :is([class*="bg-amber-50"], [class*="bg-orange-50"], [class*="bg-sky-50"], [class*="bg-blue-50"], [class*="bg-violet-50"], [class*="bg-purple-50"]) p:nth-child(3) {
   color: #c084fc !important;
+  font-weight: 600;
+}
+.admin-shell [data-admin-content] :is([class*="bg-emerald-50"], [class*="bg-green-50"], [class*="bg-lime-50"]) p:nth-child(3) {
+  color: #93f72b !important;
   font-weight: 600;
 }
 
@@ -221,8 +213,8 @@
   position: relative;
 }
 .admin-shell [data-admin-content] table tbody tr:hover {
-  background: linear-gradient(90deg, rgba(168, 85, 247, 0.14) 0%, rgba(99, 102, 241, 0.08) 45%, rgba(255, 255, 255, 0.03) 100%) !important;
-  box-shadow: inset 4px 0 0 #a855f7, 0 8px 24px -4px rgba(124, 58, 237, 0.2) !important;
+  background: linear-gradient(90deg, rgba(128, 55, 244, 0.14) 0%, rgba(128, 55, 244, 0.06) 45%, rgba(255, 255, 255, 0.03) 100%) !important;
+  box-shadow: inset 4px 0 0 #8037f4, 0 8px 24px -4px rgba(128, 55, 244, 0.2) !important;
 }
 .admin-shell [data-admin-content] table tbody tr:hover td {
   color: #ffffff !important;
@@ -260,21 +252,15 @@
   transition: transform 0.2s ease !important;
 }
 
-/* Đảm bảo chữ trạng thái và nút bấm trong admin luôn tương phản cao, rực rỡ trên nền tối */
-:root:not([data-workspace-theme="light"]) .admin-shell [data-admin-content] :is(.text-amber-900, .text-amber-950, .text-orange-900, .text-orange-950) {
-  color: #fbbf24 !important;
+/* Đảm bảo chữ trạng thái và nút bấm trong admin luôn tương phản cao theo 2 tone Tím & Lime trên nền tối */
+:root:not([data-workspace-theme="light"]) .admin-shell [data-admin-content] :is(.text-amber-900, .text-amber-950, .text-orange-900, .text-orange-950, .text-sky-900, .text-sky-950, .text-blue-900, .text-blue-950, .text-violet-900, .text-violet-950, .text-purple-900, .text-purple-950) {
+  color: #c084fc !important;
 }
 :root:not([data-workspace-theme="light"]) .admin-shell [data-admin-content] :is(.text-lime-900, .text-lime-950, .text-emerald-900, .text-emerald-950, .text-green-900) {
-  color: #34d399 !important;
+  color: #93f72b !important;
 }
 :root:not([data-workspace-theme="light"]) .admin-shell [data-admin-content] :is(.text-red-900, .text-red-950, .text-rose-900, .text-rose-950) {
   color: #fb7185 !important;
-}
-:root:not([data-workspace-theme="light"]) .admin-shell [data-admin-content] :is(.text-sky-900, .text-sky-950, .text-blue-900, .text-blue-950) {
-  color: #38bdf8 !important;
-}
-:root:not([data-workspace-theme="light"]) .admin-shell [data-admin-content] :is(.text-violet-900, .text-violet-950, .text-purple-900, .text-purple-950) {
-  color: #c084fc !important;
 }
 
 /* ── Uiverse.io Micro-Interactions & Animations cho Admin ─────────── */
@@ -358,10 +344,10 @@
   inset: 0;
   border-radius: 9999px;
   border: 2px solid transparent;
-  border-top-color: #a855f7;
-  border-right-color: rgba(217, 70, 239, 0.8);
+  border-top-color: #8037f4;
+  border-right-color: rgba(192, 132, 252, 0.85);
   animation: spin 1s linear infinite;
-  filter: drop-shadow(0 0 6px rgba(168, 85, 247, 0.6));
+  filter: drop-shadow(0 0 6px rgba(128, 55, 244, 0.6));
 }
 .admin-orbital-loader::after {
   content: "";
@@ -369,7 +355,7 @@
   inset: 4px;
   border-radius: 9999px;
   border: 2px solid transparent;
-  border-bottom-color: #818cf8;
+  border-bottom-color: #93f72b;
   border-left-color: #8037f4;
   animation: spin 1.4s linear infinite reverse;
 }
@@ -395,13 +381,13 @@
   outline: none !important;
 }
 
-/* ── Semantic Badges ───────────────────────────────────────────────── */
-.admin-shell [data-admin-content] :is(.bg-emerald-50, .bg-emerald-100, .bg-green-50, .bg-green-100) {
-  background-color: rgba(16, 185, 129, 0.12) !important;
-  border-color: rgba(16, 185, 129, 0.3) !important;
+/* ── Semantic Badges (Quy chuẩn 2 tone Lime & Tím ở dark mode) ─────── */
+:root:not([data-workspace-theme="light"]) .admin-shell [data-admin-content] :is(.bg-emerald-50, .bg-emerald-100, .bg-green-50, .bg-green-100) {
+  background-color: rgba(147, 247, 43, 0.12) !important;
+  border-color: rgba(147, 247, 43, 0.35) !important;
 }
-.admin-shell [data-admin-content] :is(.text-emerald-700, .text-emerald-800, .text-green-700) {
-  color: #34d399 !important;
+:root:not([data-workspace-theme="light"]) .admin-shell [data-admin-content] :is(.text-emerald-700, .text-emerald-800, .text-green-700) {
+  color: #93f72b !important;
 }
 .admin-shell [data-admin-content] :is(.bg-red-50, .bg-red-100, .bg-rose-50, .bg-rose-100) {
   background-color: rgba(244, 63, 94, 0.12) !important;
@@ -410,18 +396,11 @@
 .admin-shell [data-admin-content] :is(.text-red-700, .text-red-800, .text-rose-700, .text-rose-800) {
   color: #fb7185 !important;
 }
-.admin-shell [data-admin-content] :is(.bg-orange-50, .bg-orange-100, .bg-amber-50, .bg-amber-100) {
-  background-color: rgba(245, 158, 11, 0.12) !important;
-  border-color: rgba(245, 158, 11, 0.3) !important;
+:root:not([data-workspace-theme="light"]) .admin-shell [data-admin-content] :is(.bg-orange-50, .bg-orange-100, .bg-amber-50, .bg-amber-100, .bg-violet-50, .bg-violet-100, .bg-purple-50) {
+  background-color: rgba(128, 55, 244, 0.14) !important;
+  border-color: rgba(167, 139, 250, 0.32) !important;
 }
-.admin-shell [data-admin-content] :is(.text-orange-800, .text-amber-800, .text-orange-700, .text-amber-700) {
-  color: #fbbf24 !important;
-}
-.admin-shell [data-admin-content] :is(.bg-violet-50, .bg-violet-100, .bg-purple-50) {
-  background-color: rgba(139, 92, 246, 0.12) !important;
-  border-color: rgba(139, 92, 246, 0.3) !important;
-}
-:root:not([data-workspace-theme="light"]) .admin-shell [data-admin-content] :is(.text-violet-800, .text-purple-800) {
+:root:not([data-workspace-theme="light"]) .admin-shell [data-admin-content] :is(.text-orange-800, .text-amber-800, .text-orange-700, .text-amber-700, .text-violet-800, .text-purple-800) {
   color: #c084fc !important;
 }
 
@@ -462,7 +441,7 @@
 
 .admin-shell [data-sidebar="menu-button"]:not([data-active="true"]):hover,
 .admin-shell [data-slot="sidebar-menu-button"]:not([data-active="true"]):hover {
-  background: linear-gradient(90deg, rgba(168, 85, 247, 0.18) 0%, rgba(99, 102, 241, 0.06) 100%) !important;
+  background: linear-gradient(90deg, rgba(128, 55, 244, 0.18) 0%, rgba(128, 55, 244, 0.06) 100%) !important;
   border-color: rgba(168, 85, 247, 0.35) !important;
   color: #ffffff !important;
   box-shadow: inset 3px 0 0 #a855f7, 0 0 20px rgba(168, 85, 247, 0.22) !important;
