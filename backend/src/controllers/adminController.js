@@ -129,32 +129,6 @@ function serializeRecentBookingForAdmin(booking) {
   };
 }
 
-/** Câu hỏi từ mảng LLM hoặc fallback questionText trong answers (phiên cũ). */
-function resolveAdminSessionQuestions(session) {
-  const fromBank = (session.questions || []).filter((q) => String(q?.question || "").trim());
-  if (fromBank.length) {
-    return fromBank.map((q, i) => ({
-      index: i + 1,
-      layer: q.layer || "",
-      question: q.question,
-      competencyName: q.competencyName || "",
-      source: "llm",
-    }));
-  }
-  const answers = Array.isArray(session.answers) ? session.answers : [];
-  return [...answers]
-    .sort((a, b) => (a.questionIndex ?? 0) - (b.questionIndex ?? 0))
-    .filter((a) => String(a?.questionText || "").trim())
-    .map((a, i) => ({
-      index: (a.questionIndex ?? i) + 1,
-      layer: "",
-      question: a.questionText,
-      competencyName: "",
-      source: "answer",
-      transcriptPreview: String(a.transcript || "").trim().slice(0, 160) || null,
-    }));
-}
-
 export const AdminController = {
   // Lấy danh sách mentor (có cả ứng viên chờ duyệt role customer) — admin UI lọc theo ngữ cảnh.
   getAllMentors: async (req, res, next) => {
@@ -1116,50 +1090,6 @@ export const AdminController = {
             fewShotReadyCount,
           },
         },
-      });
-    } catch (error) {
-      next(error);
-    }
-  },
-
-  /** GET /api/admin/content/interview-sessions — phiên gần đây + câu hỏi LLM đã lưu */
-  getRecentInterviewSessions: async (req, res, next) => {
-    try {
-      const limit = Math.min(Math.max(Number(req.query.limit) || 30, 1), 100);
-      const sessions = await InterviewSession.find()
-        .sort({ createdAt: -1 })
-        .limit(limit)
-        .populate("userId", "name email")
-        .select(
-          "userId status inferredRole inferredSeniority competencyProfile questions answers questionsAllowed planAtTime createdAt completedAt",
-        )
-        .lean();
-
-      res.json({
-        success: true,
-        sessions: sessions.map((s) => {
-          const questions = resolveAdminSessionQuestions(s);
-          const roleParts = [
-            s.inferredRole,
-            s.inferredSeniority,
-            s.competencyProfile?.roleCategory,
-          ].filter(Boolean);
-          return {
-            id: String(s._id),
-            user: s.userId
-              ? { name: s.userId.name || "", email: s.userId.email || "" }
-              : null,
-            status: s.status,
-            plan: s.planAtTime || "free",
-            role: roleParts.length ? roleParts.join(" · ") : "—",
-            questionCount: questions.length,
-            questionsAllowed: s.questionsAllowed ?? null,
-            questions,
-            answerCount: Array.isArray(s.answers) ? s.answers.length : 0,
-            createdAt: s.createdAt,
-            completedAt: s.completedAt || null,
-          };
-        }),
       });
     } catch (error) {
       next(error);

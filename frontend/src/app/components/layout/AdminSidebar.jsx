@@ -10,7 +10,6 @@ import {
   Banknote,
   Camera,
   Calendar,
-  FileQuestion,
   BookOpen,
   Crown,
   LineChart,
@@ -85,13 +84,6 @@ const MAIN_GROUPS = [
       { to: "/admin/users", label: "Người dùng", icon: Users },
       { to: "/admin/companies", label: "Đối tác doanh nghiệp", icon: Building2 },
       { to: "/admin/mentors", label: "Cố vấn", icon: GraduationCap },
-    ],
-  },
-  {
-    title: "Nội dung",
-    items: [
-      // "Khóa học" đã chuyển sang /moderator/courses — kiểm duyệt nội dung thuộc moderator.
-      { to: "/admin/content/questions", label: "Phỏng vấn AI", icon: FileQuestion },
     ],
   },
   {

@@ -71,7 +71,6 @@ adminRouter.patch("/settings", asyncHandler(async (req, res) => {
   res.json({ success: true, settings: result.settings, schema: systemSettingsSchema() });
 }));
 adminRouter.get("/content/stats", asyncHandler(AdminController.getContentStats));
-adminRouter.get("/content/interview-sessions", asyncHandler(AdminController.getRecentInterviewSessions));
 adminRouter.get("/content/course-media", asyncHandler(AdminController.getCourseMediaOverview));
 adminRouter.get("/finance/courses", asyncHandler(AdminController.getCourseFinanceSummary));
 adminRouter.get("/finance/subscriptions", asyncHandler(AdminController.getSubscriptionFinanceSummary));

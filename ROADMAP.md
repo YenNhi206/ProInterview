@@ -455,7 +455,7 @@ Admin list user/mentor trả thêm `isOnline`, `lastSeenAt` (cửa sổ 3 phút 
 | ✅ | PATCH | `/api/admin/mentors/:id/commission` | `[ADMIN]` |
 | ✅ | GET | `/api/admin/system/overview`, `/api/admin/system/transaction-support` | `[ADMIN]` |
 | ✅ | GET · PATCH | `/api/admin/settings` — ngưỡng im lặng phòng phỏng vấn AI, áp dụng cho buổi tạo sau (IV-18) | `[ADMIN]` |
-| ✅ | GET | `/api/admin/content/stats`, `/api/admin/content/interview-sessions`, `/api/admin/content/course-media` | `[ADMIN]` |
+| ✅ | GET | `/api/admin/content/stats`, `/api/admin/content/course-media` | `[ADMIN]` |
 | ✅ | GET | `/api/admin/finance/courses`, `/api/admin/finance/platform-summary` | `[ADMIN]` |
 | ✅ | GET | `/api/admin/interview-metrics` | `[ADMIN]` |
 | ✅ | GET | `/api/admin/analytics/user-behavior`, `/api/admin/analytics/users/:id/journey` | `[ADMIN]` |
@@ -490,7 +490,7 @@ Admin list user/mentor trả thêm `isOnline`, `lastSeenAt` (cửa sổ 3 phút 
 | Admin user journey | ✅ FE | `UserJourneyPanel` trên `/admin/users/:id` |
 | Admin mentor pending | ✅ FE | `/admin/mentors/pending` — duyệt/từ chối hồ sơ |
 | Admin booking check-ins | ✅ FE | `/admin/bookings/check-ins` — ảnh webcam mentor |
-| Admin content (courses/questions) | ✅ FE | `/admin/content/courses`, `/admin/content/questions` (interview sessions) |
+| Admin content (courses/questions) | ✅ FE | `/admin/content/courses`, `/admin/content/questions` → chuyển về moderator / `/admin` (nội dung phỏng vấn AI thuộc Platform Moderator, đề xuất (bg)) |
 | Admin system settings | ✅ FE | `/admin/settings` — `getSystemOverview` (read-only) |
 | Notifications | ✅ FE | `GET /api/notifications/unread-count` + danh sách khi mở dropdown |
 | Upload | ✅ FE | `uploadApi.js` — avatar, CV/JD, course media, check-in |

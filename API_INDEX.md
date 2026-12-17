@@ -371,7 +371,6 @@ Routers mount: `/api/auth`, `/api/mentors`, `/api/bookings`, `/api/plans`, `/api
 | PATCH | `/api/admin/settings` | **IV-18.** Body `{ interview: { silenceCheckAfterSec?, repromptWaitSec?, maxReprompts? } }`; khóa không gửi giữ nguyên. Số nguyên trong khoảng (`silenceCheckAfterSec`, `repromptWaitSec` 5–60, `maxReprompts` 0–3); sai, khóa lạ hoặc body rỗng → **400**, không ghi khóa nào. Ghi `updatedBy`, nhật ký `adminAuditLog`. Trả như GET. Ngưỡng chụp vào `InterviewSession.plan.silence` lúc tạo buổi: buổi đang chạy giữ ngưỡng cũ. FE: khối "Phỏng vấn AI" ở `/admin/settings` |
 | GET | `/api/admin/system/transaction-support` | Kiểm tra MongoDB transactions |
 | GET | `/api/admin/content/stats` | Thống kê phiên AI, CV, khóa + `interviewOps` (7 ngày, few-shot) |
-| GET | `/api/admin/content/interview-sessions` | Phiên phỏng vấn AI gần đây + câu hỏi đã lưu (`?limit=30`) |
 | GET | `/api/admin/content/course-media` | Danh sách khóa + số bài video (`?scope=all\|published\|pending`) |
 | GET | `/api/moderator/content/stats` | `[MODERATOR]` Bản dùng cho hàng đợi duyệt (cùng handler với `/api/admin/content/stats`) |
 | GET | `/api/moderator/questions` | `[MODERATOR]` Ngân hàng câu chung (`orgId: null`). Query `status?`, `competencyId?`, `source?` (thêm `platform_seed`), `q?`, `sort?`, `page?`, `limit?`. **IV-02:** `stage?` (`opening \| cv_experience \| technical \| behavioral \| company \| closing`, hoặc `legacy` = câu không có phần), `questionType?`, `difficulty?` (`basic \| standard \| advanced`), `skillKey?`, `roleCategory?` (key `GET /api/role-categories` hoặc `shared` = câu dùng chung); giá trị sai → 400. Câu trả kèm `seedId`, `stage`, `difficulty`, `skillKeys`, `answerGuide`, `answerTimeSec`, `scored`, `scoreWeight` Thêm (ngân hàng câu theo vòng đời): `used?` (`true` = câu đã vào ít nhất 1 buổi, `usageCount > 0`), `approvedWithinDays?` / `usedWithinDays?` (1–365, lọc `review.at` / `lastUsedAt`), `sort` thêm `approvedAt \| lastUsedAt \| createdAt`. Câu trả kèm `review.by { name }`, `usageCount`, `lastUsedAt`, `deprecation` |
@@ -1133,7 +1132,6 @@ Danh sách phẳng method/path (C.1–C.17) để tra cứu nhanh. **Đã có ro
 | PATCH | `/api/moderator/courses/:id/archive` |
 | GET | `/api/moderator/content/stats` |
 | GET | `/api/admin/content/stats` |
-| GET | `/api/admin/content/interview-sessions` |
 | GET | `/api/admin/content/course-media` |
 | GET | `/api/admin/system/overview` |
 | GET | `/api/admin/system/transaction-support` |

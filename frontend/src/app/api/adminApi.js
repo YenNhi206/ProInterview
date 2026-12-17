@@ -51,8 +51,6 @@ export const adminApi = {
   /** Body `{ interview: { silenceCheckAfterSec?, repromptWaitSec?, maxReprompts? } }`. */
   updateSettings: (patch) => authedFetch("/api/admin/settings", { method: "PATCH", body: JSON.stringify(patch) }),
   getContentStats: () => authedFetch("/api/admin/content/stats"),
-  getRecentInterviewSessions: (limit = 30) =>
-    authedFetch(`/api/admin/content/interview-sessions?limit=${encodeURIComponent(limit)}`),
   getCourseMediaOverview: (scope = "all") =>
     authedFetch(`/api/admin/content/course-media?scope=${encodeURIComponent(scope)}`),
   updateBookingStatus: (id, status, reason = "") =>
