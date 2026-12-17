@@ -134,3 +134,25 @@ export function auditActionLabel(method, path) {
 }
 
 export const AUDIT_ACTION_PATTERNS = ACTIONS;
+
+/** Nhóm lọc, khớp `GROUP_FILTERS` trong `backend/src/controllers/adminAuditController.js`. */
+export const AUDIT_GROUP_OPTIONS = [
+  { value: "", label: "Mọi nhóm thao tác" },
+  { value: "money", label: "Tiền (thu, hoàn, rút, giải ngân)" },
+  { value: "people", label: "Người dùng & đối tác" },
+  { value: "content", label: "Kiểm định nội dung" },
+  { value: "company", label: "Hoạt động công ty" },
+  { value: "system", label: "Cấu hình & booking" },
+];
+
+/** "Thành công", "Thành công · <kết quả>" hoặc "Thất bại: <lý do>" thay cho mã HTTP. */
+export function auditResultText(details = {}) {
+  if (details.success) return details.summary ? `Thành công · ${details.summary}` : "Thành công";
+  if (details.error) return `Thất bại: ${details.error}`;
+  const code = Number(details.statusCode);
+  if (code === 401 || code === 403) return "Thất bại: không có quyền";
+  if (code === 404) return "Thất bại: không tìm thấy dữ liệu";
+  if (code === 409) return "Thất bại: trạng thái đã thay đổi, cần tải lại";
+  if (code >= 500) return "Thất bại: lỗi hệ thống";
+  return "Thất bại: dữ liệu gửi lên không hợp lệ";
+}

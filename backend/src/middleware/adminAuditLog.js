@@ -84,7 +84,18 @@ export function createAuditLog(type) {
     const ipAddress = req.ip;
     const userAgent = String(req.headers["user-agent"] || "").slice(0, 500);
 
+    // Giữ lý do lỗi (`{ error }` của response) để nhật ký ghi "Thất bại: <lý do>", không chỉ mã HTTP.
+    let errorMessage;
+    const originalJson = res.json.bind(res);
+    res.json = (payload) => {
+      if (payload && typeof payload.error === "string") errorMessage = payload.error.slice(0, 300);
+      return originalJson(payload);
+    };
+
     res.on("finish", () => {
+      const success = res.statusCode >= 200 && res.statusCode < 400;
+      // Handler muốn ghi kết quả dễ đọc (vd. số khoản đã giải ngân) thì đặt `res.locals.auditSummary` (chuỗi).
+      const summary = typeof res.locals?.auditSummary === "string" ? res.locals.auditSummary.slice(0, 300) : undefined;
       // Fire-and-forget: audit log hỏng không bao giờ được làm hỏng response đã trả về.
       SecurityLog.create({
         userId: actorId,
@@ -92,7 +103,9 @@ export function createAuditLog(type) {
         details: {
           ...snapshot,
           statusCode: res.statusCode,
-          success: res.statusCode >= 200 && res.statusCode < 400,
+          success,
+          ...(summary ? { summary } : {}),
+          ...(!success && errorMessage ? { error: errorMessage } : {}),
         },
         ipAddress,
         userAgent,

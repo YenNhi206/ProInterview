@@ -54,3 +54,15 @@ describe("auditActionLabel đủ cho route backend", () => {
     assert.deepEqual(missing, []);
   });
 });
+
+describe("auditResultText", () => {
+  it("thành công kèm kết quả; thất bại kèm lý do hoặc câu theo mã HTTP", async () => {
+    const { auditResultText } = await import("./auditActionLabel.js");
+    assert.equal(auditResultText({ success: true, statusCode: 200 }), "Thành công");
+    assert.equal(auditResultText({ success: true, summary: "Đã giải ngân 2 khoản." }), "Thành công · Đã giải ngân 2 khoản.");
+    assert.equal(auditResultText({ success: false, statusCode: 409, error: "Yêu cầu đã được xử lý." }), "Thất bại: Yêu cầu đã được xử lý.");
+    assert.equal(auditResultText({ success: false, statusCode: 404 }), "Thất bại: không tìm thấy dữ liệu");
+    assert.equal(auditResultText({ success: false, statusCode: 500 }), "Thất bại: lỗi hệ thống");
+    assert.equal(auditResultText({ success: false, statusCode: 400 }), "Thất bại: dữ liệu gửi lên không hợp lệ");
+  });
+});
