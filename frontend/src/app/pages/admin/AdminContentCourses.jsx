@@ -907,12 +907,17 @@ export function AdminContentCourses() {
       confirmLabel: "Duyệt",
     }))) return;
     setBusyId(id);
-    const res = await tryApi(() => moderatorApi.approveCourse(id), {
+    const reviewVersion = items.find((c) => c._id === id)?.reviewVersion || previewCourse?.reviewVersion || "";
+    const res = await tryApi(() => moderatorApi.approveCourse(id, reviewVersion), {
       fallback: "Không duyệt được khóa học.",
       successMessage: "Đã duyệt khóa học.",
     });
     setBusyId("");
     if (res.success) {
+      setPreviewCourse(null);
+      await loadAll();
+    } else {
+      // Vd. mentor vừa đổi nội dung (409): tải lại để kiểm duyệt viên xem bản mới trước khi duyệt.
       setPreviewCourse(null);
       await loadAll();
     }

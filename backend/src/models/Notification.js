@@ -33,6 +33,8 @@ export const NOTIFICATION_TYPE_GROUPS = {
   company: ["company_invite"],
   /** Platform Mod duyệt / từ chối rubric công ty. */
   rubric: ["rubric_approved", "rubric_rejected"],
+  /** Platform Mod duyệt / từ chối câu hỏi doanh nghiệp (CO-16). */
+  companyQuestion: ["company_question_approved", "company_question_rejected"],
   /** Platform Mod ẩn job bị báo cáo. */
   jobPost: ["job_post_hidden"],
   /** Job đào đề xuất cải tiến AI cho Platform Mod. */

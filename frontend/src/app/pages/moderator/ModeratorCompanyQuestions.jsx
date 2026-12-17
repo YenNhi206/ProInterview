@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { CheckCircle2, XCircle, Building2, Briefcase, RefreshCw, Search, Tag, PencilLine } from "lucide-react";
 import { companyApi } from "../../api/companyApi.js";
-import { tryApi, toastApiSuccess } from "../../utils/shared/apiToast.js";
+import { tryApi, toastApiError, toastApiSuccess } from "../../utils/shared/apiToast.js";
 import { useRoleCategories } from "../../hooks/useRoleCategories.js";
 import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 import { ACTION_BTN } from "../../utils/shared/actionButtons.js";
@@ -77,6 +77,17 @@ export function ModeratorCompanyQuestions() {
   const allSelected = questions.length > 0 && questions.every((q) => selected.has(q._id));
   const toggleAll = () => setSelected(allSelected ? new Set() : new Set(questions.map((q) => q._id)));
 
+  /** Phiên bản (updatedAt) các câu đang xem: công ty sửa câu trong lúc đang duyệt thì server bỏ qua câu đó. */
+  const versionsOf = (ids) =>
+    Object.fromEntries(ids.map((id) => [id, questions.find((q) => q._id === id)?.updatedAt]).filter(([, v]) => v));
+
+  /** Báo câu công ty vừa sửa (không được duyệt / từ chối) và tải lại để đọc bản mới. */
+  const reportChanged = (res) => {
+    if (res?.changed?.length) {
+      toastApiError(`${res.changed.length} câu vừa được doanh nghiệp sửa nên chưa xử lý. Đọc bản mới rồi duyệt lại.`);
+    }
+  };
+
   const approve = async (ids) => {
     if (ids.length === 0) return;
     if (ids.length > 1 && !(await confirmDialog({
@@ -87,18 +98,17 @@ export function ModeratorCompanyQuestions() {
     setProcessing(true);
     const res =
       ids.length === 1
-        ? await tryApi(() => companyApi.approveModeratorCompanyQuestion(ids[0]), {
+        ? await tryApi(() => companyApi.approveModeratorCompanyQuestion(ids[0], "", versionsOf(ids)[ids[0]]), {
             fallback: "Không thể duyệt câu hỏi.",
             successMessage: "Đã duyệt câu hỏi.",
           })
-        : await tryApi(() => companyApi.bulkModeratorCompanyQuestions("approve", ids), {
+        : await tryApi(() => companyApi.bulkModeratorCompanyQuestions("approve", ids, "", versionsOf(ids)), {
             fallback: "Không thể duyệt hàng loạt.",
           });
     setProcessing(false);
-    if (res.success) {
-      if (ids.length > 1) toastApiSuccess(`Đã duyệt ${res.updated} câu hỏi.`);
-      fetchQuestions();
-    }
+    if (res.success && ids.length > 1) toastApiSuccess(`Đã duyệt ${res.updated} câu hỏi.`);
+    reportChanged(res);
+    fetchQuestions();
   };
 
   const openReject = (ids) => {
@@ -115,19 +125,20 @@ export function ModeratorCompanyQuestions() {
     setProcessing(true);
     const res =
       ids.length === 1
-        ? await tryApi(() => companyApi.rejectModeratorCompanyQuestion(ids[0], reason), {
+        ? await tryApi(() => companyApi.rejectModeratorCompanyQuestion(ids[0], reason, versionsOf(ids)[ids[0]]), {
             fallback: "Không thể từ chối câu hỏi.",
             successMessage: "Đã từ chối câu hỏi kèm lý do.",
           })
-        : await tryApi(() => companyApi.bulkModeratorCompanyQuestions("reject", ids, reason), {
+        : await tryApi(() => companyApi.bulkModeratorCompanyQuestions("reject", ids, reason, versionsOf(ids)), {
             fallback: "Không thể từ chối hàng loạt.",
           });
     setProcessing(false);
     if (res.success) {
       if (ids.length > 1) toastApiSuccess(`Đã từ chối ${res.updated} câu hỏi.`);
       setRejectTarget(null);
-      fetchQuestions();
     }
+    reportChanged(res);
+    fetchQuestions();
   };
 
   const selectedIds = [...selected];

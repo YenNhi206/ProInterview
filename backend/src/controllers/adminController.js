@@ -23,7 +23,8 @@ import { CVAnalysis, CV_ANALYSIS_DONE_FILTER } from "../models/CVAnalysis.js";
 import { EXCLUDE_LEARNING_PATH_BOOKINGS } from "../utils/learningPathBookingMoney.js";
 import { sessionTypesForHourly } from "../utils/mentorPricing.js";
 import { VISIBLE_OVERALL_SCORE_EXPR, visibleOverallScoreFilter } from "../utils/sessionEvaluation.js";
-import { closePrescreenItem } from "../services/coursePrescreenService.js";
+import { closePrescreenItem, prescreenContentHash, prescreenTarget } from "../services/coursePrescreenService.js";
+import { removeArchivedCourseFromCarts, voidPendingPurchasesForCourse } from "../services/courseArchivePolicy.js";
 import {
   bookingRevenueRow,
   courseRevenueRow,
@@ -1263,6 +1264,16 @@ export const AdminController = {
           error: "Chỉ duyệt được khóa đang chờ duyệt hoặc bản cập nhật chờ duyệt.",
         });
       }
+      // Kiểm duyệt viên duyệt đúng bản đã xem: mentor gửi bản cập nhật mới / sửa khóa đang chờ duyệt trong lúc
+      // kiểm duyệt viên đang đọc thì trước đây bản mới được duyệt luôn. Giao diện gửi `reviewVersion` của bản đang xem.
+      const expectedVersion = typeof req.body?.reviewVersion === "string" ? req.body.reviewVersion.trim() : "";
+      if (expectedVersion && expectedVersion !== courseReviewVersion(course)) {
+        return res.status(409).json({
+          success: false,
+          error: "Mentor vừa thay đổi nội dung khóa học. Vui lòng tải lại trang và xem bản mới trước khi duyệt.",
+        });
+      }
+
       const wasUpdate = course.status === "pending_update";
       if (wasUpdate && course.pendingUpdate) {
         const next = course.pendingUpdate;
@@ -1400,6 +1411,11 @@ export const AdminController = {
         lastAction: "archive",
       };
       await course.save();
+      // Gỡ là gỡ ngay: khóa ra khỏi giỏ hàng, đơn đang chờ thanh toán bị hủy (tiền về sau → Admin đối soát),
+      // mục sàng lọc AI của bản cập nhật đang chờ đóng theo. Mentor tự gỡ thì bị chặn khi còn giao dịch chờ.
+      await removeArchivedCourseFromCarts(course._id);
+      const voided = await voidPendingPurchasesForCourse(course);
+      await closePrescreenItem(course._id, { decision: "archive", moderatorId: req.userId, note: reason });
 
       const mentorUserId = course.mentorId?.userId?._id || course.mentorId?.userId;
       if (mentorUserId) {
@@ -1420,7 +1436,7 @@ export const AdminController = {
         }
       }
 
-      res.json({ success: true, course: serializePendingCourseForAdmin(course) });
+      res.json({ success: true, course: serializePendingCourseForAdmin(course), voidedPurchases: voided });
     } catch (error) {
       next(error);
     }
@@ -1798,6 +1814,12 @@ function detectPendingChanges(current, pending) {
 }
 
 /** Khóa học chờ admin — nội dung review + thống kê chương/bài. */
+/** Mã băm nội dung kiểm duyệt viên đang duyệt (bản cập nhật chờ duyệt, hoặc chính khóa) — cùng cách băm của AI-08. */
+function courseReviewVersion(course) {
+  const plain = typeof course?.toObject === "function" ? course.toObject() : course;
+  return prescreenContentHash(prescreenTarget(plain).content);
+}
+
 export function serializePendingCourseForAdmin(course) {
   const doc = serializeCourseForApi(course);
   const isUpdate = doc.status === "pending_update";
@@ -1811,6 +1833,7 @@ export function serializePendingCourseForAdmin(course) {
   return {
     _id: doc._id,
     status: doc.status,
+    reviewVersion: courseReviewVersion(course),
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
     publishedAt: doc.publishedAt,

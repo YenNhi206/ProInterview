@@ -19,19 +19,19 @@ export const ModeratorCompanyQuestionController = {
   },
 
   async approve(req, res) {
-    const result = await approveCompanyQuestion(req.params.id, { note: req.body?.note }, req.userId);
+    const result = await approveCompanyQuestion(req.params.id, { note: req.body?.note, expectedUpdatedAt: req.body?.expectedUpdatedAt }, req.userId);
     if (result.ok) result.message = "Đã duyệt câu hỏi, câu được dùng trong phỏng vấn.";
     return send(res, result);
   },
 
   async reject(req, res) {
-    const result = await rejectCompanyQuestion(req.params.id, { reason: req.body?.reason }, req.userId);
+    const result = await rejectCompanyQuestion(req.params.id, { reason: req.body?.reason, expectedUpdatedAt: req.body?.expectedUpdatedAt }, req.userId);
     if (result.ok) result.message = "Đã từ chối câu hỏi kèm lý do.";
     return send(res, result);
   },
 
   async bulk(req, res) {
-    const { ids, action, reason } = req.body ?? {};
-    return send(res, await bulkReviewCompanyQuestions({ ids, action, reason }, req.userId));
+    const { ids, action, reason, versions } = req.body ?? {};
+    return send(res, await bulkReviewCompanyQuestions({ ids, action, reason, versions }, req.userId));
   },
 };

@@ -162,20 +162,21 @@ export const companyApi = {
   // ── Platform Moderator: Duyệt câu hỏi doanh nghiệp (CO-16) ──
   listModeratorCompanyQuestions: (params = {}) =>
     authedFetch(`/api/moderator/company-questions${toQuery(params)}`),
-  approveModeratorCompanyQuestion: (id, note = "") =>
+  // `expectedUpdatedAt` / `versions` ({ id: updatedAt }): phiên bản câu đang xem; công ty vừa sửa câu → 409 / `changed`.
+  approveModeratorCompanyQuestion: (id, note = "", expectedUpdatedAt = undefined) =>
     authedFetch(`/api/moderator/company-questions/${id}/approve`, {
       method: "POST",
-      body: JSON.stringify({ note }),
+      body: JSON.stringify({ note, expectedUpdatedAt }),
     }),
-  rejectModeratorCompanyQuestion: (id, reason) =>
+  rejectModeratorCompanyQuestion: (id, reason, expectedUpdatedAt = undefined) =>
     authedFetch(`/api/moderator/company-questions/${id}/reject`, {
       method: "POST",
-      body: JSON.stringify({ reason }),
+      body: JSON.stringify({ reason, expectedUpdatedAt }),
     }),
-  bulkModeratorCompanyQuestions: (action, ids, reason = "") =>
+  bulkModeratorCompanyQuestions: (action, ids, reason = "", versions = undefined) =>
     authedFetch("/api/moderator/company-questions/bulk", {
       method: "POST",
-      body: JSON.stringify({ action, ids, reason }),
+      body: JSON.stringify({ action, ids, reason, versions }),
     }),
 
   // ── Public: Nhận lời mời (CO-02 & CO-11) ──
