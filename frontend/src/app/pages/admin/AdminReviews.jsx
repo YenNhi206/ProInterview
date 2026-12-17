@@ -89,19 +89,22 @@ function Stars({ rating }) {
 }
 
 /** Thẻ số tổng quan; bấm được thì áp bộ lọc tương ứng. */
-function StatCard({ label, value, hint, icon: Icon, iconTone, onClick, active }) {
+function StatCard({ label, value, suffix, hint, icon: Icon, iconTone, onClick, active }) {
   const Tag = onClick ? "button" : "div";
   return (
     <Tag
       {...(onClick ? { type: "button", onClick, "aria-pressed": active, "data-button-surface": "none" } : {})}
+      title={hint || undefined}
       className={`glass-card flex items-center justify-between gap-3 rounded-2xl border bg-white/[0.03] p-6 text-left shadow-xl backdrop-blur-md transition-all ${
         active ? "border-violet-400/70" : "border-white/10 hover:border-violet-500/30"
       }`}
     >
       <div className="min-w-0">
         <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</p>
-        <p className={`text-3xl font-extrabold tracking-tight text-white sm:text-4xl ${LIGHT_TEXT}`}>{value}</p>
-        {hint ? <p className="mt-1 text-xs font-medium text-slate-400">{hint}</p> : null}
+        <h3 className={`text-3xl font-extrabold tracking-tight text-white sm:text-4xl ${LIGHT_TEXT}`}>
+          {value}
+          {suffix ? <span className="ml-1 text-base font-bold text-slate-400">{suffix}</span> : null}
+        </h3>
       </div>
       <div className={`flex size-12 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] sm:size-14 ${iconTone}`}>
         <Icon size={24} strokeWidth={2.2} aria-hidden />
@@ -220,13 +223,14 @@ export function AdminReviews() {
         <StatCard
           label="Tổng đánh giá"
           value={summary?.total ?? 0}
-          hint={summary ? `${summary.mentor} cố vấn · ${summary.course} khóa học` : ""}
+          hint={summary ? `${summary.mentor} đánh giá cố vấn · ${summary.course} đánh giá khóa học` : ""}
           icon={Star}
           iconTone="text-violet-400"
         />
         <StatCard
           label="Điểm trung bình"
-          value={summary?.avgRating != null ? `${summary.avgRating.toLocaleString("vi-VN")} / 5` : "—"}
+          value={summary?.avgRating != null ? summary.avgRating.toLocaleString("vi-VN") : "—"}
+          suffix={summary?.avgRating != null ? "/ 5" : ""}
           hint="Chỉ tính đánh giá đang hiện"
           icon={BadgeCheck}
           iconTone="text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]"
@@ -234,7 +238,7 @@ export function AdminReviews() {
         <StatCard
           label="Đánh giá thấp"
           value={summary?.lowVisible ?? 0}
-          hint="1–2 sao, đang hiện · bấm để xem"
+          hint="Đánh giá 1–2 sao đang hiện. Bấm để lọc."
           icon={AlertTriangle}
           iconTone="text-rose-400"
           active={lowActive}
@@ -248,7 +252,7 @@ export function AdminReviews() {
         <StatCard
           label="Đã ẩn"
           value={summary?.hidden ?? 0}
-          hint="Bấm để xem"
+          hint="Đánh giá đã ẩn khỏi trang công khai. Bấm để lọc."
           icon={EyeOff}
           iconTone="text-slate-400"
           active={hiddenActive}
