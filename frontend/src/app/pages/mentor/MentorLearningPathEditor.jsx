@@ -16,6 +16,7 @@ import { formatVnd } from "../../utils/shared/formatVnd.js";
 import { MentorPageShell } from "../../components/mentor/MentorPageShell.jsx";
 import { MentorPageHeader } from "../../components/mentor/MentorPageHeader.jsx";
 import { LearningPathTimeline } from "../../components/learningPath/LearningPathTimeline.jsx";
+import { AssessmentResultPanel } from "../../components/learningPath/AssessmentResultPanel.jsx";
 import { canProposeSupplementary } from "../../utils/learningPath/learningPathTimeline.js";
 import "../../../styles/mentorship-requests.css";
 import "../../../styles/learning-paths.css";
@@ -234,6 +235,17 @@ export function MentorLearningPathEditor() {
                 </div>
               )}
             </section>
+
+            {/* M-02 / LP-21: đánh giá đầu vào sau buổi 0đ. Lưu riêng, không đụng bản nháp đang sửa. */}
+            <AssessmentResultPanel
+              key={path?.id || "new"}
+              path={path}
+              assessmentStatus={context.assessment?.status}
+              editable={editable}
+              framework={framework}
+              hints={hints}
+              onSaved={(learningPath) => setPath(learningPath)}
+            />
 
             <section className="mr-panel lp-block" aria-labelledby="lp-goal-title">
               <div className="lp-block-heading"><div><span className="mr-eyebrow">Bước 1</span><h2 id="lp-goal-title">Mục tiêu và giá trọn gói</h2></div></div>

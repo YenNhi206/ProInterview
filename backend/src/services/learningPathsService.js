@@ -17,7 +17,7 @@ import { resolveStoredUploadUrl } from "../utils/resolveStoredUploadUrl.js";
 import { resolveBookingPlatformFeeRate } from "./mentorCommissionService.js";
 import { deliverNotification } from "./notificationDeliveryService.js";
 import { splitLearningPathShares } from "../utils/learningPathMoney.js";
-import { isValidCompetencyKey } from "./competencyFramework.js";
+import { getFramework, isValidCompetencyKey } from "./competencyFramework.js";
 import { jobPostSummary } from "./publicJobsService.js";
 import { roleCategoryName } from "./roleCategories.js";
 import { findSchedulableSession } from "../utils/learningPathSchedule.js";
@@ -54,6 +54,16 @@ const updateInput = Joi.object(draftFields).min(1);
 /** LP-08: ứng viên chấp nhận đúng phiên bản đang xem (tránh chấp nhận bản cũ). */
 const acceptInput = Joi.object({ version: Joi.number().integer().min(1) });
 const revisionInput = Joi.object({ note: Joi.string().trim().min(5).max(2000).required() });
+/** M-02 / LP-21: đánh giá đầu vào sau buổi 0đ. `score: null` = chưa đủ dữ liệu. */
+export const ASSESSMENT_MAX_SCORES = 10;
+const assessmentInput = Joi.object({
+  scores: Joi.array().items(Joi.object({
+    shrmKey: shrmKey.required(),
+    score: Joi.number().integer().min(0).max(5).allow(null).required(),
+    note: Joi.string().trim().max(1000).allow("").default(""),
+  })).min(1).max(ASSESSMENT_MAX_SCORES).unique("shrmKey").required(),
+  summary: Joi.string().trim().max(2000).allow("").default(""),
+});
 
 function validate(schema, value) {
   const result = schema.validate(value ?? {}, { abortEarly: true, stripUnknown: true });
@@ -126,6 +136,26 @@ function jobPostForPath(path, live) {
   };
 }
 
+function assessmentResultDTO(result) {
+  if (!result?.recordedAt) return null;
+  return {
+    scores: (result.scores || []).map((r) => ({ shrmKey: r.shrmKey, score: r.score ?? null, note: r.note || "" })),
+    summary: result.summary || "",
+    frameworkVersion: result.frameworkVersion || "",
+    recordedAt: result.recordedAt,
+  };
+}
+
+/** Buổi 0đ của lộ trình: ưu tiên buổi đang gắn trên yêu cầu (mentor có thể hẹn lại sau khi tạo nháp). */
+async function findAssessmentBooking(path) {
+  const request = await MentorshipRequest.findById(path.mentorshipRequestId).select("assessmentBookingId").lean();
+  const assessmentId = request?.assessmentBookingId || path.assessmentBookingId;
+  const booking = assessmentId
+    ? await Booking.findOne({ _id: assessmentId, sessionType: "assessment" }).select("status").lean()
+    : null;
+  return { assessmentId, booking };
+}
+
 /** DTO dùng chung cho mentor và ứng viên. */
 export async function learningPathDTO(pathOrId) {
   // ObjectId cũng có thuộc tính `_id` (trỏ về chính nó) nên phải nhận document qua field nghiệp vụ.
@@ -196,6 +226,8 @@ export async function learningPathDTO(pathOrId) {
     request: request
       ? { title: request.title, position: request.position, description: request.description, sessionType: request.sessionType, cvName: request.cvName, jdName: request.jdName }
       : null,
+    /** M-02 / LP-21: đánh giá đầu vào mentor ghi sau buổi 0đ; `null` khi chưa ghi. */
+    assessmentResult: assessmentResultDTO(path.assessment),
     assessment: assessment
       ? { bookingId: String(assessment._id), status: assessment.status, date: assessment.date, timeSlot: assessment.timeSlot, durationMinutes: assessment.durationMinutes }
       : null,
@@ -328,11 +360,7 @@ export async function proposeLearningPath(actor, pathId) {
     throw httpError(400, `Nhập giá trọn gói từ ${LEARNING_PATH_MIN_PRICE.toLocaleString("vi-VN")}₫ trước khi gửi.`);
   }
 
-  const request = await MentorshipRequest.findById(path.mentorshipRequestId).select("assessmentBookingId status").lean();
-  const assessmentId = request?.assessmentBookingId || path.assessmentBookingId;
-  const assessment = assessmentId
-    ? await Booking.findOne({ _id: assessmentId, sessionType: "assessment" }).select("status").lean()
-    : null;
+  const { assessmentId, booking: assessment } = await findAssessmentBooking(path);
   if (assessment?.status !== "completed") {
     throw httpError(400, "Cần hoàn thành buổi đánh giá 0đ với mentee trước khi gửi lộ trình.");
   }
@@ -458,5 +486,44 @@ export async function requestLearningPathRevision(actor, pathId, body) {
     title: "Mentee yêu cầu sửa lộ trình",
     body: `${candidate?.name || "Mentee"}: "${input.note.slice(0, 160)}${input.note.length > 160 ? "…" : ""}"`,
   });
+  return learningPathDTO(updated);
+}
+
+/**
+ * M-02 / LP-21 (đề xuất b): mentor ghi đánh giá đầu vào sau buổi 0đ, theo bộ tiêu chí LP-01.
+ * Chỉ khi buổi 0đ đã `completed` và lộ trình còn sửa được (`draft`, `revision_requested`). Ghi lại thì thay toàn bộ.
+ * Không bắt buộc trước khi gửi đề xuất (luồng LP-07 giữ nguyên).
+ */
+export async function recordLearningPathAssessment(actor, pathId, body) {
+  const path = await loadPathForMentor(actor, pathId);
+  if (!EDITABLE_STATUSES.includes(path.status)) {
+    throw httpError(409, "Chỉ ghi đánh giá đầu vào khi lộ trình đang nháp hoặc đang được yêu cầu sửa.");
+  }
+  const result = assessmentInput.validate(body ?? {}, { abortEarly: true, stripUnknown: true });
+  if (result.error) {
+    const field = result.error.details[0]?.path?.join(".") || "";
+    throw httpError(400, `Đánh giá đầu vào chưa hợp lệ${field ? ` (trường ${field})` : ""}. Chấm 1–${ASSESSMENT_MAX_SCORES} năng lực khác nhau trong bộ tiêu chí, mức 0–5.`);
+  }
+  const input = result.value;
+  const { assessmentId, booking } = await findAssessmentBooking(path);
+  if (booking?.status !== "completed") {
+    throw httpError(400, "Chỉ ghi đánh giá đầu vào sau khi buổi đánh giá 0đ đã hoàn thành.");
+  }
+  const updated = await LearningPath.findOneAndUpdate(
+    { _id: path._id, status: { $in: EDITABLE_STATUSES } },
+    {
+      $set: {
+        assessmentBookingId: assessmentId,
+        assessment: {
+          scores: input.scores,
+          summary: input.summary,
+          frameworkVersion: getFramework().version || "",
+          recordedAt: new Date(),
+        },
+      },
+    },
+    { returnDocument: "after" },
+  ).lean();
+  if (!updated) throw httpError(409, "Lộ trình vừa đổi trạng thái. Vui lòng tải lại trang.");
   return learningPathDTO(updated);
 }
