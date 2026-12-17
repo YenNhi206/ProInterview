@@ -85,6 +85,10 @@ describe("A-04 giữ chỗ mã giảm giá ngoài booking", () => {
     assert.equal(blocked.status, 400, JSON.stringify(blocked));
     assert.match(blocked.error, /đang được giữ/);
 
+    // Mã CK còn hạn thì không hủy được (tiền về sau khi hủy không khớp được đơn); hết hạn mới hủy.
+    const live = await request(f.customer, `/api/cart/orders/${cart.order.id}`, "DELETE");
+    assert.equal(live.status, 409, JSON.stringify(live));
+    await M.CartOrder.updateOne({ _id: cart.order.id }, { $set: { paymentExpiresAt: new Date(Date.now() - 1000) } });
     const cancelled = await request(f.customer, `/api/cart/orders/${cart.order.id}`, "DELETE");
     assert.ok([200, 204].includes(cancelled.status), JSON.stringify(cancelled));
     assert.equal((await entriesOf(coupon)).length, 0, "hủy đơn giỏ thì nhả mã");

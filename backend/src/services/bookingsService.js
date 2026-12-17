@@ -2233,6 +2233,9 @@ function learningPathCancelNotice(booking) {
     : "Học phí lộ trình đã thanh toán trọn gói nên buổi này không hoàn tiền riêng — bạn đặt lại buổi này trên trang lộ trình.";
 }
 
+/** Trang đặt nhiều buổi hủy các buổi vừa tạo khi buổi sau lỗi (QR chưa hiện) — xem `cancelMyBooking`. */
+const BOOKING_ROLLBACK_WINDOW_MS = 2 * 60 * 1000;
+
 export async function cancelMyBooking(userId, rawId, body) {
   if (!isMongoReady()) return { ok: false, status: 503, error: MONGO_ERR };
   const uid = String(userId).trim();
@@ -2265,6 +2268,37 @@ export async function cancelMyBooking(userId, rawId, body) {
       status: 400,
       error: "Yêu cầu hoàn tiền chỉ được gửi một lần cho mỗi lịch hẹn.",
     };
+  }
+
+  // Đề xuất (ar)/(as) áp cho booking: tiền về sau khi booking đã hủy thì SePay không khớp được (thành `unmatched`,
+  // Admin đối soát tay). Chặn khi học viên đã báo chuyển, hoặc mã CK còn hạn (có thể đã quét QR).
+  // Ngoại lệ `rollback`: trang đặt nhiều buổi tạo lỗi giữa chừng thì hủy các buổi vừa tạo, lúc đó QR chưa hiện.
+  const createdMs = booking.createdAt ? new Date(booking.createdAt).getTime() : 0;
+  const isCheckoutRollback =
+    body?.rollback === true && !booking.transferSubmittedAt && Date.now() - createdMs <= BOOKING_ROLLBACK_WINDOW_MS;
+  if (
+    !isCheckoutRollback &&
+    payStatusNow === "pending" &&
+    booking.paymentRef &&
+    String(booking.paymentMethod || "").toLowerCase() === "transfer"
+  ) {
+    if (booking.transferSubmittedAt) {
+      return {
+        ok: false,
+        status: 409,
+        error: "Bạn đã báo chuyển khoản cho buổi này. Chờ Admin đối soát; nếu chưa chuyển tiền thật, liên hệ hỗ trợ để hủy.",
+      };
+    }
+    if (!isTransferPaymentExpired(booking)) {
+      const until = booking.paymentExpiresAt
+        ? new Date(booking.paymentExpiresAt).toLocaleTimeString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit" })
+        : "";
+      return {
+        ok: false,
+        status: 409,
+        error: `Mã chuyển khoản ${booking.paymentRef} còn hạn${until ? ` tới ${until}` : ""}. Nếu bạn đã chuyển tiền, chờ hệ thống xác nhận; nếu chưa, hủy sau khi mã hết hạn.`,
+      };
+    }
   }
 
   // Buổi đã trả tiền mà đã tới giờ bắt đầu (hoặc đang diễn ra) thì không hủy được nữa. Trước đây hủy được cả
@@ -2836,6 +2870,16 @@ export async function processBookingNoShow(rawId, body = {}, { markedBy = "admin
     const uid = String(actorUserId || "").trim();
     if (String(booking.userId) !== uid) {
       return { ok: false, status: 403, error: "Chỉ học viên của buổi hẹn mới được báo no-show." };
+    }
+    // Buổi chưa thanh toán / chưa xác nhận thì mentor chưa nhận buổi: trước đây học viên vẫn báo được, buổi thành
+    // `no_show` và mentor bị ghi vi phạm dù không có buổi nào để vắng.
+    const payNow = String(booking.paymentStatus || "").toLowerCase();
+    if (payNow !== "paid" || !["confirmed", "in_progress"].includes(booking.status)) {
+      return {
+        ok: false,
+        status: 409,
+        error: "Chỉ báo mentor vắng mặt cho buổi đã thanh toán và đã được xác nhận.",
+      };
     }
   }
 
