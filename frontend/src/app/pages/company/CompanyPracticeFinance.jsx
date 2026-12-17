@@ -45,7 +45,7 @@ export function CompanyPracticeFinance() {
         <p className="text-sm text-slate-400">Mỗi vòng có kết quả, phần của công ty (sau phí nền tảng {Math.round(fin.practiceFeeRate * 100)}%) chờ {fin.holdDays} ngày rồi vào số dư khả dụng.</p>
       </div>
       {state.error && <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200" role="alert">{state.error}</div>}
-      {state.notice && <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-200" role="status">{state.notice}</div>}
+      {state.notice && <div className="rounded-xl border border-[#93f72b]/40 bg-[#93f72b]/15 p-3 text-sm text-[#93f72b] [html[data-workspace-theme=light]_&]:!border-[#7fd925]/60 [html[data-workspace-theme=light]_&]:!bg-[#ecfccb] [html[data-workspace-theme=light]_&]:!text-[#365314]" role="status">{state.notice}</div>}
 
       <div className="grid gap-3 sm:grid-cols-4">
         {[["Khả dụng", b.availableBalance], ["Đang chờ 3 ngày", b.clearingBalance], ["Đang rút", b.pendingBalance], ["Tổng đã nhận", b.totalEarned]].map(([label, v]) => (

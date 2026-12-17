@@ -109,12 +109,12 @@ export function CompanyPracticeProgram() {
       </div>
 
       {state.error && <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200" role="alert">{state.error}</div>}
-      {state.notice && <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-200" role="status">{state.notice}</div>}
+      {state.notice && <div className="rounded-xl border border-[#93f72b]/40 bg-[#93f72b]/15 p-3 text-sm text-[#93f72b] [html[data-workspace-theme=light]_&]:!border-[#7fd925]/60 [html[data-workspace-theme=light]_&]:!bg-[#ecfccb] [html[data-workspace-theme=light]_&]:!text-[#365314]" role="status">{state.notice}</div>}
 
       <section className={card}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="font-semibold text-white">Trạng thái: {form.enabled ? <span className="text-emerald-400">Đang mở bán</span> : <span className="text-slate-400">Chưa mở bán</span>}</p>
+            <p className="font-semibold text-white">Trạng thái: {form.enabled ? <span className="text-[#93f72b] [html[data-workspace-theme=light]_&]:!text-[#365314]">Đang mở bán</span> : <span className="text-slate-400">Chưa mở bán</span>}</p>
             {!form.canEnable && <p className="text-xs text-amber-300">Tin đã đóng hoặc bị ẩn nên không mở bán được.</p>}
           </div>
           <div className="flex flex-wrap gap-2">

@@ -26,6 +26,7 @@ import { CompanyPractice } from "../models/CompanyPractice.js";
 import { CompanyPracticeRound } from "../models/CompanyPracticeRound.js";
 import { Payment } from "../models/Payment.js";
 import { planLearningPathMoney } from "../utils/learningPathMoney.js";
+import { learningPathBookingMoney, assessmentBookingMoney } from "../utils/learningPathBookingMoney.js";
 import { generatePiOrderRef } from "../utils/orderRef.js";
 import { tryCreditCompanyForRound } from "../services/companyPracticeEarningsService.js";
 import { upsertSessionReviewItem } from "../services/interviewEvaluationService.js";
@@ -491,6 +492,126 @@ async function ensureDemoPractice({ candidate, cv, company, job }) {
   })));
   await tryCreditCompanyForRound(created[0]._id);
   return practice;
+}
+
+/** Ngày theo định dạng Booking (DD/MM/YYYY, giờ Việt Nam). */
+function vnBookingDate(ts) {
+  const d = new Date(ts + 7 * 3_600_000);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`;
+}
+
+/**
+ * Lộ trình demo của Candidate tạo ở bản seed cũ thiếu các liên kết mà luồng thật luôn có, nên trang mentor hiện sai:
+ * - yêu cầu không có đề nghị của mentor → `canRead` từ chối, trang /mentor/requests/:id báo "Không tìm thấy yêu cầu";
+ * - không có buổi đánh giá 0đ → trình soạn hiện "Chưa hẹn" và nút "Hẹn buổi đánh giá 0đ" dù lộ trình đang học;
+ * - thiếu proposedAt / acceptedAt / paidAt → hiện "Chưa gửi";
+ * - buổi đã học / đã hẹn không có Booking.
+ * Hàm bù phần còn thiếu, chạy lại không tạo trùng. Booking ghi tiền bằng `learningPathBookingMoney` /
+ * `assessmentBookingMoney` và có `mentorEarningsCreditedAt` (không có `earningsClearAt`) để không cộng vào ví mentor.
+ * @returns {Promise<string[]>} các phần đã bù
+ */
+export async function ensureDemoLearningPathLinks({ requestId, pathId, mentor }) {
+  const done = [];
+  const request = await MentorshipRequest.findById(requestId).lean();
+  const path = await LearningPath.findById(pathId).lean();
+  if (!request || !path) return done;
+  const mentorId = mentor._id;
+
+  // 1. Đề nghị của mentor + đánh dấu đã chọn.
+  let offer = request.offers?.find((o) => String(o.mentorId) === String(mentorId));
+  if (!offer) {
+    offer = {
+      _id: new mongoose.Types.ObjectId(),
+      mentorId,
+      message: "Chào bạn, mình sẽ bắt đầu bằng một buổi đánh giá 0đ để xem mức hiện tại rồi đề xuất lộ trình phù hợp.",
+      availability: "Tối các ngày trong tuần",
+      priceEstimate: path.totalAmount || 1_000_000,
+      status: "pending",
+    };
+    await MentorshipRequest.updateOne({ _id: request._id }, { $push: { offers: offer } });
+    done.push("đề nghị của mentor");
+  }
+  if (String(request.selectedOfferId ?? "") !== String(offer._id)) {
+    await MentorshipRequest.updateOne({ _id: request._id }, { $set: { selectedOfferId: offer._id, selectedMentorId: mentorId } });
+    done.push("đề nghị được chọn");
+  }
+
+  // 2. Buổi đánh giá 0đ đã hoàn thành.
+  let assessmentId = request.assessmentBookingId || path.assessmentBookingId;
+  if (!assessmentId) {
+    const at = daysAgo(20);
+    const assessment = await Booking.create({
+      userId: path.candidateId,
+      mentorId,
+      mentorshipRequestId: request._id,
+      date: vnBookingDate(at.getTime()),
+      timeSlot: "19:00",
+      durationMinutes: 30,
+      sessionType: "assessment",
+      status: "completed",
+      completedAt: at,
+      mentorEarningsCreditedAt: at,
+      mentorNotes: "Nắm chắc React và TypeScript. Tối ưu render còn theo cảm tính, chưa đo bằng Profiler. Quản lý state phức tạp và cache dữ liệu còn yếu. Đề xuất lộ trình 3 buổi.",
+      ...assessmentBookingMoney({ paidAt: at }),
+    });
+    assessmentId = assessment._id;
+    done.push("buổi đánh giá 0đ");
+  }
+  if (String(request.assessmentBookingId ?? "") !== String(assessmentId)) {
+    await MentorshipRequest.updateOne({ _id: request._id }, { $set: { assessmentBookingId: assessmentId } });
+  }
+
+  // 3. Mốc gửi / chấp nhận / thanh toán của lộ trình đang học.
+  const pathSet = {};
+  if (String(path.assessmentBookingId ?? "") !== String(assessmentId)) pathSet.assessmentBookingId = assessmentId;
+  if (["active", "completed"].includes(path.status)) {
+    if (!path.proposedAt) pathSet.proposedAt = daysAgo(18);
+    if (!path.acceptedAt) pathSet.acceptedAt = daysAgo(17);
+    if (!path.paidAt) pathSet.paidAt = daysAgo(16);
+    if (!path.paymentRef) pathSet.paymentRef = generatePiOrderRef();
+  }
+  if (Object.keys(pathSet).length) {
+    await LearningPath.updateOne({ _id: path._id }, { $set: pathSet });
+    done.push("mốc gửi/thanh toán lộ trình");
+  }
+  const rate = typeof path.platformFeeRate === "number" ? path.platformFeeRate : 0.2;
+  const paidAt = path.paidAt ?? pathSet.paidAt ?? daysAgo(16);
+
+  // 4. Booking cho buổi đã học (completed) và buổi đã hẹn (confirmed, tìm giờ trống trong 14 ngày tới).
+  const sessions = await LearningPathSession.find({ pathId: path._id, bookingId: null, status: { $in: ["done", "scheduled"] } })
+    .sort({ order: 1, attempt: 1 }).lean();
+  for (const s of sessions) {
+    const base = {
+      userId: path.candidateId,
+      mentorId,
+      learningPathId: path._id,
+      learningPathSessionId: s._id,
+      durationMinutes: 60,
+      sessionType: "custom",
+      ...learningPathBookingMoney({ shareAmount: s.shareAmount || 0, platformFeeRate: rate, paidAt }),
+    };
+    let booking;
+    if (s.status === "done") {
+      const at = s.doneAt ?? daysAgo(1);
+      booking = await Booking.create({ ...base, date: vnBookingDate(at.getTime()), timeSlot: "20:00", status: "completed", completedAt: at, mentorEarningsCreditedAt: at });
+    } else {
+      let date = "";
+      for (let i = 2; i < 16 && !date; i += 1) {
+        const candidateDate = vnBookingDate(Date.now() + i * 86400 * 1000);
+        const busy = await Booking.exists({
+          date: candidateDate, timeSlot: "20:30", status: { $in: ["pending", "confirmed", "in_progress"] },
+          $or: [{ mentorId }, { userId: path.candidateId }],
+        });
+        if (!busy) date = candidateDate;
+      }
+      if (!date) continue;
+      booking = await Booking.create({ ...base, date, timeSlot: "20:30", status: "confirmed" });
+    }
+    await LearningPathSession.updateOne({ _id: s._id }, { $set: { bookingId: booking._id } });
+    done.push(`booking buổi ${s.order}${s.attempt > 1 ? ` (lần ${s.attempt})` : ""}`);
+  }
+  return done;
 }
 
 export async function seedStagingDemo({ shouldDisconnect = false } = {}) {
@@ -1039,6 +1160,8 @@ export async function seedStagingDemo({ shouldDisconnect = false } = {}) {
     });
     console.log("  ✓ Đã tạo LearningPath 3 buổi cho Candidate (kèm buổi học lại 0đ)");
   }
+  const repaired = await ensureDemoLearningPathLinks({ requestId: mReq._id, pathId: lp._id, mentor: createdMentors[0] });
+  if (repaired.length) console.log(`  ✓ Nối lại dữ liệu lộ trình demo: ${repaired.join(", ")}`);
 
   // ── 7. Buổi phỏng vấn có câu doanh nghiệp FPT đã chấm rubric (JB-07) → trang feedback (JB-14) và chỉ số (JB-19) ──
   await ensureCompanyInterviewSession({ candidate, company: fpt, job: jobFe, rubricId: rubricFpt._id, questionIds: fptQuestionIds });

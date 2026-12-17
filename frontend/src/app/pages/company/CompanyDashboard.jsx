@@ -67,7 +67,7 @@ export function CompanyDashboard() {
           <div className="flex flex-wrap items-center gap-3">
             <Link
               to="/company/questions"
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-lg shadow-violet-600/30 transition hover:from-violet-500 hover:to-indigo-500"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#8037f4] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-lg shadow-[#8037f4]/30 transition hover:bg-[#6d28d9]"
             >
               <FileQuestion className="size-4" />
               Ngân hàng câu hỏi
@@ -102,8 +102,8 @@ export function CompanyDashboard() {
             <span className="text-xs text-slate-400">câu trong kho</span>
           </div>
           <div className="mt-3 flex items-center justify-between text-xs border-t border-white/10 pt-2.5 text-slate-400">
-            <span>Đã duyệt: <strong className="text-emerald-400">{stats?.questions?.approved ?? 0}</strong></span>
-            <span>Bản nháp: <strong className="text-amber-400">{stats?.questions?.draft ?? 0}</strong></span>
+            <span>Đã duyệt: <strong className="text-[#93f72b] [html[data-workspace-theme=light]_&]:!text-[#365314]">{stats?.questions?.approved ?? 0}</strong></span>
+            <span>Bản nháp: <strong className="text-[#c4b5fd] [html[data-workspace-theme=light]_&]:!text-[#6d28d9]">{stats?.questions?.draft ?? 0}</strong></span>
           </div>
         </div>
 
@@ -121,11 +121,11 @@ export function CompanyDashboard() {
             <span className="font-headline text-3xl font-extrabold text-white">
               {stats?.rubrics?.approved ?? 0}
             </span>
-            <span className="text-xs text-emerald-400 font-medium">Đã phê duyệt</span>
+            <span className="text-xs text-[#93f72b] [html[data-workspace-theme=light]_&]:!text-[#365314] font-medium">Đã phê duyệt</span>
           </div>
           <div className="mt-3 flex items-center justify-between text-xs border-t border-white/10 pt-2.5 text-slate-400">
             <span>Đang chờ duyệt:</span>
-            <strong className="text-amber-400">{stats?.rubrics?.pending ?? 0}</strong>
+            <strong className="text-[#c4b5fd] [html[data-workspace-theme=light]_&]:!text-[#6d28d9]">{stats?.rubrics?.pending ?? 0}</strong>
           </div>
         </div>
 
@@ -147,7 +147,7 @@ export function CompanyDashboard() {
           </div>
           <div className="mt-3 flex items-center justify-between text-xs border-t border-white/10 pt-2.5 text-slate-400">
             <span>Bản nháp:</span>
-            <strong className="text-amber-400">{stats?.jobs?.draft ?? 0}</strong>
+            <strong className="text-[#c4b5fd] [html[data-workspace-theme=light]_&]:!text-[#6d28d9]">{stats?.jobs?.draft ?? 0}</strong>
           </div>
         </div>
 
@@ -157,7 +157,7 @@ export function CompanyDashboard() {
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
               Đơn ứng tuyển
             </span>
-            <div className="flex size-9 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] text-emerald-400">
+            <div className="flex size-9 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] text-[#93f72b] [html[data-workspace-theme=light]_&]:!text-[#6d28d9]">
               <Users className="size-5" />
             </div>
           </div>
@@ -169,7 +169,7 @@ export function CompanyDashboard() {
           </div>
           <div className="mt-3 flex items-center justify-between text-xs border-t border-white/10 pt-2.5 text-slate-400">
             <span>Chưa xem:</span>
-            <strong className="text-amber-400">{stats?.applications?.unread ?? 0}</strong>
+            <strong className="text-[#c4b5fd] [html[data-workspace-theme=light]_&]:!text-[#6d28d9]">{stats?.applications?.unread ?? 0}</strong>
           </div>
         </div>
       </div>
@@ -192,7 +192,7 @@ export function CompanyDashboard() {
                 <span className="flex size-8 items-center justify-center rounded-lg bg-violet-600/20 text-xs font-bold text-violet-400">
                   01
                 </span>
-                <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
+                <span className="rounded-full border border-[#93f72b]/35 bg-[#93f72b]/15 px-2.5 py-0.5 text-[10px] font-semibold text-[#93f72b] [html[data-workspace-theme=light]_&]:!border-[#7fd925]/60 [html[data-workspace-theme=light]_&]:!bg-[#ecfccb] [html[data-workspace-theme=light]_&]:!text-[#365314]">
                   Bước đầu
                 </span>
               </div>
@@ -216,7 +216,7 @@ export function CompanyDashboard() {
                 <span className="flex size-8 items-center justify-center rounded-lg bg-violet-600/20 text-xs font-bold text-violet-400">
                   02
                 </span>
-                <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-400">
+                <span className="rounded-full border border-[#8037f4]/35 bg-[#8037f4]/15 px-2.5 py-0.5 text-[10px] font-semibold text-[#c4b5fd] [html[data-workspace-theme=light]_&]:!border-[#d6c9fa] [html[data-workspace-theme=light]_&]:!bg-[#efe9fc] [html[data-workspace-theme=light]_&]:!text-[#6d28d9]">
                   Chấm điểm AI
                 </span>
               </div>

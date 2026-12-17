@@ -338,7 +338,7 @@ export function CompanyQuestions() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2.5">
-            <FileQuestion className="size-6 text-indigo-400" />
+            <FileQuestion className="size-6 text-[#8037f4] [html[data-workspace-theme=light]_&]:!text-[#6d28d9]" />
             Ngân hàng câu hỏi công ty
           </h1>
           <p className="mt-1 text-sm text-slate-400">
@@ -349,21 +349,21 @@ export function CompanyQuestions() {
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             onClick={() => setShowGenerateModal(true)}
-            className="inline-flex items-center gap-2 rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3.5 py-2.5 text-xs font-semibold text-indigo-300 transition hover:bg-indigo-500/20 shadow-sm"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#8037f4]/35 bg-[#8037f4]/15 px-3.5 py-2.5 text-xs font-semibold text-[#c4b5fd] transition hover:bg-[#8037f4]/25 shadow-sm [html[data-workspace-theme=light]_&]:!border-[#d6c9fa] [html[data-workspace-theme=light]_&]:!bg-[#efe9fc] [html[data-workspace-theme=light]_&]:!text-[#6d28d9] [html[data-workspace-theme=light]_&]:hover:!bg-[#e4d8fa]"
           >
             <Sparkles className="size-4" />
             Sinh bộ câu bằng AI
           </button>
           <button
             onClick={openUpload}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/60 px-3.5 py-2.5 text-xs font-semibold text-slate-200 transition hover:bg-slate-800 shadow-sm"
+            className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-[#120c22]/60 px-3.5 py-2.5 text-xs font-semibold text-slate-200 transition hover:bg-white/10 shadow-sm"
           >
             <Upload className="size-4" />
             Tải câu theo job
           </button>
           <button
             onClick={() => setShowCreateModal(true)}
-            className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white shadow-lg shadow-indigo-600/30 transition hover:bg-indigo-500"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#8037f4] px-4 py-2.5 text-xs font-semibold text-white shadow-lg shadow-[#8037f4]/30 transition hover:bg-[#6d28d9]"
           >
             <Plus className="size-4" />
             Thêm câu hỏi mới
@@ -372,7 +372,7 @@ export function CompanyQuestions() {
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="flex flex-col md:flex-row md:items-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-3.5 backdrop-blur-xl">
+      <div className="flex flex-col md:flex-row md:items-center gap-3 rounded-2xl border border-white/10 bg-[#120c22]/60 p-3.5 backdrop-blur-xl">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute left-3 top-2.5 size-4 text-slate-500" />
           <input
@@ -380,7 +380,7 @@ export function CompanyQuestions() {
             placeholder="Tìm kiếm nội dung câu hỏi, vị trí..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-xl border border-slate-800 bg-slate-950/80 pl-9 pr-4 py-2 text-xs text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            className="w-full rounded-xl border border-white/10 bg-[#0d081a]/80 pl-9 pr-4 py-2 text-xs text-white placeholder-slate-500 focus:border-[#8037f4] focus:outline-none focus:ring-1 focus:ring-[#8037f4]"
           />
         </div>
 
@@ -389,7 +389,7 @@ export function CompanyQuestions() {
           <select
             value={selectedRole}
             onChange={(e) => setSelectedRole(e.target.value)}
-            className="rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-2 text-xs text-slate-300 focus:border-indigo-500 focus:outline-none"
+            className="rounded-xl border border-white/10 bg-[#0d081a]/80 px-3 py-2 text-xs text-slate-300 focus:border-[#8037f4] focus:outline-none"
           >
             {ROLE_CATEGORIES.map((role) => (
               <option key={role.id} value={role.id}>
@@ -403,7 +403,7 @@ export function CompanyQuestions() {
             value={selectedJob}
             onChange={(e) => setSelectedJob(e.target.value)}
             aria-label="Lọc theo tin tuyển dụng"
-            className="max-w-[220px] rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-2 text-xs text-slate-300 focus:border-indigo-500 focus:outline-none"
+            className="max-w-[220px] rounded-xl border border-white/10 bg-[#0d081a]/80 px-3 py-2 text-xs text-slate-300 focus:border-[#8037f4] focus:outline-none"
           >
             <option value="">Tất cả job</option>
             <option value="none">Câu không gắn job</option>
@@ -418,7 +418,7 @@ export function CompanyQuestions() {
           <select
             value={selectedStatus}
             onChange={(e) => setSelectedStatus(e.target.value)}
-            className="rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-2 text-xs text-slate-300 focus:border-indigo-500 focus:outline-none"
+            className="rounded-xl border border-white/10 bg-[#0d081a]/80 px-3 py-2 text-xs text-slate-300 focus:border-[#8037f4] focus:outline-none"
           >
             {STATUS_FILTERS.map((s) => (
               <option key={s.id} value={s.id}>
@@ -430,7 +430,7 @@ export function CompanyQuestions() {
           <button
             onClick={fetchQuestions}
             title="Làm mới"
-            className="rounded-xl border border-slate-800 bg-slate-950/80 p-2 text-slate-400 hover:text-white transition"
+            className="rounded-xl border border-white/10 bg-[#0d081a]/80 p-2 text-slate-400 hover:text-white transition"
           >
             <RefreshCw className="size-4" />
           </button>
@@ -439,8 +439,8 @@ export function CompanyQuestions() {
 
       {/* Batch Actions Bar (when items selected) */}
       {selectedIds.size > 0 && (
-        <div className="flex items-center justify-between rounded-xl border border-indigo-500/30 bg-indigo-950/40 px-4 py-2.5 text-xs backdrop-blur-xl animate-in fade-in duration-200">
-          <div className="flex items-center gap-2 font-medium text-indigo-300">
+        <div className="flex items-center justify-between rounded-xl border border-[#8037f4]/35 bg-[#8037f4]/15 px-4 py-2.5 text-xs backdrop-blur-xl animate-in fade-in duration-200 [html[data-workspace-theme=light]_&]:!border-[#d6c9fa] [html[data-workspace-theme=light]_&]:!bg-[#efe9fc]">
+          <div className="flex items-center gap-2 font-medium text-[#c4b5fd] [html[data-workspace-theme=light]_&]:!text-[#6d28d9]">
             <CheckSquare className="size-4" />
             Đã chọn <strong>{selectedIds.size}</strong> câu hỏi
           </div>
@@ -448,7 +448,7 @@ export function CompanyQuestions() {
             <button
               onClick={handleBatchApprove}
               disabled={batchActionLoading}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white shadow-sm hover:bg-emerald-500 transition disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#8037f4] px-3 py-1.5 font-semibold text-white shadow-sm hover:bg-[#6d28d9] transition disabled:opacity-50"
             >
               <CheckCircle2 className="size-3.5" />
               Duyệt đã chọn
@@ -472,10 +472,10 @@ export function CompanyQuestions() {
       )}
 
       {/* Questions Table */}
-      <div className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/60 backdrop-blur-xl">
+      <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#120c22]/60 backdrop-blur-xl">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-800 bg-slate-950/60 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <thead className="border-b border-white/10 bg-[#0d081a]/70 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
               <tr>
                 <th className="py-3 pl-4 pr-2 w-10 text-center">
                   <button
@@ -483,7 +483,7 @@ export function CompanyQuestions() {
                     className="text-slate-400 hover:text-white"
                   >
                     {selectedIds.size > 0 && selectedIds.size === filteredQuestions.length ? (
-                      <CheckSquare className="size-4 text-indigo-400" />
+                      <CheckSquare className="size-4 text-[#8037f4] [html[data-workspace-theme=light]_&]:!text-[#6d28d9]" />
                     ) : (
                       <Square className="size-4" />
                     )}
@@ -497,12 +497,12 @@ export function CompanyQuestions() {
                 <th className="py-3 pl-3 pr-4 text-right">Thao tác</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60">
+            <tbody className="divide-y divide-white/10">
               {loading ? (
                 <tr>
                   <td colSpan={7} className="py-12 text-center text-slate-400">
                     <div className="sticky left-0 w-[min(100%,calc(100vw-4rem))]">
-                      <Loader2 className="mx-auto size-6 animate-spin text-indigo-500" />
+                      <Loader2 className="mx-auto size-6 animate-spin text-[#8037f4]" />
                       <span className="mt-2 block text-xs">Đang tải danh sách câu hỏi...</span>
                     </div>
                   </td>
@@ -532,8 +532,8 @@ export function CompanyQuestions() {
                   return (
                     <tr
                       key={q._id}
-                      className={`transition hover:bg-slate-800/40 ${
-                        isSelected ? "bg-indigo-950/20" : ""
+                      className={`transition hover:bg-white/[0.04] ${
+                        isSelected ? "bg-[#8037f4]/15 [html[data-workspace-theme=light]_&]:!bg-[#efe9fc]/60" : ""
                       }`}
                     >
                       <td className="py-3.5 pl-4 pr-2 text-center">
@@ -542,7 +542,7 @@ export function CompanyQuestions() {
                           className="text-slate-400 hover:text-white"
                         >
                           {isSelected ? (
-                            <CheckSquare className="size-4 text-indigo-400" />
+                            <CheckSquare className="size-4 text-[#8037f4] [html[data-workspace-theme=light]_&]:!text-[#6d28d9]" />
                           ) : (
                             <Square className="size-4" />
                           )}
@@ -578,21 +578,21 @@ export function CompanyQuestions() {
                       </td>
                       <td className="py-3.5 px-3 whitespace-nowrap">
                         {isApproved && (
-                          <span className="inline-flex items-center gap-1 text-emerald-400 font-medium">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-[#93f72b]/40 bg-[#93f72b]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#93f72b] [html[data-workspace-theme=light]_&]:!border-[#7fd925]/60 [html[data-workspace-theme=light]_&]:!bg-[#ecfccb] [html[data-workspace-theme=light]_&]:!text-[#365314]">
                             <CheckCircle2 className="size-3.5" /> Đang dùng
                           </span>
                         )}
                         {isPendingPlatform && (
                           <span
-                            className="inline-flex items-center gap-1 text-sky-400 font-medium"
+                            className="inline-flex items-center gap-1 rounded-full border border-[#8037f4]/35 bg-[#8037f4]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#c4b5fd] [html[data-workspace-theme=light]_&]:!border-[#d6c9fa] [html[data-workspace-theme=light]_&]:!bg-[#efe9fc] [html[data-workspace-theme=light]_&]:!text-[#6d28d9]"
                             title="Công ty đã duyệt, đang chờ Platform Moderator duyệt trước khi dùng trong phỏng vấn"
                           >
                             <Clock className="size-3.5" /> Chờ Platform Mod
                           </span>
                         )}
                         {isDraft && (
-                          <span className="inline-flex items-center gap-1 text-amber-400 font-medium">
-                            <span className="size-1.5 rounded-full bg-amber-400 animate-pulse" />
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-[11px] font-semibold text-slate-300 [html[data-workspace-theme=light]_&]:!border-[#ddd3f5] [html[data-workspace-theme=light]_&]:!bg-[#f6f3fc] [html[data-workspace-theme=light]_&]:!text-[#5b5772]">
+                            <span className="size-1.5 rounded-full bg-[#8037f4] animate-pulse" />
                             Bản nháp
                           </span>
                         )}
@@ -619,7 +619,7 @@ export function CompanyQuestions() {
                             <button
                               onClick={() => handleApprove(q._id)}
                               title="Duyệt câu hỏi"
-                              className="rounded-lg p-1.5 text-slate-400 hover:bg-emerald-500/10 hover:text-emerald-400 transition"
+                              className="rounded-lg p-1.5 text-slate-400 hover:bg-[#93f72b]/15 hover:text-[#93f72b] [html[data-workspace-theme=light]_&]:hover:!bg-[#ecfccb] [html[data-workspace-theme=light]_&]:hover:!text-[#365314] transition"
                             >
                               <CheckCircle2 className="size-4" />
                             </button>
@@ -656,7 +656,7 @@ export function CompanyQuestions() {
                             <button
                               onClick={() => setViewHistoryQuestion(q)}
                               title="Xem lịch sử thay đổi"
-                              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-indigo-400 transition"
+                              className="rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-[#c4b5fd] [html[data-workspace-theme=light]_&]:hover:!text-[#6d28d9] transition"
                             >
                               <History className="size-4" />
                             </button>
@@ -675,9 +675,9 @@ export function CompanyQuestions() {
       {/* Modal: AI sinh bộ câu nháp (CO-04) */}
       {showGenerateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in">
-          <div className="max-h-[90vh] overflow-y-auto w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl">
+          <div className="max-h-[90vh] overflow-y-auto w-full max-w-md rounded-2xl border border-white/10 bg-[#140d28] p-6 shadow-2xl">
             <div className="flex items-center gap-3">
-              <div className="flex size-10 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-400">
+              <div className="flex size-10 items-center justify-center rounded-xl bg-[#8037f4]/15 text-[#c4b5fd] [html[data-workspace-theme=light]_&]:!bg-[#efe9fc] [html[data-workspace-theme=light]_&]:!text-[#6d28d9]">
                 <Sparkles className="size-5" />
               </div>
               <div>
@@ -694,7 +694,7 @@ export function CompanyQuestions() {
                 <select
                   value={starterRole}
                   onChange={(e) => setStarterRole(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-slate-800 bg-slate-950 px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                  className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#0d081a] px-3.5 py-2.5 text-sm text-white focus:border-[#8037f4] focus:outline-none"
                 >
                   {ROLE_CATEGORIES.filter((r) => r.id).map((r) => (
                     <option key={r.id} value={r.id}>
@@ -711,7 +711,7 @@ export function CompanyQuestions() {
                 <select
                   value={generateCount}
                   onChange={(e) => setGenerateCount(Number(e.target.value))}
-                  className="mt-1.5 w-full rounded-xl border border-slate-800 bg-slate-950 px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                  className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#0d081a] px-3.5 py-2.5 text-sm text-white focus:border-[#8037f4] focus:outline-none"
                 >
                   {[8, 9, 10, 11, 12].map((n) => (
                     <option key={n} value={n}>
@@ -721,7 +721,7 @@ export function CompanyQuestions() {
                 </select>
               </div>
 
-              <div className="rounded-xl bg-indigo-950/30 border border-indigo-500/20 p-3 text-xs text-indigo-300">
+              <div className="rounded-xl bg-[#8037f4]/10 border border-[#8037f4]/25 p-3 text-xs text-[#c4b5fd] [html[data-workspace-theme=light]_&]:!bg-[#efe9fc] [html[data-workspace-theme=light]_&]:!border-[#d6c9fa] [html[data-workspace-theme=light]_&]:!text-[#5b5772]">
                 <p>
                   Câu được tạo ở trạng thái <strong>Bản nháp (draft)</strong>. Bạn xem lại, sửa và duyệt trước khi đưa vào phỏng vấn. Câu trùng với câu đã có của công ty sẽ được bỏ qua. Việc sinh mất khoảng 20–60 giây.
                 </p>
@@ -732,7 +732,7 @@ export function CompanyQuestions() {
               <button
                 type="button"
                 onClick={() => setShowGenerateModal(false)}
-                className="rounded-xl border border-slate-700 px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800"
+                className="rounded-xl border border-white/15 px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-white/10"
               >
                 Hủy
               </button>
@@ -740,7 +740,7 @@ export function CompanyQuestions() {
                 type="button"
                 disabled={generating}
                 onClick={handleGenerateStarter}
-                className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-indigo-600/30 hover:bg-indigo-500 disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#8037f4] px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-[#8037f4]/30 hover:bg-[#6d28d9] disabled:opacity-50"
               >
                 {generating ? (
                   <>
@@ -762,9 +762,9 @@ export function CompanyQuestions() {
       {/* Modal: Tải câu lên theo job (CO-05, CO-13) */}
       {showUploadModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in">
-          <div className="max-h-[90vh] overflow-y-auto w-full max-w-xl rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl">
+          <div className="max-h-[90vh] overflow-y-auto w-full max-w-xl rounded-2xl border border-white/10 bg-[#140d28] p-6 shadow-2xl">
             <h3 className="font-bold text-white text-base flex items-center gap-2">
-              <Upload className="size-5 text-indigo-400" />
+              <Upload className="size-5 text-[#8037f4] [html[data-workspace-theme=light]_&]:!text-[#6d28d9]" />
               Tải câu hỏi lên theo job
             </h3>
             <p className="mt-1 text-xs text-slate-400">
@@ -772,7 +772,7 @@ export function CompanyQuestions() {
             </p>
 
             {uploadableJobs.length === 0 ? (
-              <div className="mt-5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-300">
+              <div className="mt-5 rounded-xl border border-[#8037f4]/30 bg-[#8037f4]/10 p-3 text-xs text-[#c4b5fd] [html[data-workspace-theme=light]_&]:!border-[#d6c9fa] [html[data-workspace-theme=light]_&]:!bg-[#efe9fc] [html[data-workspace-theme=light]_&]:!text-[#5b5772]">
                 Công ty chưa có tin tuyển dụng nháp hoặc đang đăng. Tạo tin tuyển dụng trước khi tải câu theo job.
               </div>
             ) : (
@@ -787,7 +787,7 @@ export function CompanyQuestions() {
                       required
                       value={uploadForm.jobPostId}
                       onChange={(e) => setUploadForm({ ...uploadForm, jobPostId: e.target.value })}
-                      className="mt-1.5 w-full rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none"
+                      className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#0d081a] px-3 py-2 text-xs text-white focus:border-[#8037f4] focus:outline-none"
                     >
                       <option value="" disabled>
                         Chọn job
@@ -807,7 +807,7 @@ export function CompanyQuestions() {
                       id="upload-competency"
                       value={uploadForm.competencyId}
                       onChange={(e) => setUploadForm({ ...uploadForm, competencyId: e.target.value })}
-                      className="mt-1.5 w-full rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none"
+                      className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#0d081a] px-3 py-2 text-xs text-white focus:border-[#8037f4] focus:outline-none"
                     >
                       {competencies.length === 0 && <option value={DEFAULT_COMPETENCY}>{DEFAULT_COMPETENCY}</option>}
                       {competencies.map((c) => (
@@ -836,7 +836,7 @@ export function CompanyQuestions() {
                       setUploadForm({ ...uploadForm, text: e.target.value });
                       setUploadErrors([]);
                     }}
-                    className="mt-1.5 w-full rounded-xl border border-slate-800 bg-slate-950 p-3 text-sm text-white placeholder-slate-600 focus:border-indigo-500 focus:outline-none"
+                    className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#0d081a] p-3 text-sm text-white placeholder-slate-600 focus:border-[#8037f4] focus:outline-none"
                   />
                   <p className="mt-1 text-[11px] text-slate-500">Dấu gạch đầu dòng hoặc số thứ tự ở đầu dòng được tự bỏ.</p>
                 </div>
@@ -867,14 +867,14 @@ export function CompanyQuestions() {
                   <button
                     type="button"
                     onClick={() => setShowUploadModal(false)}
-                    className="rounded-xl border border-slate-700 px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800"
+                    className="rounded-xl border border-white/15 px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-white/10"
                   >
                     Hủy
                   </button>
                   <button
                     type="submit"
                     disabled={uploading || !uploadForm.jobPostId || uploadLines.length === 0 || uploadLines.length > UPLOAD_MAX}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-indigo-600/30 hover:bg-indigo-500 disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#8037f4] px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-[#8037f4]/30 hover:bg-[#6d28d9] disabled:opacity-50"
                   >
                     {uploading ? <Loader2 className="size-3.5 animate-spin" /> : <Upload className="size-3.5" />}
                     Tải lên {uploadLines.length > 0 ? `${uploadLines.length} câu` : ""}
@@ -889,9 +889,9 @@ export function CompanyQuestions() {
       {/* Modal: Thêm câu hỏi mới */}
       {showCreateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in">
-          <div className="max-h-[90vh] overflow-y-auto w-full max-w-lg rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl">
+          <div className="max-h-[90vh] overflow-y-auto w-full max-w-lg rounded-2xl border border-white/10 bg-[#140d28] p-6 shadow-2xl">
             <h3 className="font-bold text-white text-base flex items-center gap-2">
-              <Plus className="size-5 text-indigo-400" />
+              <Plus className="size-5 text-[#8037f4] [html[data-workspace-theme=light]_&]:!text-[#6d28d9]" />
               Thêm câu hỏi mới vào ngân hàng
             </h3>
             <p className="mt-1 text-xs text-slate-400">
@@ -909,7 +909,7 @@ export function CompanyQuestions() {
                   placeholder="Nhập nội dung câu hỏi phỏng vấn..."
                   value={createForm.text}
                   onChange={(e) => setCreateForm({ ...createForm, text: e.target.value })}
-                  className="mt-1.5 w-full rounded-xl border border-slate-800 bg-slate-950 p-3 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+                  className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#0d081a] p-3 text-sm text-white placeholder-slate-500 focus:border-[#8037f4] focus:outline-none"
                 />
               </div>
 
@@ -923,7 +923,7 @@ export function CompanyQuestions() {
                     disabled={Boolean(createForm.jobPostId)}
                     title={createForm.jobPostId ? "Vị trí lấy theo job đã chọn" : undefined}
                     onChange={(e) => setCreateForm({ ...createForm, roleCategory: e.target.value })}
-                    className="mt-1.5 w-full rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none disabled:opacity-50"
+                    className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#0d081a] px-3 py-2 text-xs text-white focus:border-[#8037f4] focus:outline-none disabled:opacity-50"
                   >
                     {ROLE_CATEGORIES.filter((r) => r.id).map((r) => (
                       <option key={r.id} value={r.id}>
@@ -940,7 +940,7 @@ export function CompanyQuestions() {
                   <select
                     value={createForm.jobPostId}
                     onChange={(e) => setCreateForm({ ...createForm, jobPostId: e.target.value })}
-                    className="mt-1.5 w-full rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none"
+                    className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#0d081a] px-3 py-2 text-xs text-white focus:border-[#8037f4] focus:outline-none"
                   >
                     <option value="">Không gắn job (dùng chung)</option>
                     {uploadableJobs.map((j) => (
@@ -956,14 +956,14 @@ export function CompanyQuestions() {
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(false)}
-                  className="rounded-xl border border-slate-700 px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800"
+                  className="rounded-xl border border-white/15 px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-white/10"
                 >
                   Hủy
                 </button>
                 <button
                   type="submit"
                   disabled={creating}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-indigo-600/30 hover:bg-indigo-500 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#8037f4] px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-[#8037f4]/30 hover:bg-[#6d28d9] disabled:opacity-50"
                 >
                   {creating ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5" />}
                   Lưu câu hỏi
@@ -977,16 +977,16 @@ export function CompanyQuestions() {
       {/* Modal: Chỉnh sửa câu hỏi */}
       {editQuestion && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in">
-          <div className="max-h-[90vh] overflow-y-auto w-full max-w-lg rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl">
+          <div className="max-h-[90vh] overflow-y-auto w-full max-w-lg rounded-2xl border border-white/10 bg-[#140d28] p-6 shadow-2xl">
             <h3 className="font-bold text-white text-base flex items-center gap-2">
-              <Edit3 className="size-5 text-indigo-400" />
+              <Edit3 className="size-5 text-[#8037f4] [html[data-workspace-theme=light]_&]:!text-[#6d28d9]" />
               Chỉnh sửa câu hỏi
             </h3>
             <p className="mt-1 text-xs text-slate-400">
               Mọi thay đổi sẽ được lưu vào lịch sử kiểm định (history tracking).
             </p>
             {editQuestion.status === "approved" && (
-              <p className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-300">
+              <p className="mt-2 rounded-lg border border-[#8037f4]/30 bg-[#8037f4]/10 px-3 py-2 text-[11px] text-[#c4b5fd] [html[data-workspace-theme=light]_&]:!border-[#d6c9fa] [html[data-workspace-theme=light]_&]:!bg-[#efe9fc] [html[data-workspace-theme=light]_&]:!text-[#5b5772]">
                 Câu đang được dùng trong phỏng vấn. Đổi nội dung câu thì câu cần Platform Moderator duyệt lại.
               </p>
             )}
@@ -1001,7 +1001,7 @@ export function CompanyQuestions() {
                   required
                   value={editQuestion.text}
                   onChange={(e) => setEditQuestion({ ...editQuestion, text: e.target.value })}
-                  className="mt-1.5 w-full rounded-xl border border-slate-800 bg-slate-950 p-3 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                  className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#0d081a] p-3 text-sm text-white focus:border-[#8037f4] focus:outline-none"
                 />
               </div>
 
@@ -1013,7 +1013,7 @@ export function CompanyQuestions() {
                   <select
                     value={editQuestion.roleCategory || "software_engineer"}
                     onChange={(e) => setEditQuestion({ ...editQuestion, roleCategory: e.target.value })}
-                    className="mt-1.5 w-full rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none"
+                    className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#0d081a] px-3 py-2 text-xs text-white focus:border-[#8037f4] focus:outline-none"
                   >
                     {ROLE_CATEGORIES.filter((r) => r.id).map((r) => (
                       <option key={r.id} value={r.id}>
@@ -1030,7 +1030,7 @@ export function CompanyQuestions() {
                   <select
                     value={editQuestion.jobPostId ? String(editQuestion.jobPostId) : ""}
                     onChange={(e) => setEditQuestion({ ...editQuestion, jobPostId: e.target.value })}
-                    className="mt-1.5 w-full rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none"
+                    className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#0d081a] px-3 py-2 text-xs text-white focus:border-[#8037f4] focus:outline-none"
                   >
                     <option value="">Không gắn job (dùng chung)</option>
                     {jobs.map((j) => (
@@ -1051,7 +1051,7 @@ export function CompanyQuestions() {
                   placeholder="Ví dụ: Làm rõ yêu cầu kỹ thuật..."
                   value={editQuestion.editReason}
                   onChange={(e) => setEditQuestion({ ...editQuestion, editReason: e.target.value })}
-                  className="mt-1.5 w-full rounded-xl border border-slate-800 bg-slate-950 px-3.5 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none"
+                  className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#0d081a] px-3.5 py-2 text-xs text-white focus:border-[#8037f4] focus:outline-none"
                 />
               </div>
 
@@ -1059,13 +1059,13 @@ export function CompanyQuestions() {
                 <button
                   type="button"
                   onClick={() => setEditQuestion(null)}
-                  className="rounded-xl border border-slate-700 px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800"
+                  className="rounded-xl border border-white/15 px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-white/10"
                 >
                   Hủy
                 </button>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-indigo-600/30 hover:bg-indigo-500"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#8037f4] px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-[#8037f4]/30 hover:bg-[#6d28d9]"
                 >
                   Lưu thay đổi
                 </button>
@@ -1078,10 +1078,10 @@ export function CompanyQuestions() {
       {/* Modal: Xem lịch sử thay đổi */}
       {viewHistoryQuestion && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in">
-          <div className="max-h-[90vh] overflow-y-auto w-full max-w-lg rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl">
+          <div className="max-h-[90vh] overflow-y-auto w-full max-w-lg rounded-2xl border border-white/10 bg-[#140d28] p-6 shadow-2xl">
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-white text-base flex items-center gap-2">
-                <History className="size-5 text-indigo-400" />
+                <History className="size-5 text-[#8037f4] [html[data-workspace-theme=light]_&]:!text-[#6d28d9]" />
                 Lịch sử chỉnh sửa câu hỏi
               </h3>
               <button
@@ -1096,17 +1096,17 @@ export function CompanyQuestions() {
               {viewHistoryQuestion.history?.map((h, idx) => (
                 <div
                   key={idx}
-                  className="rounded-xl border border-slate-800 bg-slate-950/60 p-3 text-xs"
+                  className="rounded-xl border border-white/10 bg-[#0d081a]/70 p-3 text-xs"
                 >
                   <div className="flex items-center justify-between text-slate-400">
-                    <span className="font-semibold uppercase text-indigo-300">
+                    <span className="font-semibold uppercase text-[#c4b5fd] [html[data-workspace-theme=light]_&]:!text-[#6d28d9]">
                       Hành động: {h.action}
                     </span>
                     <span>{h.at ? new Date(h.at).toLocaleString("vi-VN") : "N/A"}</span>
                   </div>
                   {h.reason && <p className="mt-1 text-slate-300">Lý do: {h.reason}</p>}
                   {h.previousQuestion && (
-                    <div className="mt-2 rounded bg-slate-900 p-2 text-slate-400 border border-slate-800">
+                    <div className="mt-2 rounded bg-[#140d28] p-2 text-slate-400 border border-white/10">
                       <span className="text-[10px] uppercase font-bold text-slate-500 block mb-0.5">
                         Nội dung trước:
                       </span>
