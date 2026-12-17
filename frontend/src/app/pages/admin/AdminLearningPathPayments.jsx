@@ -369,6 +369,8 @@ function CancelLearningPathDialog({ row, onClose, onDone }) {
   const [saving, setSaving] = useState(false);
   const pathId = row.learningPathId;
   const reasonOk = reason.trim().length >= 5;
+  /** Có buổi đang diễn ra thì backend từ chối hủy (mentor sẽ mất tiền buổi đang dạy). */
+  const liveBooking = preview?.liveBookings > 0 ? preview.liveBookingTimes?.[0] : null;
 
   useEffect(() => {
     let alive = true;
@@ -418,6 +420,12 @@ function CancelLearningPathDialog({ row, onClose, onDone }) {
             )}
           </dl>
         )}
+        {liveBooking && (
+          <p role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+            Lộ trình đang có buổi diễn ra{liveBooking.timeSlot ? ` (${liveBooking.timeSlot} ngày ${liveBooking.date})` : ""}.
+            Chờ buổi kết thúc rồi hủy để mentor được tính tiền buổi này.
+          </p>
+        )}
         <div>
           <label htmlFor="lp-cancel-reason" className="mb-1 block text-xs font-bold text-slate-700">
             Lý do hủy *
@@ -439,7 +447,7 @@ function CancelLearningPathDialog({ row, onClose, onDone }) {
           </button>
           <button
             type="submit"
-            disabled={saving || !preview || !reasonOk}
+            disabled={saving || !preview || !reasonOk || Boolean(liveBooking)}
             data-button-surface="none" className={`${ACTION_BTN.md} ${ACTION_BTN.danger}`}
           >
             {saving ? "Đang hủy…" : "Hủy lộ trình"}

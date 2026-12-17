@@ -10,6 +10,8 @@
  * - Không hoàn trùng: lộ trình chuyển `active → cancelled` bằng một lệnh có điều kiện; xác nhận hoàn chỉ từ `refund_pending`.
  * - A-04: buổi bổ sung có phí (attempt ≥ 3, thu riêng ngoài T) đã thanh toán mà chưa học → hoàn 100% giao dịch của buổi
  *   đó (Payment `learning_path` trỏ LearningPathSession). Buổi bổ sung đã học thì mentor giữ như buổi thường.
+ * - Không hủy khi có buổi đang diễn ra (booking `in_progress`, hoặc `confirmed` đã tới giờ bắt đầu mà chưa qua giờ kết
+ *   thúc + thời gian chờ tự hoàn thành): hủy lúc đó thì mentor mất tiền buổi đang dạy. Admin chờ buổi kết thúc rồi hủy.
  */
 import mongoose from "mongoose";
 import { LearningPath } from "../models/LearningPath.js";
@@ -18,8 +20,18 @@ import { Booking } from "../models/Booking.js";
 import { Payment } from "../models/Payment.js";
 import { Mentor } from "../models/Mentor.js";
 import { deliverNotification } from "./notificationDeliveryService.js";
+import { isBookingAtOrPastStart, isBookingPastAutoCompleteGrace } from "../utils/bookingSchedule.js";
 
 const OPEN_BOOKING_STATUSES = ["pending", "confirmed", "in_progress"];
+/**
+ * Buổi đang diễn ra: đã vào phòng (`in_progress`), hoặc `confirmed` trong khoảng [giờ bắt đầu, giờ kết thúc + 30 phút]
+ * (sau mốc đó booking được tự hoàn thành và tính là đã học).
+ */
+export function isLiveLearningPathBooking(booking) {
+  if (booking?.status === "in_progress") return true;
+  return booking?.status === "confirmed" && isBookingAtOrPastStart(booking) && !isBookingPastAutoCompleteGrace(booking);
+}
+
 const formatVnd = (n) => `${Math.round(Number(n) || 0).toLocaleString("vi-VN")}đ`;
 
 function fail(status, error) {
@@ -42,7 +54,7 @@ export async function computeLearningPathCancel(pathId) {
   const sessions = await LearningPathSession.find({ pathId: path._id }).lean();
   const bookingIds = sessions.map((s) => s.bookingId).filter(Boolean);
   const bookings = bookingIds.length
-    ? await Booking.find({ _id: { $in: bookingIds } }).select("status").lean()
+    ? await Booking.find({ _id: { $in: bookingIds } }).select("status date timeSlot durationMinutes").lean()
     : [];
   const bookingStatus = new Map(bookings.map((b) => [String(b._id), b.status]));
   const isLearned = (s) => s.status === "done" || bookingStatus.get(String(s.bookingId)) === "completed";
@@ -51,6 +63,7 @@ export async function computeLearningPathCancel(pathId) {
   const learnedShare = learned.reduce((sum, s) => sum + (Number(s.shareAmount) || 0), 0);
   const refundAmount = Math.max(0, Math.round((Number(path.totalAmount) || 0) - learnedShare));
   const openBookingIds = bookings.filter((b) => OPEN_BOOKING_STATUSES.includes(b.status)).map((b) => String(b._id));
+  const liveBookings = bookings.filter(isLiveLearningPathBooking);
   const payment = await Payment.findOne({ type: "learning_path", referenceId: path._id, status: "success" })
     .select("amount providerRef status")
     .lean();
@@ -69,6 +82,7 @@ export async function computeLearningPathCancel(pathId) {
     learnedShare,
     refundAmount,
     openBookingIds,
+    liveBookings,
     payment,
     supplementaryPayments,
     supplementaryRefund,
@@ -90,6 +104,9 @@ export async function previewLearningPathCancel(pathId) {
       /** A-04: tiền buổi bổ sung đã trả mà chưa học, hoàn riêng trên từng giao dịch. */
       supplementaryRefund: c.supplementaryRefund,
       openBookings: c.openBookingIds.length,
+      /** Số buổi đang diễn ra: > 0 thì chưa hủy được. */
+      liveBookings: c.liveBookings.length,
+      liveBookingTimes: c.liveBookings.map((b) => ({ date: b.date, timeSlot: b.timeSlot })),
       hasPayment: Boolean(c.payment),
     },
   };
@@ -106,6 +123,10 @@ export async function cancelLearningPathByAdmin(pathId, { adminUserId, reason } 
   const c = await computeLearningPathCancel(pathId);
   if (!c.ok) return c;
   if (!c.payment) return fail(409, "Không tìm thấy giao dịch đã thanh toán của lộ trình này.");
+  if (c.liveBookings.length) {
+    const b = c.liveBookings[0];
+    return fail(409, `Lộ trình đang có buổi diễn ra (${b.timeSlot} ngày ${b.date}). Chờ buổi kết thúc rồi hủy để mentor được tính tiền buổi này.`);
+  }
 
   const now = new Date();
   const claimed = await LearningPath.findOneAndUpdate(
