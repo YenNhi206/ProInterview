@@ -125,19 +125,30 @@ export async function approveScript(id, { note = "" } = {}, userId) {
     { _id: { $in: previous.map((p) => p._id) }, status: "approved" },
     { $set: { status: "archived", archivedAt: now } },
   );
+  // Duyệt không thành thì trả bản cũ về `approved`, để vai trò không bị bỏ trống kịch bản (mọi buổi mới sẽ lỗi 409).
+  const restorePrevious = () =>
+    InterviewScript.updateMany(
+      { _id: { $in: previous.map((p) => p._id) }, status: "archived", archivedAt: now },
+      { $set: { status: "approved", archivedAt: null } },
+    ).catch(() => {});
+  let script;
   try {
-    const script = await InterviewScript.findOneAndUpdate(
+    script = await InterviewScript.findOneAndUpdate(
       { _id: id, status: "pending_review" },
       { $set: { status: "approved", approvedBy: userId, approvedAt: now, reviewNote: note } },
       { returnDocument: "after" },
     ).lean();
-    if (!script) return conflict("Kịch bản vừa được người khác thay đổi.");
-    return { ok: true, script, archivedVersions: previous.map((p) => p.version) };
   } catch (err) {
+    await restorePrevious();
     // Người khác vừa duyệt một bản khác cùng vai trò.
     if (err?.code === 11000) return conflict("Vai trò này vừa có kịch bản khác được duyệt, tải lại để xem.");
     throw err;
   }
+  if (!script) {
+    await restorePrevious();
+    return conflict("Kịch bản vừa được người khác thay đổi.");
+  }
+  return { ok: true, script, archivedVersions: previous.map((p) => p.version) };
 }
 
 /** Trả lại: `pending_review` → `draft`, bắt buộc ghi chú. */

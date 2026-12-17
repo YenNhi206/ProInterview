@@ -1,6 +1,36 @@
 import mongoose from "mongoose";
 import { CompanyRubric } from "../models/CompanyRubric.js";
+import { User } from "../models/User.js";
 import { reviewRubric } from "../services/rubricReviewService.js";
+import { deliverNotification } from "../services/notificationDeliveryService.js";
+import { logger } from "../config/logger.js";
+
+const RUBRIC_STATUSES = ["draft", "pending_review", "approved", "rejected", "archived"];
+const COMMENT_MAX_LENGTH = 1000;
+
+function badId(res) {
+  return res.status(400).json({ success: false, error: "Mã rubric không hợp lệ." });
+}
+
+/** Rubric không ở `pending_review` (người khác vừa xử lý, hoặc công ty chưa gửi duyệt) → 404 / 409. */
+async function notReviewable(res, id) {
+  const current = await CompanyRubric.findById(id).select("status").lean();
+  if (!current) return res.status(404).json({ success: false, error: "Không tìm thấy rubric." });
+  return res.status(409).json({ success: false, error: "Rubric không ở trạng thái chờ duyệt." });
+}
+
+/** Báo kết quả duyệt cho mọi Company Moderator của công ty (không tắt được: kết quả công ty cần biết). */
+async function notifyCompany(rubric, { type, title, body }) {
+  const mods = await User.find({ role: "company_moderator", companyId: rubric.companyId }).select("_id").lean();
+  for (const m of mods) {
+    await deliverNotification(m._id, {
+      type,
+      title,
+      body,
+      metadata: { rubricId: rubric._id, companyId: rubric.companyId, actionUrl: "/company/rubrics" },
+    }).catch((err) => logger.warn("rubric_review_notify_failed", { rubricId: String(rubric._id), error: err?.message }));
+  }
+}
 
 export const ModeratorRubricController = {
   // Danh sách rubric cần duyệt hoặc đã duyệt
@@ -8,20 +38,32 @@ export const ModeratorRubricController = {
     const { status = "pending_review", roleCategory, companyId } = req.query;
     const filter = {};
 
-    if (status) filter.status = status;
-    if (roleCategory) filter.roleCategory = roleCategory;
-    if (companyId) filter.companyId = companyId;
+    if (status) {
+      if (!RUBRIC_STATUSES.includes(String(status))) {
+        return res.status(400).json({ success: false, error: "Trạng thái rubric không hợp lệ." });
+      }
+      filter.status = String(status);
+    }
+    if (roleCategory) filter.roleCategory = String(roleCategory);
+    if (companyId) {
+      if (!mongoose.isValidObjectId(companyId)) {
+        return res.status(400).json({ success: false, error: "Mã công ty không hợp lệ." });
+      }
+      filter.companyId = companyId;
+    }
 
     const rubrics = await CompanyRubric.find(filter)
       .populate("companyId", "name slug logo industry")
       .populate("createdBy", "name email")
       .sort({ updatedAt: -1 })
+      .limit(200)
       .lean();
 
     return res.json({ success: true, rubrics });
   },
 
   async getById(req, res) {
+    if (!mongoose.isValidObjectId(req.params.id)) return badId(res);
     const rubric = await CompanyRubric.findById(req.params.id)
       .populate("companyId", "name slug logo industry website description")
       .populate("createdBy", "name email")
@@ -36,53 +78,38 @@ export const ModeratorRubricController = {
   },
 
   /**
-   * CO-08: Duyệt rubric.
-   * Version mới được duyệt thì version cũ của cùng companyId + roleCategory chuyển thành `archived`.
-   * Đảm bảo mỗi roleCategory của mỗi công ty chỉ có đúng 1 rubric approved.
+   * CO-08: Duyệt rubric. Chỉ duyệt được rubric `pending_review` (đã qua kiểm đủ 6 mức lúc công ty gửi duyệt).
+   * Duyệt bản mới trước rồi mới lưu trữ bản `approved` cũ của cùng companyId + roleCategory, để không có lúc
+   * vị trí không còn rubric nào đã duyệt. Mỗi roleCategory của mỗi công ty chỉ còn đúng 1 rubric approved.
    */
   async approve(req, res) {
-    const rubric = await CompanyRubric.findById(req.params.id);
-    if (!rubric) {
-      return res.status(404).json({ success: false, error: "Không tìm thấy rubric." });
-    }
+    if (!mongoose.isValidObjectId(req.params.id)) return badId(res);
+    const comment = String(req.body?.comment ?? "").trim().slice(0, COMMENT_MAX_LENGTH);
 
-    const { comment = "" } = req.body;
+    const rubric = await CompanyRubric.findOneAndUpdate(
+      { _id: req.params.id, status: "pending_review" },
+      { $set: { status: "approved", moderationNote: { reviewedBy: req.userId, reviewedAt: new Date(), comment } } },
+      { returnDocument: "after" },
+    );
+    if (!rubric) return notReviewable(res, req.params.id);
 
-    // Lưu trữ mọi rubric đã duyệt trước đó của cùng công ty và vị trí này
     await CompanyRubric.updateMany(
-      {
-        companyId: rubric.companyId,
-        roleCategory: rubric.roleCategory,
-        _id: { $ne: rubric._id },
-        status: "approved",
-      },
-      {
-        $set: { status: "archived" },
-      }
+      { companyId: rubric.companyId, roleCategory: rubric.roleCategory, _id: { $ne: rubric._id }, status: "approved" },
+      { $set: { status: "archived" } },
     );
 
-    rubric.status = "approved";
-    rubric.moderationNote = {
-      reviewedBy: req.userId,
-      reviewedAt: new Date(),
-      comment: (comment || "").trim(),
-    };
-
-    await rubric.save();
-    return res.json({
-      success: true,
-      message: "Đã phê duyệt rubric thành công.",
-      rubric,
+    await notifyCompany(rubric, {
+      type: "rubric_approved",
+      title: "Rubric đã được duyệt",
+      body: `Rubric "${rubric.title}" đã được Platform Moderator duyệt và được dùng để chấm điểm.`,
     });
+    return res.json({ success: true, message: "Đã phê duyệt rubric thành công.", rubric });
   },
 
+  /** Từ chối rubric đang chờ duyệt (bắt buộc lý do). Rubric đã duyệt không từ chối được. */
   async reject(req, res) {
-    const rubric = await CompanyRubric.findById(req.params.id);
-    if (!rubric) {
-      return res.status(404).json({ success: false, error: "Không tìm thấy rubric." });
-    }
-
-    const comment = (req.body?.comment || "").trim();
+    if (!mongoose.isValidObjectId(req.params.id)) return badId(res);
+    const comment = String(req.body?.comment ?? "").trim().slice(0, COMMENT_MAX_LENGTH);
     if (!comment) {
       return res.status(400).json({
         success: false,
@@ -90,21 +117,24 @@ export const ModeratorRubricController = {
       });
     }
 
-    rubric.status = "rejected";
-    rubric.moderationNote = {
-      reviewedBy: req.userId,
-      reviewedAt: new Date(),
-      comment,
-    };
+    const rubric = await CompanyRubric.findOneAndUpdate(
+      { _id: req.params.id, status: "pending_review" },
+      { $set: { status: "rejected", moderationNote: { reviewedBy: req.userId, reviewedAt: new Date(), comment } } },
+      { returnDocument: "after" },
+    );
+    if (!rubric) return notReviewable(res, req.params.id);
 
-    await rubric.save();
+    await notifyCompany(rubric, {
+      type: "rubric_rejected",
+      title: "Rubric bị từ chối",
+      body: `Rubric "${rubric.title}" chưa được duyệt. Lý do: ${comment.length > 200 ? `${comment.slice(0, 197)}…` : comment}`,
+    });
     return res.json({
       success: true,
       message: "Đã từ chối rubric kèm ghi chú.",
       rubric,
     });
   },
-
   /**
    * CO-09: chạy (lại) AI kiểm tra rubric và trả `aiReview`. Rubric không đổi nội dung thì dùng lại kết quả
    * cũ, trừ khi `force: true`. Chỉ là gợi ý, không đổi trạng thái rubric.

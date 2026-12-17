@@ -240,24 +240,50 @@ export async function listJobsForModerator({ status, reported, q, page = 1, limi
   const pageNum = Math.max(1, Number(page) || 1);
   const limitNum = Math.min(100, Math.max(1, Number(limit) || 20));
 
-  const counts = await ModerationItem.aggregate([
-    { $match: { type: JOB_POST_REPORT_ITEM_TYPE, status: { $in: OPEN_ITEM_STATUSES } } },
-    { $group: { _id: "$refs.jobPostId", n: { $sum: 1 } } },
-  ]);
-  const countById = new Map(counts.map((r) => [String(r._id), r.n]));
-
   const filter = { status: { $in: statuses } };
-  if (String(reported) === "true") filter._id = { $in: counts.map((r) => r._id) };
   const text = String(q || "").trim();
   if (text) filter.title = { $regex: text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
 
-  const rows = await JobPost.find(filter).select("title companyId roleCategory level status publishedAt closesAt hiddenAt hiddenReason updatedAt").lean();
-  rows.sort((a, b) => (countById.get(String(b._id)) || 0) - (countById.get(String(a._id)) || 0) || new Date(b.updatedAt) - new Date(a.updatedAt));
-  const pageRows = rows.slice((pageNum - 1) * limitNum, pageNum * limitNum);
+  // Đếm báo cáo đang mở, lọc, sắp xếp và phân trang ngay trong DB (không tải mọi tin vào bộ nhớ).
+  const [result] = await JobPost.aggregate([
+    { $match: filter },
+    {
+      $lookup: {
+        from: ModerationItem.collection.name,
+        let: { jobId: "$_id" },
+        pipeline: [
+          {
+            $match: {
+              type: JOB_POST_REPORT_ITEM_TYPE,
+              status: { $in: OPEN_ITEM_STATUSES },
+              $expr: { $eq: ["$refs.jobPostId", "$$jobId"] },
+            },
+          },
+          { $count: "n" },
+        ],
+        as: "openReportCount",
+      },
+    },
+    { $addFields: { openReports: { $ifNull: [{ $arrayElemAt: ["$openReportCount.n", 0] }, 0] } } },
+    ...(String(reported) === "true" ? [{ $match: { openReports: { $gt: 0 } } }] : []),
+    { $sort: { openReports: -1, updatedAt: -1, _id: -1 } },
+    {
+      $facet: {
+        rows: [
+          { $skip: (pageNum - 1) * limitNum },
+          { $limit: limitNum },
+          { $project: { title: 1, companyId: 1, roleCategory: 1, level: 1, status: 1, publishedAt: 1, closesAt: 1, hiddenAt: 1, hiddenReason: 1, openReports: 1 } },
+        ],
+        total: [{ $count: "n" }],
+      },
+    },
+  ]);
+  const pageRows = result?.rows ?? [];
+  const total = result?.total?.[0]?.n ?? 0;
   const companies = await Company.find({ _id: { $in: pageRows.map((r) => r.companyId) } }).select("name").lean();
   const companyName = new Map(companies.map((c) => [String(c._id), c.name]));
   return {
-    jobs: pageRows.map((j) => moderatorJobDTO(j, { openReports: countById.get(String(j._id)) || 0, companyName: companyName.get(String(j.companyId)) || "" })),
-    pagination: { page: pageNum, limit: limitNum, total: rows.length, totalPages: Math.max(1, Math.ceil(rows.length / limitNum)) },
+    jobs: pageRows.map((j) => moderatorJobDTO(j, { openReports: j.openReports, companyName: companyName.get(String(j.companyId)) || "" })),
+    pagination: { page: pageNum, limit: limitNum, total, totalPages: Math.max(1, Math.ceil(total / limitNum)) },
   };
 }

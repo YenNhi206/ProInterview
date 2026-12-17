@@ -121,7 +121,8 @@ export async function listQuestions({
 
 /** Chi tiết + revisions + tối đa 5 session mẫu gần nhất (câu trả lời + điểm AI + điểm moderator). */
 export async function getQuestionDetail(id) {
-  const question = await QuestionBank.findById(id)
+  // Pool chung: câu doanh nghiệp xem / duyệt ở luồng CO-16 (`/api/moderator/company-questions`).
+  const question = await QuestionBank.findOne({ _id: id, orgId: null })
     .populate("review.by", "name")
     .populate("deprecation.by", "name")
     .populate("history.actorId", "name")
@@ -216,9 +217,10 @@ async function unknownSkillKeys(keys) {
  * Field không gửi lên giữ nguyên (sửa chữ không làm mất `stage`, `skillKeys`, `answerGuide`…).
  * textHash mới trùng câu khác → 409; field cấu trúc không nhất quán hoặc kỹ năng lạ → 400.
  */
-export async function editQuestion(id, body, moderatorId) {
+export async function editQuestion(id, body, moderatorId, { allowCompany = false } = {}) {
   const { text, competencyId, reason } = body;
-  const doc = await QuestionBank.findById(id);
+  // Route ngân hàng câu chỉ sửa pool chung; hàng đợi kiểm định (`allowCompany`) sửa được cả câu doanh nghiệp bị báo cáo.
+  const doc = await QuestionBank.findOne({ _id: id, ...(allowCompany ? {} : { orgId: null }) });
   if (!doc) return { ok: false, status: 404, error: "Không tìm thấy câu hỏi." };
 
   const structured = Object.fromEntries(EDITABLE_STRUCTURED_FIELDS.filter((f) => body[f] !== undefined).map((f) => [f, body[f]]));
@@ -276,51 +278,89 @@ export async function editQuestion(id, body, moderatorId) {
 /**
  * Duyệt câu của pool chung. Câu doanh nghiệp (`orgId != null`) đi luồng riêng CO-16
  * (`/api/moderator/company-questions`) nên ở đây coi như không tồn tại.
+ * Câu đã khai tử / bị từ chối được duyệt lại (ghi `restore`); câu thiếu cấu trúc (IV-02) không duyệt được.
  */
 export async function approveQuestion(id, { note = "" } = {}, moderatorId) {
+  const current = await QuestionBank.findOne({ _id: id, orgId: null }).select("status stage questionType difficulty skillKeys").lean();
+  if (!current) return { ok: false, status: 404, error: "Không tìm thấy câu hỏi." };
+  if (current.status === "approved") return { ok: false, status: 409, error: "Câu hỏi đã được duyệt." };
+  const errors = structuredQuestionErrors(current);
+  if (errors.length) return { ok: false, status: 400, error: errors.join(" ") };
+  const action = RESTORABLE_STATUSES.includes(current.status) ? "restore" : "approve";
   const doc = await QuestionBank.findOneAndUpdate(
-    { _id: id, orgId: null },
+    { _id: id, orgId: null, status: current.status },
     {
       $set: { status: "approved", review: { by: moderatorId, at: new Date(), note } },
-      $push: { history: { action: "approve", actorId: moderatorId, reason: note } },
+      $push: { history: { action, actorId: moderatorId, reason: note } },
     },
     { returnDocument: "after" },
   ).lean();
-  if (!doc) return { ok: false, status: 404, error: "Không tìm thấy câu hỏi." };
+  if (!doc) return { ok: false, status: 409, error: "Câu hỏi vừa được người khác thay đổi, tải lại rồi thử lại." };
   return { ok: true, question: doc };
 }
 
-export async function deprecateQuestion(id, { reason }, moderatorId) {
-  const doc = await QuestionBank.findByIdAndUpdate(
-    id,
+/** Trạng thái mà duyệt lại được tính là khôi phục. */
+const RESTORABLE_STATUSES = ["deprecated", "rejected"];
+
+export async function deprecateQuestion(id, { reason }, moderatorId, { allowCompany = false } = {}) {
+  const scope = { _id: id, ...(allowCompany ? {} : { orgId: null }) };
+  const doc = await QuestionBank.findOneAndUpdate(
+    { ...scope, status: { $ne: "deprecated" } },
     {
       $set: { status: "deprecated", deprecation: { by: moderatorId, at: new Date(), reason } },
       $push: { history: { action: "deprecate", actorId: moderatorId, reason } },
     },
     { returnDocument: "after" },
   ).lean();
-  if (!doc) return { ok: false, status: 404, error: "Không tìm thấy câu hỏi." };
-  return { ok: true, question: doc };
+  if (doc) return { ok: true, question: doc };
+  return (await QuestionBank.exists(scope))
+    ? { ok: false, status: 409, error: "Câu hỏi đã bị khai tử." }
+    : { ok: false, status: 404, error: "Không tìm thấy câu hỏi." };
 }
 
-/** Tối đa 100 id (validate ở DTO). Trả số câu đã cập nhật + id không tồn tại. */
+/**
+ * Tối đa 100 id (validate ở DTO). Chỉ đổi câu chưa ở trạng thái đích; duyệt bỏ qua câu thiếu cấu trúc (IV-02).
+ * Trả số câu đã cập nhật, id không tồn tại, và id không duyệt được kèm lý do.
+ */
 export async function bulkUpdateQuestions({ ids, action, reason = "" }, moderatorId) {
   const now = new Date();
-  const update =
-    action === "approve"
-      ? {
-          $set: { status: "approved", review: { by: moderatorId, at: now, note: reason || "" } },
-          $push: { history: { action: "approve", actorId: moderatorId, reason: reason || "bulk" } },
-        }
-      : {
-          $set: { status: "deprecated", deprecation: { by: moderatorId, at: now, reason } },
-          $push: { history: { action: "deprecate", actorId: moderatorId, reason } },
-        };
   // Chỉ pool chung: câu doanh nghiệp duyệt ở luồng CO-16 (tính là notFound ở đây).
-  const res = await QuestionBank.updateMany({ _id: { $in: ids }, orgId: null }, update);
-  const found = await QuestionBank.find({ _id: { $in: ids }, orgId: null }, { _id: 1 }).lean();
+  const found = await QuestionBank.find({ _id: { $in: ids }, orgId: null }, { _id: 1, status: 1, stage: 1, questionType: 1, difficulty: 1, skillKeys: 1 }).lean();
   const foundSet = new Set(found.map((d) => String(d._id)));
-  return { ok: true, updated: res.modifiedCount, notFound: ids.filter((i) => !foundSet.has(String(i))) };
+  const notFound = ids.filter((i) => !foundSet.has(String(i)));
+
+  if (action !== "approve") {
+    const res = await QuestionBank.updateMany(
+      { _id: { $in: found.map((d) => d._id) }, orgId: null, status: { $ne: "deprecated" } },
+      {
+        $set: { status: "deprecated", deprecation: { by: moderatorId, at: now, reason } },
+        $push: { history: { action: "deprecate", actorId: moderatorId, reason } },
+      },
+    );
+    return { ok: true, updated: res.modifiedCount, notFound, invalid: [] };
+  }
+
+  const invalid = [];
+  const byAction = { approve: [], restore: [] };
+  for (const d of found) {
+    if (d.status === "approved") continue;
+    const errors = structuredQuestionErrors(d);
+    if (errors.length) invalid.push({ id: String(d._id), error: errors.join(" ") });
+    else byAction[RESTORABLE_STATUSES.includes(d.status) ? "restore" : "approve"].push(d._id);
+  }
+  let updated = 0;
+  for (const [historyAction, targetIds] of Object.entries(byAction)) {
+    if (!targetIds.length) continue;
+    const res = await QuestionBank.updateMany(
+      { _id: { $in: targetIds }, orgId: null, status: { $ne: "approved" } },
+      {
+        $set: { status: "approved", review: { by: moderatorId, at: now, note: reason || "" } },
+        $push: { history: { action: historyAction, actorId: moderatorId, reason: reason || "bulk" } },
+      },
+    );
+    updated += res.modifiedCount;
+  }
+  return { ok: true, updated, notFound, invalid };
 }
 
 /** Danh mục kỹ năng đang dùng (IV-01) cho bộ lọc và form sửa trên `/moderator/questions`. */
