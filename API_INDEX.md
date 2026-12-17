@@ -369,10 +369,7 @@ Routers mount: `/api/auth`, `/api/mentors`, `/api/bookings`, `/api/plans`, `/api
 | GET | `/api/admin/system/overview` | Auth, gói, dịch vụ, Mongo topology |
 | GET | `/api/admin/settings` | **IV-18.** Cấu hình Admin chỉnh được → `settings { interview: { silenceCheckAfterSec, repromptWaitSec, maxReprompts } }` (chưa lưu thì mặc định 10 / 8 / 2) và `schema { interview: [{ name, label, min, max, default }] }` |
 | PATCH | `/api/admin/settings` | **IV-18.** Body `{ interview: { silenceCheckAfterSec?, repromptWaitSec?, maxReprompts? } }`; khóa không gửi giữ nguyên. Số nguyên trong khoảng (`silenceCheckAfterSec`, `repromptWaitSec` 5–60, `maxReprompts` 0–3); sai, khóa lạ hoặc body rỗng → **400**, không ghi khóa nào. Ghi `updatedBy`, nhật ký `adminAuditLog`. Trả như GET. Ngưỡng chụp vào `InterviewSession.plan.silence` lúc tạo buổi: buổi đang chạy giữ ngưỡng cũ. FE: khối "Phỏng vấn AI" ở `/admin/settings` |
-| GET | `/api/admin/system/transaction-support` | Kiểm tra MongoDB transactions |
 | GET | `/api/admin/content/stats` | Thống kê phiên AI, CV, khóa + `interviewOps` (7 ngày, few-shot) |
-| GET | `/api/admin/content/interview-sessions` | Phiên phỏng vấn AI gần đây + câu hỏi đã lưu (`?limit=30`) |
-| GET | `/api/admin/content/course-media` | Danh sách khóa + số bài video (`?scope=all\|published\|pending`) |
 | GET | `/api/moderator/content/stats` | `[MODERATOR]` Bản dùng cho hàng đợi duyệt (cùng handler với `/api/admin/content/stats`) |
 | GET | `/api/moderator/questions` | `[MODERATOR]` Ngân hàng câu chung (`orgId: null`). Query `status?`, `competencyId?`, `source?` (thêm `platform_seed`), `q?`, `sort?`, `page?`, `limit?`. **IV-02:** `stage?` (`opening \| cv_experience \| technical \| behavioral \| company \| closing`, hoặc `legacy` = câu không có phần), `questionType?`, `difficulty?` (`basic \| standard \| advanced`), `skillKey?`, `roleCategory?` (key `GET /api/role-categories` hoặc `shared` = câu dùng chung); giá trị sai → 400. Câu trả kèm `seedId`, `stage`, `difficulty`, `skillKeys`, `answerGuide`, `answerTimeSec`, `scored`, `scoreWeight` Thêm (ngân hàng câu theo vòng đời): `used?` (`true` = câu đã vào ít nhất 1 buổi, `usageCount > 0`), `approvedWithinDays?` / `usedWithinDays?` (1–365, lọc `review.at` / `lastUsedAt`), `sort` thêm `approvedAt \| lastUsedAt \| createdAt`. Câu trả kèm `review.by { name }`, `usageCount`, `lastUsedAt`, `deprecation` |
 | GET | `/api/moderator/questions/overview` | `[MODERATOR]` Ngân hàng câu chung xếp theo kịch bản của một vai trò. Query `roleCategory` (bắt buộc), `level?` (`fresher`). Trả `{ roleCategory, level, scriptInUse, script { _id, title, version, status, approvedAt, stages[] theo order } \| null (kịch bản `approved`; chưa có thì bản nháp / chờ duyệt mới nhất), hasProfile, skills [{ skillKey, name, isCore, weight }], stageOrder, questions[] }`. `questions`: câu `orgId: null` có `stage`, thuộc pool của vai trò theo đúng điều kiện plan builder (`utils/questionRolePool.js`), mọi trạng thái, kèm `servable` (đã duyệt và đúng cấp độ = vào được buổi), `review.at`, `review.by { name }`, `usageCount`, `lastUsedAt`. Vai trò sai / thiếu → 400 |
@@ -404,7 +401,6 @@ Routers mount: `/api/auth`, `/api/mentors`, `/api/bookings`, `/api/plans`, `/api
 | PATCH | `/api/admin/bookings/:id/confirm-transfer-payment` | Xác nhận CK booking |
 | PATCH | `/api/admin/bookings/:id/confirm-refund` | Xác nhận hoàn tiền |
 | PATCH | `/api/admin/bookings/:id/status` | Cập nhật trạng thái booking |
-| GET | `/api/admin/enrollments/pending-transfer` | Ghi danh chờ xác nhận CK |
 | GET | `/api/admin/enrollments/course-payments` | Thanh toán khóa học |
 | PATCH | `/api/admin/enrollments/:id/confirm-transfer-payment` | Xác nhận CK ghi danh |
 | GET | `/api/admin/payments/subscription-pending` | Gói subscription chờ CK |
@@ -421,7 +417,6 @@ Routers mount: `/api/auth`, `/api/mentors`, `/api/bookings`, `/api/plans`, `/api
 | PATCH | `/api/admin/payouts/:id/approve` | Duyệt payout |
 | PATCH | `/api/admin/payouts/:id/mark-paid` | Đánh dấu đã chi |
 | PATCH | `/api/admin/payouts/:id/reject` | Từ chối payout |
-| GET | `/api/admin/interview-metrics` | Metric phỏng vấn AI |
 | GET | `/api/admin/analytics/user-behavior` | Hành vi nền tảng — query `?days=` (1–90, mặc định 7) → `{ behavior }` |
 | GET | `/api/admin/analytics/users/:id/journey` | Hành trình user — query `?days=`, `?limit=` → `{ journey }` |
 | GET | `/api/admin/analytics/revenue` | Doanh thu theo nguồn (N-08) — query `?days=` (1–366, mặc định 30, tính cả hôm nay) hoặc `?month=YYYY-MM` (giờ VN) → `{ revenue: { period, totals, sources[], series[] } }`. `sources[]`: `booking` (Booking `paid`/`partial_refund`, loại booking lộ trình và buổi 0đ), `course` (Enrollment `paid`, `pricePaid > 0`), `subscription` (Payment `subscription` `success`), `learning_path` (Payment `learning_path` `success`/`partial_refund`); mỗi nguồn `{ key, label, grossCollected, platformRevenue, mentorNet, count, sharePct }`, `grossCollected` đã trừ tiền hoàn; mốc thời gian `paidAt` ?? `createdAt`; bỏ Payment demo `UIMOCK-`. `series[]`: mỗi ngày `{ date, booking, course, subscription, learning_path, total }` |
@@ -1120,7 +1115,6 @@ Danh sách phẳng method/path (C.1–C.17) để tra cứu nhanh. **Đã có ro
 | GET | `/api/admin/payouts` |
 | GET | `/api/admin/finance/platform-summary` |
 | GET | `/api/admin/finance/courses` |
-| GET | `/api/admin/enrollments/pending-transfer` |
 | GET | `/api/admin/enrollments/course-payments` |
 | PATCH | `/api/admin/enrollments/:id/confirm-transfer-payment` |
 | GET | `/api/admin/payments/subscription-pending` |
@@ -1133,13 +1127,9 @@ Danh sách phẳng method/path (C.1–C.17) để tra cứu nhanh. **Đã có ro
 | PATCH | `/api/moderator/courses/:id/archive` |
 | GET | `/api/moderator/content/stats` |
 | GET | `/api/admin/content/stats` |
-| GET | `/api/admin/content/interview-sessions` |
-| GET | `/api/admin/content/course-media` |
 | GET | `/api/admin/system/overview` |
-| GET | `/api/admin/system/transaction-support` |
 | GET | `/api/admin/reviews` |
 | PATCH | `/api/admin/reviews/:id/visibility` |
-| GET | `/api/admin/interview-metrics` |
 | GET | `/api/admin/analytics/user-behavior` |
 | GET | `/api/admin/analytics/users/:id/journey` |
 | GET | `/api/admin/analytics/revenue` |

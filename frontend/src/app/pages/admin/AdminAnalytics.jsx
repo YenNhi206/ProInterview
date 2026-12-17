@@ -14,6 +14,8 @@ import {
   ArrowRight,
   BarChart3,
   Wallet,
+  Coins,
+  AlertTriangle,
 } from "lucide-react";
 import {
   AdminPageHeader,
@@ -34,6 +36,7 @@ import { adminApi } from "../../api/adminApi.js";
 import { tryApi } from "../../utils/shared/apiToast.js";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
 import { formatDurationMs, labelRoute } from "../../utils/analytics/analyticsLabels.js";
+import { formatUsd, summarizeAiCost } from "../../utils/admin/aiCostSummary.js";
 
 function vnd(n) {
   return formatVnd(n);
@@ -153,6 +156,98 @@ function RevenueBySource({ revenue, days, onDaysChange, loading }) {
                 ))}
               </ul>
             )}
+          </>
+        )}
+      </div>
+    </motion.div>
+  );
+}
+
+const AI_COST_PERIODS = [7, 14, 30];
+
+/** AIS-08: chi phí AI từ GET /api/admin/cost-dashboard (bảng `CostEvent`). Đặt cạnh doanh thu để so lời / lỗ. */
+function AiCostSection({ dashboard, days, onDaysChange, loading }) {
+  const summary = dashboard ? summarizeAiCost(dashboard) : null;
+  return (
+    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className={`${adminGlassTable} overflow-hidden`}>
+      <SectionHeader
+        icon={Coins}
+        kicker="Vận hành"
+        title={`Chi phí AI · ${days} ngày`}
+        desc="Tiền trả cho nhà cung cấp AI (LLM, giọng đọc, video avatar), ghi theo từng lời gọi. Ngày tính theo giờ UTC."
+      />
+      <div className="space-y-5 p-5 sm:p-7">
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Khoảng thời gian chi phí AI">
+          {AI_COST_PERIODS.map((d) => (
+            <button
+              key={d}
+              type="button"
+              aria-pressed={days === d}
+              disabled={loading}
+              onClick={() => onDaysChange(d)}
+              className={`rounded-full border px-3 py-1 text-xs font-bold transition-colors ${
+                days === d ? "border-violet-500 bg-violet-600 text-white" : "border-white/15 text-slate-300 hover:border-violet-400"
+              }`}
+            >
+              {d} ngày
+            </button>
+          ))}
+        </div>
+        {!summary ? (
+          <EmptyHint>{loading ? "Đang tải chi phí AI…" : "Không tải được chi phí AI."}</EmptyHint>
+        ) : (
+          <>
+            {summary.spike || summary.exceededThresholds.length > 0 ? (
+              <div role="alert" className="flex items-start gap-2 rounded-2xl border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-sm font-semibold text-amber-200 [html[data-workspace-theme=light]_&]:border-amber-300 [html[data-workspace-theme=light]_&]:bg-amber-50 [html[data-workspace-theme=light]_&]:text-amber-800">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                <div className="space-y-1">
+                  {summary.spike ? (
+                    <p>Chi phí hôm nay ({formatUsd(summary.todayUsd)}) gấp hơn 2 lần hôm qua ({formatUsd(summary.yesterdayUsd)}).</p>
+                  ) : null}
+                  {summary.exceededThresholds.map((t) => (
+                    <p key={t.kind}>
+                      {t.label} vượt ngưỡng ngày: {formatUsd(t.costUsd)} / {t.count} lần (ngưỡng {formatUsd(t.maxDailyUsd)} hoặc {t.maxDailyCount} lần).
+                    </p>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+            <div className={adminStatGrid4}>
+              <MiniStat label="Tổng chi phí" value={formatUsd(summary.totalUsd)} />
+              <MiniStat label="Hôm nay" value={formatUsd(summary.todayUsd)} accent="text-violet-300 [html[data-workspace-theme=light]_&]:text-[#6d28d9]" />
+              <MiniStat label="Hôm qua" value={formatUsd(summary.yesterdayUsd)} />
+              <MiniStat label="Lượt gọi" value={summary.totalCount.toLocaleString("vi-VN")} accent="text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]" />
+            </div>
+            {summary.totalCount === 0 ? (
+              <EmptyHint>Chưa có lời gọi AI nào trong {days} ngày qua.</EmptyHint>
+            ) : (
+              <ul className="space-y-3">
+                {summary.byKind.map((k) => (
+                  <li key={k.kind} className="space-y-1.5">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+                      <span className="font-bold text-white">{k.label}</span>
+                      <span className="font-semibold text-slate-300">
+                        {formatUsd(k.costUsd)} · {k.count.toLocaleString("vi-VN")} lượt · {k.sharePct}%
+                      </span>
+                    </div>
+                    <div className="h-2 overflow-hidden rounded-full bg-white/10" aria-hidden>
+                      <div className="h-full rounded-full bg-[#8037f4]" style={{ width: `${k.sharePct}%` }} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {summary.unpricedKinds.length > 0 ? (
+              <p className="text-xs font-medium text-slate-400">
+                {summary.unpricedKinds.join(", ")}: có lượt gọi nhưng ghi 0 USD vì chưa cấu hình đơn giá, chi phí thật cao hơn số trên.
+              </p>
+            ) : null}
+            {summary.thresholds.length > 0 ? (
+              <p className="text-xs font-medium text-slate-400">
+                Ngưỡng cảnh báo Slack theo ngày:{" "}
+                {summary.thresholds.map((t) => `${t.label} ${formatUsd(t.maxDailyUsd)} hoặc ${t.maxDailyCount} lần`).join("; ")}.
+              </p>
+            ) : null}
           </>
         )}
       </div>
@@ -355,6 +450,9 @@ export function AdminAnalytics() {
   const [revenue, setRevenue] = useState(null);
   const [revenueDays, setRevenueDays] = useState(30);
   const [revenueLoading, setRevenueLoading] = useState(true);
+  const [aiCost, setAiCost] = useState(null);
+  const [aiCostDays, setAiCostDays] = useState(14);
+  const [aiCostLoading, setAiCostLoading] = useState(true);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -385,6 +483,17 @@ export function AdminAnalytics() {
   useEffect(() => {
     void loadRevenue(revenueDays);
   }, [loadRevenue, revenueDays]);
+
+  const loadAiCost = useCallback(async (days) => {
+    setAiCostLoading(true);
+    const res = await tryApi(() => adminApi.getAiCostDashboard(days), { fallback: "", silent: true });
+    setAiCost(res.success ? res : null);
+    setAiCostLoading(false);
+  }, []);
+
+  useEffect(() => {
+    void loadAiCost(aiCostDays);
+  }, [loadAiCost, aiCostDays]);
 
   const plans = stats?.plans || { free: 0, starter_pro: 0, elite_pro: 0 };
   const bookingBreakdown = useMemo(() => {
@@ -471,6 +580,8 @@ export function AdminAnalytics() {
           </motion.div>
 
           <RevenueBySource revenue={revenue} days={revenueDays} onDaysChange={setRevenueDays} loading={revenueLoading} />
+
+          <AiCostSection dashboard={aiCost} days={aiCostDays} onDaysChange={setAiCostDays} loading={aiCostLoading} />
 
           {behavior ? (
             <div className="grid items-stretch gap-6 lg:grid-cols-2 xl:grid-cols-5">
