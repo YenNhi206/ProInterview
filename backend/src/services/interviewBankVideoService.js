@@ -1,6 +1,6 @@
 /**
- * IV-19: render trước video avatar cho câu `approved` của ngân hàng fresher (câu chung `orgId: null` có `stage`, IV-02)
- * và lời dẫn đã duyệt (`config/interviewPromptLines.js`), × 2 giới tính.
+ * IV-19: render trước video avatar cho câu `approved` của ngân hàng fresher (câu chung `orgId: null` có `stage`, IV-02),
+ * lời dẫn đã duyệt (`config/interviewPromptLines.js`) và câu đào sâu đã duyệt (`config/interviewProbes.js`), × 2 giới tính.
  *
  * Video câu cache theo chữ câu + ảnh + giọng (`buildCacheKey`), dùng chung mọi buổi: render một lần thì buổi sau
  * vào phòng chỉ đọc cache, không gọi provider. Câu đã có cache không tốn credit khi chạy lại.
@@ -8,6 +8,7 @@
  */
 import { QuestionBank } from "../models/QuestionBank.js";
 import { INTERVIEW_PROMPT_LINES } from "../config/interviewPromptLines.js";
+import { PROBE_LINES } from "../config/interviewProbes.js";
 import { activeAvatarProviderName, hasCachedVideo } from "./avatarService.js";
 import { calcAvatarVideoCost } from "./costCalculator.js";
 import { WARM_GENDERS, warmCompanyQuestionTexts } from "./companyQuestionVideoService.js";
@@ -20,12 +21,14 @@ const WORDS_PER_SECOND = 2.5;
 
 const unique = (texts) => [...new Set(texts.map((t) => String(t ?? "").trim()).filter(Boolean))];
 
-/** Chữ cần render: câu ngân hàng fresher đã duyệt và lời dẫn đã duyệt. */
+/** Chữ cần render: câu ngân hàng fresher đã duyệt, lời dẫn và câu đào sâu đã duyệt. */
 export async function listInterviewBankVideoTexts() {
   const questions = await QuestionBank.find({ status: "approved", orgId: null, stage: { $ne: null } }).select("text").lean();
   const lines = Object.entries(INTERVIEW_PROMPT_LINES)
     .filter(([key]) => !TEXT_ONLY_LINE_KEYS.has(key))
     .map(([, text]) => text);
+  // IV-15: câu đào sâu đã duyệt cũng phát bằng video để cả buổi một giọng.
+  lines.push(...Object.values(PROBE_LINES).map((p) => p.text));
   return { questions: unique(questions.map((q) => q.text)), lines: unique(lines) };
 }
 

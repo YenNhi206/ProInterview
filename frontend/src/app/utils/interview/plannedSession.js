@@ -64,3 +64,47 @@ export function pregenQuestionIndexes(total, limitRaw, isDev) {
   if (limit >= count) return null;
   return Array.from({ length: limit }, (_, i) => i);
 }
+
+/** Key của một đoạn lời dẫn trong lớp video câu nhắc (`PromptVideoLayer`). */
+export const transitionVideoKey = (questionIndex, partIndex) => `transition:${questionIndex}:${partIndex}`;
+/** Key video câu đào sâu (IV-15) trong lớp video câu nhắc. */
+export const probeVideoKey = (probeKey) => `probe:${probeKey}`;
+
+/**
+ * Gộp video câu nhắc, video lời dẫn từng câu và video câu đào sâu (từ `room-config`) thành một map key → link cho
+ * `PromptVideoLayer`. Đoạn chưa có video bị bỏ (phòng đọc đoạn đó bằng giọng trình duyệt).
+ */
+export function roomVideoMap({ promptVideos, transitionVideos, probeVideos } = {}) {
+  const map = { ...(promptVideos ?? {}) };
+  for (const [qIndex, parts] of Object.entries(transitionVideos ?? {})) {
+    (Array.isArray(parts) ? parts : []).forEach((p, k) => { if (p?.url) map[transitionVideoKey(qIndex, k)] = p.url; });
+  }
+  for (const [key, url] of Object.entries(probeVideos ?? {})) if (url) map[probeVideoKey(key)] = url;
+  return map;
+}
+
+/**
+ * IV-19: đọc lời dẫn trước câu `questionIndex` bằng video avatar (cùng giọng với câu hỏi). Phát lần lượt từng đoạn có
+ * video; gặp đoạn chưa có video hoặc phát lỗi thì đọc phần còn lại bằng giọng trình duyệt. Không có đoạn nào → đọc
+ * cả `fallbackText`.
+ * @param {{ parts?: {text: string, url?: string|null}[], fallbackText: string, questionIndex: number,
+ *   playVideo: (key: string) => Promise<boolean>, speak: (text: string) => Promise<void>, stillHere?: () => boolean }} args
+ * @returns {Promise<"video"|"mixed"|"tts"|"cancelled">}
+ */
+export async function playTransitionLine({ parts, fallbackText, questionIndex, playVideo, speak, stillHere = () => true }) {
+  const list = Array.isArray(parts) ? parts.filter((p) => p?.text) : [];
+  if (!list.length) {
+    await speak(fallbackText);
+    return "tts";
+  }
+  let k = 0;
+  for (; k < list.length; k += 1) {
+    if (!list[k].url) break;
+    const ok = await playVideo(transitionVideoKey(questionIndex, k));
+    if (!stillHere()) return "cancelled";
+    if (!ok) break;
+  }
+  if (k === list.length) return "video";
+  await speak(list.slice(k).map((p) => p.text).join(" "));
+  return k === 0 ? "tts" : "mixed";
+}

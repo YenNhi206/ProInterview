@@ -5,6 +5,7 @@
  * `POST /api/payments/webhook/sepay`, trạng thái poll qua `GET /api/payments/transfer-status?orderRef=PI…`.
  * LP-12: ứng viên đặt lịch từng buổi (`POST /:id/sessions/:sid/schedule`), buổi sau chỉ mở khi buổi trước đạt.
  * LP-23: `GET /:id/competency-hints` năng lực gợi ý cho trình soạn (mentor).
+ * M-02 / LP-21: `PUT /:id/assessment` mentor ghi đánh giá đầu vào sau buổi 0đ.
  * LP-13: mentor ghi kết quả buổi (`PATCH /:id/sessions/:sid/outcome`) và đề xuất buổi bổ sung có phí
  * (`POST /:id/sessions/:sid/supplementary`). A-04: ứng viên thanh toán buổi bổ sung (`POST /:id/sessions/:sid/checkout`,
  * `PATCH /:id/sessions/:sid/submit-transfer`) hoặc khiếu nại (`POST /:id/sessions/:sid/supplementary/dispute`).
@@ -64,6 +65,11 @@ learningPathsRouter.patch("/:id", mutationLimit, asyncHandler(async (req, res) =
 
 learningPathsRouter.post("/:id/propose", mutationLimit, asyncHandler(async (req, res) => {
   res.json({ success: true, learningPath: await service.proposeLearningPath(req.pathActor, req.params.id) });
+}));
+
+/** M-02 / LP-21: mentor ghi đánh giá đầu vào sau buổi 0đ (thay toàn bộ lần ghi trước). */
+learningPathsRouter.put("/:id/assessment", mutationLimit, asyncHandler(async (req, res) => {
+  res.json({ success: true, learningPath: await service.recordLearningPathAssessment(req.pathActor, req.params.id, req.body) });
 }));
 
 // LP-08: ứng viên chấp nhận / yêu cầu sửa lộ trình.

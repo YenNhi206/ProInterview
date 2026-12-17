@@ -40,7 +40,7 @@ npm run db:prune-fake-mentors  # xóa Mentor không có User tương ứng
 npm run warmup:baseline-videos # làm nóng cache video 3 câu baseline
 npm run warmup:company-videos:dry  # đếm câu công ty đã duyệt cần render video (CO-06, không render)
 npm run warmup:company-videos      # render video câu công ty đã duyệt × 2 giới tính; chạy lại sau khi đổi provider video (AI-15)
-npm run warmup:interview-videos:dry  # IV-19: đếm video câu ngân hàng fresher đã duyệt + lời dẫn chưa có cache, chi phí ước tính (không render)
+npm run warmup:interview-videos:dry  # IV-19: đếm video câu ngân hàng fresher đã duyệt + lời dẫn + câu đào sâu chưa có cache, chi phí ước tính (không render)
 npm run warmup:interview-videos      # IV-19: render các video đó × 2 giới tính (`videoScope: interview_bank`); chạy lại sau khi duyệt thêm câu, sửa lời dẫn, đổi provider
 npm run db:sync-booking-indexes:dry  # xem trước thay đổi index Booking (không ghi DB)
 npm run db:sync-booking-indexes      # drop index cũ mentorshipRequestId_1, tạo index mới (LP-02)
@@ -69,7 +69,7 @@ npm run qa:sepay-reconcile:write     # như trên, ghi mục QA-04 vào docs/rep
 npm test                       # node:test + jest DTO + unittest Python
 ```
 
-`test:node` trong `package.json` đang liệt kê từng file test: thêm file test mới vào script này cho tới khi xong task N-05 (đổi sang glob, cần Node ≥ 21). Test integration dùng `mongodb-memory-server` (`src/test_helpers/mongoTestHarness.js`), không cần MongoDB thật.
+`test:node` chạy mọi file `src/**/*.test.js` (glob, N-05), file test mới tự được chạy. Test integration dùng `mongodb-memory-server` (`src/test_helpers/mongoTestHarness.js`), không cần MongoDB thật. Thư mục tạm của test (dữ liệu MongoDB trong bộ nhớ) nằm ở `backend/.tmp-test`, cùng ổ với repo (`src/test_helpers/testTmpDir.js`, nạp bằng `--import`); đổi bằng `TEST_TMP_DIR`. Chạy lẻ một file mà ổ hệ thống gần đầy thì thêm `--import ./src/test_helpers/testTmpDir.js`.
 
 ### Frontend (`frontend/`)
 
@@ -278,7 +278,7 @@ Pipeline pre-generated: ElevenLabs TTS (giọng theo gender) → upload audio Cl
 - Fallback cuối: Web Speech API (TTS trình duyệt) + ảnh tĩnh.
 - Trạng thái tổng hợp: `GET /api/ai/config`.
 - **Lớp provider (AI-15):** `services/avatarProviders/` (`didProvider`, `elevenLabsVideoProvider`, circuit breaker riêng từng provider), chọn bằng `AVATAR_PROVIDER`. ElevenLabs (`POST /v1/flows/video`, model `creatify-aurora`) nhận ảnh + audio base64, không có Azure TTS dự phòng; `content_url` hết hạn ~1h nên link gốc chỉ cache 30 phút. Cache key có provider + model (D-ID giữ key cũ `did:v3:`); đổi provider thì chạy lại `warmup:baseline-videos`, `warmup:company-videos` và `warmup:interview-videos`. CostEvent video ElevenLabs có kind `avatar_video_elevenlabs`. CostEvent video ghi `metadata.videoScope` (`baseline` · `company_question` · `interview_bank` · `session`, IV-19); cảnh báo render baseline > 6 / tháng chỉ đếm `baseline`, gọi `generateVideoForQuestion` mới thì truyền `videoScope`. Bước trong log `avatar_video_timing` đổi tên `videoCreateMs` / `videoRenderMs`, thêm `provider`, `model`.
-- Luồng phỏng vấn (IV-08): `GET /api/interviews/roles` → `POST /sessions/plan-preview` (kỹ năng sẽ được hỏi, không trừ lượt) → `POST /api/interviews/sessions` có `roleCategory` (câu theo kịch bản đã duyệt, lưu `plan`) → `POST /api/ai/interview/pregenerate` theo `sessionId` + chỉ số câu (không nhận chữ tự do; video chỉ chứa câu, lời dẫn `transitionLine` phát riêng) → `GET /sessions/:id/room-config` (ngưỡng im lặng + câu nhắc, IV-10) → `PATCH /sessions/:id` mỗi câu (kèm `responseStatus`, `interactionEvents`; xử lý im lặng ở `utils/interview/silenceFlow.js`) + `analyze-face` → `complete` → `evaluate`. Không bao giờ lưu câu hỏi client gửi lên. `roleCategory` bắt buộc (IV-09); không có lời gọi LLM sinh câu hỏi nào từ lúc tạo tới lúc kết thúc buổi. Đánh giá thiếu trường sau 1 lần retry → `ModerationItem` `evaluation_incomplete`. `POST /api/interviews/generate-questions` và `/sessions/:id/generate-followup-questions` trả 410 (IV-09); `generateQuestionsFromText` giữ cho IV-03.
+- Luồng phỏng vấn (IV-08): `GET /api/interviews/roles` → `POST /sessions/plan-preview` (kỹ năng sẽ được hỏi, không trừ lượt) → `POST /api/interviews/sessions` có `roleCategory` (câu theo kịch bản đã duyệt, lưu `plan`) → `POST /api/ai/interview/pregenerate` theo `sessionId` + chỉ số câu (không nhận chữ tự do; video chỉ chứa câu, lời dẫn `transitionLine` phát riêng bằng video warmup `transitionVideos`, câu đào sâu bằng `probeVideos`, thiếu video mới đọc bằng giọng trình duyệt) → `GET /sessions/:id/room-config` (ngưỡng im lặng + câu nhắc, IV-10) → `PATCH /sessions/:id` mỗi câu (kèm `responseStatus`, `interactionEvents`; xử lý im lặng ở `utils/interview/silenceFlow.js`) + `analyze-face` → `complete` → `evaluate`. Không bao giờ lưu câu hỏi client gửi lên. `roleCategory` bắt buộc (IV-09); không có lời gọi LLM sinh câu hỏi nào từ lúc tạo tới lúc kết thúc buổi. Đánh giá thiếu trường sau 1 lần retry → `ModerationItem` `evaluation_incomplete`. `POST /api/interviews/generate-questions` và `/sessions/:id/generate-followup-questions` trả 410 (IV-09); `generateQuestionsFromText` giữ cho IV-03.
 
 ### Thanh toán
 
@@ -381,7 +381,6 @@ Công việc hiện tại bám theo đơn đăng ký capstone V4 (`docs/plan/REG
 | `Skill.aliases` / `RoleSkillProfile` (IV-01) | Cùng một alias (`api`, `sql`, `rest`, `express`) thuộc nhiều skill ở nhiều vai trò; tra alias trên toàn bảng `skills` thì CV Backend khớp cả skill QA/Frontend. Sửa skill trực tiếp trong DB thì lần đồng bộ sau ghi đè | Khớp CV/JD cho buổi phỏng vấn qua `matchSkillsForInterview` / `matchCvJdSkills` (`services/interviewSkillMatchingService.js`, IV-06: ưu tiên A/B/C kèm bằng chứng), dựng trên `buildRoleAliasIndex(profile, skills)` (`utils/skillAliasMatcher.js`), chỉ trong kỹ năng của hồ sơ vai trò. Sửa dữ liệu ở `data/interview/fresher/*.json` rồi chạy `db:sync-interview-skills`; đổi alias thì chạy lại `interview:skill-coverage`. Chọn câu cho buổi qua `planInterviewSession` / `buildInterviewPlan` (`services/interviewPlanService.js`, IV-07): hàm thuần nhận `rng` (`utils/seededRng.js`), chỉ câu `approved`, thiếu câu thì ghi `questionGaps`, không tự chọn câu ở nơi khác |
 | `InterviewSession.feedback` / `aiDraftEvaluation` / `finalEvaluation` (IV-11) | Buổi theo kịch bản (`evaluationStatus` khác null) không có `feedback`; AI chấm nháp vào `aiDraftEvaluation` (chỉ moderator xem), kết quả hiện cho ứng viên / mentor / doanh nghiệp là `finalEvaluation` sau khi moderator chốt. Đọc thẳng `feedback.perQuestion` thì bỏ sót buổi mới, đọc `aiDraftEvaluation` thì lộ bản nháp | Đọc kết quả qua `visibleEvaluation(session)` / `VISIBLE_EVALUATION_FILTER` (`utils/sessionEvaluation.js`); trả buổi cho ứng viên qua `candidateSessionView`. Chấm nháp qua `runDraftEvaluation` / `startDraftEvaluation` (`services/interviewEvaluationService.js`); test đợi bằng `settleDraftEvaluations` |
 | Script trong `src/scripts/` được test import | `import "../config/loadEnv.js"` ở đầu file nạp `.env` với `override: true`, ghi đè `JWT_SECRET` và biến của môi trường test → test HTTP lỗi 401 | Nạp `loadEnv` trong `main()` (xem `syncPromptVersions.js`) |
-| `package.json` `test:node` | Liệt kê từng file test; `node --test` chỉ nhận glob từ Node 21 | Cho tới khi xong N-05: thêm file test mới vào script này |
 
 ---
 
@@ -391,7 +390,7 @@ Công việc hiện tại bám theo đơn đăng ký capstone V4 (`docs/plan/REG
 
 1. Model (export ở `models/index.js`) → service (nếu có logic) → controller → route gắn `authJwt` + `requireRole(...)`.
 2. Mount router trong `backend/src/app.js` nếu là prefix mới; ưu tiên mở rộng router có sẵn.
-3. Test integration trong `backend/src/integration/` (và thêm vào `test:node` cho tới khi xong N-05).
+3. Test integration trong `backend/src/integration/` (`test:node` tự nhận theo glob).
 4. Cập nhật `API_INDEX.md` (Phần A) và `ROADMAP.md`. Model mới → `docs/LOGICAL_ERD.md`, `backend/DATABASE.md`, `docs/database/prointerview_schema.mongodb.js`. Enum `status` mới → `docs/STATE_MACHINES.md`, và kiểm tra các job trong `backend/src/jobs` có lọc theo status đó không.
 
 ### Khi nối FE với API

@@ -223,6 +223,7 @@ export function CoursePurchaseCard({
             </motion.button>
           ) : hasPaidEnrollment && isReadOnlyMentorView ? (
             <button
+              data-button-surface="none"
               type="button"
               disabled
               className="flex h-12 w-full cursor-not-allowed items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-sm font-bold text-slate-400"
@@ -287,6 +288,7 @@ export function CoursePurchaseCard({
 
           {hasFreeLesson && !hasPaidEnrollment && !hasPendingPayment && canTakeStudentActions && (
             <button
+              data-button-surface="none"
               type="button"
               onClick={() => {
                 const el = document.getElementById("course-curriculum");
@@ -378,6 +380,8 @@ export function CourseCurriculumAccordion({ modules, certificateEnabled, enrolle
         >
           <button
             type="button"
+            data-button-surface="none"
+            aria-expanded={Boolean(open[modIndex])}
             onClick={() => setOpen((v) => ({ ...v, [modIndex]: !v[modIndex] }))}
             className="flex w-full items-center justify-between gap-3 bg-white/[0.02] [html[data-workspace-theme=light]_&]:bg-white px-5 sm:px-6 py-4 text-left transition-colors hover:bg-white/[0.05] [html[data-workspace-theme=light]_&]:hover:bg-violet-50/50 cursor-pointer"
           >
@@ -571,6 +575,7 @@ export function CourseReviewsBlock({ course, enrolled, reviews, onReviewSubmitte
         <div className={readOnly ? "hidden" : undefined}>
           {enrolled && !submitted ? (
             <button
+              data-button-surface="none"
               type="button"
               onClick={() => setShowDialog(true)}
               className="inline-flex items-center justify-center gap-2 rounded-2xl border border-violet-500/30 bg-violet-600/20 px-5 py-2.5 text-sm font-semibold text-violet-200 hover:bg-violet-600/30 transition-all cursor-pointer shadow-xs"
@@ -645,6 +650,7 @@ export function CourseReviewsBlock({ course, enrolled, reviews, onReviewSubmitte
 
       {reviews.length > 4 ? (
         <button
+          data-button-surface="none"
           type="button"
           onClick={() => setShowAll((v) => !v)}
           className="mt-6 w-full text-center text-sm font-semibold text-violet-400 hover:text-violet-300 hover:underline cursor-pointer"
@@ -665,6 +671,7 @@ export function CourseReviewsBlock({ course, enrolled, reviews, onReviewSubmitte
             <div className="flex gap-1.5">
               {[1, 2, 3, 4, 5].map((s) => (
                 <button
+                  data-button-surface="none"
                   key={s}
                   type="button"
                   onClick={() => setReviewRating(s)}
@@ -688,6 +695,7 @@ export function CourseReviewsBlock({ course, enrolled, reviews, onReviewSubmitte
               placeholder="Khóa học giúp bạn điều gì?"
             />
             <button
+              data-button-surface="none"
               type="button"
               onClick={handleSubmit}
               disabled={!reviewRating || reviewComment.trim().length < 30 || submitting}
