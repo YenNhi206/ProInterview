@@ -21,7 +21,7 @@ File trong repo: `API_INDEX.md`. Cập nhật khi thêm route, đổi FE hoặc 
 thay bằng `/api/moderator/courses/*`. Router moderator vẫn gắn `adminAuditLog` nên mọi thao tác
 duyệt vẫn ghi vào `SecurityLog` (`type: moderator_action`; trước 22/11/2026 là `admin_action`) và hiện ở trang `/admin/audit-log` (lọc `?actor=moderator`).
 
-Gán role: `PATCH /api/users/:id/role` — `ASSIGNABLE_ROLES` = `customer | mentor | moderator` (hệ thống chỉ 1 Platform Moderator, quyết định #15 → 409 nếu đã có). HR công ty chỉ vào qua lời mời; tài khoản `company_moderator` không đổi role ở đây (409). FE: nút cấp / thu hồi Platform Moderator ở `/admin/users/:id`.
+Gán role: `PATCH /api/users/:id/role` — `ASSIGNABLE_ROLES` = `customer | mentor | moderator` (hệ thống chỉ 1 Platform Moderator, quyết định #15 → 409 nếu đã có). HR công ty chỉ vào qua lời mời; tài khoản `company_moderator` không đổi role ở đây (409). Cố vấn đã duyệt đang hoạt động không hạ role ở đây (409 kèm `mentorId`): khóa ở trang Cố vấn trước (A-01). FE: nút cấp / thu hồi Platform Moderator ở `/admin/users/:id`.
 Không nâng `admin` qua API (phải sửa trực tiếp DB).
 
 ---
@@ -528,11 +528,11 @@ Mọi route gắn `authJwt`; chỉ `customer` (mentee) và Mentor đã duyệt (
 
 | Method | Path | Ai | Ghi chú |
 |:-------|:-----|:---|:--------|
-| GET | `/api/mentorship-requests?scope=open\|mine` | Mentee / Mentor | Mentee: yêu cầu của mình. Mentor: `open` = đang mở, `mine` = đã gửi đề nghị |
+| GET | `/api/mentorship-requests?scope=open\|mine` | Mentee / Mentor | Mentee: yêu cầu của mình. Mentor: `open` = đang mở (bỏ yêu cầu của ứng viên bị khóa / đã đóng tài khoản, A-01), `mine` = đã gửi đề nghị |
 | POST | `/api/mentorship-requests` | Mentee | multipart: `position`, `description`, `sessionType`, `availability?`, `budget?`, **`jobPostId?`** (LP-05; từ JB-03 phải là job **đang mở**: `published`, chưa quá `closesAt`, công ty không bị khóa, khác → 400; bỏ trống = null), `cv`/`jd` (file) hoặc `cvSource`/`jdSource` |
 | GET | `/api/mentorship-requests/documents` | Mentee | CV/JD đã lưu để dùng lại |
 | GET | `/api/mentorship-requests/:id` | Chủ yêu cầu / Mentor liên quan | DTO: `status`, `offers`, `bookingId` (booking thường), **`jobPostId`**, **`jobPost`** (tóm tắt job gắn kèm, xem A.19 `jobPostSummary`) \| null, **`assessment`** `{ bookingId, status, date, timeSlot, durationMinutes, cancelledBy }` \| null, **`learningPath`** `{ id, status }` \| null (LP-20: lộ trình chưa hủy; mentee không thấy khi còn `draft`) |
-| POST | `/api/mentorship-requests/:id/offers` | Mentor | Gửi đề nghị (`message`, `availability`) |
+| POST | `/api/mentorship-requests/:id/offers` | Mentor | Gửi đề nghị (`message`, `availability`); ứng viên bị khóa → 409 (A-01) |
 | POST | `/api/mentorship-requests/:id/offers/:offerId/select` | Mentee | `open → selected` |
 | POST | `/api/mentorship-requests/:id/offers/:offerId/withdraw` | Mentor | Rút đề nghị |
 | POST | **`/api/mentorship-requests/:id/accept-assessment`** | Mentor được chọn | **LP-05.** Body `{ date: "DD/MM/YYYY", timeSlot: "HH:mm", durationMinutes?: 30–120 (mặc định 60), note? }`. Tạo Booking `sessionType: "assessment"` (mọi field tiền 0, `paid`, `confirmed`), request `selected\|assessing → assessing`, thông báo `booking_confirmed` cho mentee. **201** `{ success, request }`. Lỗi: 400 sai định dạng / giờ đã qua; 403 không phải Mentor được chọn; 409 đang có buổi 0đ chưa diễn ra, buổi 0đ đã hoàn thành, đã `path_proposed`, trùng khung giờ của mentor, hoặc mentee đã có buổi khác chồng giờ (thông báo không lộ lịch của mentee). Hẹn lại được khi buổi trước `cancelled`/`no_show`. **LP-06 (quyết định 13):** 409 khi ứng viên (gộp mọi yêu cầu, mọi mentor) đang có 1 buổi 0đ chưa xong, hoặc đã dùng 2 buổi 0đ trong 30 ngày (tính theo lúc tạo buổi; tính buổi đang mở, `completed`, `no_show` do ứng viên; không tính `no_show` do mentor và buổi `cancelled`) — thông báo kèm ngày được hẹn lại |
@@ -1309,7 +1309,7 @@ Field presence trên `User`: `lastSeenAt` (heartbeat `/api/auth/presence` + `aut
 | GET | `/api/admin/audit-log` | Admin; phân trang, lọc `actor` (`admin`, `moderator` = Platform Moderator (`moderator_action`, kèm dòng `admin_action` cũ trên `/api/moderator/*`), `company_moderator` = Company Moderator (`company_moderator_action`, ghi ở mọi thao tác ghi trên `/api/company/*`; `userId.companyId.name` cho biết công ty), `mentor` = thao tác tiền của mentor; bỏ trống = tất cả, giá trị khác → 400), `adminId`, `method`, `success`, `from`, `to`. Mentor ghi `SecurityLog` `type: mentor_action` ở `POST /api/mentor/payout`, `PATCH /api/mentor/payout-account`, `POST /api/mentor/request-price-change`; `accountNumber` chỉ giữ 4 số cuối (`****1234`) **A-01 (17/12/2026):** thêm lọc `group` (`money` · `people` · `content` · `company` · `system`, nhóm lạ → 400); mỗi dòng có `target` (đối tượng bị tác động, tra tên lúc đọc theo id trong đường dẫn nên dòng cũ cũng có; tạo mới lấy từ body; rỗng khi bản ghi không còn), `details.summary` (kết quả do handler đặt qua `res.locals.auditSummary`, vd. số khoản đã giải ngân) và `details.error` (lý do thất bại lấy từ `{ error }` của response) |
 | GET | `/api/admin/finance/reconciliation` | Admin; `report.mismatches`, `payoutMismatches`, `alerts`; chỉ đọc |
 | POST | `/api/admin/finance/release-earnings` | Admin; giải phóng khoản đủ 7 ngày, không có report mở |
-| GET | `/api/admin/users/:id/impact` | Admin; số dư, nghĩa vụ, `canClose`, `blockers` |
+| GET | `/api/admin/users/:id/impact` | Admin; số dư, nghĩa vụ, `canClose`, `blockers`; `asStudent.activeLearningPaths` (lộ trình `active` / `pending_payment`, A-01) |
 | GET | `/api/auth/me/closure-impact` | Chủ tài khoản; xem trước tác động đóng |
 | POST | `/api/admin/users/:id/close` | Admin; `{confirmUserId, reason}`; 409 nếu còn ràng buộc |
 | DELETE | `/api/auth/me` | Đổi sang đóng mềm qua cùng cổng kiểm tra; giữ chứng từ |

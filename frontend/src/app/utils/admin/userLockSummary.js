@@ -26,6 +26,12 @@ export function userLockConsequences(user, impact) {
       warn: true,
     });
   }
+  if (s?.activeLearningPaths) {
+    lines.push({
+      text: `Đang có ${s.activeLearningPaths} lộ trình học (đang học hoặc chờ thanh toán): cố vấn không liên lạc được với học viên trong lúc khóa.`,
+      warn: true,
+    });
+  }
   if (s?.heldPayments) lines.push({ text: `Còn ${s.heldPayments} khoản thanh toán đang chờ hoặc chờ hoàn.`, warn: true });
   if (s?.activeEnrollments) lines.push({ text: `Mất quyền vào ${s.activeEnrollments} khóa học đã mua trong lúc bị khóa.`, warn: false });
   if (user?.planActive) {

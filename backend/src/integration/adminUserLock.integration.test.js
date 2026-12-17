@@ -8,6 +8,8 @@ import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { applyTestEnv, startMongoHarness, stopMongoHarness, startHttpServer, stopHttpServer } from "../test_helpers/mongoTestHarness.js";
 import { M, initPracticeFixtures, makeCaller, newAdmin, newCompany, newCompanyModerator } from "../test_helpers/companyPracticeFixtures.js";
+import { LearningPath } from "../models/index.js";
+import { MentorshipRequest } from "../models/MentorshipRequest.js";
 
 applyTestEnv();
 
@@ -100,5 +102,76 @@ describe("GET /api/admin/users", () => {
     assert.equal(byId[String(mentorUser._id)].mentor.isVerified, true);
     assert.equal(byId[String(paid._id)].mentor, null);
     assert.equal(byId[String(paid._id)].passwordHash, undefined);
+  });
+});
+
+const newActiveMentor = async () => {
+  const user = await newUser({ role: "mentor" });
+  await M.Mentor.updateOne(
+    { userId: user._id },
+    { $setOnInsert: { name: user.name, title: "Mentor", company: "—", pricePerHour: 100000 }, $set: { isVerified: true, isActive: true, status: "active" } },
+    { upsert: true },
+  );
+  return { user, mentor: await M.Mentor.findOne({ userId: user._id }).lean() };
+};
+
+const openRequestOf = (owner) =>
+  MentorshipRequest.collection
+    .insertOne({
+      userId: owner._id,
+      title: "Cần luyện phỏng vấn",
+      position: "Backend",
+      description: "Mô tả",
+      sessionType: "mock_interview",
+      status: "open",
+      cvName: "cv.pdf",
+      jdName: "jd.pdf",
+      cvData: Buffer.from("cv"),
+      jdData: Buffer.from("jd"),
+      offers: [],
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+    .then((r) => r.insertedId);
+
+describe("Lỗ hổng quanh khóa tài khoản", () => {
+  it("đổi role cố vấn đang hoạt động qua API role → 409 kèm mentorId", async () => {
+    const { user, mentor } = await newActiveMentor();
+    const res = await call(admin, `/api/users/${user._id}/role`, "PATCH", { role: "customer" });
+    assert.equal(res.status, 409);
+    assert.equal(res.body.mentorId, String(mentor._id));
+    assert.equal((await M.User.findById(user._id).lean()).role, "mentor");
+  });
+
+  it("yêu cầu của ứng viên bị khóa không hiện cho cố vấn, gửi đề nghị → 409", async () => {
+    const { user: mentorUser } = await newActiveMentor();
+    const active = await newUser();
+    const locked = await newUser({ isActive: false });
+    const activeReq = await openRequestOf(active);
+    const lockedReq = await openRequestOf(locked);
+
+    const list = await call(mentorUser, "/api/mentorship-requests");
+    assert.equal(list.status, 200);
+    const ids = list.body.requests.map((r) => String(r._id ?? r.id));
+    assert.ok(ids.includes(String(activeReq)));
+    assert.ok(!ids.includes(String(lockedReq)));
+
+    const offer = await call(mentorUser, `/api/mentorship-requests/${lockedReq}/offers`, "POST", {
+      message: "Tôi có thể giúp bạn luyện phỏng vấn backend.",
+      availability: "Tối thứ 3, thứ 5",
+    });
+    assert.equal(offer.status, 409);
+  });
+
+  it("ảnh hưởng khi khóa ứng viên có đếm lộ trình đang học", async () => {
+    const { mentor } = await newActiveMentor();
+    const candidate = await newUser();
+    for (const status of ["active", "pending_payment", "completed"]) {
+      const mentorshipRequestId = await openRequestOf(candidate);
+      await LearningPath.collection.insertOne({ candidateId: candidate._id, mentorId: mentor._id, mentorshipRequestId, status });
+    }
+    const res = await call(admin, `/api/admin/users/${candidate._id}/impact`);
+    assert.equal(res.status, 200);
+    assert.equal(res.body.impact.asStudent.activeLearningPaths, 2);
   });
 });
