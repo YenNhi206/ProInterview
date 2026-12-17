@@ -69,7 +69,7 @@ npm run qa:sepay-reconcile:write     # như trên, ghi mục QA-04 vào docs/rep
 npm test                       # node:test + jest DTO + unittest Python
 ```
 
-`test:node` trong `package.json` đang liệt kê từng file test: thêm file test mới vào script này cho tới khi xong task N-05 (đổi sang glob, cần Node ≥ 21). Test integration dùng `mongodb-memory-server` (`src/test_helpers/mongoTestHarness.js`), không cần MongoDB thật.
+`test:node` chạy mọi file `src/**/*.test.js` (glob, N-05), file test mới tự được chạy. Test integration dùng `mongodb-memory-server` (`src/test_helpers/mongoTestHarness.js`), không cần MongoDB thật. Thư mục tạm của test (dữ liệu MongoDB trong bộ nhớ) nằm ở `backend/.tmp-test`, cùng ổ với repo (`src/test_helpers/testTmpDir.js`, nạp bằng `--import`); đổi bằng `TEST_TMP_DIR`. Chạy lẻ một file mà ổ hệ thống gần đầy thì thêm `--import ./src/test_helpers/testTmpDir.js`.
 
 ### Frontend (`frontend/`)
 
@@ -381,7 +381,6 @@ Công việc hiện tại bám theo đơn đăng ký capstone V4 (`docs/plan/REG
 | `Skill.aliases` / `RoleSkillProfile` (IV-01) | Cùng một alias (`api`, `sql`, `rest`, `express`) thuộc nhiều skill ở nhiều vai trò; tra alias trên toàn bảng `skills` thì CV Backend khớp cả skill QA/Frontend. Sửa skill trực tiếp trong DB thì lần đồng bộ sau ghi đè | Khớp CV/JD cho buổi phỏng vấn qua `matchSkillsForInterview` / `matchCvJdSkills` (`services/interviewSkillMatchingService.js`, IV-06: ưu tiên A/B/C kèm bằng chứng), dựng trên `buildRoleAliasIndex(profile, skills)` (`utils/skillAliasMatcher.js`), chỉ trong kỹ năng của hồ sơ vai trò. Sửa dữ liệu ở `data/interview/fresher/*.json` rồi chạy `db:sync-interview-skills`; đổi alias thì chạy lại `interview:skill-coverage`. Chọn câu cho buổi qua `planInterviewSession` / `buildInterviewPlan` (`services/interviewPlanService.js`, IV-07): hàm thuần nhận `rng` (`utils/seededRng.js`), chỉ câu `approved`, thiếu câu thì ghi `questionGaps`, không tự chọn câu ở nơi khác |
 | `InterviewSession.feedback` / `aiDraftEvaluation` / `finalEvaluation` (IV-11) | Buổi theo kịch bản (`evaluationStatus` khác null) không có `feedback`; AI chấm nháp vào `aiDraftEvaluation` (chỉ moderator xem), kết quả hiện cho ứng viên / mentor / doanh nghiệp là `finalEvaluation` sau khi moderator chốt. Đọc thẳng `feedback.perQuestion` thì bỏ sót buổi mới, đọc `aiDraftEvaluation` thì lộ bản nháp | Đọc kết quả qua `visibleEvaluation(session)` / `VISIBLE_EVALUATION_FILTER` (`utils/sessionEvaluation.js`); trả buổi cho ứng viên qua `candidateSessionView`. Chấm nháp qua `runDraftEvaluation` / `startDraftEvaluation` (`services/interviewEvaluationService.js`); test đợi bằng `settleDraftEvaluations` |
 | Script trong `src/scripts/` được test import | `import "../config/loadEnv.js"` ở đầu file nạp `.env` với `override: true`, ghi đè `JWT_SECRET` và biến của môi trường test → test HTTP lỗi 401 | Nạp `loadEnv` trong `main()` (xem `syncPromptVersions.js`) |
-| `package.json` `test:node` | Liệt kê từng file test; `node --test` chỉ nhận glob từ Node 21 | Cho tới khi xong N-05: thêm file test mới vào script này |
 
 ---
 
@@ -391,7 +390,7 @@ Công việc hiện tại bám theo đơn đăng ký capstone V4 (`docs/plan/REG
 
 1. Model (export ở `models/index.js`) → service (nếu có logic) → controller → route gắn `authJwt` + `requireRole(...)`.
 2. Mount router trong `backend/src/app.js` nếu là prefix mới; ưu tiên mở rộng router có sẵn.
-3. Test integration trong `backend/src/integration/` (và thêm vào `test:node` cho tới khi xong N-05).
+3. Test integration trong `backend/src/integration/` (`test:node` tự nhận theo glob).
 4. Cập nhật `API_INDEX.md` (Phần A) và `ROADMAP.md`. Model mới → `docs/LOGICAL_ERD.md`, `backend/DATABASE.md`, `docs/database/prointerview_schema.mongodb.js`. Enum `status` mới → `docs/STATE_MACHINES.md`, và kiểm tra các job trong `backend/src/jobs` có lọc theo status đó không.
 
 ### Khi nối FE với API
