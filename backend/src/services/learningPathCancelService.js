@@ -21,6 +21,7 @@ import { Payment } from "../models/Payment.js";
 import { Mentor } from "../models/Mentor.js";
 import { deliverNotification } from "./notificationDeliveryService.js";
 import { isBookingAtOrPastStart, isBookingPastAutoCompleteGrace } from "../utils/bookingSchedule.js";
+import { computeLearningPathRefund } from "../utils/learningPathMoney.js";
 
 const OPEN_BOOKING_STATUSES = ["pending", "confirmed", "in_progress"];
 /**
@@ -59,9 +60,11 @@ export async function computeLearningPathCancel(pathId) {
   const bookingStatus = new Map(bookings.map((b) => [String(b._id), b.status]));
   const isLearned = (s) => s.status === "done" || bookingStatus.get(String(s.bookingId)) === "completed";
 
-  const learned = sessions.filter((s) => s.attempt === 1 && isLearned(s));
-  const learnedShare = learned.reduce((sum, s) => sum + (Number(s.shareAmount) || 0), 0);
-  const refundAmount = Math.max(0, Math.round((Number(path.totalAmount) || 0) - learnedShare));
+  // Một công thức cho cả hệ thống (LP-09): buổi đã học tính như `done`, chỉ buổi gốc trừ vào T.
+  const { refundAmount, consumedAmount: learnedShare } = computeLearningPathRefund(
+    path.totalAmount,
+    sessions.map((s) => ({ attempt: s.attempt, shareAmount: s.shareAmount, status: isLearned(s) ? "done" : s.status })),
+  );
   const openBookingIds = bookings.filter((b) => OPEN_BOOKING_STATUSES.includes(b.status)).map((b) => String(b._id));
   const liveBookings = bookings.filter(isLiveLearningPathBooking);
   const payment = await Payment.findOne({ type: "learning_path", referenceId: path._id, status: "success" })
