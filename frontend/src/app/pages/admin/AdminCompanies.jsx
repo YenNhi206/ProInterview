@@ -87,7 +87,32 @@ function CompanyLogo({ company }) {
   );
 }
 
+/** Không có HR thì gói luyện ngừng bán; gói đã bán thì không ai xếp lịch, admin cần mời HR hoặc hủy và hoàn. */
+function UnstaffedWarning({ company }) {
+  if (company.moderator) return null;
+  const running = Number(company.runningPractices) || 0;
+  const jobs = Number(company.openJobs) || 0;
+  if (!running && !jobs) return null;
+  return (
+    <p
+      className={`mt-1 text-[11px] font-semibold text-amber-300 ${LIGHT}:text-amber-700`}
+      title="Công ty không có HR đang hoạt động nên ứng viên không mua được gói luyện mới. Gói đã bán không có ai xếp lịch: mời HR, hoặc hủy và hoàn ở trang Gói luyện công ty."
+    >
+      {running ? `${running} gói luyện chờ HR xếp lịch` : "Gói luyện tạm ngừng bán"}
+    </p>
+  );
+}
+
 function HrCell({ company }) {
+  return (
+    <>
+      <HrInfo company={company} />
+      <UnstaffedWarning company={company} />
+    </>
+  );
+}
+
+function HrInfo({ company }) {
   if (company.moderator) {
     return (
       <div className="min-w-0">

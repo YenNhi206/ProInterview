@@ -58,6 +58,9 @@ export const THREE_ROUNDS = [
 
 /** Job đang đăng; mặc định bán gói 3 vòng giá 1.000.000đ, mở 19:00 và 20:00 mọi thứ Bảy (dayOfWeek 5, 0 = Thứ Hai như Mentor). */
 export async function newPracticeJob(company, { practiceProgram, ...overrides } = {}) {
+  // Gói luyện chỉ bán khi công ty có HR đang hoạt động (A-02): tin mẫu do HR đăng nên tạo HR nếu chưa có.
+  const hasHr = await M.User.exists({ companyId: company._id, role: "company_moderator", isActive: { $ne: false } });
+  if (!hasHr) await newCompanyModerator(company);
   const n = nextSeq();
   return M.JobPost.create({
     companyId: company._id,

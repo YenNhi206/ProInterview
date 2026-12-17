@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { Users, Search, Mail, Tag, Eye } from "lucide-react";
 import { adminApi } from "../../api/adminApi.js";
-import { tryApi } from "../../utils/shared/apiToast.js";
+import { toastApiSuccess, tryApi } from "../../utils/shared/apiToast.js";
+import { toastUserLockError } from "../../utils/admin/userLockError.js";
 import { UserOnlineStatus } from "../../components/admin/UserOnlineStatus.jsx";
 import { getInitials } from "../../utils/auth/auth.js";
 import { roleLabel } from "../../utils/auth/roleLabels.js";
 
 export function AdminUsers() {
+  const navigate = useNavigate();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
@@ -31,8 +33,13 @@ export function AdminUsers() {
   const handleToggleActive = async (id, currentStatus) => {
     const res = await tryApi(() => adminApi.updateUserStatus(id, !currentStatus), {
       fallback: "Không thể cập nhật trạng thái người dùng.",
-      successMessage: currentStatus ? "Đã khóa người dùng" : "Đã mở khóa người dùng",
+      silent: true,
     });
+    if (!res.success) {
+      toastUserLockError(res, navigate, "Không thể cập nhật trạng thái người dùng.");
+      return;
+    }
+    toastApiSuccess(currentStatus ? "Đã khóa người dùng" : "Đã mở khóa người dùng");
     if (res.success) {
       setUsers((prev) => prev.map((u) => (u._id === id ? { ...u, isActive: !currentStatus } : u)));
     }

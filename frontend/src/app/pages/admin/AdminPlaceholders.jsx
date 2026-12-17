@@ -1,6 +1,7 @@
 import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 import { AccountClosurePanel } from "../../components/admin/AccountClosurePanel.jsx";
-import { useParams, Link } from "react-router";
+import { useParams, Link, useNavigate } from "react-router";
+import { toastUserLockError } from "../../utils/admin/userLockError.js";
 import { AdminPanel } from "./AdminPanel.jsx";
 import { UserJourneyPanel } from "../../components/admin/UserJourneyPanel.jsx";
 import { InterviewSettingsCard } from "../../components/admin/InterviewSettingsCard.jsx";
@@ -68,6 +69,7 @@ function statusLabel(status) {
 
 export function AdminUserDetail() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -100,8 +102,13 @@ export function AdminUserDetail() {
     if (!user) return;
     const res = await tryApi(() => adminApi.updateUserStatus(user._id, user.isActive === false), {
       fallback: "Không cập nhật được trạng thái.",
-      successMessage: user.isActive !== false ? "Đã khóa" : "Đã mở khóa",
+      silent: true,
     });
+    if (!res.success) {
+      toastUserLockError(res, navigate, "Không cập nhật được trạng thái.");
+      return;
+    }
+    toastApiSuccess(user.isActive !== false ? "Đã khóa" : "Đã mở khóa");
     if (res.success) setUser({ ...user, isActive: user.isActive === false });
   };
 

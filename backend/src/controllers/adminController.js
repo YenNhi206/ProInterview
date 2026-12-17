@@ -556,6 +556,18 @@ export const AdminController = {
       const currentUser = await User.findById(id).select("accountClosedAt role").lean();
       if (currentUser?.accountClosedAt) return res.status(409).json({ success: false, error: "Tài khoản đã đóng vĩnh viễn." });
       const shouldBeActive = isActive === true || isActive === "true";
+      // Cố vấn đang dạy: khóa tài khoản ở đây sẽ bỏ qua hủy lịch, hoàn tiền và lộ trình đang học.
+      // Phải khóa ở trang Cố vấn trước (chọn "Ngừng nhận học viên mới" hoặc "Khóa ngay"); khi cố vấn đã khóa
+      // thì mới khóa được cả tài khoản đăng nhập.
+      const mentorDoc = await Mentor.findOne({ userId: id }).select("_id isVerified isActive status").lean();
+      const activeMentor = mentorDoc && mentorDoc.isVerified && mentorDoc.isActive !== false && mentorDoc.status === "active";
+      if (!shouldBeActive && activeMentor) {
+        return res.status(409).json({
+          success: false,
+          error: "Tài khoản này là cố vấn đang hoạt động. Khóa ở trang Cố vấn trước để xử lý lịch hẹn, hoàn tiền và lộ trình đang học.",
+          mentorId: String(mentorDoc._id),
+        });
+      }
       let user;
       if (!shouldBeActive) {
         user = await User.findByIdAndUpdate(
@@ -567,8 +579,12 @@ export const AdminController = {
         user = await User.findByIdAndUpdate(id, { $set: { isActive: shouldBeActive } }, { new: true });
       }
       if (!user) return res.status(404).json({ success: false, error: "Không tìm thấy người dùng" });
-      await Mentor.updateOne({ userId: id, status: { $ne: "closed" } },
-        { $set: { isActive: shouldBeActive, available: shouldBeActive, status: shouldBeActive ? "active" : "suspended" } });
+      // Cố vấn đã duyệt bị khóa qua trang Cố vấn: mở tài khoản đăng nhập không tự mở lại cố vấn (mở ở trang Cố vấn,
+      // có thông báo). Hồ sơ cố vấn chưa duyệt đi theo trạng thái tài khoản như trước.
+      if (!shouldBeActive || !mentorDoc?.isVerified) {
+        await Mentor.updateOne({ userId: id, status: { $ne: "closed" } },
+          { $set: { isActive: shouldBeActive, available: shouldBeActive, status: shouldBeActive ? "active" : "suspended" } });
+      }
       res.json({ success: true, user });
     } catch (error) {
       next(error);

@@ -402,11 +402,20 @@ export async function acceptInvite({ rawToken, name, password, acceptRubricTerms
   }
 
   // Quyết định 14: kiểm tra lại email
-  const existingUser = await User.findOne({ email: invite.email });
+  // `+authSessions`: field ẩn mặc định; không chọn thì gán rỗng bên dưới không được lưu, phiên cũ vẫn còn.
+  const existingUser = await User.findOne({ email: invite.email }).select("+authSessions");
   if (existingUser && existingUser.role !== "company_moderator") {
     const err = new Error("Email này đã được dùng cho tài khoản vai trò khác.");
     err.status = 400;
     throw err;
+  }
+  // Lúc mời có kiểm công ty, nhưng email chưa có tài khoản lúc đó có thể đã nhận lời mời của công ty khác
+  // trước khi nhận lời mời này: không cho chuyển HR sang công ty khác (công ty cũ mất HR mà không ai biết).
+  if (existingUser?.companyId && String(existingUser.companyId) !== String(invite.companyId._id)) {
+    throw httpError(409, "Email này đang là HR của một công ty khác trên ProInterview. Liên hệ quản trị viên nếu cần chuyển công ty.");
+  }
+  if (existingUser?.accountClosedAt) {
+    throw httpError(409, "Tài khoản dùng email này đã đóng vĩnh viễn. Liên hệ quản trị viên để dùng email khác.");
   }
 
   // Quyết định 7 (BR-36): lời mời tạo trước khi có luật này, hoặc HR khác vừa nhận xong.
@@ -477,6 +486,14 @@ async function upsertCompanyModerator({ user, invite, cleanName, passwordHash })
     user.passwordHash = passwordHash;
     user.companyId = invite.companyId._id;
     user.role = "company_moderator";
+    // Admin mời lại chính HR này: mở lại tài khoản (đã khóa để chờ mời lại) và, giống đổi mật khẩu,
+    // đăng xuất mọi phiên cũ vì mật khẩu vừa được đặt mới.
+    user.isActive = true;
+    user.isEmailVerified = true;
+    user.authSessions = [];
+    user.tokenVersion = (Number(user.tokenVersion) || 0) + 1;
+    user.lockUntil = null;
+    user.failedLoginAttempts = 0;
     await user.save();
   }
   return user;
