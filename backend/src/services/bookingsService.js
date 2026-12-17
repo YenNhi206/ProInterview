@@ -21,7 +21,7 @@ import { recordAdminTransferSuccess, recordTransferPending, recordTransferSubmit
 import { EARNINGS_HOLD_DAYS, tryCreditMentorForCompletedBooking, tryCreditMentorForLateCancel } from "./mentorEarningsService.js";
 import { deliverNotification } from "./notificationDeliveryService.js";
 import { runInTransaction } from "../helpers/dbHelper.js";
-import { resolveStoredUploadUrl } from "../utils/resolveStoredUploadUrl.js";
+import { isMeetingCheckInImageUrl, resolveStoredUploadUrl } from "../utils/resolveStoredUploadUrl.js";
 import {
   isBookingAtOrPastStart,
   isBookingInLiveWindow,
@@ -2041,6 +2041,10 @@ export async function recordMentorMeetingCheckIn(mentorUserId, rawId, body = {})
   const imageUrl = String(body?.imageUrl ?? body?.checkInImageUrl ?? "").trim();
   if (!imageUrl) {
     return { ok: false, status: 400, error: "Thiếu ảnh check-in." };
+  }
+  // Chỉ nhận ảnh vừa tải qua /api/upload/meeting-checkin: gọi thẳng API kèm link ngoài không tính là check-in.
+  if (!isMeetingCheckInImageUrl(imageUrl)) {
+    return { ok: false, status: 400, error: "Ảnh check-in không hợp lệ. Vui lòng chụp lại bằng webcam trong phòng họp." };
   }
 
   const booking = await Booking.findOne({ _id: rawId, mentorId: mentor._id });

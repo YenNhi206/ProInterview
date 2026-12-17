@@ -159,13 +159,25 @@ describe("5. Tự hoàn thành buổi và check-in", () => {
     const user = await makeUser();
     const mentor = await freshMentor();
     const early = await paidBooking(user, mentor, slotAt(2 * DAY));
-    const res = await bookings.recordMentorMeetingCheckIn(String(mentor.user._id), String(early._id), { imageUrl: "https://img/x.jpg" });
+    const res = await bookings.recordMentorMeetingCheckIn(String(mentor.user._id), String(early._id), { imageUrl: "/uploads/file-1-early.jpg" });
     assert.equal(res.ok, false);
     assert.equal((await models.Booking.findById(early._id).lean()).mentorCheckInAt ?? null, null);
 
     const live = await paidBooking(user, mentor, slotAt(5 * MIN));
-    const ok = await bookings.recordMentorMeetingCheckIn(String(mentor.user._id), String(live._id), { imageUrl: "https://img/y.jpg" });
+    const ok = await bookings.recordMentorMeetingCheckIn(String(mentor.user._id), String(live._id), { imageUrl: "/uploads/file-2-live.jpg" });
     assert.equal(ok.ok, true);
+  });
+
+  it("check-in chỉ nhận ảnh tải qua hệ thống: link ngoài hoặc chuỗi bất kỳ bị từ chối, buổi chưa tính là check-in", async () => {
+    const user = await makeUser();
+    const mentor = await freshMentor();
+    const live = await paidBooking(user, mentor, slotAt(5 * MIN));
+    for (const imageUrl of ["abc", "https://img/y.jpg", "https://evil.example/uploads/x.jpg", "/uploads/../secret.jpg"]) {
+      const res = await bookings.recordMentorMeetingCheckIn(String(mentor.user._id), String(live._id), { imageUrl });
+      assert.equal(res.ok, false, imageUrl);
+      assert.equal(res.status, 400, imageUrl);
+    }
+    assert.equal((await models.Booking.findById(live._id).lean()).mentorCheckInAt ?? null, null);
   });
 });
 
