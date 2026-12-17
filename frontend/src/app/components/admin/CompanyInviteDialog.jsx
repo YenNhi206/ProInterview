@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Check, Copy, Mail } from "lucide-react";
+import { AlertTriangle, Check, Copy, Mail, MailCheck } from "lucide-react";
 import { companyApi } from "../../api/companyApi.js";
 import { tryApi } from "../../utils/shared/apiToast.js";
 import { confirmDialog } from "../shared/ConfirmDialog.jsx";
@@ -18,7 +18,8 @@ const fmtDate = (d) => new Date(d).toLocaleDateString("vi-VN");
 /**
  * Mời Company Moderator cho công ty (CO-02). Quyết định 7: mỗi công ty 1 HR,
  * nên hiện HR đang giữ và lời mời chờ nhận để admin biết vì sao không mời thêm được.
- * Liên kết mời không tự gửi email: admin sao chép và gửi cho HR.
+ * Server tự gửi email chứa liên kết; gửi lỗi (hoặc HR không thấy thư) thì admin sao chép liên kết gửi tay.
+ * "Gửi lại" tạo lời mời mới cho cùng email (mã cũ chỉ lưu hash nên không gửi lại được), lời mời cũ bị thu hồi.
  */
 export function CompanyInviteDialog({ company, onClose, onChanged }) {
   const [email, setEmail] = useState("");
@@ -45,9 +46,9 @@ export function CompanyInviteDialog({ company, onClose, onChanged }) {
     void loadContext();
   }, [loadContext]);
 
-  const send = async (e) => {
-    e.preventDefault();
-    const clean = email.trim();
+  const send = async (e, resendTo) => {
+    e?.preventDefault?.();
+    const clean = (resendTo || email).trim();
     if (!clean) return;
     setBusy(true);
     const res = await tryApi(() => companyApi.inviteModerator(company._id, clean), { fallback: "Không tạo được lời mời." });
@@ -120,14 +121,25 @@ export function CompanyInviteDialog({ company, onClose, onChanged }) {
               <span>
                 Chờ nhận: <strong>{i.email}</strong> (hết hạn {fmtDate(i.expiresAt)})
               </span>
-              <button
-                type="button"
-                disabled={revokingId === i._id}
-                onClick={() => void revoke(i)}
-                className={`shrink-0 rounded-full border border-rose-400/40 px-3 py-1 font-bold text-rose-300 hover:bg-rose-500/10 disabled:opacity-50 ${LIGHT}:border-rose-200 ${LIGHT}:text-rose-700 ${LIGHT}:hover:bg-rose-50`}
-              >
-                {revokingId === i._id ? "Đang thu hồi…" : "Thu hồi"}
-              </button>
+              <span className="flex shrink-0 gap-1.5">
+                <button
+                  type="button"
+                  disabled={busy || revokingId === i._id}
+                  onClick={() => void send(null, i.email)}
+                  title="Tạo liên kết mới và gửi lại email; liên kết cũ hết hiệu lực"
+                  className={`rounded-full border border-violet-300/40 px-3 py-1 font-bold hover:bg-violet-500/15 disabled:opacity-50 ${LIGHT}:border-[#c4b5fd] ${LIGHT}:hover:bg-white`}
+                >
+                  Gửi lại
+                </button>
+                <button
+                  type="button"
+                  disabled={busy || revokingId === i._id}
+                  onClick={() => void revoke(i)}
+                  className={`rounded-full border border-rose-400/40 px-3 py-1 font-bold text-rose-300 hover:bg-rose-500/10 disabled:opacity-50 ${LIGHT}:border-rose-200 ${LIGHT}:text-rose-700 ${LIGHT}:hover:bg-rose-50`}
+                >
+                  {revokingId === i._id ? "Đang thu hồi…" : "Thu hồi"}
+                </button>
+              </span>
             </div>
           ))}
         </div>
@@ -146,23 +158,40 @@ export function CompanyInviteDialog({ company, onClose, onChanged }) {
               placeholder="hr@company.com"
               className={DIALOG_INPUT}
             />
-            <p className="mt-1.5 text-xs text-slate-400">Email chưa dùng cho tài khoản ứng viên, cố vấn hay công ty khác. Liên kết có hiệu lực 7 ngày.</p>
+            <p className="mt-1.5 text-xs text-slate-400">
+              Hệ thống gửi email chứa liên kết tạo tài khoản (hiệu lực 7 ngày). Email chưa dùng cho tài khoản ứng viên, cố vấn hay công ty khác.
+            </p>
           </div>
           <div className="flex justify-end gap-3">
             <button type="button" disabled={busy} onClick={onClose} className={DIALOG_BTN_GHOST}>Đóng</button>
             <button type="submit" disabled={busy || ctx.loading || !email.trim()} className={DIALOG_BTN_PRIMARY}>
-              {busy ? "Đang tạo…" : "Tạo liên kết mời"}
+              {busy ? "Đang gửi…" : "Gửi lời mời"}
             </button>
           </div>
         </form>
       ) : (
         <div className="mt-5 space-y-4">
-          <div className={`rounded-xl border border-[#93f72b]/35 bg-[#93f72b]/10 p-4 ${LIGHT}:border-[#7fd925] ${LIGHT}:bg-[#f3fde6]`}>
-            <p className={`flex items-center gap-2 text-sm font-bold text-[#93f72b] ${LIGHT}:text-[#3f6212]`}>
-              <Check className="size-4" aria-hidden /> Đã tạo lời mời cho {result.invite?.email || email.trim()}
-            </p>
+          <div
+            className={
+              result.emailSent
+                ? `rounded-xl border border-[#93f72b]/35 bg-[#93f72b]/10 p-4 ${LIGHT}:border-[#7fd925] ${LIGHT}:bg-[#f3fde6]`
+                : `rounded-xl border border-amber-400/40 bg-amber-400/10 p-4 ${LIGHT}:border-amber-300 ${LIGHT}:bg-amber-50`
+            }
+          >
+            {result.emailSent ? (
+              <p className={`flex items-center gap-2 text-sm font-bold text-[#93f72b] ${LIGHT}:text-[#3f6212]`}>
+                <MailCheck className="size-4" aria-hidden /> Đã gửi email lời mời tới {result.invite?.email}
+              </p>
+            ) : (
+              <p className={`flex items-center gap-2 text-sm font-bold text-amber-300 ${LIGHT}:text-amber-800`}>
+                <AlertTriangle className="size-4" aria-hidden /> Đã tạo lời mời nhưng chưa gửi được email
+              </p>
+            )}
             <p className={`mt-1 text-xs text-slate-300 ${LIGHT}:text-slate-600`}>
-              Hệ thống không tự gửi email. Sao chép liên kết và gửi cho HR; liên kết hết hạn ngày {fmtDate(result.expiresAt)}.
+              {result.emailSent
+                ? "HR không thấy thư thì nhắc kiểm tra mục Thư rác, hoặc gửi tay liên kết dưới đây."
+                : `${result.emailError || "Máy chủ gửi email lỗi."} Sao chép liên kết và gửi tay cho HR.`}{" "}
+              Liên kết hết hạn ngày {fmtDate(result.expiresAt)}.
             </p>
             <div className="mt-3 flex items-center gap-2">
               <input

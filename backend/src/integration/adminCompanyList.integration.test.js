@@ -117,3 +117,15 @@ describe("GET /api/admin/companies — tình hình từng công ty", () => {
     assert.equal(cleared.body.company.website, "");
   });
 });
+
+describe("POST /api/admin/companies/:id/invites — gửi email lời mời", () => {
+  it("máy chủ chưa cấu hình mail: lời mời vẫn tạo, báo emailSent=false kèm liên kết để gửi tay", async () => {
+    const co = await Company.create({ name: "Epsilon", slug: `eps-${Date.now()}`, status: "active" });
+    const res = await api("POST", `/api/admin/companies/${co._id}/invites`, { email: "hr@eps.test" });
+    assert.equal(res.status, 201);
+    assert.equal(res.body.emailSent, false);
+    assert.match(res.body.emailError, /chưa cấu hình/);
+    assert.match(res.body.inviteUrl, /\/company-invite\/[a-f0-9]{64}$/);
+    assert.match(res.body.message, /gửi tay/);
+  });
+});
