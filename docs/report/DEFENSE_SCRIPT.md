@@ -244,10 +244,11 @@ Mỗi dòng là một vấn đề trong mục Context của đơn V4.
 
 ### B6. Ứng tuyển, Company Moderator xem đơn (C-05, CM-04, NFR-06), 1:00
 
-- **TK / URL:** C → `/jobs/:id` (Senior Frontend) → Ứng tuyển; HR-F → `/company/applications/:id`; C → chuông thông báo.
-- **Thao tác:** bấm ứng tuyển không tick đồng ý → bị chặn; tick, chọn CV Frontend → gửi. HR-F mở đơn: CV, thẻ năng lực, chỉ số với FPT (số câu đã trả lời, điểm từng tiêu chí), câu trả lời kèm điểm rubric → Shortlist. C thấy thông báo.
+- **TK / URL:** C → `/jobs/:id` (Senior Frontend) → Ứng tuyển; HR-F → `/company/applications` → `/company/applications/:id`; C → chuông thông báo.
+- **Thao tác:** bấm ứng tuyển không tick đồng ý → bị chặn; tick, chọn CV Frontend → gửi. HR-F mở danh sách đơn: đơn vừa nộp ở trạng thái mới, cạnh 4 đơn seed sẵn (Trần Minh Thư đã shortlist, Lê Quốc Bảo đã xem, Phạm Gia Hân bị từ chối kèm lý do, Võ Thành Đạt đã rút đơn nên chỉ còn tên). Mở đơn vừa nộp: CV, thẻ năng lực, chỉ số với FPT (số câu đã trả lời, điểm từng tiêu chí), câu trả lời kèm điểm rubric và trích dẫn → Shortlist. C thấy thông báo. Thời gian còn thì mở đơn của Thư và Hân để so điểm rubric cao và thấp.
 - **Lời nói:** "API ứng tuyển từ chối khi `consent` khác `true`; truy vấn phía công ty luôn kèm điều kiện `consent.given`. Đơn lưu snapshot hồ sơ tại lúc nộp, rút đơn thì snapshot bị ẩn, công ty chỉ thấy tên."
-- **Chỉ cho hội đồng:** thông báo lỗi khi thiếu đồng ý; trường chỉ số ứng viên–công ty trong đơn.
+- **Chỉ cho hội đồng:** thông báo lỗi khi thiếu đồng ý; trường chỉ số ứng viên–công ty trong đơn; đơn đã rút không còn CV hay điểm.
+- **Lời nói thêm (giá trị cho doanh nghiệp):** "Doanh nghiệp đóng góp câu hỏi và rubric; đổi lại mỗi đơn đến tay họ đã qua một vòng phỏng vấn sơ bộ chấm đúng tiêu chí của họ, có trích dẫn câu trả lời, nên HR xếp được đơn trước khi gọi phỏng vấn."
 - **Diagram:** Diagram 8 (ERD, quan hệ Application ↔ JobPost ↔ Company) nếu hội đồng hỏi.
 - **Dự phòng:** ứng viên đã nộp đơn job này từ lần demo trước thì dùng job VNG Fullstack.
 
