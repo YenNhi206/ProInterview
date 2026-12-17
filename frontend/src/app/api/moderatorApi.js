@@ -9,9 +9,11 @@ export const moderatorApi = {
   getPendingCourses: () => authedFetch("/api/moderator/courses/pending"),
   getPublishedCourses: (limit = 50) =>
     authedFetch(`/api/moderator/courses/published?limit=${encodeURIComponent(limit)}`),
-  approveCourse: (id) =>
+  /** `reviewVersion`: mã nội dung của bản đang xem (từ danh sách chờ duyệt); khác bản hiện tại → 409. */
+  approveCourse: (id, reviewVersion = "") =>
     authedFetch(`/api/moderator/courses/${id}/approve`, {
       method: "PATCH",
+      body: JSON.stringify(reviewVersion ? { reviewVersion } : {}),
     }),
   rejectCourse: (id, reason) =>
     authedFetch(`/api/moderator/courses/${id}/reject`, {

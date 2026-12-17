@@ -62,3 +62,75 @@ export async function getCourseArchiveEligibility(course, now = new Date()) {
 export async function removeArchivedCourseFromCarts(courseId) {
   await Cart.updateMany({ courseIds: courseId }, { $pull: { courseIds: courseId } });
 }
+
+/**
+ * Platform Moderator gỡ khóa (vd. vi phạm nội dung): hủy mọi đơn đang chờ thanh toán có khóa này, kể cả mã CK còn
+ * hạn — gỡ vi phạm không chờ 15 phút. Tiền về sau đó không khớp đơn nào (SePay `unmatched`) → Admin đối soát / hoàn.
+ * Đơn giỏ hàng hủy cả đơn (một QR cho cả đơn), các khóa khác trả lại giỏ. Báo người mua.
+ * Mentor tự gỡ thì không dùng hàm này: `getCourseArchiveEligibility` chặn khi còn giao dịch chờ.
+ */
+export async function voidPendingPurchasesForCourse(course) {
+  const { Payment } = await import("../models/Payment.js");
+  const { releaseCouponReservation } = await import("./couponService.js");
+  const { deliverNotification } = await import("./notificationDeliveryService.js");
+  const courseId = course._id;
+  const title = course.title || "khóa học";
+  const notice = (submitted) =>
+    `Khóa "${title}" vừa bị gỡ khỏi nền tảng nên đơn chờ thanh toán của bạn đã bị hủy.` +
+    (submitted ? " Bạn đã báo chuyển khoản: Admin sẽ đối soát và hoàn tiền." : " Nếu bạn đã chuyển tiền, vui lòng liên hệ hỗ trợ để được hoàn.");
+  let orders = 0;
+  let enrollments = 0;
+
+  const openOrders = await CartOrder.find({ "items.courseId": courseId, status: { $in: ["preparing", "pending"] } }).lean();
+  for (const o of openOrders) {
+    const voided = await CartOrder.findOneAndUpdate(
+      { _id: o._id, status: { $in: ["preparing", "pending"] } },
+      { $set: { status: "expired", active: false } },
+      { returnDocument: "after" },
+    ).lean();
+    if (!voided) continue;
+    orders += 1;
+    const enrollmentIds = (voided.items || []).map((i) => i.enrollmentId);
+    const submitted = await Payment.exists({
+      referenceId: { $in: enrollmentIds }, provider: "transfer", status: "pending", "providerResponse.submittedAt": { $exists: true, $ne: null },
+    });
+    if (voided.couponCode) await releaseCouponReservation(voided.couponCode, voided.userId, voided._id);
+    await Payment.updateMany(
+      { referenceId: { $in: enrollmentIds }, provider: "transfer", status: "pending" },
+      { $set: { status: "cancelled", failureReason: "course_archived" } },
+    );
+    await Enrollment.deleteMany({ cartOrderId: voided._id, paymentStatus: "pending" });
+    const others = (voided.items || []).map((i) => i.courseId).filter((id) => String(id) !== String(courseId));
+    if (others.length) {
+      await Cart.updateOne({ userId: voided.userId }, { $addToSet: { courseIds: { $each: others } } }, { upsert: true });
+    }
+    await deliverNotification(voided.userId, {
+      type: "system",
+      title: "Đơn hàng khóa học đã bị hủy",
+      body: `${notice(Boolean(submitted))}${others.length ? " Các khóa còn lại đã được trả về giỏ hàng." : ""}`,
+      metadata: { actionUrl: "/cart" },
+    }).catch(() => {});
+  }
+
+  const singles = await Enrollment.find({ courseId, cartOrderId: null, paymentStatus: "pending" }).lean();
+  for (const e of singles) {
+    const removed = await Enrollment.deleteOne({ _id: e._id, paymentStatus: "pending" });
+    if (removed.deletedCount !== 1) continue;
+    enrollments += 1;
+    const submitted = await Payment.exists({
+      referenceId: e._id, provider: "transfer", status: "pending", "providerResponse.submittedAt": { $exists: true, $ne: null },
+    });
+    await Payment.updateMany(
+      { referenceId: e._id, provider: "transfer", status: "pending" },
+      { $set: { status: "cancelled", failureReason: "course_archived" } },
+    );
+    if (e.couponCode) await releaseCouponReservation(e.couponCode, e.userId, e._id);
+    await deliverNotification(e.userId, {
+      type: "system",
+      title: "Đơn mua khóa học đã bị hủy",
+      body: notice(Boolean(submitted) || Boolean(e.transferSubmittedAt)),
+      metadata: { actionUrl: "/payment-history" },
+    }).catch(() => {});
+  }
+  return { orders, enrollments };
+}
