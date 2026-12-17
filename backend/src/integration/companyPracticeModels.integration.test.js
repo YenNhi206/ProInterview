@@ -127,12 +127,12 @@ describe("CompanyPractice: 1 gói đang chạy mỗi ứng viên mỗi job (CP-0
     assert.equal(await models.CompanyPractice.countDocuments(), 3);
   });
 
-  it("bắt buộc cvId và consent (Q11); default pending_payment, phí 30%", async () => {
+  it("bắt buộc cvId và consent (Q11); default pending_payment, phí 0% (công ty nhận 100%)", async () => {
     const { cvId, consent, ...rest } = practiceDoc();
     await assert.rejects(models.CompanyPractice.create(rest), /cvId|consent/);
     const row = await models.CompanyPractice.create(practiceDoc());
     assert.equal(row.status, "pending_payment");
-    assert.equal(row.platformFeeRate, 0.3);
+    assert.equal(row.platformFeeRate, 0);
     assert.deepEqual(row.consent.scope, ["name", "email", "cv", "round_results"]);
   });
 
@@ -258,17 +258,13 @@ describe("JobPost.practiceProgram: chỉ kiểm cấu trúc (CP-02)", () => {
 });
 
 describe("Company: phí và số dư cho gói luyện (CP-02)", () => {
-  it("default phí 30%, số dư 0, tài khoản nhận rỗng", async () => {
+  it("số dư 0, tài khoản nhận rỗng; không còn field phí riêng của công ty", async () => {
     const company = await models.Company.create({ name: "Công ty A", slug: `cong-ty-a-${Date.now()}` });
-    assert.equal(company.practiceFeeRate, 0.3);
+    assert.equal(company.practiceFeeRate, undefined);
     assert.deepEqual(
       { ...company.finance.toObject() },
       { availableBalance: 0, clearingBalance: 0, pendingBalance: 0, totalEarned: 0 },
     );
     assert.equal(company.payoutAccount.accountNumber, "");
-  });
-
-  it("practiceFeeRate trong khoảng 0–1", async () => {
-    await assert.rejects(models.Company.create({ name: "B", slug: `b-${Date.now()}`, practiceFeeRate: 1.5 }));
   });
 });

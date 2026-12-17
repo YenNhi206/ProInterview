@@ -127,7 +127,7 @@ describe("CP-15 toàn luồng: mua → trả → 3 vòng → xong → payout", (
     assert.deepEqual(done.body.practice.rounds.map((r) => r.outcome), ["passed", "not_passed", "passed"]);
 
     const fees = (await M.CompanyPracticeRound.find({ practiceId: practice.id }).lean()).reduce((s, r) => s + r.platformFee, 0);
-    assert.equal(fees, 450_000);
+    assert.equal(fees, 0, "nền tảng không thu phí gói luyện: công ty nhận 100%");
     let fin = (await M.Company.findById(mod.company._id).lean()).finance;
     assert.equal(fin.clearingBalance, PRICE - fees);
 
@@ -146,11 +146,22 @@ describe("CP-15 toàn luồng: mua → trả → 3 vòng → xong → payout", (
     assert.equal(fin.availableBalance, PRICE - fees - 1_000_000);
     assert.equal(fin.pendingBalance, 0);
 
-    // Doanh thu nền tảng = phí 3 vòng; không cộng trùng.
+    // Gói luyện: nền tảng không giữ phí, toàn bộ là phần công ty; không tính vào tiền trả mentor.
     const rev = await call(admin, "/api/admin/analytics/revenue?days=7");
     const src = rev.body.revenue.sources.find((s) => s.key === "company_practice");
     assert.ok(src.grossCollected >= PRICE);
-    assert.equal(src.platformRevenue + src.mentorNet, src.grossCollected);
+    assert.equal(src.platformRevenue, 0);
+    assert.equal(src.mentorNet, 0);
+    assert.equal(src.companyNet, src.grossCollected);
+    assert.equal(rev.body.revenue.totals.companyNet, src.companyNet);
+
+    // Trang tài chính admin: phần công ty tách riêng, không cộng vào "Chia mentor".
+    const fin2 = (await call(admin, "/api/admin/finance/platform-summary")).body.platformFinance;
+    assert.equal(fin2.companyPractice.mentorNet, 0);
+    assert.equal(fin2.companyPractice.companyNet, fin2.companyPractice.grossCollected);
+    assert.equal(fin2.totals.companyNet, fin2.companyPractice.companyNet);
+    const others = ["booking", "course", "subscription", "learningPath"].reduce((s, k) => s + fin2[k].mentorNet, 0);
+    assert.equal(fin2.totals.mentorNet, others);
   });
 });
 

@@ -20,7 +20,7 @@ before(async () => {
   await initPracticeFixtures();
   http = await startHttpServer((await import("../app.js")).createApp());
   call = makeCaller(http);
-  company = await newCompany({ practiceFeeRate: 0.25 });
+  company = await newCompany();
 });
 
 after(async () => {
@@ -29,7 +29,7 @@ after(async () => {
 });
 
 describe("CP-05 mua gói luyện", () => {
-  it("tạo gói pending_payment + 3 vòng locked; tổng share = T, vòng cuối nhận phần dư, phí theo practiceFeeRate", async () => {
+  it("tạo gói pending_payment + 3 vòng locked; tổng share = T, vòng cuối nhận phần dư, phí nền tảng 0 (công ty nhận 100%)", async () => {
     const job = await newPracticeJob(company);
     const { user, cv } = await newCandidate();
     const res = await buy(user, job._id, { cvId: String(cv._id), consent: true });
@@ -43,16 +43,29 @@ describe("CP-05 mua gói luyện", () => {
 
     const rounds = await M.CompanyPracticeRound.find({ practiceId: p.id }).sort({ order: 1 }).lean();
     assert.equal(rounds.reduce((s, r) => s + r.shareAmount, 0), 1_000_000);
-    assert.deepEqual(rounds.map((r) => r.platformFee), [83_333, 83_333, 83_334]);
+    assert.deepEqual(rounds.map((r) => r.platformFee), [0, 0, 0]);
     for (const r of rounds) {
       assert.equal(String(r.candidateId), String(user._id));
       assert.equal(String(r.jobPostId), String(job._id));
       assert.equal(String(r.companyId), String(company._id));
     }
     const doc = await M.CompanyPractice.findById(p.id).lean();
-    assert.equal(doc.platformFeeRate, 0.25);
+    assert.equal(doc.platformFeeRate, 0);
     assert.equal(doc.consent.given, true);
     assert.equal(doc.roundsSnapshot.length, 3);
+  });
+
+  it("công ty cũ còn practiceFeeRate 0.3 trong DB: gói mới vẫn phí 0, công ty nhận đủ giá gói", async () => {
+    const legacy = await newCompany();
+    await M.Company.collection.updateOne({ _id: legacy._id }, { $set: { practiceFeeRate: 0.3 } });
+    const job = await newPracticeJob(legacy);
+    const { user, cv } = await newCandidate();
+    const res = await buy(user, job._id, { cvId: String(cv._id), consent: true });
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    const rounds = await M.CompanyPracticeRound.find({ practiceId: res.body.practice.id }).lean();
+    assert.ok(rounds.every((r) => r.platformFee === 0));
+    assert.equal(rounds.reduce((s, r) => s + r.shareAmount - r.platformFee, 0), 1_000_000);
+    assert.equal((await M.CompanyPractice.findById(res.body.practice.id).lean()).platformFeeRate, 0);
   });
 
   it("thiếu / sai consent → 400, thiếu CV → 400, CV người khác → 404; không tạo gói", async () => {

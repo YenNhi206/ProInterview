@@ -128,10 +128,11 @@ function RevenueBySource({ revenue, days, onDaysChange, loading }) {
           <EmptyHint>{loading ? "Đang tải doanh thu…" : "Không tải được doanh thu."}</EmptyHint>
         ) : (
           <>
-            <div className={adminStatGrid4}>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
               <MiniStat label="Tổng đã thu" value={vnd(totals?.grossCollected)} />
               <MiniStat label="Nền tảng giữ" value={vnd(totals?.platformRevenue)} accent="text-violet-300 [html[data-workspace-theme=light]_&]:text-[#6d28d9]" />
               <MiniStat label="Trả mentor" value={vnd(totals?.mentorNet)} accent="text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]" />
+              <MiniStat label="Trả công ty" value={vnd(totals?.companyNet)} accent="text-sky-300 [html[data-workspace-theme=light]_&]:text-sky-700" />
               <MiniStat label="Giao dịch" value={totals?.count ?? 0} />
             </div>
             {(totals?.count ?? 0) === 0 ? (
