@@ -863,7 +863,7 @@ export const AdminController = {
         { grossCollected: 0, platformRevenue: 0, mentorNet: 0, count: 0 },
       );
 
-      // CP-06: gói luyện công ty thu trọn gói qua Payment `company_practice`; phần `mentorNet` ở đây là phần của công ty.
+      // CP-06: gói luyện công ty thu trọn gói qua Payment `company_practice`; phần sau phí là của công ty (`companyNet`), không cộng vào `mentorNet`.
       const practicePaymentRows = await Payment.find(COMPANY_PRACTICE_PAID_FILTER)
         .select("userId amount refundAmount referenceId referenceModel paidAt createdAt")
         .lean();
@@ -877,11 +877,11 @@ export const AdminController = {
         (acc, { gross, fee }) => {
           acc.grossCollected += gross;
           acc.platformRevenue += fee;
-          acc.mentorNet += gross - fee;
+          acc.companyNet += gross - fee;
           acc.count += 1;
           return acc;
         },
-        { grossCollected: 0, platformRevenue: 0, mentorNet: 0, count: 0 },
+        { grossCollected: 0, platformRevenue: 0, mentorNet: 0, companyNet: 0, count: 0 },
       );
 
       const paidCustomerIds = new Set();
@@ -894,7 +894,8 @@ export const AdminController = {
       const totals = {
         grossCollected: booking.grossCollected + course.grossCollected + subscription.grossCollected + learningPath.grossCollected + companyPractice.grossCollected,
         platformRevenue: booking.platformRevenue + course.platformRevenue + subscription.platformRevenue + learningPath.platformRevenue + companyPractice.platformRevenue,
-        mentorNet: booking.mentorNet + course.mentorNet + subscription.mentorNet + learningPath.mentorNet + companyPractice.mentorNet,
+        mentorNet: booking.mentorNet + course.mentorNet + subscription.mentorNet + learningPath.mentorNet,
+        companyNet: companyPractice.companyNet,
         paidCustomerCount: paidCustomerIds.size,
       };
 

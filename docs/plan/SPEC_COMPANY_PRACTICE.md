@@ -45,7 +45,7 @@ Nhóm đồng ý toàn bộ phương án dưới đây (Q2 theo góp ý: mọi v
 | Q3 | Trả tiền thế nào? | **Trọn gói** cả quy trình, 1 `paymentRef` | Giống quyết định 1 của Learning Path |
 | Q4 | Chia tiền từng vòng? | Như LP-09: `share_i = floor(T/n)`, vòng cuối nhận phần dư; phí nền tảng `round(share × rate)` | Dùng lại hàm chia tiền có sẵn |
 | Q5 | Doanh nghiệp có nhận tiền không? | **Có**: phần còn lại sau phí vào số dư của công ty (clearing 3 ngày rồi available); Company Moderator gửi yêu cầu rút, Admin duyệt và chuyển | Doanh nghiệp có động lực mở lịch; dùng lại luồng payout |
-| Q6 | Phí nền tảng? | Field `Company.practiceFeeRate`, mặc định **30%** như booking, Admin chỉnh được | Không thêm cấu hình mới ngoài 1 field |
+| Q6 | Phí nền tảng? | ~~Field `Company.practiceFeeRate`, mặc định **30%** như booking, Admin chỉnh được~~ → **thay ngày 17/12/2026: không thu phí, công ty nhận 100%** (DECISIONS.md) | Không thêm cấu hình mới ngoài 1 field |
 | Q7 | Ai đặt giá, có duyệt trước không? | Company Moderator đặt giá; **không duyệt trước**, Platform Moderator hậu kiểm khi bị báo cáo | Giống quyết định 8 (job post) |
 | Q8 | Vòng sau mở khi nào? | Khi vòng trước **có kết quả** (đạt hoặc không đạt). Không có học lại | Mục tiêu là trải nghiệm đủ quy trình; chặn khi trượt sẽ làm ứng viên mất tiền các vòng sau |
 | Q9 | Kết quả mỗi vòng gồm gì? | `passed`/`not_passed`, điểm theo **rubric đã duyệt của job** (nếu có), nhận xét, tên người phỏng vấn (text, không phải tài khoản) | Dùng lại `CompanyRubric`, không thêm actor |
