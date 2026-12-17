@@ -236,8 +236,9 @@ export function MentorLearningPathEditor() {
               )}
             </section>
 
-            {/* M-02 / LP-21: đánh giá đầu vào sau buổi 0đ. Lưu riêng, không đụng bản nháp đang sửa. */}
-            <AssessmentResultPanel
+            {/* M-02 / LP-21: đánh giá đầu vào sau buổi 0đ. Lưu riêng, không đụng bản nháp đang sửa.
+                Lộ trình đã khóa mà chưa ghi thì ẩn hẳn (không còn việc gì để làm ở mục này). */}
+            {(editable || path?.assessmentResult) && <AssessmentResultPanel
               key={path?.id || "new"}
               path={path}
               assessmentStatus={context.assessment?.status}
@@ -245,7 +246,7 @@ export function MentorLearningPathEditor() {
               framework={framework}
               hints={hints}
               onSaved={(learningPath) => setPath(learningPath)}
-            />
+            />}
 
             <section className="mr-panel lp-block" aria-labelledby="lp-goal-title">
               <div className="lp-block-heading"><div><span className="mr-eyebrow">Bước 1</span><h2 id="lp-goal-title">Mục tiêu và giá trọn gói</h2></div></div>
@@ -420,10 +421,11 @@ export function MentorLearningPathEditor() {
               {context.request?.description && <p className="lp-profile-need">{context.request.description}</p>}
               <dl className="mr-detail-dl">
                 <div><dt>Hình thức ban đầu</dt><dd>{TYPES[context.request?.sessionType] || "—"}</dd></div>
-                <div><dt>Buổi đánh giá 0đ</dt><dd>{context.assessment ? `${ASSESSMENT_STATUS[context.assessment.status] || context.assessment.status} · ${context.assessment.timeSlot} ${context.assessment.date}` : "Chưa hẹn"}</dd></div>
+                <div><dt>Buổi đánh giá 0đ</dt><dd>{context.assessment ? `${ASSESSMENT_STATUS[context.assessment.status] || context.assessment.status} · ${context.assessment.timeSlot} ${context.assessment.date}` : editable ? "Chưa hẹn" : "Không có"}</dd></div>
                 <div><dt>Tài liệu</dt><dd><FileText size={12} style={{ display: "inline", marginRight: 6 }} />{[context.request?.cvName, context.request?.jdName].filter(Boolean).join(" · ") || "—"}</dd></div>
               </dl>
-              {context.mentorshipRequestId && (!context.assessment || ["cancelled", "no_show"].includes(context.assessment.status)) && (
+              {/* Chỉ hẹn buổi 0đ khi lộ trình còn soạn được; lộ trình đã gửi / đang học thì không hẹn nữa. */}
+              {editable && context.mentorshipRequestId && (!context.assessment || ["cancelled", "no_show"].includes(context.assessment.status)) && (
                 <Link className="mr-primary lp-profile-link" to={`${requestLink}#buoi-danh-gia`}>Hẹn buổi đánh giá 0đ →</Link>
               )}
               <Link className="mr-text-button lp-profile-link" to={requestLink}>Xem yêu cầu và tải CV/JD →</Link>

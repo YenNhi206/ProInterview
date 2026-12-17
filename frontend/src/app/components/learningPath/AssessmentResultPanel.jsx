@@ -157,7 +157,7 @@ export function AssessmentResultPanel({ path, assessmentStatus, editable, framew
         </>
       ) : (
         <p className="lp-field-hint">
-          {editable ? "Ghi được sau khi buổi đánh giá 0đ hoàn thành." : "Mentor chưa ghi đánh giá đầu vào cho lộ trình này."}
+          Ghi được sau khi buổi đánh giá 0đ hoàn thành.
         </p>
       )}
     </section>
