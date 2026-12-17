@@ -168,4 +168,32 @@ describe("QA-05: Seed dữ liệu demo kịch bản 7 bước cho staging", () =
     assert.equal(doneItem.status, "resolved");
     assert.equal(doneItem.resolution.action, "finalize_session");
   });
+
+  it("lộ trình demo đủ liên kết như luồng thật: mentor mở được yêu cầu, có buổi 0đ, mốc đã gửi, booking từng buổi, ví không đổi", async () => {
+    const { requestActor, requestDTO } = await import("../services/mentorshipRequestsService.js");
+    const { learningPathDTO } = await import("../services/learningPathsService.js");
+    const Booking = mongoose.model("Booking");
+    const path = await LearningPath.findOne({}).lean();
+    const mentor = await Mentor.findById(path.mentorId).lean();
+    const actor = await requestActor(mentor.userId);
+
+    // Trước đây yêu cầu không có đề nghị của mentor → canRead từ chối, trang /mentor/requests/:id báo "Không tìm thấy yêu cầu".
+    const request = await mongoose.model("MentorshipRequest").findById(path.mentorshipRequestId).lean();
+    const dto = await requestDTO(request, actor);
+    assert.equal(dto.canDownload, true);
+    assert.equal(dto.learningPath?.id, String(path._id));
+    assert.equal(dto.assessment?.status, "completed");
+
+    const lp = await learningPathDTO(path._id);
+    assert.equal(lp.status, "active");
+    assert.ok(lp.proposedAt && lp.acceptedAt && lp.paidAt);
+    assert.equal(lp.assessment?.status, "completed");
+    const booked = lp.sessions.filter((s) => ["done", "scheduled"].includes(s.status));
+    assert.ok(booked.length > 0);
+    for (const s of booked) assert.equal(s.booking?.status, s.status === "done" ? "completed" : "confirmed", `buổi ${s.order}.${s.attempt}`);
+    // Chạy seed 2 lần: mỗi buổi đúng 1 booking.
+    assert.equal(await Booking.countDocuments({ learningPathId: path._id }), booked.length);
+    // Booking demo không cộng vào ví mentor.
+    assert.equal(await Booking.countDocuments({ mentorId: mentor._id, earningsClearAt: { $exists: true } }), 0);
+  });
 });
