@@ -106,7 +106,9 @@ describe("CP-07 HR xếp lịch, ứng viên xác nhận", () => {
     assert.equal(ok.body.round.timeSlot, "11:15");
     assert.ok(await M.Notification.exists({ userId: mod._id, type: "company_practice_round_confirmed" }));
     assert.equal((await respond(user, practiceId, rounds[0]._id, { accept: true })).status, 409, "đã chốt thì không trả lời lại");
-    assert.equal((await propose(practiceId, rounds[0]._id, { date: D3, timeSlot: "15:00" })).status, 409, "đã chốt thì không đổi qua API xếp lịch");
+    const noReason = await propose(practiceId, rounds[0]._id, { date: D3, timeSlot: "15:00" });
+    assert.equal(noReason.status, 400, "dời lịch đã chốt phải có lý do");
+    assert.match(noReason.body.error, /lý do dời lịch/);
   });
 
   it("ứng viên báo không tham gia phải có lý do; vòng về chờ xếp lịch, HR thấy lý do và xếp lại", async () => {
@@ -378,5 +380,66 @@ describe("Lịch sử vòng: lưu mọi mốc có thể tranh chấp, chặn ghi
     // Dời giờ hẹn (giả lập lịch mới), lần vào cũ không còn chặn.
     await M.CompanyPracticeRound.updateOne({ _id: p.rounds[0]._id }, { $set: localTime(-20) });
     assert.equal((await noShow(p, "candidate")).status, 200);
+  });
+});
+
+describe("Dời lịch vòng đã chốt; công ty vắng chỉ sau giờ bắt đầu", () => {
+  const noShow = (p, party) => call(mod, `/api/company/practices/${p.practiceId}/rounds/${p.rounds[0]._id}/no-show`, "POST", { party });
+  async function scheduledRound() {
+    const job = await jobWithSlots();
+    const p = await activePractice(job);
+    await propose(p.practiceId, p.rounds[0]._id, { date: D3, timeSlot: "09:00" });
+    assert.equal((await respond(p.user, p.practiceId, p.rounds[0]._id, { accept: true })).status, 200);
+    return p;
+  }
+
+  it("trước giờ bắt đầu: không ghi được công ty vắng, dời lịch kèm lý do → ứng viên xác nhận lại giờ mới", async () => {
+    const p = await scheduledRound();
+    const early = await noShow(p, "company");
+    assert.equal(early.status, 409);
+    assert.match(early.body.error, /Dời lịch/);
+
+    assert.equal((await propose(p.practiceId, p.rounds[0]._id, { date: D3, timeSlot: "09:00", note: "Trùng giờ cũ" })).status, 400, "giờ mới phải khác giờ đã chốt");
+    const moved = await propose(p.practiceId, p.rounds[0]._id, { date: D3, timeSlot: "10:00", note: "Người phỏng vấn có việc đột xuất" });
+    assert.equal(moved.status, 200, JSON.stringify(moved.body));
+    assert.equal(moved.body.round.status, "proposed");
+    assert.equal(moved.body.round.timeSlot, "10:00");
+    assert.equal(moved.body.round.movedByCompany, true);
+    assert.equal(moved.body.round.unansweredForfeits, false, "công ty dời lịch: ứng viên không trả lời thì không mất vòng");
+    const saved = await M.CompanyPracticeRound.findById(p.rounds[0]._id).lean();
+    assert.equal(saved.events.at(-1).type, "moved");
+    assert.match(saved.events.at(-1).detail, /09:00.*Người phỏng vấn có việc đột xuất/);
+    const note = await M.Notification.findOne({ userId: p.user._id, type: "company_practice_round_proposed" }).sort({ createdAt: -1 }).lean();
+    assert.equal(note.title, "Doanh nghiệp dời lịch vòng luyện");
+    assert.match(note.body, /Lý do: Người phỏng vấn có việc đột xuất/);
+
+    const ok = await respond(p.user, p.practiceId, p.rounds[0]._id, { accept: true });
+    assert.equal(ok.status, 200);
+    assert.equal(ok.body.round.status, "scheduled");
+    assert.equal(ok.body.round.movedByCompany, false);
+  });
+
+  it("ứng viên không trả lời lịch bị dời (dù gửi trước ≥ 24h) → vòng mở lại, không bị huỷ", async () => {
+    const p = await scheduledRound();
+    await propose(p.practiceId, p.rounds[0]._id, { date: D3, timeSlot: "19:00", note: "Đổi người phỏng vấn" });
+    await M.CompanyPracticeRound.updateOne(
+      { _id: p.rounds[0]._id },
+      { $set: { ...localTime(-1), proposedAt: new Date(Date.now() - 3 * 86_400_000) } },
+    );
+    assert.deepEqual(await roundsSvc.expireUnansweredProposals(), { expired: 0, reopened: 1 });
+    const saved = await M.CompanyPracticeRound.findById(p.rounds[0]._id).lean();
+    assert.equal(saved.status, "open");
+    assert.equal(saved.outcome, null);
+    assert.equal(saved.movedByCompany, false);
+  });
+
+  it("đã tới giờ bắt đầu: không dời lịch được; ghi công ty vắng được", async () => {
+    const job = await jobWithSlots();
+    const p = await activePractice(job);
+    await M.CompanyPracticeRound.updateOne({ _id: p.rounds[0]._id }, { $set: { status: "scheduled", ...localTime(-10) } });
+    const late = await propose(p.practiceId, p.rounds[0]._id, { date: D3, timeSlot: "10:00", note: "Muốn dời sau giờ" });
+    assert.equal(late.status, 409);
+    assert.match(late.body.error, /Công ty vắng/);
+    assert.equal((await noShow(p, "company")).status, 200);
   });
 });

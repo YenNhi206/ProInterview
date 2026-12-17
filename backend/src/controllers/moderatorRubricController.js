@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { CompanyRubric } from "../models/CompanyRubric.js";
 import { User } from "../models/User.js";
+import { JobPost } from "../models/JobPost.js";
 import { reviewRubric } from "../services/rubricReviewService.js";
 import { deliverNotification } from "../services/notificationDeliveryService.js";
 import { logger } from "../config/logger.js";
@@ -30,6 +31,23 @@ async function notifyCompany(rubric, { type, title, body }) {
       metadata: { rubricId: rubric._id, companyId: rubric.companyId, actionUrl: "/company/rubrics" },
     }).catch((err) => logger.warn("rubric_review_notify_failed", { rubricId: String(rubric._id), error: err?.message }));
   }
+}
+
+/**
+ * Bản mới thay bản cũ: tin (chưa đóng) và quy trình gói luyện đang gắn bản cũ chuyển sang bản mới. Nếu không,
+ * phỏng vấn AI bỏ câu doanh nghiệp của tin (chỉ lấy rubric `approved`) mà không ai biết.
+ * Gói luyện đã bán giữ rubric lúc mua (`CompanyPracticeRound.rubricId`).
+ */
+async function repointJobsToRubric(rubric, previousIds) {
+  if (!previousIds.length) return 0;
+  const jobScope = { companyId: rubric.companyId, status: { $in: ["draft", "published", "hidden"] } };
+  const jobs = await JobPost.updateMany({ ...jobScope, rubricId: { $in: previousIds } }, { $set: { rubricId: rubric._id } });
+  await JobPost.updateMany(
+    { ...jobScope, "practiceProgram.rounds.rubricId": { $in: previousIds } },
+    { $set: { "practiceProgram.rounds.$[r].rubricId": rubric._id } },
+    { arrayFilters: [{ "r.rubricId": { $in: previousIds } }] },
+  );
+  return jobs.modifiedCount ?? 0;
 }
 
 export const ModeratorRubricController = {
@@ -93,15 +111,18 @@ export const ModeratorRubricController = {
     );
     if (!rubric) return notReviewable(res, req.params.id);
 
-    await CompanyRubric.updateMany(
+    const previous = await CompanyRubric.find(
       { companyId: rubric.companyId, roleCategory: rubric.roleCategory, _id: { $ne: rubric._id }, status: "approved" },
-      { $set: { status: "archived" } },
-    );
+      { _id: 1 },
+    ).lean();
+    const previousIds = previous.map((r) => r._id);
+    await CompanyRubric.updateMany({ _id: { $in: previousIds }, status: "approved" }, { $set: { status: "archived" } });
+    const movedJobs = await repointJobsToRubric(rubric, previousIds);
 
     await notifyCompany(rubric, {
       type: "rubric_approved",
       title: "Rubric đã được duyệt",
-      body: `Rubric "${rubric.title}" đã được Platform Moderator duyệt và được dùng để chấm điểm.`,
+      body: `Rubric "${rubric.title}" đã được Platform Moderator duyệt và được dùng để chấm điểm.${movedJobs ? ` ${movedJobs} tin tuyển dụng đang gắn bản cũ đã chuyển sang bản này.` : ""}`,
     });
     return res.json({ success: true, message: "Đã phê duyệt rubric thành công.", rubric });
   },

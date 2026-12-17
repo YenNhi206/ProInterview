@@ -34,6 +34,7 @@ let ModerationItem;
 let InterviewSession;
 let InterviewScript;
 let Notification;
+let JobPost;
 let scriptService;
 let loadFresherScripts;
 let moderator;
@@ -51,6 +52,7 @@ before(async () => {
   ({ InterviewSession } = await import("../models/InterviewSession.js"));
   ({ InterviewScript } = await import("../models/InterviewScript.js"));
   ({ Notification } = await import("../models/Notification.js"));
+  ({ JobPost } = await import("../models/JobPost.js"));
   scriptService = await import("../services/interviewScriptService.js");
   ({ loadFresherScripts } = scriptService);
   await Promise.all([QuestionBank.init(), ModerationItem.init(), InterviewScript.syncIndexes()]);
@@ -114,6 +116,38 @@ describe("Rubric công ty: chỉ duyệt / từ chối bản chờ duyệt", () 
     assert.equal((await api(moderator, "POST", `/rubrics/${pending2._id}/reject`, { comment: "" })).status, 400);
     assert.equal((await api(moderator, "POST", `/rubrics/${pending2._id}/reject`, { comment: "Mức 3 và 4 trùng ý" })).status, 200);
     assert.ok(await Notification.exists({ userId: companyMod._id, type: "rubric_rejected" }));
+  });
+});
+
+describe("Rubric bản mới thay bản cũ ở tin tuyển dụng", () => {
+  it("tin chưa đóng và quy trình gói luyện gắn bản cũ chuyển sang bản mới; tin đã đóng giữ nguyên", async () => {
+    const company = await Company.create({ name: "Cty Đổi Rubric", slug: `cty-doi-rubric-${Date.now()}` });
+    await makeUser("company_moderator", { companyId: company._id });
+    const base = { companyId: company._id, roleCategory: "backend", criteria: [{ name: "Giao tiếp", shrmKey: "communication", weight: 100, levels: LEVELS }] };
+    const v1 = await CompanyRubric.create({ ...base, title: "v1", version: 1, status: "approved" });
+    const v2 = await CompanyRubric.create({ ...base, title: "v2", version: 2, status: "pending_review" });
+    const program = {
+      enabled: false,
+      price: 500000,
+      rounds: [
+        { order: 1, name: "HR", durationMinutes: 60, rubricId: null },
+        { order: 2, name: "Kỹ thuật", durationMinutes: 60, rubricId: v1._id },
+      ],
+    };
+    const job = (status) =>
+      JobPost.create({ companyId: company._id, title: `Tin ${status}`, roleCategory: "backend", level: "junior", status, rubricId: v1._id, practiceProgram: program });
+    const [open, hidden, closed] = await Promise.all([job("published"), job("hidden"), job("closed")]);
+
+    const res = await api(moderator, "POST", `/rubrics/${v2._id}/approve`, {});
+    assert.equal(res.status, 200);
+    for (const j of [open, hidden]) {
+      const doc = await JobPost.findById(j._id).lean();
+      assert.equal(String(doc.rubricId), String(v2._id));
+      assert.equal(doc.practiceProgram.rounds[0].rubricId, null);
+      assert.equal(String(doc.practiceProgram.rounds[1].rubricId), String(v2._id));
+    }
+    assert.equal(String((await JobPost.findById(closed._id).lean()).rubricId), String(v1._id));
+    assert.equal((await CompanyRubric.findById(v1._id)).status, "archived");
   });
 });
 

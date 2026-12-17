@@ -294,6 +294,10 @@ export async function recordRoundNoShow(companyId, userId, practiceId, roundId, 
   if (round.status !== "scheduled") throw httpError(409, "Chỉ ghi vắng mặt cho vòng đã đặt lịch và chưa có kết quả.");
   const party = String(body?.party ?? "");
   if (party === "company") {
+    // Trước giờ bắt đầu thì chưa phải "vắng": công ty không tham gia được thì dời lịch (POST .../schedule).
+    if (!isBookingAtOrPastStart(round)) {
+      throw httpError(409, "Chưa tới giờ bắt đầu vòng. Công ty bận thì dùng \"Dời lịch\" để chọn giờ khác.");
+    }
     // Người của công ty (HR hoặc khách) đã vào phòng đúng giờ hẹn này thì không phải "công ty vắng".
     const companyJoin = joinedCurrentSlot(round, ["company", "guest"]);
     if (companyJoin) {

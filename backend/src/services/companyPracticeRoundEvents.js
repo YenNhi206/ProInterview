@@ -16,6 +16,7 @@ export const ROUND_EVENT_LIMIT = 300;
 export const ROUND_EVENT_LABEL = {
   proposed: "HR xếp lịch",
   rescheduled: "HR đổi lịch",
+  moved: "HR dời lịch đã chốt",
   confirmed: "Ứng viên xác nhận tham gia",
   declined: "Ứng viên báo không tham gia",
   unanswered: "Ứng viên không trả lời trước giờ hẹn (vòng bị huỷ, không hoàn tiền)",

@@ -23,7 +23,7 @@ import mongoose from "mongoose";
 import { CompanyPractice } from "../models/CompanyPractice.js";
 import { CompanyPracticeRound } from "../models/CompanyPracticeRound.js";
 import { httpError } from "../utils/apiErrors.js";
-import { isBookingInLiveWindow, isBookingSlotInFuture, parseBookingEndMs, parseBookingStartMs } from "../utils/bookingSchedule.js";
+import { isBookingAtOrPastStart, isBookingInLiveWindow, isBookingSlotInFuture, parseBookingEndMs, parseBookingStartMs } from "../utils/bookingSchedule.js";
 import { afterRoundDone } from "./companyPracticeOutcomeService.js";
 import { candidateConflictMessage, findCandidateBookingConflict } from "./bookingConflictService.js";
 import { buildJaasMeetingLaunch, proInterviewJaasRoomSlug } from "./jaasService.js";
@@ -73,16 +73,33 @@ function cleanText(v, max) {
   return typeof v === "string" ? v.trim().slice(0, max) : "";
 }
 
-/** HR xếp (hoặc đổi) lịch một vòng: `open | proposed → proposed`, báo ứng viên (app + email). */
+/** Lý do tối thiểu khi dời lịch ứng viên đã xác nhận. */
+export const PRACTICE_MOVE_REASON_MIN = 5;
+
+/**
+ * HR xếp (hoặc đổi) lịch một vòng: `open | proposed → proposed`, báo ứng viên (app + email).
+ * Dời lịch đã chốt (`scheduled → proposed`): chỉ trước giờ bắt đầu, bắt buộc lý do (`note`); ứng viên xác nhận lại
+ * giờ mới, không trả lời thì vòng mở lại chứ không bị huỷ (`movedByCompany`).
+ */
 export async function proposeRoundSchedule(companyId, userId, practiceId, roundId, body = {}) {
   const { practice, round } = await loadRoundForCompany(companyId, practiceId, roundId);
   if (practice.status !== "active") throw httpError(409, "Gói luyện chưa được thanh toán hoặc đã kết thúc.");
   if (round.status === "locked") throw httpError(409, "Vòng này chưa mở. Ghi kết quả vòng trước rồi mới xếp lịch.");
-  if (!["open", "proposed"].includes(round.status)) throw httpError(409, "Vòng đã chốt lịch hoặc đã kết thúc.");
+  if (!["open", "proposed", "scheduled"].includes(round.status)) throw httpError(409, "Vòng đã kết thúc.");
 
   const date = String(body?.date ?? "").trim();
   const timeSlot = String(body?.timeSlot ?? "").trim();
   const note = cleanText(body?.note, 1000);
+  const isMove = round.status === "scheduled";
+  if (isMove) {
+    if (isBookingAtOrPastStart(round)) {
+      throw httpError(409, "Vòng đã tới giờ bắt đầu, không dời lịch được. Công ty không tham gia được thì ghi \"Công ty vắng\".");
+    }
+    if (note.length < PRACTICE_MOVE_REASON_MIN) {
+      throw httpError(400, `Nhập lý do dời lịch (ít nhất ${PRACTICE_MOVE_REASON_MIN} ký tự) để ứng viên biết.`);
+    }
+    if (round.date === date && round.timeSlot === timeSlot) throw httpError(400, "Chọn giờ mới khác giờ đã chốt.");
+  }
   if (!DATE_RE.test(date)) throw httpError(400, "Chọn ngày (dd/mm/yyyy).");
   if (!TIME_RE.test(timeSlot)) throw httpError(400, "Chọn giờ (HH:mm).");
   if (!isBookingSlotInFuture(date, timeSlot, Date.now() + PRACTICE_MIN_LEAD_MINUTES * 60_000)) {
@@ -101,21 +118,25 @@ export async function proposeRoundSchedule(companyId, userId, practiceId, roundI
   // Không lộ lịch riêng của ứng viên cho công ty (như MENTEE_BUSY_MESSAGE của mentor).
   if (conflict) throw httpError(409, "Ứng viên đã có lịch khác trùng giờ này. Chọn giờ khác.");
 
-  const isChange = round.status === "proposed";
+  const isChange = round.status !== "open";
+  // Đổi lại lịch đang chờ sau khi đã dời lịch chốt: vẫn tính là công ty dời.
+  const movedByCompany = isMove || (round.status === "proposed" && Boolean(round.movedByCompany));
   const updated = await CompanyPracticeRound.findOneAndUpdate(
-    { _id: round._id, status: round.status },
+    { _id: round._id, status: round.status, date: round.date, timeSlot: round.timeSlot },
     {
       $set: {
         status: "proposed", date, timeSlot, proposedAt: new Date(), proposedBy: userId, proposalNote: note,
-        scheduledAt: null, reminderSentAt: null, staleFlaggedAt: null,
+        scheduledAt: null, reminderSentAt: null, staleFlaggedAt: null, movedByCompany,
+        // Link khách gắn với giờ cũ.
+        ...(isMove ? { guestLink: {} } : {}),
       },
     },
     { new: true },
   ).lean();
   if (!updated) throw httpError(409, "Vòng vừa đổi trạng thái. Vui lòng tải lại trang.");
   await logRoundEvent(round._id, {
-    type: isChange ? "rescheduled" : "proposed", actorRole: "company", actorId: userId, actorName: await actorNameOf(userId),
-    date, timeSlot, detail: note,
+    type: isMove ? "moved" : isChange ? "rescheduled" : "proposed", actorRole: "company", actorId: userId, actorName: await actorNameOf(userId),
+    date, timeSlot, detail: isMove ? `Từ ${round.timeSlot} ${round.date}. Lý do: ${note}` : note,
   });
   await notifyCompanyPractice("proposed", { practice, round: updated, isChange }).catch(() => {});
   return roundDTO(updated);
@@ -143,7 +164,7 @@ export async function respondRoundSchedule(userId, practiceId, roundId, body = {
     try {
       updated = await CompanyPracticeRound.findOneAndUpdate(
         { _id: round._id, status: "proposed", ...when },
-        { $set: { status: "scheduled", scheduledAt: new Date(), staleFlaggedAt: null } },
+        { $set: { status: "scheduled", scheduledAt: new Date(), staleFlaggedAt: null, movedByCompany: false } },
         { new: true },
       ).lean();
     } catch (err) {
@@ -163,7 +184,7 @@ export async function respondRoundSchedule(userId, practiceId, roundId, body = {
     { _id: round._id, status: "proposed", ...when },
     {
       // Giữ `proposalNote` để HR xếp lại không phải gõ lại; giờ cũ nằm ở `declines[]`.
-      $set: { status: "open", date: "", timeSlot: "", proposedAt: null },
+      $set: { status: "open", date: "", timeSlot: "", proposedAt: null, movedByCompany: false },
       $push: { declines: { ...when, reason, at: new Date() } },
     },
     { new: true },
@@ -193,7 +214,7 @@ export async function expireUnansweredProposals(now = Date.now()) {
     if (!proposalForfeitsIfUnanswered(round)) {
       const back = await CompanyPracticeRound.findOneAndUpdate(
         { _id: round._id, status: "proposed", ...when },
-        { $set: { status: "open", date: "", timeSlot: "", proposedAt: null, reminderSentAt: null, staleFlaggedAt: null } },
+        { $set: { status: "open", date: "", timeSlot: "", proposedAt: null, reminderSentAt: null, staleFlaggedAt: null, movedByCompany: false } },
         { new: true },
       ).lean();
       if (!back) continue;

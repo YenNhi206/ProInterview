@@ -283,12 +283,20 @@ describe("CO-05 — sửa câu", () => {
     assert.equal(res.body.question.textHash, hashQuestionText("Câu đã sửa?"));
   });
 
-  it("sửa không đổi chữ thì giữ trạng thái approved", async () => {
+  it("đổi năng lực của câu đã duyệt thì chờ Platform Moderator duyệt lại; chỉ đổi tin gắn kèm thì giữ approved", async () => {
     const q = await seedQuestion("Câu giữ nguyên?", { status: "approved" });
     const res = await call("PATCH", `/questions/${q._id}`, { competencyId: "communication" });
     assert.equal(res.status, 200);
-    assert.equal(res.body.question.status, "approved");
+    assert.equal(res.body.question.status, "pending_platform_review");
     assert.equal(res.body.question.competencyId, "communication");
+
+    const kept = await seedQuestion("Câu chỉ bỏ gắn tin?", { status: "approved" });
+    const unlinked = await call("PATCH", `/questions/${kept._id}`, { jobPostId: null });
+    assert.equal(unlinked.status, 200);
+    assert.equal(unlinked.body.question.status, "approved");
+
+    const long = await call("PATCH", `/questions/${kept._id}`, { text: "x".repeat(1001) });
+    assert.equal(long.status, 400);
   });
 
   it("đổi chữ trùng câu khác của công ty → 409, không lưu", async () => {
