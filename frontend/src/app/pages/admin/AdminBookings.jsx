@@ -6,7 +6,6 @@ import {
   User,
   CheckCircle,
   XCircle,
-  RefreshCw,
   Eye,
   MoreHorizontal,
   Banknote,
@@ -22,6 +21,7 @@ import { AdminFilterSelect, AdminListFilterBar } from "../../components/admin/Ad
 
 import { formatVnd } from "../../utils/shared/formatVnd.js";
 import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
+import { RefreshIconButton } from "../../components/shared/RefreshIconButton.jsx";
 
 function vnd(n) {
   return formatVnd(n);
@@ -294,15 +294,7 @@ export function AdminBookings() {
             <Camera className="h-4 w-4" />
             Check-in mentor
           </Link>
-          <button
-            type="button"
-            onClick={() => void loadBookings()}
-            disabled={loading}
-            className="inline-flex items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.04] [html[data-workspace-theme=light]_&]:border-slate-200 [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:text-slate-700 [html[data-workspace-theme=light]_&]:hover:bg-slate-50 px-4 py-3 text-[10px] font-black uppercase tracking-wider text-slate-200 hover:border-white/20 hover:bg-white/[0.08] hover:text-white disabled:opacity-50 transition"
-          >
-            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-            Làm mới
-          </button>
+          <RefreshIconButton onClick={() => void loadBookings()} loading={loading} />
           <button
             type="button"
             onClick={() => setNormalizeModalOpen(true)}

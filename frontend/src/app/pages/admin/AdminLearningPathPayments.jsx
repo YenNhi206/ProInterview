@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlarmClock, Ban, CheckCircle2, Clock, RefreshCw, Route, Search, Send, Undo2, User } from "lucide-react";
+import { AlarmClock, Ban, CheckCircle2, Clock, Route, Search, Send, Undo2, User } from "lucide-react";
 import { motion } from "motion/react";
 import { tryApi } from "../../utils/shared/apiToast.js";
 import { adminApi } from "../../api/adminApi.js";
@@ -7,6 +7,7 @@ import { AdminSepayOverrideAction } from "../../components/admin/AdminSepayOverr
 import { StatusPill } from "../../components/admin/AdminStatusPill.jsx";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
 import { ACTION_BTN } from "../../utils/shared/actionButtons.js";
+import { RefreshIconButton } from "../../components/shared/RefreshIconButton.jsx";
 
 /**
  * LP-11: đối soát chuyển khoản lộ trình học (trả trọn gói, Payment `learning_path`).
@@ -112,15 +113,7 @@ export function AdminLearningPathPayments() {
           </p>
         </div>
         <div className="flex w-full min-w-0 flex-wrap items-center gap-3 sm:w-auto sm:justify-end">
-          <button
-            type="button"
-            onClick={() => void load(activeTab)}
-            disabled={loading}
-            className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-[10px] font-black uppercase tracking-wider text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-          >
-            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-            Làm mới
-          </button>
+          <RefreshIconButton onClick={() => void load(activeTab)} loading={loading} />
           <div className="relative min-w-0 flex-1 sm:w-72 sm:flex-none">
             <Search className="absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-slate-400" />
             <input

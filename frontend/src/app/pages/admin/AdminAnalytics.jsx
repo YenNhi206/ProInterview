@@ -22,7 +22,6 @@ import {
   adminGlassTable,
   adminHeaderRow,
   adminPageWrap,
-  adminRefreshBtn,
   adminStatGrid3,
   adminStatGrid4,
   adminStatLabel,
@@ -37,6 +36,7 @@ import { tryApi } from "../../utils/shared/apiToast.js";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
 import { formatDurationMs, labelRoute } from "../../utils/analytics/analyticsLabels.js";
 import { formatUsd, summarizeAiCost } from "../../utils/admin/aiCostSummary.js";
+import { RefreshIconButton } from "../../components/shared/RefreshIconButton.jsx";
 
 function vnd(n) {
   return formatVnd(n);
@@ -526,10 +526,7 @@ export function AdminAnalytics() {
           subtitle="Tổng quan người dùng, lịch hẹn, nội dung và hành trình trên ProInterview (7 ngày gần nhất)."
         />
         <div className={adminToolbar}>
-          <button type="button" onClick={() => void loadAll()} disabled={loading} className={adminRefreshBtn}>
-            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-            Làm mới
-          </button>
+          <RefreshIconButton onClick={() => void loadAll()} loading={loading} />
         </div>
       </motion.div>
 

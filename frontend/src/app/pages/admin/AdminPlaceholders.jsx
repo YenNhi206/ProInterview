@@ -16,7 +16,6 @@ import {
   Copy,
   Crown,
   Eye,
-  RefreshCw,
   Search,
   Wallet,
   XCircle,
@@ -35,6 +34,7 @@ import { AnimatePresence, motion } from "motion/react";
 
 import { formatVnd } from "../../utils/shared/formatVnd.js";
 import { roleLabel } from "../../utils/auth/roleLabels.js";
+import { RefreshIconButton } from "../../components/shared/RefreshIconButton.jsx";
 
 function vnd(amount) {
   return formatVnd(amount);
@@ -285,15 +285,7 @@ export function AdminFinance() {
             <span className="admin-title-accent text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">Tài chính</span> — Tổng quan
           </h2>
         </div>
-        <button
-          type="button"
-          onClick={() => void loadAll()}
-          disabled={loading}
-          className="inline-flex shrink-0 items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-[10px] font-black uppercase tracking-wider text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-        >
-          <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-          Làm mới
-        </button>
+        <RefreshIconButton onClick={() => void loadAll()} loading={loading} />
       </motion.div>
 
       <div className="flex flex-wrap gap-2">
@@ -680,15 +672,7 @@ export function AdminTransactions() {
           </h2>
         </div>
         <div className="flex w-full min-w-0 flex-wrap items-center gap-3 sm:w-auto sm:justify-end">
-          <button
-            type="button"
-            onClick={() => void loadAll()}
-            disabled={loading}
-            className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-[10px] font-black uppercase tracking-wider text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-          >
-            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-            Làm mới
-          </button>
+          <RefreshIconButton onClick={() => void loadAll()} loading={loading} />
           <div className="relative min-w-0 flex-1 sm:flex-none sm:w-72">
             <Search className="absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-slate-400" />
             <input
@@ -1018,15 +1002,7 @@ export function AdminPayouts() {
           </h2>
         </div>
         <div className="flex w-full min-w-0 flex-wrap items-center gap-3 sm:w-auto sm:justify-end">
-          <button
-            type="button"
-            onClick={() => void loadRows()}
-            disabled={loading}
-            className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-[10px] font-black uppercase tracking-wider text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-          >
-            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-            Làm mới
-          </button>
+          <RefreshIconButton onClick={() => void loadRows()} loading={loading} />
           <div className="relative min-w-0 flex-1 sm:flex-none sm:w-72">
             <Search className="absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-slate-400" />
             <input

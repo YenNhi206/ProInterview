@@ -1,4 +1,5 @@
-import { RefreshCw, Search } from "lucide-react";
+import { Search } from "lucide-react";
+import { RefreshIconButton } from "../shared/RefreshIconButton.jsx";
 
 /** Layout & typography thống nhất admin (Lexend, dark luxury glassmorphism). */
 export const adminPageKicker =
@@ -30,9 +31,6 @@ export const adminHeaderRow =
 
 export const adminToolbar =
   "flex w-full min-w-0 flex-wrap items-center gap-3 sm:w-auto sm:justify-end";
-
-export const adminRefreshBtn =
-  "inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.05] [html[data-workspace-theme=light]_&]:border-slate-200 [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:text-slate-700 [html[data-workspace-theme=light]_&]:hover:bg-slate-50 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-slate-200 hover:bg-white/10 hover:text-white transition-all disabled:opacity-50";
 
 export const adminSearchWrap = "relative min-w-0 flex-1 sm:flex-none sm:w-72";
 
@@ -70,10 +68,7 @@ export function AdminPageHeader({ kicker, title, subtitle, children, className =
 export function AdminPageToolbar({ loading, onRefresh, searchTerm, onSearchChange, searchPlaceholder }) {
   return (
     <div className={adminToolbar}>
-      <button type="button" onClick={onRefresh} disabled={loading} className={adminRefreshBtn}>
-        <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-        Làm mới
-      </button>
+      <RefreshIconButton onClick={onRefresh} loading={loading} />
       <div className={adminSearchWrap}>
         <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
         <input
