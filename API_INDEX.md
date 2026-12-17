@@ -352,9 +352,9 @@ Routers mount: `/api/auth`, `/api/mentors`, `/api/bookings`, `/api/plans`, `/api
 | GET | `/api/admin/users` | Danh sách user — mỗi item có `isOnline`, `lastSeenAt` |
 | GET | `/api/admin/users/:id` | Chi tiết user + `stats.bookingsCount`, `stats.enrollmentsCount`, `isOnline`, `lastSeenAt` |
 | PATCH | `/api/admin/users/:id/status` | Khóa / mở — body `{ isActive: boolean }` |
-| GET | `/api/admin/mentors` | Danh sách mentor — `isOnline`, `lastSeenAt` (từ `userId`) |
-| GET | `/api/admin/mentors/:id` | Chi tiết mentor + `stats.sessionsCount`, `isOnline`, `lastSeenAt` |
-| PATCH | `/api/admin/mentors/:id/status` | Bật / tắt mentor |
+| GET | `/api/admin/mentors` | Danh sách mentor — `isOnline`, `lastSeenAt` (từ `userId`), `upcomingBookings` (số buổi `pending`/`confirmed`/`in_progress` chưa kết thúc) |
+| GET | `/api/admin/mentors/:id` | Chi tiết mentor + `stats.sessionsCount`, `isOnline`, `lastSeenAt`, `upcomingBookings` |
+| PATCH | `/api/admin/mentors/:id/status` | Bật / tắt mentor — body `{ isActive, reason }`; khóa (`isActive: false`) bắt buộc `reason` (≤ 500 ký tự, thiếu → 400), mentor nhận thông báo kèm lý do; trả `upcomingBookings` (khóa không tự hủy / hoàn tiền các buổi này). Mở lại mentor đã duyệt gửi thông báo "Tài khoản cố vấn đã được mở lại" |
 | PATCH | `/api/admin/mentors/:id/reject` | Từ chối đơn đăng ký mentor — body `{ reason? }` |
 | PATCH | `/api/admin/mentors/:id/commission` | Cập nhật hoa hồng mentor |
 | POST | `/api/admin/mentors/:id/approve-price` | Duyệt `pendingPricePerHour`: đổi `pricePerHour` **và** `sessionTypes[].price` (tỉ lệ theo thời lượng; booking tính tiền theo `sessionTypes`) |

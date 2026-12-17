@@ -5,10 +5,11 @@ export const adminApi = {
   getStats: () => authedFetch("/api/admin/stats"),
   getMentors: () => authedFetch("/api/admin/mentors"),
   getMentorById: (id) => authedFetch(`/api/admin/mentors/${encodeURIComponent(id)}`),
-  updateMentorStatus: (id, isActive) =>
+  /** Khóa (`isActive: false`) bắt buộc `reason`; cố vấn nhận thông báo kèm lý do. */
+  updateMentorStatus: (id, isActive, reason = "") =>
     authedFetch(`/api/admin/mentors/${id}/status`, {
       method: "PATCH",
-      body: JSON.stringify({ isActive }),
+      body: JSON.stringify(isActive ? { isActive } : { isActive, reason }),
     }),
   rejectMentorApplication: (id, reason) =>
     authedFetch(`/api/admin/mentors/${id}/reject`, {

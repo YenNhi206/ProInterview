@@ -26,6 +26,8 @@ import { adminApi } from "../../api/adminApi.js";
 import { tryApi } from "../../utils/shared/apiToast.js";
 import { avatarSrc } from "../../utils/shared/mediaUrl.js";
 import { UserOnlineStatus } from "../../components/admin/UserOnlineStatus.jsx";
+import { MentorLockDialog } from "../../components/admin/MentorLockDialog.jsx";
+import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 
 import { formatVnd } from "../../utils/shared/formatVnd.js";
 import { roleLabel } from "../../utils/auth/roleLabels.js";
@@ -83,6 +85,7 @@ export function AdminMentorDetail() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [lockOpen, setLockOpen] = useState(false);
   const [commissionBusy, setCommissionBusy] = useState(false);
   const [priceBusy, setPriceBusy] = useState(false);
   const [bookingFeePct, setBookingFeePct] = useState("");
@@ -126,15 +129,26 @@ export function AdminMentorDetail() {
 
   const toggleActive = async () => {
     if (!mentor) return;
+    // Khóa cần lý do và cảnh báo lịch hẹn còn lại: dùng hộp khóa riêng.
+    if (mentor.isActive) {
+      setLockOpen(true);
+      return;
+    }
+    const ok = await confirmDialog({
+      title: `Mở khóa ${mentor.userId?.name || "cố vấn"}?`,
+      message: "Cố vấn vào lại được khu vực Mentor, hồ sơ hiện lại trên trang công khai và nhận lịch mới. Cố vấn sẽ nhận thông báo.",
+      confirmLabel: "Mở khóa",
+      tone: "primary",
+    });
+    if (!ok) return;
     setBusy(true);
-    const next = !mentor.isActive;
-    const res = await tryApi(() => adminApi.updateMentorStatus(mentor._id, next), {
+    const res = await tryApi(() => adminApi.updateMentorStatus(mentor._id, true), {
       fallback: "Không cập nhật được trạng thái.",
-      successMessage: next ? "Đã kích hoạt cố vấn" : "Đã khóa cố vấn",
+      successMessage: "Đã mở khóa cố vấn",
     });
     setBusy(false);
     if (res.success) {
-      setMentor({ ...mentor, isActive: next, isVerified: next ? true : mentor.isVerified });
+      setMentor({ ...mentor, isActive: true, isVerified: true });
     }
   };
 
@@ -284,7 +298,7 @@ export function AdminMentorDetail() {
                   ) : (
                     <>
                       <Unlock className="h-4 w-4" />
-                      Kích hoạt
+                      Mở khóa
                     </>
                   )}
                 </button>
@@ -484,6 +498,16 @@ export function AdminMentorDetail() {
           </motion.div>
         </>
       )}
+      {lockOpen && mentor ? (
+        <MentorLockDialog
+          mentor={mentor}
+          onClose={() => setLockOpen(false)}
+          onLocked={() => {
+            setLockOpen(false);
+            setMentor({ ...mentor, isActive: false });
+          }}
+        />
+      ) : null}
     </div>
   );
 }
