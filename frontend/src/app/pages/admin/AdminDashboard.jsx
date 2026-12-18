@@ -16,7 +16,6 @@ import {
   Scale,
   Send,
   Sparkles,
-  TrendingUp,
   UserPlus,
   Users,
 } from "lucide-react";
@@ -24,7 +23,7 @@ import { adminApi } from "../../api/adminApi.js";
 import { tryApi } from "../../utils/shared/apiToast.js";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
 import { getUser } from "../../utils/auth/auth.js";
-import { AppSelect } from "../../components/ui/AppSelect.jsx";
+import { RevenueTicker } from "../../components/admin/RevenueTicker.jsx";
 import { RefreshIconButton } from "../../components/shared/RefreshIconButton.jsx";
 import { AdminPageHeader, adminHeaderRow, adminPageWrap } from "../../components/admin/AdminPageShell.jsx";
 
@@ -71,13 +70,10 @@ function CountUp({ value, format = (n) => String(Math.round(n)) }) {
   return format(display);
 }
 
-const vnd = (n) => formatVnd(Math.round(n));
 
 function Skeleton({ className = "" }) {
   return <span className={`block animate-pulse rounded-md bg-white/10 ${LIGHT}:bg-slate-200 ${className}`} />;
 }
-
-const MONTHS = Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1).padStart(2, "0"), label: `Tháng ${i + 1}` }));
 
 /**
  * Việc đang chờ admin, theo thứ tự ưu tiên (tiền của người dùng trước).
@@ -154,42 +150,6 @@ function TodoSkeleton() {
   );
 }
 
-function MoneyCard({ label, value, hint, accent, loading, icon: Icon }) {
-  return (
-    <motion.div
-      variants={itemVariants}
-      whileHover={{ y: -3 }}
-      transition={{ type: "spring", stiffness: 320, damping: 26 }}
-      className={`group relative min-w-0 overflow-hidden p-5 ${PANEL}`}
-      style={accent ? { borderColor: "rgba(147, 247, 43, 0.35)" } : undefined}
-    >
-      {accent ? (
-        <span
-          aria-hidden
-          className="pointer-events-none absolute -right-10 -top-10 size-40 rounded-full transition-transform duration-500 group-hover:scale-125"
-          style={{ background: "radial-gradient(circle, rgba(147, 247, 43, 0.22), transparent 70%)" }}
-        />
-      ) : null}
-      <div className="relative mb-2 flex items-center justify-between gap-2">
-        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</p>
-        {Icon ? <Icon size={15} className={accent ? LIME_TEXT : TEXT_MUTED} aria-hidden /> : null}
-      </div>
-      {loading ? (
-        <Skeleton className="relative my-1 h-7 w-3/4" />
-      ) : (
-        <p className={`relative truncate text-xl font-extrabold tabular-nums tracking-tight sm:text-2xl ${accent ? LIME_TEXT : TEXT_STRONG}`} title={formatVnd(value)}>
-          <CountUp value={value} format={vnd} />
-        </p>
-      )}
-      {hint ? <p className={`relative mt-1 truncate text-xs ${TEXT_MUTED}`}>{hint}</p> : null}
-      <span
-        aria-hidden
-        className={`absolute inset-x-0 bottom-0 h-0.5 origin-left scale-x-0 transition-transform duration-500 group-hover:scale-x-100 ${accent ? "bg-[#93f72b]" : `bg-violet-400 ${LIGHT}:bg-[#6d28d9]`}`}
-      />
-    </motion.div>
-  );
-}
-
 function ScaleItem({ label, value, icon: Icon }) {
   return (
     <motion.div
@@ -215,12 +175,8 @@ function ScaleItem({ label, value, icon: Icon }) {
 
 export function AdminDashboard() {
   const name = getUser()?.name || "Admin";
-  const currentMonth = new Date().toISOString().slice(0, 7);
   const [overview, setOverview] = useState(null);
   const [loadingOverview, setLoadingOverview] = useState(true);
-  const [month, setMonth] = useState(currentMonth);
-  const [finance, setFinance] = useState(null);
-  const [loadingFinance, setLoadingFinance] = useState(true);
 
   const loadOverview = useCallback(async () => {
     setLoadingOverview(true);
@@ -230,30 +186,10 @@ export function AdminDashboard() {
   }, []);
   useEffect(() => { void loadOverview(); }, [loadOverview]);
 
-  useEffect(() => {
-    let cancelled = false;
-    setLoadingFinance(true);
-    tryApi(() => adminApi.getPlatformFinanceSummary({ month }), { fallback: "Không tải được doanh thu." }).then((res) => {
-      if (cancelled) return;
-      setFinance(res.success ? res.platformFinance || null : null);
-      setLoadingFinance(false);
-    });
-    return () => { cancelled = true; };
-  }, [month]);
-
   const todo = overview?.todo;
   const items = todo ? TODO_ITEMS.map((item) => ({ ...item, ...item.value(todo) })) : [];
   const pendingTotal = items.filter((i) => i.count > 0).length;
-  const t = finance?.totals;
   const today = new Date().toLocaleDateString("vi-VN", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-
-  const year = month ? month.slice(0, 4) : currentMonth.slice(0, 4);
-  const monthPart = month ? month.slice(5, 7) : currentMonth.slice(5, 7);
-  const years = Array.from({ length: 4 }, (_, i) => String(Number(currentMonth.slice(0, 4)) - i));
-  const setMonthParts = (y, m) => {
-    const maxM = y === currentMonth.slice(0, 4) ? currentMonth.slice(5, 7) : "12";
-    setMonth(`${y}-${m > maxM ? maxM : m}`);
-  };
 
   return (
     <div className={adminPageWrap}>
@@ -291,40 +227,8 @@ export function AdminDashboard() {
         )}
       </motion.section>
 
-      <motion.section {...sectionMotion(0.16)} className={`${PANEL} space-y-4 p-5`}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className={`text-base font-black ${TEXT_STRONG}`}>Doanh thu</h2>
-          <div className="flex flex-wrap items-center gap-2">
-            {month && (
-              <>
-                <div className="w-32">
-                  <AppSelect size="sm" value={monthPart} onValueChange={(m) => setMonthParts(year, m)}
-                    options={MONTHS.map((m) => ({ ...m, disabled: year === currentMonth.slice(0, 4) && m.value > currentMonth.slice(5, 7) }))} />
-                </div>
-                <div className="w-24">
-                  <AppSelect size="sm" value={year} onValueChange={(y) => setMonthParts(y, monthPart)} options={years.map((y) => ({ value: y, label: y }))} />
-                </div>
-              </>
-            )}
-            <div className="w-40">
-              <AppSelect
-                size="sm"
-                value={month ? "month" : "all"}
-                onValueChange={(v) => setMonth(v === "all" ? "" : currentMonth)}
-                options={[{ value: "month", label: "Theo tháng" }, { value: "all", label: "Mọi thời gian" }]}
-              />
-            </div>
-          </div>
-        </div>
-        <motion.div variants={listVariants} initial="hidden" animate="show" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <MoneyCard label="Tổng thu" icon={Banknote} loading={loadingFinance} value={t?.grossCollected || 0} hint={loadingFinance ? "" : `${t?.paidCustomerCount ?? 0} khách trả phí`} />
-          <MoneyCard label="Chia cố vấn" icon={GraduationCap} loading={loadingFinance} value={t?.mentorNet || 0} />
-          <MoneyCard label="Trả công ty" icon={Building2} loading={loadingFinance} value={t?.companyNet || 0} />
-          <MoneyCard label="Lợi nhuận nền tảng" icon={TrendingUp} loading={loadingFinance} value={t?.platformRevenue || 0} accent />
-        </motion.div>
-        <Link to="/admin/analytics" className={`group inline-flex items-center gap-1 text-xs font-semibold ${VIOLET_TEXT}`}>
-          Doanh thu theo nguồn <ArrowRight size={12} className="transition-transform duration-300 group-hover:translate-x-1" aria-hidden />
-        </Link>
+      <motion.section {...sectionMotion(0.16)} className={`${PANEL} p-5`}>
+        <RevenueTicker CountUp={CountUp} />
       </motion.section>
 
       <motion.section {...sectionMotion(0.24)} className="space-y-3">
