@@ -248,6 +248,7 @@ erDiagram
         date paidAt
         date completedAt
         date cancelledAt
+        date reminderSentAt "nhắc mentee 48 giờ, null khi gửi lại / chấp nhận"
     }
     LEARNING_PATH_SESSION {
         ObjectId _id PK

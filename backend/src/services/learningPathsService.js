@@ -389,7 +389,7 @@ export async function proposeLearningPath(actor, pathId) {
   const updated = await LearningPath.findOneAndUpdate(
     { _id: path._id, status: path.status, version: path.version },
     {
-      $set: { status: "proposed", proposedAt: now, platformFeeRate: rate, assessmentBookingId: assessmentId, jobSnapshot },
+      $set: { status: "proposed", proposedAt: now, reminderSentAt: null, platformFeeRate: rate, assessmentBookingId: assessmentId, jobSnapshot },
       ...(isResubmit ? { $inc: { version: 1 } } : {}),
     },
     { returnDocument: "after" },
@@ -454,7 +454,7 @@ export async function acceptLearningPath(actor, pathId, body) {
   }
   const updated = await LearningPath.findOneAndUpdate(
     { _id: path._id, status: "proposed", version: path.version },
-    { $set: { status: "pending_payment", acceptedAt: new Date() } },
+    { $set: { status: "pending_payment", acceptedAt: new Date(), reminderSentAt: null } },
     { returnDocument: "after" },
   ).lean();
   if (!updated) throw httpError(409, "Lộ trình vừa đổi trạng thái. Vui lòng tải lại trang.");

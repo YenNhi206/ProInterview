@@ -326,6 +326,7 @@ stateDiagram-v2
     selected --> closed : Job stale sweep<br/>[một buổi, qua giờ đề xuất cuối, chưa đặt buổi]
     assessing --> closed : Ứng viên đóng (hủy buổi 0đ chưa diễn ra)
     path_proposed --> closed : Ứng viên đóng (hủy lộ trình chưa thanh toán)
+    path_proposed --> closed : Job: lộ trình tự hủy sau 7 ngày mentee không phản hồi
     selected --> assessing : Nhu cầu lộ trình: Mentor được chọn<br/>tạo buổi đánh giá 0đ (accept-assessment, LP-05)
     assessing --> assessing : Buổi 0đ bị hủy / vắng → Mentor hẹn lại
     assessing --> path_proposed : Mentor gửi lộ trình (LP-07)
@@ -417,6 +418,8 @@ stateDiagram-v2
     proposed --> cancelled : Ứng viên đóng yêu cầu mentor
     revision_requested --> cancelled : Ứng viên đóng yêu cầu mentor
     pending_payment --> cancelled : Ứng viên đóng yêu cầu<br/>(chưa báo chuyển khoản)
+    proposed --> cancelled : Job stale sweep<br/>[7 ngày sau proposedAt]
+    pending_payment --> cancelled : Job stale sweep<br/>[7 ngày sau acceptedAt, không có mã CK còn hạn / đã báo chuyển]
     active --> cancelled : Hủy lộ trình<br/>(hoàn T − phần các buổi đã done)
     completed --> [*]
     cancelled --> [*]
@@ -431,9 +434,10 @@ stateDiagram-v2
 | `pending_payment` → `active` | SePay webhook (`confirmLearningPathTransfer`) / admin `PATCH /api/admin/payments/:id/confirm-learning-path-transfer` (`adminConfirmLearningPathTransfer`) | LP-10, LP-11 |
 | `active` → `completed` | `PATCH /api/learning-paths/:id/sessions/:sid/outcome` (buổi cuối `passed`) | LP-13 |
 | `draft / proposed / revision_requested / pending_payment` → `cancelled` | `POST /api/mentorship-requests/:id/close` (ứng viên đóng yêu cầu, V4 C-07; xem mục 10) | đề xuất (am) |
+| `proposed` / `pending_payment` → `cancelled` (job) | `sweepWaitingLearningPaths` (`services/learningPathExpiryService.js`) trong nhịp 20 phút của `jobs/bookingStaleSweepJob.js`: nhắc mentee 1 lần sau 48 giờ (`learning_path_reminder`, ghi `reminderSentAt`), tự hủy sau 7 ngày tính từ `proposedAt` / `acceptedAt`; `pending_payment` có mã CK còn hạn hoặc đã báo chuyển thì chưa hủy; Payment CK `pending` → `cancelled` (`failureReason: learning_path_expired`), nhu cầu → `closed`, báo mentee và mentor (`learning_path_cancelled`) | đề xuất |
 | `active` → `cancelled` | `POST /api/admin/learning-paths/:id/cancel` (xem trước: `GET /api/admin/learning-paths/:id/cancel-preview`) | LP-15 |
 
-Model và enum có từ LP-03. **Đã code (LP-07):** `→ draft` (`createLearningPathDraft`), `draft / revision_requested → proposed` (`proposeLearningPath`, cập nhật có điều kiện theo `status` + `version`; gửi lại thì `version + 1`; yêu cầu mentor → `path_proposed`). **LP-08:** `proposed → revision_requested` (`requestLearningPathRevision`, lưu `revisionNote`) và `proposed → pending_payment` (`acceptLearningPath`, ghi `acceptedAt`, chặn chấp nhận phiên bản cũ qua `version`); cả hai cập nhật có điều kiện `status: proposed` + `version`, nên chấp nhận và yêu cầu sửa cùng lúc chỉ một thao tác thắng. **LP-10:** `pending_payment → active` (`confirmLearningPathTransfer` trong `learningPathPaymentService.js`): ghi Payment `learning_path` `success` rồi cập nhật có điều kiện `status: pending_payment` (cùng transaction nếu DB hỗ trợ), ghi `paidAt`, thông báo `learning_path_paid` cho mentee và mentor. Hết hạn mã CK **không** đổi trạng thái lộ trình (vẫn `pending_payment`, checkout lại có mã mới). Lộ trình `pending_payment` không bị job nào quét. Các chuyển còn lại làm ở task ghi trong bảng. Mỗi yêu cầu mentor chỉ có 1 lộ trình chưa `cancelled` (partial unique index).
+Model và enum có từ LP-03. **Đã code (LP-07):** `→ draft` (`createLearningPathDraft`), `draft / revision_requested → proposed` (`proposeLearningPath`, cập nhật có điều kiện theo `status` + `version`; gửi lại thì `version + 1`; yêu cầu mentor → `path_proposed`). **LP-08:** `proposed → revision_requested` (`requestLearningPathRevision`, lưu `revisionNote`) và `proposed → pending_payment` (`acceptLearningPath`, ghi `acceptedAt`, chặn chấp nhận phiên bản cũ qua `version`); cả hai cập nhật có điều kiện `status: proposed` + `version`, nên chấp nhận và yêu cầu sửa cùng lúc chỉ một thao tác thắng. **LP-10:** `pending_payment → active` (`confirmLearningPathTransfer` trong `learningPathPaymentService.js`): ghi Payment `learning_path` `success` rồi cập nhật có điều kiện `status: pending_payment` (cùng transaction nếu DB hỗ trợ), ghi `paidAt`, thông báo `learning_path_paid` cho mentee và mentor. Hết hạn mã CK **không** đổi trạng thái lộ trình (vẫn `pending_payment`, checkout lại có mã mới). Lộ trình `proposed` / `pending_payment` được job nhắc sau 48 giờ và tự hủy sau 7 ngày (xem bảng). Các chuyển còn lại làm ở task ghi trong bảng. Mỗi yêu cầu mentor chỉ có 1 lộ trình chưa `cancelled` (partial unique index).
 
 **LP-15:** `active → cancelled` (`cancelLearningPathByAdmin` trong `learningPathCancelService.js`, chỉ admin, `POST /api/admin/learning-paths/:id/cancel`): có buổi đang diễn ra (booking `in_progress`, hoặc `confirmed` từ giờ bắt đầu tới giờ kết thúc + 30 phút, `isLiveLearningPathBooking`) thì từ chối 409 để mentor không mất tiền buổi đang dạy; cập nhật có điều kiện `status: active` nên không hủy / hoàn trùng; buổi chưa học → `cancelled`, booking chưa học → `cancelled` (`cancelledBy: system`, không hoàn từng buổi); Payment `success → refund_pending` (`refundAmount` = T − phần các buổi gốc đã học) → admin xác nhận đã chuyển khoản (`confirmLearningPathRefund`) → `refunded` / `partial_refund`. Doanh thu lộ trình bị hủy chỉ tính phí của các buổi đã học (`learningPathRevenueRows`).
 
