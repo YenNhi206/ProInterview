@@ -444,8 +444,7 @@
   background: linear-gradient(90deg, rgba(128, 55, 244, 0.18) 0%, rgba(128, 55, 244, 0.06) 100%) !important;
   border-color: rgba(168, 85, 247, 0.35) !important;
   color: #ffffff !important;
-  box-shadow: inset 3px 0 0 #a855f7, 0 0 20px rgba(168, 85, 247, 0.22) !important;
-  transform: translateX(6px) !important;
+  box-shadow: 0 0 20px rgba(168, 85, 247, 0.22) !important;
 }
 
 .admin-shell [data-sidebar="menu-button"]:not([data-active="true"]):hover svg,
