@@ -270,26 +270,47 @@ describe("Saved CV/JD reuse", () => {
 });
 
 describe("Compact mentorship request", () => {
-  it("generates a title and keeps omitted time/budget unspecified", async () => {
+  it("generates a title, requires a budget for one session and keeps omitted path budget unspecified", async () => {
     const owner = await User.create({ name: "Compact form", email: "compact-form@test.local", role: "customer" });
     const ownerActor = await actor(owner);
-    const form = new FormData();
-    form.append("position", "Frontend Developer");
-    form.append("sessionType", "mock_interview");
-    form.append("requestKind", "session");
-    form.append("description", "Cần luyện React và trình bày kinh nghiệm dự án trong CV.");
-    form.append("cv", new Blob(["cv"]), "cv.pdf");
-    form.append("jd", new Blob(["jd"]), "jd.pdf");
-    const response = await fetch(`${baseUrl}/api/mentorship-requests`, { method: "POST", headers: headers(owner), body: form });
+    const sessionForm = (budget) => {
+      const form = new FormData();
+      form.append("position", "Frontend Developer");
+      form.append("sessionType", "mock_interview");
+      form.append("requestKind", "session");
+      form.append("description", "Cần luyện React và trình bày kinh nghiệm dự án trong CV.");
+      if (budget != null) form.append("budget", String(budget));
+      form.append("cv", new Blob(["cv"]), "cv.pdf");
+      form.append("jd", new Blob(["jd"]), "jd.pdf");
+      return form;
+    };
+    const missing = await fetch(`${baseUrl}/api/mentorship-requests`, { method: "POST", headers: headers(owner), body: sessionForm(null) });
+    assert.equal(missing.status, 400, "Nhu cầu một buổi phải có ngân sách");
+    assert.equal((await fetch(`${baseUrl}/api/mentorship-requests`, { method: "POST", headers: headers(owner), body: sessionForm(0) })).status, 400);
+    const response = await fetch(`${baseUrl}/api/mentorship-requests`, { method: "POST", headers: headers(owner), body: sessionForm(200000) });
     assert.equal(response.status, 201);
     const { request } = await response.json();
     assert.equal(request.title, "Phỏng vấn thử · Frontend Developer");
-    assert.equal(request.budget, null);
+    assert.equal(request.budget, 200000);
     assert.equal(request.availability, "");
     const created = await service.createRequest(ownerActor, { position: "Backend Developer", sessionType: "cv_review", description: "Cần góp ý cách trình bày dự án và kinh nghiệm trong CV.", budget: "", availability: "" }, files);
     assert.equal(created.title, "Lộ trình · Backend Developer", "Nhu cầu lộ trình không lấy tên hình thức hỗ trợ làm tiêu đề");
     assert.equal(created.budget, null);
     const free = await service.createRequest(ownerActor, { ...fields, budget: 0 }, files);
     assert.equal(free.budget, 0, "An explicit zero budget must stay distinct from an unspecified budget");
+  });
+  it("one-session request: mentor priced above the budget cannot offer and sees it beforehand", async () => {
+    const owner = await User.create({ name: "Budget owner", email: "budget-owner@test.local", role: "customer" });
+    const request = await service.createRequest(await actor(owner), { ...fields, requestKind: "session", budget: 200000 }, files);
+    const mentorActor = await actor(mentors[0].user);
+    const dto = await service.requestDTO(await service.loadRequest(String(request._id)), mentorActor);
+    assert.equal(dto.myPrice, 250000);
+    assert.equal(dto.overBudget, true);
+    await assert.rejects(service.sendOffer(mentorActor, String(request._id), offerBody), { status: 400, message: /cao hơn ngân sách/ });
+    const fits = await service.createRequest(await actor(owner), { ...fields, requestKind: "session", budget: 250000 }, files);
+    const offered = await service.sendOffer(mentorActor, String(fits._id), offerBody);
+    assert.equal(offered.offers[0].priceEstimate, 250000);
+    const ownerDto = await service.requestDTO(await service.loadRequest(String(fits._id)), await actor(owner));
+    assert.equal(ownerDto.myPrice, undefined, "Mentee không nhận giá riêng của mentor qua trường này");
   });
 });

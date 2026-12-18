@@ -62,6 +62,15 @@ export async function loadRequest(requestId) {
   if (!request) throw httpError(404, "Không tìm thấy yêu cầu.");
   return request;
 }
+/** Giá một buổi của mentor cho loại hỗ trợ này: giá theo loại buổi trước, rồi tới giá theo giờ (khớp utils/mentorPricing.js). */
+function mentorSessionPrice(mentor, sessionType) {
+  const session = mentor?.sessionTypes?.find(s => s.type === sessionType);
+  return session?.price > 0 ? session.price : Number(mentor?.pricePerHour) || 0;
+}
+/** Nhu cầu một buổi: giá buổi của mentor không được cao hơn ngân sách mentee đã nhập. Nhu cầu cũ chưa có ngân sách thì không chặn. */
+function overSessionBudget(request, price) {
+  return requestKindOf(request) === "session" && request.budget != null && price > request.budget;
+}
 function own(request, actor) { return String(request.userId) === actor.userId; }
 function canRead(request, actor) { return own(request, actor) || (actor.mentor && (request.status === "open" || request.offers.some(o => String(o.mentorId) === String(actor.mentor._id)))); }
 export async function requestDTO(request, actor) {
@@ -82,6 +91,9 @@ export async function requestDTO(request, actor) {
   return {
     id: String(request._id), title: request.title, position: request.position, description: request.description,
     sessionType: request.sessionType, requestKind: requestKindOf(request), availability: request.availability, budget: request.budget,
+    /** Mentor đang xem (không phải chủ nhu cầu): giá buổi của mình và có vượt ngân sách không, để form gửi đề nghị báo trước. */
+    myPrice: actor.mentor && !owner ? mentorSessionPrice(actor.mentor, request.sessionType) : undefined,
+    overBudget: actor.mentor && !owner ? overSessionBudget(request, mentorSessionPrice(actor.mentor, request.sessionType)) : undefined,
     status: request.status, createdAt: request.createdAt, offerCount: owner ? request.offers.filter(o => o.status === "pending").length : undefined,
     selectedOfferId: request.selectedOfferId ? String(request.selectedOfferId) : "", canDownload,
     cvName: canDownload ? request.cvName : "", jdName: canDownload ? request.jdName : "",
@@ -105,6 +117,7 @@ export async function listRequests(actor, scope) {
 export async function createRequest(actor, body, files) {
   requireMentee(actor);
   const { cvSource, jdSource, ...input } = validate(requestInput, body);
+  if (input.requestKind === "session" && !(input.budget > 0)) throw httpError(400, "Vui lòng nhập ngân sách cho buổi.");
   if (!input.title) {
     const label = input.requestKind === "session"
       ? { mock_interview: "Phỏng vấn thử", cv_review: "Review CV", career_consulting: "Tư vấn nghề nghiệp" }[input.sessionType]
@@ -128,8 +141,10 @@ export async function sendOffer(actor, requestId, body) {
   const input = validate(offerInput, body);
   const request = await loadRequest(requestId);
   if (own(request, actor)) throw httpError(403, "Không thể gửi đề nghị cho chính mình.");
-  const session = actor.mentor.sessionTypes?.find(s => s.type === request.sessionType);
-  const priceEstimate = session?.price > 0 ? session.price : actor.mentor.pricePerHour;
+  const priceEstimate = mentorSessionPrice(actor.mentor, request.sessionType);
+  if (overSessionBudget(request, priceEstimate)) {
+    throw httpError(400, `Giá buổi của bạn (${priceEstimate.toLocaleString("vi-VN")}đ) cao hơn ngân sách của mentee (${request.budget.toLocaleString("vi-VN")}đ).`);
+  }
   // Mỗi mentor một đề nghị trên một nhu cầu. Đã rút thì được gửi lại đúng 1 lần, ghi đè lên đề nghị cũ (không thêm thẻ thứ hai).
   const existing = request.offers.find(o => String(o.mentorId) === String(actor.mentor._id));
   if (existing && existing.status !== "withdrawn") throw httpError(409, "Bạn đã gửi đề nghị cho nhu cầu này.");

@@ -162,7 +162,7 @@ describe("Đặt buổi trả phí theo nhu cầu chỉ dành cho nhu cầu lo�
   }
 
   it("nhu cầu một buổi: mentee đặt được booking trả phí, người lạ bị chặn", async () => {
-    const request = await selectedRequest({ requestKind: "session" });
+    const request = await selectedRequest({ requestKind: "session", budget: 300000 });
     const payload = bookingPayload(request, "10:00");
     assert.equal((await createBooking(String(stranger._id), payload)).status, 403);
     const created = await createBooking(String(mentee._id), payload);
@@ -189,7 +189,7 @@ describe("Đặt buổi trả phí theo nhu cầu chỉ dành cho nhu cầu lo�
   }
 
   it("nhu cầu một buổi: mentor không tạo buổi đánh giá 0đ, không soạn lộ trình (409)", async () => {
-    const request = await selectedRequest({ requestKind: "session" });
+    const request = await selectedRequest({ requestKind: "session", budget: 300000 });
     await resetAssessmentQuota(mentee._id);
     await assert.rejects(service.acceptAssessment(await actor(mentors[0].user), String(request._id), slot(3)), { status: 409 });
     const { createLearningPathDraft } = await import("../services/learningPathsService.js");

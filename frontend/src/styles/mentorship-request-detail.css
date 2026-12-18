@@ -238,3 +238,32 @@
 :root[data-workspace-theme="light"] .mr-page .mr-withdraw-reasons label.is-checked { border-color: #8037f4; background: #8037f4; color: #ffffff; }
 :root[data-workspace-theme="light"] .mr-page .mr-withdraw-reasons textarea { border-color: #e4dcf7; background: #ffffff; color: #1e1b2e; }
 :root[data-workspace-theme="light"] .mr-page .mr-danger { background: #dc2626; color: #ffffff; }
+
+/* Form gửi đề nghị (một buổi): so giá buổi của mentor với ngân sách mentee. Màu đặc. */
+.mr-page .mr-price-check {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin: 4px 0 8px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.mr-page .mr-price-check strong {
+  font-weight: 800;
+}
+.mr-page .mr-price-check p {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+.mr-page .mr-price-check--ok {
+  background: #93f72b;
+  color: #142000;
+}
+.mr-page .mr-price-check--over {
+  background: #dc2626;
+  color: #ffffff;
+}
