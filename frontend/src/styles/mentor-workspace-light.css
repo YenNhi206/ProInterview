@@ -2253,7 +2253,7 @@
    background: #ffffff !important;
  }
 
- :root[data-workspace-theme="light"] .pricing-plan-card:hover .pricing-border-beam-wrap::after {
+ :root[data-workspace-theme="light"] .pricing-card-slot:hover > .pricing-plan-card .pricing-border-beam-wrap::after {
    background: radial-gradient(circle at 50% 0%, var(--card-top-glow, rgba(128, 55, 244, 0.08)), transparent 75%), #ffffff !important;
  }
 

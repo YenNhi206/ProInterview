@@ -14,7 +14,12 @@ export function HomeHero() {
         </div>
         <h1>
           <span>Chuẩn bị vững vàng.</span>
-          <span><em className="home-product-hero-highlight">Tự tin</em> bước vào phỏng vấn.</span>
+          <span><em className="home-product-hero-highlight">
+            Tự tin
+            <svg className="home-hero-underline" viewBox="0 0 200 18" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+              <path d="M3 13.5C42 6.5 96 4 197 8.5" pathLength="1" />
+            </svg>
+          </em> bước vào phỏng vấn.</span>
         </h1>
         <h2 className="sr-only">Nền tảng luyện phỏng vấn trực tuyến thông minh cùng AI và Mentor</h2>
         <p>Từ CV đến buổi phỏng vấn đầu tiên, luyện tập cùng AI, nhận góp ý từ mentor và biết rõ điều bạn cần cải thiện.</p>
