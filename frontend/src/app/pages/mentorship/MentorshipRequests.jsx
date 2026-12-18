@@ -138,7 +138,14 @@ export function MentorshipRequests() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [scope, setScope] = useState("open");
+  /** Tab danh sách của mentor; `?scope=mine` mở thẳng tab "Đề nghị của tôi" (link trong thông báo sau khi gửi đề nghị). */
+  const scopeFromUrl = new URLSearchParams(location.search).get("scope") === "mine" ? "mine" : "open";
+  const [scope, setScope] = useState(scopeFromUrl);
+  useEffect(() => {
+    setScope(scopeFromUrl);
+  }, [scopeFromUrl]);
+  /** Liên kết kèm thông báo thành công, ví dụ tới tab "Đề nghị của tôi". */
+  const [noticeLink, setNoticeLink] = useState(null);
   const [rows, setRows] = useState([]);
   /** Số liệu đầu trang của mentor: luôn tính từ cả 2 danh sách, không đổi theo tab. */
   const [summaryRows, setSummaryRows] = useState({ open: [], mine: [] });
@@ -287,15 +294,17 @@ export function MentorshipRequests() {
     };
   }, [mentor, requestId, reload]);
 
-  const action = async (fn, message) => {
+  const action = async (fn, message, link = null) => {
     if (busy) return;
     setBusy(true);
     setError("");
     setNotice("");
+    setNoticeLink(null);
     try {
       const body = await fn();
       if (body?.request) setRequest(body.request);
       setNotice(message);
+      setNoticeLink(link);
       setConfirmation(null);
     } catch (e) {
       setError(e.message);
@@ -353,7 +362,8 @@ export function MentorshipRequests() {
     const data = new FormData(event.currentTarget);
     action(
       () => sendMentorshipOffer(request.id, Object.fromEntries(data)),
-      "Đã gửi đề nghị. Bạn có thể theo dõi tại mục Đề nghị của tôi."
+      "Đã gửi đề nghị.",
+      { to: `${base}?scope=mine`, label: "Xem trong Đề nghị của tôi" }
     );
   };
   const submitAssessment = (event) => {
@@ -513,6 +523,15 @@ export function MentorshipRequests() {
           >
             <CheckCircle2 size={16} strokeWidth={2} className="text-[#142000]" />
             <span>{notice}</span>
+            {noticeLink ? (
+              <Link
+                to={noticeLink.to}
+                className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#142000] px-3.5 py-1.5 text-xs font-bold text-[#93f72b] hover:bg-black"
+              >
+                {noticeLink.label}
+                <ArrowRight size={13} strokeWidth={2.2} />
+              </Link>
+            ) : null}
           </motion.div>
         )}
       </AnimatePresence>
