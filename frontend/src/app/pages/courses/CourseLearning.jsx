@@ -48,6 +48,7 @@ import { enrollmentAccessGranted } from "../../utils/course/enrollmentAccess.js"
 import { getUser } from "../../utils/auth/auth.js";
 import { landingPrimaryButtonClass } from "../../constants/landingTheme";
 import { readLearningDarkMode, writeLearningDarkMode } from "../../utils/shared/learningDarkMode.js";
+import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 
 /* ── Helpers ────────────────────────────────────────────────── */
 const formatDuration = (minutes) => {
@@ -1401,7 +1402,16 @@ export function CourseLearning() {
                 <div className="mt-3 flex gap-3">
                   <button
                     type="button"
-                    onClick={() => setNotes("")}
+                    onClick={async () => {
+                      if (!notes.trim()) return;
+                      const ok = await confirmDialog({
+                        title: "Xóa ghi chú?",
+                        message: "Nội dung ghi chú đang soạn sẽ bị xóa.",
+                        confirmLabel: "Xóa ghi chú",
+                        tone: "danger",
+                      });
+                      if (ok) setNotes("");
+                    }}
                     className="rounded-lg border border-slate-200 px-4 py-2 text-sm text-slate-600 transition-colors hover:bg-slate-50"
                   >
                     Xóa ghi chú

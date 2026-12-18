@@ -6,6 +6,7 @@ import { tryApi } from "../../utils/shared/apiToast.js";
 import { UserOnlineStatus } from "../../components/admin/UserOnlineStatus.jsx";
 import { getInitials } from "../../utils/auth/auth.js";
 import { roleLabel } from "../../utils/auth/roleLabels.js";
+import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 
 export function AdminUsers() {
   const [users, setUsers] = useState([]);
@@ -29,6 +30,16 @@ export function AdminUsers() {
   }, []);
 
   const handleToggleActive = async (id, currentStatus) => {
+    // Khóa thì hỏi lại; mở khóa làm ngay.
+    if (currentStatus) {
+      const ok = await confirmDialog({
+        title: "Khóa người dùng này?",
+        message: "Người dùng bị đăng xuất và không đăng nhập được cho tới khi mở khóa.",
+        confirmLabel: "Khóa",
+        tone: "danger",
+      });
+      if (!ok) return;
+    }
     const res = await tryApi(() => adminApi.updateUserStatus(id, !currentStatus), {
       fallback: "Không thể cập nhật trạng thái người dùng.",
       successMessage: currentStatus ? "Đã khóa người dùng" : "Đã mở khóa người dùng",

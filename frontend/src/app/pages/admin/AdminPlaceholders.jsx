@@ -98,6 +98,15 @@ export function AdminUserDetail() {
 
   const toggleActive = async () => {
     if (!user) return;
+    if (user.isActive !== false) {
+      const ok = await confirmDialog({
+        title: `Khóa ${user.name || "người dùng này"}?`,
+        message: "Người dùng bị đăng xuất và không đăng nhập được cho tới khi mở khóa.",
+        confirmLabel: "Khóa",
+        tone: "danger",
+      });
+      if (!ok) return;
+    }
     const res = await tryApi(() => adminApi.updateUserStatus(user._id, user.isActive === false), {
       fallback: "Không cập nhật được trạng thái.",
       successMessage: user.isActive !== false ? "Đã khóa" : "Đã mở khóa",

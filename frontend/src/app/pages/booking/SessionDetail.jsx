@@ -55,6 +55,7 @@ import { UserCancelPolicyBrief } from "../../components/booking/UserCancelPolicy
 import { RefundBankFields } from "../../components/booking/RefundBankFields.jsx";
 import { CUSTOMER_SHELL_GUTTER, CUSTOMER_SHELL_MAX } from "../../components/layout/customerShellLayout";
 import { BANK_OTHER, effectiveBankName, refundBankValidationMessage, resolveBankFields } from "../../constants/vietnamBanks.js";
+import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 
 function toBookingDateFormat(input) {
   const s = String(input || "").trim();
@@ -584,6 +585,14 @@ export function SessionDetail() {
   const handleResolveMentorCancel = async (choice) => {
     if (!mongoBookingId) return;
     if (choice === "change_mentor") {
+      const ok = await confirmDialog({
+        title: "Đổi sang mentor khác?",
+        message: "Buổi với mentor này đóng lại, số tiền đã trả thành credit để đặt mentor khác (không cần chuyển khoản lại nếu giá không vượt credit).",
+        confirmLabel: "Đổi mentor",
+        cancelLabel: "Quay lại",
+        tone: "danger",
+      });
+      if (!ok) return;
       setResolutionBusy(true);
       let res;
       try {
@@ -704,6 +713,14 @@ export function SessionDetail() {
 
   const handleReportNoShow = async () => {
     if (!mongoBookingId) return;
+    const ok = await confirmDialog({
+      title: "Báo mentor không tham gia?",
+      message: "Buổi sẽ được ghi là mentor vắng và chuyển sang hoàn tiền. Chỉ báo khi mentor thật sự không vào phòng; báo sai có thể bị Admin rà soát.",
+      confirmLabel: "Báo no-show",
+      cancelLabel: "Quay lại",
+      tone: "danger",
+    });
+    if (!ok) return;
     setReportNoShowBusy(true);
     try {
       const res = await reportBookingNoShow(mongoBookingId, {

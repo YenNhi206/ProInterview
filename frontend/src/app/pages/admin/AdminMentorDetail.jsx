@@ -230,6 +230,13 @@ export function AdminMentorDetail() {
 
   const rejectPrice = async () => {
     if (!mentor) return;
+    const ok = await confirmDialog({
+      title: "Từ chối yêu cầu đổi giá?",
+      message: "Mentor giữ mức giá cũ và phải gửi yêu cầu mới nếu muốn đổi.",
+      confirmLabel: "Từ chối",
+      tone: "danger",
+    });
+    if (!ok) return;
     setPriceBusy(true);
     const res = await tryApi(() => adminApi.rejectMentorPrice(mentor._id), {
       fallback: "Không từ chối được yêu cầu đổi giá.",

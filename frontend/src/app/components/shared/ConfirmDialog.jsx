@@ -33,9 +33,10 @@ const CANCEL_CLASS =
   + `${LIGHT}:border-[#ddd3f5] ${LIGHT}:bg-white ${LIGHT}:text-[#23252f] ${LIGHT}:hover:bg-[#efe9fc]`;
 
 const CONFIRM_CLASS = {
+  // Thao tác mất dữ liệu / tiền: nút đỏ đặc cho nổi rõ.
   danger:
-    `${BUTTON_BASE} border border-red-400/40 bg-transparent text-red-300 hover:bg-red-500/10 `
-    + `${LIGHT}:border-red-200 ${LIGHT}:text-red-700 ${LIGHT}:hover:bg-red-50`,
+    `${BUTTON_BASE} border border-red-600 bg-red-600 text-white hover:border-red-700 hover:bg-red-700 `
+    + `focus-visible:outline-red-500 ${LIGHT}:focus-visible:outline-red-600`,
   primary:
     `${BUTTON_BASE} border border-[#b8ff78] bg-[#93f72b] text-[#131f00] hover:bg-[#a8ff4e] `
     + `${LIGHT}:border-[#7fd925]`,
@@ -86,7 +87,7 @@ export function ConfirmDialogHost() {
               aria-hidden="true"
               className={
                 tone === "danger"
-                  ? `mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] border border-red-400/30 bg-red-500/10 text-red-300 ${LIGHT}:border-red-200 ${LIGHT}:bg-red-50 ${LIGHT}:text-red-700`
+                  ? "mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-red-600 text-white"
                   : `mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] border border-violet-400/30 bg-violet-400/10 text-[#c4b5fd] ${LIGHT}:border-[#ddd3f5] ${LIGHT}:bg-[#efe9fc] ${LIGHT}:text-[#6d28d9]`
               }
             >

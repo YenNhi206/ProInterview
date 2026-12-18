@@ -43,6 +43,7 @@ import {
 import { formatVnd, formatVndParts } from "../../utils/shared/formatVnd.js";
 import { sessionTypeLabel } from "../../utils/booking/sessionTypeLabels.js";
 import { useWorkspaceTheme } from "../../hooks/useWorkspaceTheme.js";
+import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 
 /* ─── Plan meta (UI) — giá lấy từ planCatalog ───────────── */
 
@@ -2503,6 +2504,14 @@ export function Checkout() {
                           type="button"
                           onClick={async () => {
                             if (isBooking && bankBookingId) {
+                              const ok = await confirmDialog({
+                                title: "Hủy đơn đặt lịch?",
+                                message: "Giờ đã giữ cho bạn sẽ được trả lại cho mentor. Nếu đã chuyển khoản thì đừng hủy, hãy chờ hệ thống xác nhận.",
+                                confirmLabel: "Hủy đơn",
+                                cancelLabel: "Giữ đơn",
+                                tone: "danger",
+                              });
+                              if (!ok) return;
                               // Mã CK còn hạn / đã báo chuyển thì server từ chối hủy (tiền về sau không khớp được đơn):
                               // ở lại màn QR và báo lý do.
                               const res = await cancelBooking(bankBookingId).catch((e) => ({ success: false, error: e?.message }));

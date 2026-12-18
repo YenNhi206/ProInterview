@@ -32,6 +32,7 @@ import {
 } from "../../utils/shared/bankTransfer.js";
 
 import "../../../styles/cart.css";
+import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 
 function formatCourseDisplayTitle(title) {
   if (!title) return "Khóa học ProInterview";
@@ -515,6 +516,13 @@ export function Cart() {
                     type="button"
                     disabled={busy === "cancel_order"}
                     onClick={async () => {
+                      if (order?.id && !(await confirmDialog({
+                          title: "Hủy đơn đang chờ thanh toán?",
+                          message: "Mã chuyển khoản của đơn này sẽ không dùng được nữa. Nếu đã chuyển khoản thì đừng hủy, hãy chờ hệ thống xác nhận.",
+                          confirmLabel: "Hủy đơn",
+                          cancelLabel: "Giữ đơn",
+                          tone: "danger",
+                        }))) return;
                       try {
                         setBusy("cancel_order");
                         if (order?.id) {
@@ -746,6 +754,13 @@ export function Cart() {
                       data-button-surface="none"
                       disabled={busy === "cancel_order"}
                       onClick={async () => {
+                        if (!(await confirmDialog({
+                          title: "Hủy đơn đang chờ thanh toán?",
+                          message: "Mã chuyển khoản của đơn này sẽ không dùng được nữa. Nếu đã chuyển khoản thì đừng hủy, hãy chờ hệ thống xác nhận.",
+                          confirmLabel: "Hủy đơn",
+                          cancelLabel: "Giữ đơn",
+                          tone: "danger",
+                        }))) return;
                         try {
                           setBusy("cancel_order");
                           await cartApi.cancelOrder(cart.pendingOrder.id);
