@@ -75,6 +75,9 @@ const HUB_STYLES = `
   .cv-hub-page .cvsb-badge[data-status="warn"] { background: #fbbf24 !important; color: #1f1400 !important; }
   .cv-hub-page .cvsb-ring-fill { stroke: #8037f4; }
   :root[data-workspace-theme="light"] .cv-hub-page .cvsb-ring-track { stroke: #e7defb; }
+  /* Nền tối: thanh điểm và vòng điểm tím sáng cho đủ tương phản (~5:1); thẻ tím và nhãn điểm giữ #8037f4. */
+  :root:not([data-workspace-theme="light"]) .cv-hub-page .cvsb-bar-fill[data-status="ok"] { background: #a66ff8 !important; }
+  :root:not([data-workspace-theme="light"]) .cv-hub-page .cvsb-ring-fill { stroke: #a66ff8; }
 
   @media (prefers-reduced-motion: no-preference) {
     .cv-hub-underline { clip-path: inset(-50% 100% -50% 0); animation: cvHubReveal 0.75s cubic-bezier(0.65, 0, 0.35, 1) 0.55s forwards; }
