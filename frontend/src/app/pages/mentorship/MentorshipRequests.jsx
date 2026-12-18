@@ -659,15 +659,20 @@ export function MentorshipRequests() {
                 <input name="availability" maxLength={500} placeholder="Ví dụ: Tối thứ 3 hoặc thứ 5 sau 19:30" />
               </label>
               <label>
-                <span>{requestKind === "session" ? "Ngân sách dự kiến cho buổi (VND)" : "Ngân sách dự kiến cho lộ trình (VND)"}</span>
+                <span>{requestKind === "session" ? "Ngân sách tối đa cho buổi (VND)" : "Ngân sách dự kiến cho lộ trình (VND)"}</span>
                 <input
                   name="budget"
                   type="number"
                   min={0}
                   max={100000000}
                   step={1000}
-                  placeholder="Để trống nếu muốn trao đổi sau"
+                  placeholder={requestKind === "session" ? "Để trống nếu không giới hạn" : "Để trống nếu chưa xác định"}
                 />
+                <small className="mr-field-hint">
+                  {requestKind === "session"
+                    ? "Phí buổi là giá trong hồ sơ của mentor bạn chọn. Bạn thanh toán trước rồi mới đặt giờ."
+                    : "Mentor báo giá trọn gói sau buổi đánh giá 0đ. Bạn đồng ý thì mới thanh toán."}
+                </small>
               </label>
             </div>
           </details>
@@ -944,7 +949,7 @@ export function MentorshipRequests() {
                           </div>
                           <span className="mr-estimate">
                             {money(offer.priceEstimate)}
-                            <small>Phí tham khảo / buổi 60 phút</small>
+                            <small>{kindOf(request) === "session" ? "Phí / buổi 60 phút" : "Phí tham khảo / buổi 60 phút"}</small>
                           </span>
                         </div>
                         <p className="mr-description">{offer.message}</p>
@@ -1053,7 +1058,7 @@ export function MentorshipRequests() {
                     </label>
                     <p className="mr-muted">
                       {kindOf(request) === "session"
-                        ? "Mỗi đề nghị là 1 buổi 60 phút, phí lấy theo giá trong hồ sơ của bạn. Nếu mentee chọn bạn, họ sẽ đặt giờ theo lịch trống của bạn và thanh toán."
+                        ? "Mỗi đề nghị là 1 buổi 60 phút, phí là giá buổi trong hồ sơ của bạn, mentee thấy giá này trong đề nghị. Nếu mentee chọn bạn, họ thanh toán trước rồi đặt giờ theo lịch trống của bạn."
                         : "Mentee cần lộ trình. Nếu được chọn, bạn hẹn buổi đánh giá 0đ rồi soạn lộ trình và đặt giá trọn gói. Giá trong đề nghị là giá một buổi trong hồ sơ của bạn, để mentee tham khảo."}
                     </p>
                     <button data-button-surface="none" className="mr-primary" disabled={busy}>
@@ -1226,9 +1231,9 @@ export function MentorshipRequests() {
                     <dd>{request.availability || "Linh hoạt trao đổi"}</dd>
                   </div>
                   <div>
-                    <dt>{kindOf(request) === "session" ? "Ngân sách / buổi" : "Ngân sách lộ trình"}</dt>
+                    <dt>{kindOf(request) === "session" ? "Ngân sách tối đa / buổi" : "Ngân sách lộ trình"}</dt>
                     <dd className={request.budget == null ? "" : "mr-detail-amount"}>
-                      {request.budget == null ? "Thương lượng" : money(request.budget)}
+                      {request.budget == null ? (kindOf(request) === "session" ? "Không giới hạn" : "Chưa xác định") : money(request.budget)}
                     </dd>
                   </div>
                   {kindOf(request) === "session" ? (
@@ -1627,9 +1632,9 @@ export function MentorshipRequests() {
                           <span>{row.availability || "Thời gian linh hoạt"}</span>
                         </span>
                         <div className="text-right">
-                          <span className="text-xs text-slate-400">Ngân sách: </span>
+                          <span className="text-xs text-slate-400">{kindOf(row) === "session" ? "Ngân sách tối đa: " : "Ngân sách: "}</span>
                           <strong className="text-sm font-bold text-[#93f72b]">
-                            {row.budget == null ? "Thương lượng" : money(row.budget)}
+                            {row.budget == null ? (kindOf(row) === "session" ? "Không giới hạn" : "Chưa xác định") : money(row.budget)}
                           </strong>
                         </div>
                       </div>

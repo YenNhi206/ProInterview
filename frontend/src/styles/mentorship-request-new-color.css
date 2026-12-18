@@ -93,3 +93,15 @@ h2.mr-step-heading { margin: 0; }
 :root[data-workspace-theme="light"] .mr-page-new .mr-kind-option[aria-checked="true"] .mr-kind-icon { background: #93f72b; color: #142000; }
 :root[data-workspace-theme="light"] .mr-page-new .mr-kind-option[aria-checked="true"] .mr-kind-radio { border-color: #ffffff; }
 :root[data-workspace-theme="light"] .mr-page-new .mr-kind-option[aria-checked="true"] .mr-kind-radio::after { background: #93f72b; }
+
+/* Dòng giải thích dưới ô ngân sách */
+.mr-page .mr-field-hint {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: #a7a3bd;
+}
+
+:root[data-workspace-theme="light"] .mr-page .mr-field-hint {
+  color: #5f5a78;
+}
