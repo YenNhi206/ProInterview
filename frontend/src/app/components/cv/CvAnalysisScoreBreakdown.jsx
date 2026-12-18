@@ -110,6 +110,8 @@ export function CvAnalysisScoreBreakdown({
                   stroke="url(#cv-hub-sg)"
                   strokeWidth="10"
                   strokeDasharray={`${dash} 251`}
+                  className="cvsb-ring-fill"
+                  style={{ "--cvsb-dash": dash }}
                   strokeLinecap="round"
                 />
                 <defs>
@@ -174,7 +176,7 @@ export function CvAnalysisScoreBreakdown({
                     : "space-y-2 sm:space-y-2.5"
             }`}
           >
-            {rows.map((row) => {
+            {rows.map((row, rowIndex) => {
               const status = row.status ?? scoreStatusFromValue(row.score, row.max ?? 10);
               const max = row.max ?? 10;
               return (
@@ -213,8 +215,9 @@ export function CvAnalysisScoreBreakdown({
                     }`}
                   >
                     <div
-                      className="h-full rounded-full"
+                      className="cvsb-bar-fill h-full rounded-full"
                       style={{
+                        "--i": rowIndex,
                         width: `${(row.score / max) * 100}%`,
                         background: barColor(status),
                       }}
