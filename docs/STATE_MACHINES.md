@@ -332,7 +332,7 @@ stateDiagram-v2
     closed --> [*]
 ```
 
-Offer: `pending → withdrawn` (mentor rút). Chọn offer chỉ thành công khi request còn `open` và offer còn `pending` (`findOneAndUpdate` có điều kiện — chống chọn hai lần).
+Offer: `pending → withdrawn` (mentor rút) `→ pending` (mentor gửi lại khi request còn `open`, đúng 1 lần: ghi đè nội dung, đặt `resentAt`; rút lần nữa thì không gửi lại được, 409). Chọn offer chỉ thành công khi request còn `open` và offer còn `pending` (`findOneAndUpdate` có điều kiện — chống chọn hai lần).
 
 | Chuyển | Hàm / endpoint |
 |:-------|:---------------|

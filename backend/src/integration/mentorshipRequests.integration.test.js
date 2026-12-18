@@ -41,6 +41,24 @@ before(async () => {
 after(async () => { if (server) await stopHttpServer(server); if (harness) await stopMongoHarness(harness); });
 const headers = user => ({ Authorization: `Bearer ${mintAccessToken(user._id)}` });
 describe("Mentorship requests: ownership, privacy and selection", () => {
+  it("mentor rút đề nghị được gửi lại đúng 1 lần, ghi đè đề nghị cũ và báo mentee", async () => {
+    const { Notification } = await import("../models/Notification.js");
+    const request = await freshRequest();
+    const mentor = await actor(mentors[0].user);
+    const first = await service.sendOffer(mentor, String(request._id), offerBody);
+    const offerId = String(first.offers[0]._id);
+    await service.withdrawOffer(mentor, String(request._id), offerId);
+    const resent = await service.sendOffer(mentor, String(request._id), { ...offerBody, availability: "Tối thứ 6, 20:00" });
+    assert.equal(resent.offers.length, 1, "Gửi lại không thêm thẻ thứ hai");
+    assert.equal(String(resent.offers[0]._id), offerId);
+    assert.equal(resent.offers[0].status, "pending");
+    assert.equal(resent.offers[0].availability, "Tối thứ 6, 20:00");
+    assert.ok(resent.offers[0].resentAt);
+    assert.ok(await Notification.findOne({ userId: mentee._id, title: "Mentor đã gửi lại đề nghị", "metadata.actionUrl": `/mentor-requests/${request._id}` }).lean());
+    await assert.rejects(async () => service.sendOffer(mentor, String(request._id), offerBody), { status: 409 }, "Đang chờ thì không gửi chồng");
+    await service.withdrawOffer(mentor, String(request._id), offerId);
+    await assert.rejects(async () => service.sendOffer(mentor, String(request._id), offerBody), { status: 409 }, "Đã dùng lượt gửi lại");
+  });
   it("báo mentee khi có mentor gửi đề nghị, kèm phí tham khảo và đường dẫn tới nhu cầu", async () => {
     const { Notification } = await import("../models/Notification.js");
     const request = await freshRequest();

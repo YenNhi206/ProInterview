@@ -157,6 +157,7 @@ erDiagram
         string message
         number priceEstimate
         enum status "pending|withdrawn"
+        date resentAt "null = chưa gửi lại"
     }
     MENTOR_KNOWLEDGE {
         ObjectId _id PK

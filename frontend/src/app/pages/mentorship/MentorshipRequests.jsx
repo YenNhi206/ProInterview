@@ -315,6 +315,8 @@ export function MentorshipRequests() {
 
   const chosen = request?.offers?.find((offer) => offer.id === request.selectedOfferId);
   const ownOffer = mentor ? request?.offers?.[0] : null;
+  /** Đề nghị đã rút được gửi lại đúng 1 lần (backend `resentAt`). */
+  const canResendOffer = ownOffer?.status === "withdrawn" && !ownOffer?.resentAt;
 
   const submitNew = async (event) => {
     event.preventDefault();
@@ -939,11 +941,15 @@ export function MentorshipRequests() {
                         <div className="mr-offer-bottom">
                           <span className="text-xs text-slate-400">
                             {offer.status === "withdrawn"
-                              ? "Đã rút đề nghị"
+                              ? mentor && offer.resentAt
+                                ? "Đã rút đề nghị · đã dùng lượt gửi lại"
+                                : "Đã rút đề nghị"
                               : request.selectedOfferId === offer.id
                               ? "✓ Đề nghị đã được chọn"
                               : request.selectedOfferId
                               ? "Mentee đã chọn đề nghị khác"
+                              : offer.resentAt
+                              ? `Gửi lại ngày ${date(offer.resentAt)}`
                               : date(offer.createdAt)}
                           </span>
                           {!mentor && request.status === "open" && offer.status === "pending" && (
@@ -963,7 +969,9 @@ export function MentorshipRequests() {
                               onClick={() =>
                                 action(
                                   () => withdrawMentorshipOffer(request.id, offer.id),
-                                  "Đã rút đề nghị."
+                                  offer.resentAt
+                                    ? "Đã rút đề nghị. Bạn đã dùng lượt gửi lại nên không gửi lại được nữa."
+                                    : "Đã rút đề nghị. Bạn còn 1 lần gửi lại nếu đổi ý."
                                 )
                               }
                               disabled={busy}
@@ -995,12 +1003,17 @@ export function MentorshipRequests() {
                 )}
 
                 {/* Offer Submission Form for Mentor */}
-                {mentor && request.status === "open" && !ownOffer && (
-                  <form className="mr-offer-form" onSubmit={submitOffer}>
+                {mentor && request.status === "open" && (!ownOffer || canResendOffer) && (
+                  <form className="mr-offer-form" onSubmit={submitOffer} key={ownOffer?.id || "new-offer"}>
                     <div className="flex items-center gap-2 mb-2">
                       <Send size={16} className="text-[#93f72b]" />
-                      <h3 className="text-base font-bold text-white">Gửi đề nghị</h3>
+                      <h3 className="text-base font-bold text-white">{canResendOffer ? "Gửi lại đề nghị" : "Gửi đề nghị"}</h3>
                     </div>
+                    {canResendOffer ? (
+                      <p className="mr-muted">
+                        Bạn chỉ gửi lại được 1 lần cho nhu cầu này. Đề nghị mới thay cho đề nghị đã rút, mentee sẽ nhận thông báo.
+                      </p>
+                    ) : null}
                     <label>
                       Bạn sẽ giúp mentee thế nào?
                       <textarea
@@ -1009,6 +1022,7 @@ export function MentorshipRequests() {
                         minLength={20}
                         maxLength={3000}
                         rows={4}
+                        defaultValue={canResendOffer ? ownOffer.message : undefined}
                         placeholder="Ví dụ: Mình làm Business Analyst 5 năm. Buổi này mình sẽ hỏi thử 5–6 câu hay gặp, góp ý cách trả lời và chỉ chỗ cần sửa trong CV."
                       />
                     </label>
@@ -1018,6 +1032,7 @@ export function MentorshipRequests() {
                         name="availability"
                         required
                         maxLength={500}
+                        defaultValue={canResendOffer ? ownOffer.availability : undefined}
                         placeholder="Ví dụ: Tối thứ 5 từ 19:30 - 20:30 (giờ Việt Nam)"
                       />
                     </label>
@@ -1027,7 +1042,7 @@ export function MentorshipRequests() {
                         : "Mentee cần lộ trình. Nếu được chọn, bạn hẹn buổi đánh giá 0đ rồi soạn lộ trình và đặt giá trọn gói. Giá trong đề nghị là giá một buổi trong hồ sơ của bạn, để mentee tham khảo."}
                     </p>
                     <button data-button-surface="none" className="mr-primary" disabled={busy}>
-                      {busy ? "Đang gửi…" : "Gửi đề nghị"}
+                      {busy ? "Đang gửi…" : canResendOffer ? "Gửi lại đề nghị" : "Gửi đề nghị"}
                       <ArrowRight size={16} />
                     </button>
                   </form>

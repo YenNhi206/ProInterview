@@ -87,7 +87,7 @@ export async function requestDTO(request, actor) {
     /** LP-20: lộ trình chưa hủy của yêu cầu (Mentor mở trình soạn; ứng viên chỉ dùng khi không còn là bản nháp). */
     learningPath: learningPath ? { id: String(learningPath._id), status: learningPath.status } : null,
     assessment: assessment ? { bookingId: String(assessment._id), status: assessment.status, date: assessment.date, timeSlot: assessment.timeSlot, durationMinutes: assessment.durationMinutes, cancelledBy: assessment.cancelledBy || "" } : null,
-    offers: offers.map(o => { const m = byId.get(String(o.mentorId)); return { id: String(o._id), mentorId: String(o.mentorId), mentorPublicId: m?.publicId || String(o.mentorId), mentorName: m?.name || "Mentor", mentorTitle: m?.title || "", message: o.message, availability: o.availability, priceEstimate: o.priceEstimate, status: o.status, createdAt: o.createdAt }; }),
+    offers: offers.map(o => { const m = byId.get(String(o.mentorId)); return { id: String(o._id), mentorId: String(o.mentorId), mentorPublicId: m?.publicId || String(o.mentorId), mentorName: m?.name || "Mentor", mentorTitle: m?.title || "", message: o.message, availability: o.availability, priceEstimate: o.priceEstimate, status: o.status, createdAt: o.createdAt, resentAt: o.resentAt || null }; }),
   };
 }
 export async function listRequests(actor, scope) {
@@ -125,15 +125,26 @@ export async function sendOffer(actor, requestId, body) {
   if (own(request, actor)) throw httpError(403, "Không thể gửi đề nghị cho chính mình.");
   const session = actor.mentor.sessionTypes?.find(s => s.type === request.sessionType);
   const priceEstimate = session?.price > 0 ? session.price : actor.mentor.pricePerHour;
-  const updated = await MentorshipRequest.findOneAndUpdate({ _id: request._id, status: "open", "offers.mentorId": { $ne: actor.mentor._id }, "offers.49": { $exists: false } }, { $push: { offers: { mentorId: actor.mentor._id, ...input, priceEstimate } } }, { returnDocument: "after", runValidators: true }).lean();
+  // Mỗi mentor một đề nghị trên một nhu cầu. Đã rút thì được gửi lại đúng 1 lần, ghi đè lên đề nghị cũ (không thêm thẻ thứ hai).
+  const existing = request.offers.find(o => String(o.mentorId) === String(actor.mentor._id));
+  if (existing && existing.status !== "withdrawn") throw httpError(409, "Bạn đã gửi đề nghị cho nhu cầu này.");
+  if (existing?.resentAt) throw httpError(409, "Bạn đã gửi lại đề nghị một lần cho nhu cầu này, không gửi lại được nữa.");
+  const resent = Boolean(existing);
+  const updated = resent
+    ? await MentorshipRequest.findOneAndUpdate(
+      { _id: request._id, status: "open", offers: { $elemMatch: { _id: existing._id, mentorId: actor.mentor._id, status: "withdrawn", resentAt: null } } },
+      { $set: { "offers.$.status": "pending", "offers.$.message": input.message, "offers.$.availability": input.availability, "offers.$.priceEstimate": priceEstimate, "offers.$.resentAt": new Date() } },
+      { returnDocument: "after", runValidators: true },
+    ).lean()
+    : await MentorshipRequest.findOneAndUpdate({ _id: request._id, status: "open", "offers.mentorId": { $ne: actor.mentor._id }, "offers.49": { $exists: false } }, { $push: { offers: { mentorId: actor.mentor._id, ...input, priceEstimate } } }, { returnDocument: "after", runValidators: true }).lean();
   if (!updated) throw httpError(409, "Yêu cầu đã đóng, đã đủ đề nghị hoặc bạn đã gửi đề nghị trước đó.");
 
   // Báo mentee có đề nghị mới để vào xem và chọn mentor (trước đây mentee không biết, phải tự mở lại trang).
   const price = Number(priceEstimate) > 0 ? ` · phí tham khảo ${Number(priceEstimate).toLocaleString("vi-VN")}đ` : "";
   await deliverNotification(request.userId, {
     type: "system",
-    title: "Có mentor gửi đề nghị cho bạn",
-    body: `${actor.mentor.name || "Một mentor"} đã gửi đề nghị cho nhu cầu "${updated.position || updated.title || "của bạn"}"${price}. Vào xem và chọn mentor phù hợp.`,
+    title: resent ? "Mentor đã gửi lại đề nghị" : "Có mentor gửi đề nghị cho bạn",
+    body: `${actor.mentor.name || "Một mentor"} đã ${resent ? "gửi lại" : "gửi"} đề nghị cho nhu cầu "${updated.position || updated.title || "của bạn"}"${price}. Vào xem và chọn mentor phù hợp.`,
     metadata: { mentorId: actor.mentor._id, actionUrl: `/mentor-requests/${updated._id}` },
   }).catch(() => {});
 

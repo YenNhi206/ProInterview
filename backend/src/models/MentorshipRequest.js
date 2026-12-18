@@ -20,6 +20,8 @@ const offerSchema = new Schema({
   availability: { type: String, required: true, maxlength: 500 },
   priceEstimate: { type: Number, required: true, min: 0 },
   status: { type: String, enum: ["pending", "withdrawn"], default: "pending" },
+  /** Lúc mentor gửi lại đề nghị đã rút (chỉ 1 lần mỗi nhu cầu); null = chưa gửi lại. */
+  resentAt: { type: Date, default: null },
 }, { timestamps: true });
 const requestSchema = new Schema({
   userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
