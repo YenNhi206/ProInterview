@@ -405,7 +405,7 @@ export function CvAnalysisHubHero({ onJd, onField, onBestFit, navShellAligned = 
                   compact
                   hubPreview
                   showHeader={false}
-                  className="relative z-10 w-full min-w-0 overflow-hidden !rounded-2xl liquid-glass-strong !border-0 !bg-[#201938]/95 [html[data-workspace-theme=light]_&]:!bg-white [html[data-workspace-theme=light]_&]:border [html[data-workspace-theme=light]_&]:border-[#cbb8f5] cv-hub-card p-0 shadow-sm backdrop-blur-sm"
+                  className="relative z-10 w-full min-w-0 overflow-hidden !rounded-2xl liquid-glass-strong border-0 !bg-[#201938]/95 [html[data-workspace-theme=light]_&]:!bg-white [html[data-workspace-theme=light]_&]:border [html[data-workspace-theme=light]_&]:border-[#cbb8f5] cv-hub-card p-0 shadow-sm backdrop-blur-sm"
                 />
               </div>
 
@@ -416,7 +416,7 @@ export function CvAnalysisHubHero({ onJd, onField, onBestFit, navShellAligned = 
                   compact
                   hubPreview
                   showHeader={false}
-                  className="w-full !rounded-2xl liquid-glass-strong !border-0 !bg-[#201938]/95 [html[data-workspace-theme=light]_&]:!bg-white [html[data-workspace-theme=light]_&]:border [html[data-workspace-theme=light]_&]:border-[#cbb8f5] cv-hub-card shadow-sm backdrop-blur-sm"
+                  className="w-full !rounded-2xl liquid-glass-strong border-0 !bg-[#201938]/95 [html[data-workspace-theme=light]_&]:!bg-white [html[data-workspace-theme=light]_&]:border [html[data-workspace-theme=light]_&]:border-[#cbb8f5] cv-hub-card shadow-sm backdrop-blur-sm"
                 />
               </div>
             </div>
