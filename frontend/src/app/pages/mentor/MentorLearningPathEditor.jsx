@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import {
-  AlertTriangle, ArrowDown, ClipboardList, ArrowUp, Briefcase, CheckCircle2, Circle, ClipboardCheck,
+  AlertTriangle, ArrowDown, ClipboardList, ArrowUp, Briefcase, Check, CheckCircle2, Circle, ClipboardCheck,
   Download, FileText, Layers, Lightbulb, MessageSquareWarning, Plus, Send, Trash2, UserRound,
 } from "lucide-react";
 import { createLearningPath, getLearningPath, getLearningPathCompetencyHints, proposeLearningPath, updateLearningPath } from "../../api/learningPathsApi.js";
@@ -10,7 +10,7 @@ import { downloadMentorshipFile, getMentorshipRequest } from "../../api/mentorsh
 import { toastApiError } from "../../utils/shared/apiToast.js";
 import { competenciesApi } from "../../api/competenciesApi.js";
 import {
-  MAX_SESSIONS, PATH_STATUS, competencyOptions, formatPriceInput, emptySession, fromDTO, isEditable, moveSession,
+  MAX_SESSIONS, MAX_SHRM_KEYS, PATH_STATUS, competencyOptions, formatPriceInput, emptySession, fromDTO, isEditable, moveSession,
   parsePrice, previewShares, proposeChecklist, saveErrors, shrmLabel, toPayload, toggleShrm, unselectableShrmKeys,
 } from "../../utils/learningPath/learningPathEditor.js";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
@@ -358,11 +358,15 @@ export function MentorLearningPathEditor() {
                             <textarea rows={3} value={s.objectivesText} onChange={(e) => patchSession(i, { objectivesText: e.target.value })} placeholder={"Trình bày 2 dự án bằng STAR\nTrả lời câu hỏi đào sâu"} />
                           </label>
                           <div className="lp-chip-group" role="group" aria-label={`Năng lực rèn ở buổi ${i + 1}`}>
-                            <span>Năng lực rèn luyện</span>
+                            <span>Năng lực rèn luyện <small className="lp-chip-count">{s.shrmKeys.length}/{MAX_SHRM_KEYS} đã chọn</small></span>
+                            <span className="lp-field-hint">
+                              Bấm để chọn năng lực buổi này rèn (không bắt buộc). Khi chấm buổi, bạn cho điểm theo các năng lực này để hệ thống gợi ý đạt / chưa đạt, và kết quả cộng vào hồ sơ năng lực của mentee.
+                            </span>
                             {frameworkError && <span className="lp-field-hint">{frameworkError}</span>}
                             <div className="lp-chips">
                               {options.map((c) => (
-                                <button key={c.key} type="button" data-button-surface="none" className="lp-chip" aria-pressed={s.shrmKeys.includes(c.key)} onClick={() => patchSession(i, { shrmKeys: toggleShrm(s.shrmKeys, c.key) })}>
+                                <button key={c.key} type="button" data-button-surface="none" className="lp-chip" aria-pressed={s.shrmKeys.includes(c.key)} disabled={!s.shrmKeys.includes(c.key) && s.shrmKeys.length >= MAX_SHRM_KEYS} onClick={() => patchSession(i, { shrmKeys: toggleShrm(s.shrmKeys, c.key) })}>
+                                  {s.shrmKeys.includes(c.key) && <Check size={14} aria-hidden="true" />}
                                   {c.label}
                                 </button>
                               ))}

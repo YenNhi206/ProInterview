@@ -349,3 +349,16 @@
 .lp-editor .mr-status.mr-status { font-size: 14px; }
 .lp-editor .mr-detail-dl dt.mr-detail-dt,
 .lp-editor dl dt { font-size: 14px; }
+
+/* Năng lực rèn luyện: ô đã chọn phải khác hẳn ô chưa chọn ở cả hai giao diện (trước đây giao diện sáng ghi đè mất màu đã chọn). */
+.lp-page .lp-chip { display: inline-flex; align-items: center; gap: 6px; }
+.lp-page .lp-chip:disabled:not([aria-pressed="true"]) { opacity: 0.45; cursor: not-allowed; }
+.lp-chip-group .lp-chip-count { margin-left: 8px; font-size: 13px; font-weight: 600; color: #a9a3c4; }
+:root[data-workspace-theme="light"] .lp-page .lp-chip[aria-pressed="true"],
+:root[data-workspace-theme="light"] .lp-page .lp-chip[aria-pressed="true"]:hover:not(:disabled) {
+  background: #8037f4;
+  border-color: #8037f4;
+  color: #ffffff;
+  font-weight: 700;
+}
+:root[data-workspace-theme="light"] .lp-chip-group .lp-chip-count { color: #5f5a75; }
