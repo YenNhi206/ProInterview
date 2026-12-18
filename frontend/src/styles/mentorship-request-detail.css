@@ -263,3 +263,173 @@
   background: #93f72b;
   color: #142000;
 }
+
+/* ── Giờ đề xuất (nhu cầu một buổi): bộ chọn của mentor + ô giờ trên thẻ đề nghị. Màu đặc. ── */
+.mr-page .mr-slot-picker {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: 12px;
+}
+.mr-page .mr-slot-picker legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-bottom: 10px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.mr-page .mr-slot-picker legend small {
+  font-size: 13px;
+  font-weight: 500;
+  color: #a7a3bd;
+}
+.mr-page .mr-slot-days {
+  display: grid;
+  gap: 10px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.mr-page .mr-slot-day {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  align-items: start;
+  gap: 10px;
+}
+.mr-page .mr-slot-day-label {
+  padding-top: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.mr-page .mr-slot-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mr-page .mr-slot-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  width: auto;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 2px solid #3a3358;
+  background: #17122e;
+  color: #f4f2ff;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.mr-page .mr-slot-chip:hover:not(:disabled):not(.is-static) {
+  border-color: #8037f4;
+}
+.mr-page .mr-slot-chip.is-on {
+  background: #8037f4;
+  border-color: #8037f4;
+  color: #ffffff;
+}
+.mr-page .mr-slot-chip:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.mr-page .mr-slot-chip.is-static {
+  cursor: default;
+}
+.mr-page .mr-slot-chip.is-taken {
+  text-decoration: line-through;
+  opacity: 0.55;
+}
+.mr-page .mr-slot-chip--pay {
+  background: #93f72b;
+  border-color: #93f72b;
+  color: #142000;
+  text-decoration: none;
+}
+.mr-page .mr-slot-chip--pay:hover {
+  background: #7fe014;
+  border-color: #7fe014;
+}
+.mr-page .mr-slot-empty {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+}
+.mr-page .mr-slot-empty a {
+  color: #ffffff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 800;
+}
+.mr-page .mr-offer-slots {
+  display: grid;
+  gap: 10px;
+}
+.mr-page .mr-offer-slots-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #c4b5fd;
+}
+.mr-page .mr-chosen-pay {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+
+:root[data-workspace-theme="light"] .mr-page .mr-slot-picker legend small {
+  color: #5f5a78;
+}
+:root[data-workspace-theme="light"] .mr-page .mr-slot-chip {
+  border-color: #d9d0f5;
+  background: #ffffff;
+  color: #1e1b2e;
+}
+:root[data-workspace-theme="light"] .mr-page .mr-slot-chip.is-on {
+  background: #8037f4;
+  border-color: #8037f4;
+  color: #ffffff;
+}
+:root[data-workspace-theme="light"] .mr-page .mr-slot-chip--pay {
+  background: #93f72b;
+  border-color: #93f72b;
+  color: #142000;
+}
+:root[data-workspace-theme="light"] .mr-page .mr-offer-slots-label {
+  color: #6d28d9;
+}
+
+/* Hover chung cho nút ở giao diện sáng làm ô giờ nhạt đi: giữ màu đặc khi rê chuột. */
+.mr-page.mr-page .mr-slot-chip.mr-slot-chip:hover:not(:disabled):not(.is-static):not(.is-on):not(.mr-slot-chip--pay) {
+  background: #2a2150;
+  border-color: #8037f4;
+  color: #ffffff;
+}
+.mr-page.mr-page .mr-slot-chip.mr-slot-chip.is-on,
+.mr-page.mr-page .mr-slot-chip.mr-slot-chip.is-on:hover {
+  background: #8037f4;
+  border-color: #8037f4;
+  color: #ffffff;
+}
+:root[data-workspace-theme="light"] .mr-page.mr-page .mr-slot-chip.mr-slot-chip:hover:not(:disabled):not(.is-static):not(.is-on):not(.mr-slot-chip--pay) {
+  background: #ffffff;
+  border-color: #8037f4;
+  color: #1e1b2e;
+}
+:root[data-workspace-theme="light"] .mr-page.mr-page .mr-slot-chip.mr-slot-chip.is-on,
+:root[data-workspace-theme="light"] .mr-page.mr-page .mr-slot-chip.mr-slot-chip.is-on:hover {
+  background: #8037f4;
+  border-color: #8037f4;
+  color: #ffffff;
+}

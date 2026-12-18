@@ -158,6 +158,7 @@ erDiagram
         number priceEstimate
         enum status "pending|withdrawn"
         date resentAt "null = chưa gửi lại"
+        array proposedSlots "nhu cầu một buổi: 1–3 {date DD/MM/YYYY, timeSlot HH:mm} từ lịch trống mentor"
         enum withdrawReason "schedule|expertise|edit|other|null"
         string withdrawNote "≤ 300, chỉ khi other"
     }

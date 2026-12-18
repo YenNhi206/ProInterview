@@ -19,6 +19,15 @@ let seq = 0;
 const fields = { position: "Frontend Developer", description: "Muốn được đánh giá năng lực React trước khi luyện theo lộ trình.", sessionType: "mock_interview" };
 const files = { cv: [{ originalname: "cv.pdf", buffer: Buffer.from("cv") }], jd: [{ originalname: "jd.txt", buffer: Buffer.from("jd") }] };
 const offerBody = { message: "Tôi sẽ đánh giá năng lực React và đề xuất lộ trình phù hợp cho bạn.", availability: "Tối thứ 5" };
+/** Lịch tuần mở mọi giờ chẵn: nhu cầu một buổi cần mentor có lịch thật để đề xuất giờ. */
+const FULL_WEEK = Array.from({ length: 7 }, (_, dayOfWeek) => ({ dayOfWeek, slots: Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, "0")}:00`) }));
+/** Đề nghị hợp lệ theo loại nhu cầu: một buổi cần 1 giờ đề xuất lấy từ lịch trống của mentor. */
+async function sessionOfferBody(request, mentorUser = null) {
+  if (request.requestKind !== "session") return offerBody;
+  const mentorActor = await actor(mentorUser || mentors[0].user);
+  const [first] = await service.mentorOpenSlots(mentorActor.mentor);
+  return { ...offerBody, proposedSlots: [first] };
+}
 
 const actor = (user) => service.requestActor(String(user._id));
 const pad = (n) => String(n).padStart(2, "0");
@@ -31,7 +40,7 @@ function slot(daysFromNow) {
 
 async function selectedRequest(extra = {}) {
   const request = await service.createRequest(await actor(mentee), { ...fields, ...extra }, files);
-  const offered = await service.sendOffer(await actor(mentors[0].user), String(request._id), offerBody);
+  const offered = await service.sendOffer(await actor(mentors[0].user), String(request._id), await sessionOfferBody(request));
   return service.selectOffer(await actor(mentee), String(request._id), String(offered.offers[0]._id));
 }
 
@@ -48,7 +57,7 @@ before(async () => {
     const user = await models.User.create({ name: `Mentor LP05 ${i}`, email: `lp05-mentor-${i}@test.local`, role: "mentor" });
     const mentor = await models.Mentor.findOneAndUpdate(
       { userId: user._id },
-      { $set: { userId: user._id, name: `Mentor LP05 ${i}`, title: "Senior Engineer", company: "Test", publicId: `lp05-mentor-${i}`, isActive: true, isVerified: true, available: true, pricePerHour: 250000, sessionTypes: [{ type: "mock_interview", durationMinutes: 60, price: 250000 }], availableSlots: {}, recurringSchedule: [] } },
+      { $set: { userId: user._id, name: `Mentor LP05 ${i}`, title: "Senior Engineer", company: "Test", publicId: `lp05-mentor-${i}`, isActive: true, isVerified: true, available: true, pricePerHour: 250000, sessionTypes: [{ type: "mock_interview", durationMinutes: 60, price: 250000 }], availableSlots: {}, recurringSchedule: FULL_WEEK } },
       { upsert: true, returnDocument: "after" },
     );
     mentors.push({ user, mentor });

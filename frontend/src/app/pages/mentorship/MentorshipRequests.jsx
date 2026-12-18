@@ -82,7 +82,7 @@ const REQUEST_KINDS = {
   session: {
     label: "Một buổi phỏng vấn",
     short: "Một buổi",
-    hint: "Chọn mentor xong, bạn đặt lịch và chuyển khoản theo giá buổi của mentor.",
+    hint: "Mentor đề xuất giờ, bạn chọn một giờ rồi thanh toán theo ngân sách đã đặt.",
   },
   learning_path: {
     label: "Lộ trình",
@@ -91,6 +91,46 @@ const REQUEST_KINDS = {
   },
 };
 /** Lý do rút đề nghị (backend `OFFER_WITHDRAW_REASONS`). */
+/** Giờ đề xuất của đề nghị một buổi. */
+const WEEKDAY_SHORT = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+const slotKeyOf = (slot) => `${slot.date} ${slot.timeSlot}`;
+function slotDate(slot) {
+  const [d, m, y] = String(slot.date).split("/").map(Number);
+  return new Date(y, m - 1, d);
+}
+/** "T7 19/12" */
+function slotDayLabel(slot) {
+  return `${WEEKDAY_SHORT[slotDate(slot).getDay()]} ${String(slot.date).slice(0, 5)}`;
+}
+/** Nhóm giờ theo ngày, giữ thứ tự. */
+function groupSlotsByDay(slots) {
+  const days = new Map();
+  for (const slot of slots || []) {
+    if (!days.has(slot.date)) days.set(slot.date, []);
+    days.get(slot.date).push(slot);
+  }
+  return [...days.entries()].map(([date, items]) => ({ date, items }));
+}
+/** Link sang checkout cho buổi đặt từ nhu cầu một buổi, cùng tham số trang đặt lịch vẫn gửi. */
+function requestCheckoutUrl(request, offer, slot) {
+  const price = Number(request.budget) > 0 ? Number(request.budget) : Number(offer.priceEstimate) || 0;
+  const params = new URLSearchParams({
+    type: "booking",
+    mentorId: offer.mentorPublicId,
+    price: String(price),
+    sessionType: request.sessionType,
+    slots: JSON.stringify([{ dateKey: slot.date, dayFull: `${slotDayLabel(slot)}/${String(slot.date).slice(6)}`, time: slot.timeSlot }]),
+    position: request.position || "",
+    note: request.description || "",
+    cvFile: request.cvName || "",
+    cvFileUrl: `/api/mentorship-requests/${request.id}/files/cv`,
+    jdFile: request.jdName || "",
+    jdFileUrl: request.jdName ? `/api/mentorship-requests/${request.id}/files/jd` : "",
+    mentorshipRequestId: request.id,
+  });
+  return `/checkout?${params.toString()}`;
+}
+
 const WITHDRAW_REASONS = {
   schedule: "Lịch của tôi không còn phù hợp",
   expertise: "Nhu cầu không đúng chuyên môn của tôi",
@@ -147,6 +187,10 @@ export function MentorshipRequests() {
   const mentor = user?.role === "mentor";
   const base = mentor ? "/mentor/requests" : "/mentor-requests";
   const { requestId } = useParams();
+  useEffect(() => {
+    setOfferSlots([]);
+    setPickedSlot(null);
+  }, [requestId]);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -167,6 +211,10 @@ export function MentorshipRequests() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [confirmation, setConfirmation] = useState(null);
+  /** Mentor: giờ chọn đề xuất trong form đề nghị (key "DD/MM/YYYY HH:mm"). */
+  const [offerSlots, setOfferSlots] = useState([]);
+  /** Mentee: giờ chọn trên thẻ đề nghị { offerId, slot }. */
+  const [pickedSlot, setPickedSlot] = useState(null);
   /** Hộp rút đề nghị: lý do đã chọn + ghi chú khi chọn "Lý do khác". */
   const [withdrawReason, setWithdrawReason] = useState("");
   const [withdrawNote, setWithdrawNote] = useState("");
@@ -376,9 +424,18 @@ export function MentorshipRequests() {
 
   const submitOffer = (event) => {
     event.preventDefault();
-    const data = new FormData(event.currentTarget);
+    const data = Object.fromEntries(new FormData(event.currentTarget));
+    if (kindOf(request) === "session") {
+      if (!offerSlots.length) {
+        setError("Chọn ít nhất 1 khung giờ bạn có thể nhận buổi.");
+        return;
+      }
+      const byKey = new Map((request.myOpenSlots || []).map((slot) => [slotKeyOf(slot), slot]));
+      data.proposedSlots = offerSlots.map((key) => byKey.get(key)).filter(Boolean).map(({ date, timeSlot }) => ({ date, timeSlot }));
+      data.availability = "";
+    }
     action(
-      () => sendMentorshipOffer(request.id, Object.fromEntries(data)),
+      () => sendMentorshipOffer(request.id, data),
       "Đã gửi đề nghị.",
       { to: `${base}?scope=mine`, label: "Xem trong Đề nghị của tôi" }
     );
@@ -954,10 +1011,46 @@ export function MentorshipRequests() {
                           </span>
                         </div>
                         <p className="mr-description">{offer.message}</p>
-                        <div className="mr-offer-time">
-                          <Clock size={15} className="text-[#93f72b]" />
-                          <span>{offer.availability}</span>
-                        </div>
+                        {kindOf(request) === "session" && offer.proposedSlots?.length ? (
+                          <div className="mr-offer-slots">
+                            <span className="mr-offer-slots-label">
+                              <Clock size={15} />
+                              {!mentor && request.status === "open" && offer.status === "pending" ? "Chọn một giờ mentor đề xuất" : "Giờ mentor đề xuất"}
+                            </span>
+                            <div className="mr-slot-chips">
+                              {offer.proposedSlots.map((slot) => {
+                                const key = slotKeyOf(slot);
+                                const pickable = !mentor && request.status === "open" && offer.status === "pending";
+                                const on = pickedSlot?.offerId === offer.id && slotKeyOf(pickedSlot.slot) === key;
+                                const taken = offer.status === "pending" && ["open", "selected"].includes(request.status) && !request.bookingId && !slot.available;
+                                return pickable ? (
+                                  <button
+                                    type="button"
+                                    key={key}
+                                    className={`mr-slot-chip ${on ? "is-on" : ""}`}
+                                    aria-pressed={on}
+                                    disabled={taken}
+                                    title={taken ? "Giờ này đã có người đặt" : undefined}
+                                    onClick={() => setPickedSlot(on ? null : { offerId: offer.id, slot })}
+                                  >
+                                    {slotDayLabel(slot)} · {slot.timeSlot}
+                                    {taken ? " (hết chỗ)" : ""}
+                                  </button>
+                                ) : (
+                                  <span key={key} className={`mr-slot-chip is-static ${taken ? "is-taken" : ""}`}>
+                                    {slotDayLabel(slot)} · {slot.timeSlot}
+                                    {taken ? " (hết chỗ)" : ""}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="mr-offer-time">
+                            <Clock size={15} className="text-[#93f72b]" />
+                            <span>{offer.availability}</span>
+                          </div>
+                        )}
                         <div className="mr-offer-bottom">
                           <span className="text-xs text-slate-400">
                             {offer.status === "withdrawn"
@@ -976,16 +1069,21 @@ export function MentorshipRequests() {
                                 : date(offer.resentAt)
                               : date(offer.createdAt)}
                           </span>
-                          {!mentor && request.status === "open" && offer.status === "pending" && (
-                            <button
-                              data-button-surface="none"
-                              className="mr-primary"
-                              onClick={() => setConfirmation({ offer })}
-                              disabled={busy}
-                            >
-                              Chọn Mentor này <ArrowRight size={15} />
-                            </button>
-                          )}
+                          {!mentor && request.status === "open" && offer.status === "pending" && (() => {
+                            const slotted = kindOf(request) === "session" && offer.proposedSlots?.some((slot) => slot.available);
+                            const slot = pickedSlot?.offerId === offer.id ? pickedSlot.slot : null;
+                            return (
+                              <button
+                                data-button-surface="none"
+                                className="mr-primary"
+                                onClick={() => setConfirmation({ offer, slot })}
+                                disabled={busy || (slotted && !slot)}
+                                title={slotted && !slot ? "Chọn một giờ trước" : undefined}
+                              >
+                                {slotted ? "Chọn giờ này và thanh toán" : "Chọn Mentor này"} <ArrowRight size={15} />
+                              </button>
+                            );
+                          })()}
                           {mentor && request.status === "open" && offer.status === "pending" && (
                             <button
                               data-button-surface="none"
@@ -1053,6 +1151,47 @@ export function MentorshipRequests() {
                         placeholder="Ví dụ: Mình làm Business Analyst 5 năm. Buổi này mình sẽ hỏi thử 5–6 câu hay gặp, góp ý cách trả lời và chỉ chỗ cần sửa trong CV."
                       />
                     </label>
+                    {kindOf(request) === "session" ? (
+                      <fieldset className="mr-slot-picker">
+                        <legend>
+                          Chọn 1–3 giờ bạn nhận được buổi
+                          <small>{offerSlots.length}/3 đã chọn · lịch trống 14 ngày tới</small>
+                        </legend>
+                        {request.myOpenSlots?.length ? (
+                          <div className="mr-slot-days">
+                            {groupSlotsByDay(request.myOpenSlots).map(({ date: day, items }) => (
+                              <div className="mr-slot-day" key={day}>
+                                <span className="mr-slot-day-label">{slotDayLabel(items[0])}</span>
+                                <div className="mr-slot-chips">
+                                  {items.map((slot) => {
+                                    const key = slotKeyOf(slot);
+                                    const on = offerSlots.includes(key);
+                                    return (
+                                      <button
+                                        type="button"
+                                        key={key}
+                                        className={`mr-slot-chip ${on ? "is-on" : ""}`}
+                                        aria-pressed={on}
+                                        disabled={!on && offerSlots.length >= 3}
+                                        onClick={() =>
+                                          setOfferSlots((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]))
+                                        }
+                                      >
+                                        {slot.timeSlot}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="mr-slot-empty">
+                            Bạn chưa có giờ trống trong 14 ngày tới. <Link to="/mentor/schedule">Mở lịch trống</Link> rồi quay lại gửi đề nghị.
+                          </p>
+                        )}
+                      </fieldset>
+                    ) : (
                     <label>
                       Bạn rảnh lúc nào?
                       <input
@@ -1063,12 +1202,13 @@ export function MentorshipRequests() {
                         placeholder="Ví dụ: Tối thứ 5 từ 19:30 - 20:30 (giờ Việt Nam)"
                       />
                     </label>
+                    )}
                     <p className="mr-muted">
                       {kindOf(request) === "session"
-                        ? "Mỗi đề nghị là 1 buổi 60 phút. Nếu mentee chọn bạn, họ thanh toán trước rồi đặt giờ theo lịch trống của bạn."
+                        ? "Mỗi đề nghị là 1 buổi 60 phút. Mentee chọn một giờ bạn đề xuất rồi thanh toán; giờ đó thành lịch hẹn của bạn."
                         : "Mentee cần lộ trình. Nếu được chọn, bạn hẹn buổi đánh giá 0đ rồi soạn lộ trình và đặt giá trọn gói. Giá trong đề nghị là giá một buổi trong hồ sơ của bạn, để mentee tham khảo."}
                     </p>
-                    <button data-button-surface="none" className="mr-primary" disabled={busy}>
+                    <button data-button-surface="none" className="mr-primary" disabled={busy || (kindOf(request) === "session" && !offerSlots.length)}>
                       {busy ? "Đang gửi…" : canResendOffer ? "Gửi lại đề nghị" : "Gửi đề nghị"}
                       <ArrowRight size={16} />
                     </button>
@@ -1213,9 +1353,27 @@ export function MentorshipRequests() {
                     mentor ? (
                       <p className="mr-muted">Bước tiếp theo: mentee đặt lịch và chuyển khoản. Bạn nhận thông báo khi có lịch.</p>
                     ) : (
-                      <Link className="mr-primary" to={`/booking/${chosen.mentorPublicId}?mentorshipRequestId=${request.id}`}>
-                        Đặt lịch và thanh toán <ArrowRight size={16} />
-                      </Link>
+                      <div className="mr-chosen-pay">
+                        {chosen.proposedSlots?.some((slot) => slot.available) ? (
+                          <>
+                            <p className="mr-muted">Chọn giờ mentor đề xuất để thanh toán:</p>
+                            <div className="mr-slot-chips">
+                              {chosen.proposedSlots.filter((slot) => slot.available).map((slot) => (
+                                <Link key={slotKeyOf(slot)} className="mr-slot-chip mr-slot-chip--pay" to={requestCheckoutUrl(request, chosen, slot)}>
+                                  {slotDayLabel(slot)} · {slot.timeSlot} <ArrowRight size={14} />
+                                </Link>
+                              ))}
+                            </div>
+                            <Link className="mr-text-button" to={`/booking/${chosen.mentorPublicId}?mentorshipRequestId=${request.id}`}>
+                              Chọn giờ khác trong lịch của mentor →
+                            </Link>
+                          </>
+                        ) : (
+                          <Link className="mr-primary" to={`/booking/${chosen.mentorPublicId}?mentorshipRequestId=${request.id}`}>
+                            Đặt lịch và thanh toán <ArrowRight size={16} />
+                          </Link>
+                        )}
+                      </div>
                     )
                   ) : (
                     <p className="mr-muted">
@@ -1380,6 +1538,8 @@ export function MentorshipRequests() {
                   ? request.status === "open"
                     ? "Yêu cầu sẽ ngừng nhận đề nghị mới. Hành động này không tạo hoặc hủy lịch hẹn."
                     : "Yêu cầu sẽ đóng, buổi đánh giá 0đ chưa diễn ra và lộ trình chưa thanh toán (nếu có) sẽ bị hủy, Mentor nhận thông báo. Buổi 0đ đã hẹn vẫn tính vào lượt 0đ của bạn."
+                  : confirmation.slot
+                  ? `Giờ hẹn ${slotDayLabel(confirmation.slot)} · ${confirmation.slot.timeSlot}, 60 phút, phí ${money(Number(request.budget) > 0 ? request.budget : confirmation.offer.priceEstimate)}. Yêu cầu ngừng nhận đề nghị mới, CV/JD được chia sẻ với mentor này, rồi bạn chuyển sang thanh toán. Lịch hẹn chỉ giữ khi bạn thanh toán.`
                   : "Yêu cầu sẽ ngừng nhận đề nghị mới và chia sẻ CV/JD với Mentor này. Bạn sẽ chọn giờ và thanh toán ở bước tiếp theo."}
               </p>
               )}
@@ -1417,7 +1577,16 @@ export function MentorshipRequests() {
                   data-button-surface="none"
                   className="mr-primary"
                   disabled={busy}
-                  onClick={() =>
+                  onClick={() => {
+                    if (confirmation.slot) {
+                      const { offer, slot } = confirmation;
+                      action(async () => {
+                        const body = await selectMentorshipOffer(request.id, offer.id);
+                        navigate(requestCheckoutUrl(body.request || request, offer, slot));
+                        return body;
+                      }, "Đã chọn Mentor. Đang chuyển sang thanh toán…");
+                      return;
+                    }
                     action(
                       () =>
                         confirmation.close
@@ -1426,10 +1595,10 @@ export function MentorshipRequests() {
                       confirmation.close
                         ? "Đã đóng yêu cầu."
                         : "Đã chọn Mentor. Tiếp tục chọn lịch khi bạn sẵn sàng."
-                    )
-                  }
+                    );
+                  }}
                 >
-                  {busy ? "Đang xử lý…" : "Xác nhận"}
+                  {busy ? "Đang xử lý…" : confirmation.slot ? "Xác nhận và thanh toán" : "Xác nhận"}
                 </button>
                 )}
               </div>

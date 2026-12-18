@@ -9,6 +9,8 @@ import { httpError } from "../utils/apiErrors.js";
 import { assessmentBookingMoney } from "../utils/learningPathBookingMoney.js";
 import { checkAssessmentLimit, ASSESSMENT_WINDOW_DAYS, ASSESSMENT_MAX_PER_WINDOW } from "../utils/assessmentLimits.js";
 import { isBookingSlotInFuture } from "../utils/bookingSchedule.js";
+import { getScheduleSlotsForDate, hasExplicitSchedule } from "../utils/availability.js";
+import { getMentorBookedSlots } from "./bookingsService.js";
 import { MENTEE_BUSY_MESSAGE, findCandidateBookingConflict } from "./bookingConflictService.js";
 import { deliverNotification } from "./notificationDeliveryService.js";
 import { LearningPath } from "../models/LearningPath.js";
@@ -27,7 +29,13 @@ const assessmentInput = Joi.object({
 });
 /** Booking buổi 0đ còn hiệu lực: chưa cho tạo buổi mới trên cùng yêu cầu. */
 const ACTIVE_ASSESSMENT_STATUSES = ["pending", "confirmed", "in_progress", "rescheduled"];
-const offerInput = Joi.object({ message: text(3000).min(20), availability: text(500) });
+const offerInput = Joi.object({
+  message: text(3000).min(20),
+  availability: Joi.string().trim().max(500).allow("").default(""),
+  proposedSlots: Joi.array().items(Joi.object({ date: Joi.string().pattern(/^\d{2}\/\d{2}\/\d{4}$/).required(), timeSlot: Joi.string().pattern(/^\d{2}:\d{2}$/).required() })).max(3).default([]),
+});
+/** Số ngày tới mà mentor được đề xuất giờ cho nhu cầu một buổi. */
+export const OFFER_SLOT_WINDOW_DAYS = 14;
 /** Rút đề nghị: bắt buộc chọn lý do; "Lý do khác" phải ghi ngắn (kiểm trong `withdrawOffer`). */
 const withdrawInput = Joi.object({
   reason: Joi.string().valid(...OFFER_WITHDRAW_REASONS).required(),
@@ -75,13 +83,43 @@ export function requestSessionPrice(request, mentor) {
   if (requestKindOf(request) === "session" && Number(request.budget) > 0) return Number(request.budget);
   return mentorSessionPrice(mentor, request.sessionType);
 }
+function pad2(n) { return String(n).padStart(2, "0"); }
+/**
+ * Giờ trống của mentor trong OFFER_SLOT_WINDOW_DAYS ngày tới: nằm trong lịch đã mở, chưa qua, chưa có booking giữ chỗ.
+ * Mentor chưa khai báo lịch thì không có giờ nào (đề xuất giờ cần lịch thật).
+ * @returns {Promise<{date: string, timeSlot: string}[]>}
+ */
+export async function mentorOpenSlots(mentor, { now = new Date() } = {}) {
+  if (!hasExplicitSchedule(mentor)) return [];
+  const booked = await getMentorBookedSlots(String(mentor._id));
+  const taken = booked.ok ? booked.booked : {};
+  const out = [];
+  // Ngày theo giờ Việt Nam (UTC+7), không theo múi giờ của server (Render chạy UTC).
+  const vn = new Date(now.getTime() + 7 * 3600000);
+  for (let i = 0; i < OFFER_SLOT_WINDOW_DAYS; i += 1) {
+    const d = new Date(Date.UTC(vn.getUTCFullYear(), vn.getUTCMonth(), vn.getUTCDate() + i));
+    const date = `${pad2(d.getUTCDate())}/${pad2(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`;
+    const slots = getScheduleSlotsForDate(mentor, date);
+    if (!Array.isArray(slots)) continue;
+    const takenToday = new Set([...(taken[date] || []), ...(taken[date.slice(0, 5)] || [])]);
+    for (const timeSlot of [...new Set(slots)].sort()) {
+      if (!/^\d{2}:\d{2}$/.test(timeSlot) || takenToday.has(timeSlot)) continue;
+      if (!isBookingSlotInFuture(date, timeSlot, now.getTime())) continue;
+      out.push({ date, timeSlot });
+    }
+  }
+  return out;
+}
+const slotKey = (s) => `${s.date} ${s.timeSlot}`;
+/** "19/12/2026 09:00" → "20261219 09:00" để sắp xếp theo thời gian. */
+const slotSortKey = (s) => `${s.date.split("/").reverse().join("")} ${s.timeSlot}`;
 function own(request, actor) { return String(request.userId) === actor.userId; }
 function canRead(request, actor) { return own(request, actor) || (actor.mentor && (request.status === "open" || request.offers.some(o => String(o.mentorId) === String(actor.mentor._id)))); }
 export async function requestDTO(request, actor) {
   if (!canRead(request, actor)) throw httpError(404, "Không tìm thấy yêu cầu.");
   const owner = own(request, actor);
   const offers = owner ? request.offers : request.offers.filter(o => String(o.mentorId) === String(actor.mentor?._id));
-  const mentors = await Mentor.find({ _id: { $in: offers.map(o => o.mentorId) } }).select("name publicId title pricePerHour").lean();
+  const mentors = await Mentor.find({ _id: { $in: offers.map(o => o.mentorId) } }).select("name publicId title pricePerHour availableSlots recurringSchedule blockedDates").lean();
   const byId = new Map(mentors.map(m => [String(m._id), m]));
   const canDownload = owner || String(request.selectedMentorId) === String(actor.mentor?._id);
   const bookings = owner || canDownload ? await Booking.find({ mentorshipRequestId: request._id, sessionType: { $ne: "assessment" }, status: { $nin: ["cancelled", "no_show"] } }).select("_id status").lean() : [];
@@ -92,7 +130,21 @@ export async function requestDTO(request, actor) {
   const assessment = (owner || canDownload) && request.assessmentBookingId
     ? await Booking.findById(request.assessmentBookingId).select("_id status date timeSlot durationMinutes cancelledBy").lean()
     : null;
+  // Một buổi, chưa có booking: giờ đề xuất nào còn trống (người khác có thể đã đặt mất giờ đó).
+  const sessionPending = requestKindOf(request) === "session" && !bookings.length && ["open", "selected"].includes(request.status);
+  const openByMentor = new Map();
+  if (sessionPending) {
+    for (const o of offers) {
+      if (!o.proposedSlots?.length || o.status !== "pending" || openByMentor.has(String(o.mentorId))) continue;
+      const m = byId.get(String(o.mentorId));
+      openByMentor.set(String(o.mentorId), new Set(m ? (await mentorOpenSlots(m)).map(slotKey) : []));
+    }
+  }
+  const myOpenSlots = actor.mentor && !owner && requestKindOf(request) === "session" && request.status === "open"
+    ? await mentorOpenSlots(actor.mentor)
+    : undefined;
   return {
+    myOpenSlots,
     id: String(request._id), title: request.title, position: request.position, description: request.description,
     sessionType: request.sessionType, requestKind: requestKindOf(request), availability: request.availability, budget: request.budget,
     status: request.status, createdAt: request.createdAt, offerCount: owner ? request.offers.filter(o => o.status === "pending").length : undefined,
@@ -105,7 +157,7 @@ export async function requestDTO(request, actor) {
     /** LP-20: lộ trình chưa hủy của yêu cầu (Mentor mở trình soạn; ứng viên chỉ dùng khi không còn là bản nháp). */
     learningPath: learningPath ? { id: String(learningPath._id), status: learningPath.status } : null,
     assessment: assessment ? { bookingId: String(assessment._id), status: assessment.status, date: assessment.date, timeSlot: assessment.timeSlot, durationMinutes: assessment.durationMinutes, cancelledBy: assessment.cancelledBy || "" } : null,
-    offers: offers.map(o => { const m = byId.get(String(o.mentorId)); return { id: String(o._id), mentorId: String(o.mentorId), mentorPublicId: m?.publicId || String(o.mentorId), mentorName: m?.name || "Mentor", mentorTitle: m?.title || "", message: o.message, availability: o.availability, priceEstimate: o.priceEstimate, status: o.status, createdAt: o.createdAt, resentAt: o.resentAt || null, withdrawReason: o.status === "withdrawn" ? o.withdrawReason || null : null, withdrawNote: o.status === "withdrawn" ? o.withdrawNote || "" : "" }; }),
+    offers: offers.map(o => { const m = byId.get(String(o.mentorId)); return { id: String(o._id), mentorId: String(o.mentorId), mentorPublicId: m?.publicId || String(o.mentorId), mentorName: m?.name || "Mentor", mentorTitle: m?.title || "", message: o.message, availability: o.availability, proposedSlots: (o.proposedSlots || []).map(sl => ({ date: sl.date, timeSlot: sl.timeSlot, available: openByMentor.get(String(o.mentorId))?.has(slotKey(sl)) ?? false })), priceEstimate: o.priceEstimate, status: o.status, createdAt: o.createdAt, resentAt: o.resentAt || null, withdrawReason: o.status === "withdrawn" ? o.withdrawReason || null : null, withdrawNote: o.status === "withdrawn" ? o.withdrawNote || "" : "" }; }),
   };
 }
 export async function listRequests(actor, scope) {
@@ -143,6 +195,19 @@ export async function sendOffer(actor, requestId, body) {
   const request = await loadRequest(requestId);
   if (own(request, actor)) throw httpError(403, "Không thể gửi đề nghị cho chính mình.");
   const priceEstimate = requestSessionPrice(request, actor.mentor);
+  if (requestKindOf(request) === "session") {
+    // Một buổi: mentor đề xuất 1–3 giờ cụ thể từ lịch trống; mentee chọn một giờ rồi thanh toán luôn.
+    const picked = [...new Map(input.proposedSlots.map(s => [slotKey(s), s])).values()];
+    if (!picked.length) throw httpError(400, "Chọn ít nhất 1 khung giờ bạn có thể nhận buổi.");
+    const open = new Set((await mentorOpenSlots(actor.mentor)).map(slotKey));
+    const closed = picked.find(s => !open.has(slotKey(s)));
+    if (closed) throw httpError(400, `Khung giờ ${closed.timeSlot} ngày ${closed.date} không còn trống trong lịch của bạn. Chọn giờ khác.`);
+    input.proposedSlots = picked.sort((x, y) => slotSortKey(x).localeCompare(slotSortKey(y)));
+    input.availability = input.proposedSlots.map(s => `${s.timeSlot} ${s.date}`).join("; ");
+  } else {
+    if (input.availability.length < 3) throw httpError(400, "Vui lòng ghi thời gian bạn có thể nhận.");
+    input.proposedSlots = [];
+  }
   // Mỗi mentor một đề nghị trên một nhu cầu. Đã rút thì được gửi lại đúng 1 lần, ghi đè lên đề nghị cũ (không thêm thẻ thứ hai).
   const existing = request.offers.find(o => String(o.mentorId) === String(actor.mentor._id));
   if (existing && existing.status !== "withdrawn") throw httpError(409, "Bạn đã gửi đề nghị cho nhu cầu này.");
@@ -151,7 +216,7 @@ export async function sendOffer(actor, requestId, body) {
   const updated = resent
     ? await MentorshipRequest.findOneAndUpdate(
       { _id: request._id, status: "open", offers: { $elemMatch: { _id: existing._id, mentorId: actor.mentor._id, status: "withdrawn", resentAt: null } } },
-      { $set: { "offers.$.status": "pending", "offers.$.message": input.message, "offers.$.availability": input.availability, "offers.$.priceEstimate": priceEstimate, "offers.$.resentAt": new Date(), "offers.$.withdrawReason": null, "offers.$.withdrawNote": "" } },
+      { $set: { "offers.$.status": "pending", "offers.$.message": input.message, "offers.$.availability": input.availability, "offers.$.proposedSlots": input.proposedSlots, "offers.$.priceEstimate": priceEstimate, "offers.$.resentAt": new Date(), "offers.$.withdrawReason": null, "offers.$.withdrawNote": "" } },
       { returnDocument: "after", runValidators: true },
     ).lean()
     : await MentorshipRequest.findOneAndUpdate({ _id: request._id, status: "open", "offers.mentorId": { $ne: actor.mentor._id }, "offers.49": { $exists: false } }, { $push: { offers: { mentorId: actor.mentor._id, ...input, priceEstimate } } }, { returnDocument: "after", runValidators: true }).lean();

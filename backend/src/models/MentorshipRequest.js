@@ -21,6 +21,11 @@ const offerSchema = new Schema({
   message: { type: String, required: true, maxlength: 3000 },
   availability: { type: String, required: true, maxlength: 500 },
   priceEstimate: { type: Number, required: true, min: 0 },
+  /** Nhu cầu một buổi: 1–3 khung giờ mentor đề xuất từ lịch trống (DD/MM/YYYY, HH:mm). Mentee chọn một rồi thanh toán luôn. */
+  proposedSlots: {
+    type: [{ _id: false, date: { type: String, required: true, maxlength: 10 }, timeSlot: { type: String, required: true, maxlength: 5 } }],
+    default: [],
+  },
   status: { type: String, enum: ["pending", "withdrawn"], default: "pending" },
   /** Lúc mentor gửi lại đề nghị đã rút (chỉ 1 lần mỗi nhu cầu); null = chưa gửi lại. */
   resentAt: { type: Date, default: null },
