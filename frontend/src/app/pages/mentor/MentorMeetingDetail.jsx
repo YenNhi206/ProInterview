@@ -768,7 +768,15 @@ export function MentorMeetingDetail() {
               <div className="glass-card p-10">
                  <p className="mb-10 text-xs font-normal text-zinc-500">Hồ sơ mentee</p>
                  <div className="flex flex-col items-center text-center mb-10">
-                    <img src={meeting.mentee.avatar} className="w-32 h-32 rounded-[40px] object-cover ring-8 ring-white/5 shadow-2xl mb-6" />
+                    <img
+                      src={meeting.mentee.avatar}
+                      alt={meeting.mentee.name}
+                      className="w-32 h-32 rounded-[40px] object-cover ring-8 ring-white/5 shadow-2xl mb-6"
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = avatarSrc("");
+                      }}
+                    />
                     <h3 className="text-xl font-black sm:text-2xl text-slate-900 tracking-tighter">{meeting.mentee.name}</h3>
                     <p className="mt-2 text-sm font-normal text-violet-700">{meeting.mentee.level}</p>
                  </div>
