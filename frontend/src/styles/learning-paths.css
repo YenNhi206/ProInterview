@@ -362,3 +362,8 @@
   font-weight: 700;
 }
 :root[data-workspace-theme="light"] .lp-chip-group .lp-chip-count { color: #5f5a75; }
+/* Danh sách lộ trình của mentor: nhãn trạng thái và chữ thẻ to hơn, đồng bộ trang Nhu cầu mentee. */
+.lp-page .mr-list-item .mr-meta { font-size: 13px; }
+.lp-page .mr-list-item .mr-status { font-size: 13px; padding: 4px 10px; }
+.lp-page .mr-list-item .mr-row-position { font-size: 14px; }
+.lp-page .mr-list-item .mr-list-link { font-size: 14px; }

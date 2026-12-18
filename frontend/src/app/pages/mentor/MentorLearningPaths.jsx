@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { ArrowRight, CalendarCheck2, CircleDashed, Layers, RefreshCw, Route, Wallet } from "lucide-react";
+import { ArrowRight, CalendarCheck2, CircleDashed, ClipboardEdit, GraduationCap, Layers, RefreshCw, Route, Wallet } from "lucide-react";
+import { MentorStatPanel, MentorStatFrame } from "../../components/mentor/MentorStatFrames.jsx";
 import { listLearningPaths } from "../../api/learningPathsApi.js";
 import { listMentorshipRequests } from "../../api/mentorshipRequestsApi.js";
 import { PATH_STATUS, draftableRequests } from "../../utils/learningPath/learningPathEditor.js";
@@ -59,16 +60,18 @@ export function MentorLearningPaths() {
           <MentorPageHeader
             title="Lộ trình"
             highlight="học tập"
+            subtitle="Soạn lộ trình cho mentee đã chọn bạn, theo dõi lộ trình đã gửi và đang học."
             actions={
               <button
                 type="button"
                 data-button-surface="none"
                 disabled={loading}
                 onClick={() => setReload((v) => v + 1)}
-                className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-[#160f26]/80 px-4 py-2.5 text-xs font-bold text-slate-300 backdrop-blur-xl transition hover:border-violet-500/50 hover:bg-[#1a1230] hover:text-violet-300 disabled:opacity-50"
+                aria-label="Làm mới danh sách"
+                title="Làm mới"
+                className="pi-refresh-icon-btn group"
               >
-                <RefreshCw size={14} className={loading ? "animate-spin text-violet-400" : ""} />
-                Làm mới
+                <RefreshCw size={17} strokeWidth={1.85} className={`transition-transform duration-500 ${loading ? "animate-spin" : "group-hover:rotate-180"}`} aria-hidden="true" />
               </button>
             }
           />
@@ -84,6 +87,12 @@ export function MentorLearningPaths() {
         <div className="mr-loading" role="status">Đang tải lộ trình…</div>
       ) : (
         <>
+          <MentorStatPanel className="mb-8">
+            <MentorStatFrame index={1} value={requests.length} title="Sẵn sàng soạn" subtitle="Mentee đã chọn bạn, chưa có lộ trình" cornerIcon={ClipboardEdit} accent="lime" compact />
+            <MentorStatFrame index={2} value={counts.todo} title="Cần xử lý" subtitle="Bản nháp hoặc mentee xin sửa" cornerIcon={Route} accent="purple" compact />
+            <MentorStatFrame index={3} value={counts.active} title="Đang học" subtitle="Mentee đang theo lộ trình" cornerIcon={GraduationCap} accent="purple" compact />
+          </MentorStatPanel>
+
           {requests.length > 0 && (
             <section className="lp-ready" aria-labelledby="lp-ready-title">
               <div className="lp-ready-heading">
@@ -120,12 +129,28 @@ export function MentorLearningPaths() {
             </section>
           )}
 
-          <div className="mr-tabs" role="group" aria-label="Lọc lộ trình theo trạng thái">
-            {TABS.map((t) => (
-              <button key={t.key} data-button-surface="none" aria-pressed={tab === t.key} className={tab === t.key ? "active" : ""} onClick={() => setTab(t.key)}>
-                {t.label}<span>{counts[t.key]}</span>
-              </button>
-            ))}
+          <div className="mb-6 rounded-2xl border border-white/10 bg-[#160f26]/85 p-4 shadow-[0_12px_32px_rgba(0,0,0,0.35)] backdrop-blur-xl">
+            <div className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1" role="tablist" aria-label="Lọc lộ trình theo trạng thái">
+              {TABS.map((t) => {
+                const active = tab === t.key;
+                return (
+                  <button
+                    key={t.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    data-button-surface="none"
+                    onClick={() => setTab(t.key)}
+                    className={`inline-flex items-center gap-2 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-bold transition-colors ${active ? "bg-[#93f72b] text-slate-950" : "text-slate-400 hover:text-white"}`}
+                  >
+                    {t.label}
+                    <span className={`min-w-5 rounded-full px-1.5 py-0.5 text-center text-[10px] font-black tabular-nums ${active ? "bg-slate-950/15 text-slate-950" : "bg-white/10 text-slate-400"}`}>
+                      {counts[t.key]}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {visible.length ? (
