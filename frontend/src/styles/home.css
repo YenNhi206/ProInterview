@@ -805,3 +805,87 @@
   from { opacity: 0; transform: translateY(14px) scale(0.94); }
   to   { opacity: 1; transform: none; }
 }
+
+/* ── Nét vẽ tay: cùng họ với gạch chân "Tự tin" ─────────────────────────────
+   Nét lóe sáng cạnh "vững vàng.", mũi tên chỉ vào nút chính, dấu tích lợi ích tự vẽ,
+   gạch chân dòng màu ở tiêu đề các phần. Mặc định vẽ sẵn; chỉ khi không giảm chuyển động mới vẽ dần. */
+.home-hero-spark-anchor { position: relative; display: inline-block; }
+.home-hero-spark {
+  position: absolute;
+  top: -0.06em;
+  right: -0.5em;
+  width: 0.5em;
+  height: 0.5em;
+  overflow: visible;
+  pointer-events: none;
+}
+.home-hero-spark path,
+.home-hero-arrow path,
+.home-title-underline path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.home-hero-spark path { stroke: #93f72b; stroke-width: 4; }
+
+.home-hero-primary-wrap { position: relative; display: inline-flex; }
+.home-hero-arrow {
+  position: absolute;
+  right: calc(100% + 0.3rem);
+  top: -1.5rem;
+  width: 5.2rem;
+  height: 4rem;
+  overflow: visible;
+  pointer-events: none;
+}
+.home-hero-arrow path { stroke: #c4b5fd; stroke-width: 2.5; }
+@media (max-width: 767px) { .home-hero-arrow { display: none; } }
+
+.home-title-mark { position: relative; display: inline-block; }
+.home-title-underline {
+  position: absolute;
+  left: -1%;
+  bottom: -0.24em;
+  width: 102%;
+  height: 0.26em;
+  overflow: visible;
+  pointer-events: none;
+}
+.home-title-underline path { stroke: #93f72b; stroke-width: 3.5; }
+
+:root[data-workspace-theme="light"] .home-hero-spark path { stroke: #8037f4; }
+:root[data-workspace-theme="light"] .home-hero-arrow path { stroke: #8037f4; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-hero-spark path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: hand-draw 0.32s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+  }
+  .home-hero-spark path:nth-child(1) { animation-delay: 1.05s; }
+  .home-hero-spark path:nth-child(2) { animation-delay: 1.13s; }
+  .home-hero-spark path:nth-child(3) { animation-delay: 1.21s; }
+
+  .home-hero-arrow path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .home-hero-arrow-shaft { animation: hand-draw 0.6s cubic-bezier(0.65, 0, 0.35, 1) 1.25s forwards; }
+  .home-hero-arrow-head { animation: hand-draw 0.25s cubic-bezier(0.16, 1, 0.3, 1) 1.8s forwards; }
+
+  /* Dấu tích: vẽ vòng tròn rồi vẽ dấu tích, theo nhịp hiện của từng lợi ích. */
+  .home-product-hero-benefits li svg circle { stroke-dasharray: 64; stroke-dashoffset: 64; animation: hand-draw 0.45s cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+  .home-product-hero-benefits li svg path { stroke-dasharray: 10; stroke-dashoffset: 10; animation: hand-draw 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+  .home-product-hero-benefits li:nth-child(1) svg circle { animation-delay: 0.7s; }
+  .home-product-hero-benefits li:nth-child(1) svg path { animation-delay: 1.1s; }
+  .home-product-hero-benefits li:nth-child(2) svg circle { animation-delay: 0.82s; }
+  .home-product-hero-benefits li:nth-child(2) svg path { animation-delay: 1.22s; }
+  .home-product-hero-benefits li:nth-child(3) svg circle { animation-delay: 0.94s; }
+  .home-product-hero-benefits li:nth-child(3) svg path { animation-delay: 1.34s; }
+
+  /* Tiêu đề các phần: gạch chân vẽ sau khi dòng chữ màu hiện xong. */
+  /* Khung SVG bị kéo dãn theo chữ nên nét đứt (dasharray) lệch thành nhiều khúc; lộ dần bằng clip-path thay vào. */
+  [data-reveal="title"] .home-title-underline { clip-path: inset(-50% 100% -50% 0); }
+  [data-reveal="title"][data-in] .home-title-underline { animation: hand-reveal 0.7s cubic-bezier(0.65, 0, 0.35, 1) 0.75s forwards; }
+}
+
+@keyframes hand-draw { to { stroke-dashoffset: 0; } }
+@keyframes hand-reveal { to { clip-path: inset(-50% 0 -50% 0); } }

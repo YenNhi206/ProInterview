@@ -42,12 +42,19 @@ export function HomeSectionHeader({
           className={`${ty.sectionTitle} ${titleClassName}`.trim()}
           style={{ fontSize: HOME_SECTION_TITLE_SIZE }}
         >
-          {lines.map((line) => (
+          {lines.map((line, i) => (
             <span
               key={line.text}
               className={LINE_TONE[line.tone] ?? ty.sectionTitleLineDark}
             >
-              {line.text}
+              {i === lines.length - 1 && line.tone && line.tone !== "dark" ? (
+                <span className="home-title-mark">
+                  {line.text}
+                  <svg className="home-title-underline" viewBox="0 0 200 18" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                    <path d="M3 12C48 6.5 110 4.5 197 9" pathLength="1" />
+                  </svg>
+                </span>
+              ) : line.text}
             </span>
           ))}
         </h2>
