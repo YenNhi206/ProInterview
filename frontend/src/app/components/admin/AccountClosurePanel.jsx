@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { AlertTriangle, Ban, ChevronDown, RefreshCw } from "lucide-react";
 import { financeRequest } from "../../api/financeOperationsApi.js";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
+import MoneyInput from "../shared/MoneyInput.jsx";
 import { adminGlassTable } from "./AdminPageShell.jsx";
 
 const LIGHT = "[html[data-workspace-theme=light]_&]";
@@ -144,14 +145,13 @@ export function AccountClosurePanel({ userId, onClosed }) {
                     <div className="flex flex-wrap items-end gap-3">
                       <label className={`${LABEL} min-w-[12rem] flex-1`}>
                         Số tiền giải ngân (cần nhập lý do bên dưới)
-                        <input
-                          type="number"
-                          min="1"
+                        <MoneyInput
+                          min={1}
                           max={impact.mentor.finance.availableBalance}
                           value={amount}
-                          onChange={(e) => setAmount(e.target.value)}
+                          onValueChange={setAmount}
                           placeholder={`Tối đa ${formatVnd(impact.mentor.finance.availableBalance)}`}
-                          className={INPUT}
+                          inputClassName={INPUT}
                         />
                       </label>
                       <button

@@ -29,6 +29,8 @@ import {
 } from "lucide-react";
 import { toastApiError, toastApiSuccess } from "../../utils/shared/apiToast.js";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
+import { downloadMentorshipFile } from "../../api/mentorshipRequestsApi.js";
+import "../../../styles/session-detail.css";
 import { isLoggedIn } from "../../utils/auth/auth.js";
 import { buildLoginPath } from "../../utils/auth/authGate.js";
 import {
@@ -55,6 +57,7 @@ import { UserCancelPolicyBrief } from "../../components/booking/UserCancelPolicy
 import { RefundBankFields } from "../../components/booking/RefundBankFields.jsx";
 import { CUSTOMER_SHELL_GUTTER, CUSTOMER_SHELL_MAX } from "../../components/layout/customerShellLayout";
 import { BANK_OTHER, effectiveBankName, refundBankValidationMessage, resolveBankFields } from "../../constants/vietnamBanks.js";
+import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 
 function toBookingDateFormat(input) {
   const s = String(input || "").trim();
@@ -230,12 +233,17 @@ function useCountdown(targetDate, targetTime) {
     }
   }, [targetDate, targetTime]);
 
-  const [diff, setDiff] = useState(target - Date.now());
+  // Tính lại theo `target` ngay trong lần render: trước đây `diff` giữ giá trị của ngày giữ chỗ (đã qua)
+  // tới nhịp đếm kế tiếp, nên trong ~1 giây sau khi tải buổi hẹn trang tưởng buổi đã xong và hiện phần đánh giá.
+  const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
-    const iv = setInterval(() => setDiff(target - Date.now()), 1000);
+    setNow(Date.now());
+    const iv = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(iv);
   }, [target]);
+
+  const diff = target - now;
 
   const totalSec = Math.max(0, Math.floor(diff / 1000));
   const elapsedSinceStartSec = diff < 0 ? Math.floor(-diff / 1000) : 0;
@@ -294,72 +302,78 @@ function sessionCalendarPayload(sessionData) {
   };
 }
 
-function SessionMeetingLinkCard({ sessionData }) {
+function sessionDateLabel(dateStr) {
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(dateStr || "").trim());
+  if (!m) return dateStr || "";
+  const d = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+  const names = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
+  return `${names[d.getDay()]}, ${m[1].padStart(2, "0")}/${m[2].padStart(2, "0")}/${m[3]}`;
+}
+
+function countdownLabel(totalSec) {
+  const days = Math.floor(totalSec / 86400);
+  const hours = Math.floor((totalSec % 86400) / 3600);
+  const minutes = Math.floor((totalSec % 3600) / 60);
+  if (days > 0) return `${days} ngày ${hours} giờ`;
+  if (hours > 0) return `${hours} giờ ${minutes} phút`;
+  return `${minutes} phút`;
+}
+
+function UpcomingSessionHero({ sessionData, totalSec }) {
+  const [copied, setCopied] = useState(false);
   const platform = meetingPlatformLabel(sessionData.meetLink);
-  const isJitsi = getMeetingProvider(sessionData.meetLink) === "jitsi";
-  const accent = "from-[#8037f4] to-[#6d28d9]";
-  const openLabel = isJitsi ? "Vào phòng phỏng vấn" : `Mở ${platform}`;
   const googleCalUrl = buildGoogleCalendarEventUrl(sessionCalendarPayload(sessionData));
-
   return (
-    <div className="rounded-3xl border border-white/12 bg-gradient-to-b from-[#18133d]/85 via-[#130f32]/90 to-[#0e0c24]/95 shadow-[0_20px_50px_rgba(5,3,20,0.5)] backdrop-blur-2xl overflow-hidden">
-      <div className="flex items-center gap-2 border-b border-white/10 px-5 py-4 bg-white/[0.03]">
-        <Video className="size-4 text-violet-300" />
-        <span className="text-sm font-bold text-white">Phòng họp & link phỏng vấn trực tuyến</span>
-      </div>
-      <div className="min-w-0 p-5 sm:p-6 space-y-4">
-        <div className="flex min-w-0 flex-col gap-4 rounded-2xl border border-white/10 bg-[#0a061c]/80 p-4 sm:flex-row sm:items-center">
-          <div className="flex min-w-0 items-start gap-4 sm:flex-1">
-            <div
-              data-on-brand
-              className={`size-12 flex-shrink-0 flex items-center justify-center rounded-2xl bg-gradient-to-tr ${accent} shadow-lg shadow-[#8037f4]/30`}
-            >
-              {isJitsi ? (
-                <Video className="size-6 text-white" />
-              ) : (
-                <GoogleLogo className="size-6 text-white" />
-              )}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold text-white">{platform}</p>
-              <p className="mt-0.5 break-all text-xs text-violet-300 sm:truncate sm:font-mono">
-                {sessionData.meetLink}
-              </p>
-            </div>
-          </div>
-          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-shrink-0">
-            <a
-              data-on-brand
-              href={sessionData.meetLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#8037f4] bg-[#8037f4] hover:bg-[#6d28d9] px-4 py-2.5 text-xs font-bold !text-white shadow-[0_6px_20px_rgba(128,55,244,0.35)] active:scale-95 transition-all cursor-pointer"
-            >
-              <span>{openLabel}</span>
-              <ExternalLink className="size-3.5 text-white" />
-            </a>
-            <CopyBtn text={sessionData.meetLink} label="Sao chép liên kết" />
-          </div>
+    <section className="sd-hero" data-on-brand>
+      <div className="sd-hero-top">
+        <div className="min-w-0">
+          <span className="sd-pill">
+            <CheckCircle className="size-3.5" />
+            Đã xác nhận
+          </span>
+          <p className="sd-hero-date">{sessionDateLabel(sessionData.date)}</p>
+          <p className="sd-hero-sub">
+            {sessionData.time} – {sessionData.endTime} · 60 phút · với <strong>{sessionData.mentorName}</strong>
+          </p>
         </div>
-
-        {googleCalUrl ? (
-          <a
-            href={googleCalUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] hover:bg-white/[0.08] hover:border-violet-400/30 py-3 text-xs sm:text-sm font-bold text-slate-200 hover:text-white transition-all cursor-pointer"
-          >
-            <Calendar className="size-4 shrink-0 text-violet-300" />
-            Thêm vào Google Calendar
-          </a>
-        ) : null}
-
-        <p className="flex items-center gap-1.5 text-xs text-slate-400">
-          <ShieldCheck className="size-3.5 shrink-0 text-violet-400" />
-          Vào phòng đúng giờ hẹn. Email xác nhận đã được gửi tới hòm thư của bạn.
-        </p>
+        <div className="sd-countdown">
+          <p className="sd-countdown-label">Còn</p>
+          <p className="sd-countdown-value">{countdownLabel(totalSec)}</p>
+          <p className="sd-countdown-code">Mã đặt lịch #{sessionData.orderNum}</p>
+        </div>
       </div>
-    </div>
+      {sessionData.meetLink ? (
+        <>
+          <div className="sd-hero-actions">
+            <a href={sessionData.meetLink} target="_blank" rel="noopener noreferrer" className="sd-btn sd-btn--primary">
+              <Video className="size-4" />
+              Vào phòng phỏng vấn
+            </a>
+            {googleCalUrl ? (
+              <a href={googleCalUrl} target="_blank" rel="noopener noreferrer" className="sd-btn sd-btn--outline">
+                <Calendar className="size-4" />
+                Thêm vào Google Calendar
+              </a>
+            ) : null}
+            <button
+              type="button"
+              className="sd-btn sd-btn--outline"
+              onClick={() => {
+                navigator.clipboard.writeText(sessionData.meetLink).catch(() => {});
+                setCopied(true);
+                setTimeout(() => setCopied(false), 2000);
+              }}
+            >
+              {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+              {copied ? "Đã sao chép" : "Sao chép link"}
+            </button>
+          </div>
+          <p className="sd-link-row">
+            {platform}: <code>{sessionData.meetLink}</code>. Phòng mở trước giờ hẹn, email xác nhận đã gửi tới hòm thư của bạn.
+          </p>
+        </>
+      ) : null}
+    </section>
   );
 }
 
@@ -483,6 +497,13 @@ export function SessionDetail() {
     return autoState;
   }, [mentorActionMode, sessionData?.status, autoState]);
 
+  /** Đã giữ giờ nhưng chưa chuyển khoản: chưa phải lịch hẹn đã xác nhận, chưa có phòng họp. */
+  const awaitingPayment =
+    String(sessionData?.status || "").toLowerCase() === "pending" &&
+    String(sessionData?.paymentStatus || "").toLowerCase() === "pending";
+  const paymentDeadline = apiBooking?.paymentExpiresAt ? new Date(apiBooking.paymentExpiresAt) : null;
+  const paymentDeadlinePassed = Boolean(paymentDeadline && paymentDeadline.getTime() <= Date.now());
+
   const meetingEntry = useMemo(() => {
     if (!apiBooking || typeof apiBooking !== "object") return { ok: false, message: "" };
     return canEnterMeetingRoom(apiBooking);
@@ -584,6 +605,14 @@ export function SessionDetail() {
   const handleResolveMentorCancel = async (choice) => {
     if (!mongoBookingId) return;
     if (choice === "change_mentor") {
+      const ok = await confirmDialog({
+        title: "Đổi sang mentor khác?",
+        message: "Buổi với mentor này đóng lại, số tiền đã trả thành credit để đặt mentor khác (không cần chuyển khoản lại nếu giá không vượt credit).",
+        confirmLabel: "Đổi mentor",
+        cancelLabel: "Quay lại",
+        tone: "danger",
+      });
+      if (!ok) return;
       setResolutionBusy(true);
       let res;
       try {
@@ -704,6 +733,14 @@ export function SessionDetail() {
 
   const handleReportNoShow = async () => {
     if (!mongoBookingId) return;
+    const ok = await confirmDialog({
+      title: "Báo mentor không tham gia?",
+      message: "Buổi sẽ được ghi là mentor vắng và chuyển sang hoàn tiền. Chỉ báo khi mentor thật sự không vào phòng; báo sai có thể bị Admin rà soát.",
+      confirmLabel: "Báo no-show",
+      cancelLabel: "Quay lại",
+      tone: "danger",
+    });
+    if (!ok) return;
     setReportNoShowBusy(true);
     try {
       const res = await reportBookingNoShow(mongoBookingId, {
@@ -1227,217 +1264,173 @@ export function SessionDetail() {
       {/*              STATE: UPCOMING                  */}
       {/* ══════════════════════════════════════════════ */}
       {state === "upcoming" && (
-        <div className="flex min-w-0 flex-col gap-6 lg:grid lg:grid-cols-3 lg:items-start lg:gap-6">
-            {/* 1 — Trạng thái xác nhận */}
-            <div className="order-1 lg:col-span-3">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 rounded-3xl border border-[#8037f4]/25 bg-gradient-to-r from-[#8037f4]/15 via-[#1a143d]/85 to-[#120e2e]/95 [html[data-workspace-theme=light]_&]:!bg-none [html[data-workspace-theme=light]_&]:!bg-[#faf8ff] [html[data-workspace-theme=light]_&]:!border-[#d6c9fa] p-5 sm:p-6 shadow-[0_16px_40px_rgba(5,3,20,0.4)] backdrop-blur-2xl">
-                <div className="flex min-w-0 items-center gap-3.5">
-                  <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-[#93f72b]/15 border border-[#93f72b]/40 text-[#93f72b] shadow-[0_0_20px_rgba(147,247,43,0.2)] [html[data-workspace-theme=light]_&]:!bg-[#ecfccb] [html[data-workspace-theme=light]_&]:!border-[#7fd925]/60 [html[data-workspace-theme=light]_&]:!text-[#365314] [html[data-workspace-theme=light]_&]:!shadow-none">
-                    <CheckCircle className="size-6" />
-                  </div>
-                  <div>
-                    <p className="text-base font-bold text-white sm:text-[1.05rem]">
-                      Buổi phỏng vấn đã được xác nhận
+        <div className="flex min-w-0 flex-col gap-6">
+          {awaitingPayment ? (
+                <div className="flex flex-col gap-4 rounded-3xl p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6" style={{ background: "#fbbf24", color: "#1f1400" }}>
+                  <div className="min-w-0">
+                    <p className="text-lg font-black" style={{ color: "#1f1400" }}>
+                      {paymentDeadlinePassed ? "Đã quá hạn thanh toán" : "Chờ thanh toán"}
                     </p>
-                    <p className="text-xs text-slate-300 mt-0.5">Sẵn sàng tham gia theo lịch hẹn bên dưới</p>
+                    <p className="mt-1 text-sm font-bold" style={{ color: "#1f1400" }}>
+                      {sessionDateLabel(sessionData.date)} · {sessionData.time} – {sessionData.endTime} · với {sessionData.mentorName}
+                    </p>
+                    <p className="mt-1 text-sm font-medium" style={{ color: "#1f1400" }}>
+                      {paymentDeadlinePassed
+                        ? "Bạn chưa chuyển khoản trong thời hạn nên giờ hẹn không còn được giữ. Đặt lại để chọn giờ khác."
+                        : `Giờ hẹn đang được giữ nhưng chưa được xác nhận. Chuyển khoản${paymentDeadline ? ` trước ${paymentDeadline.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}` : ""} để mentor nhận lịch và mở phòng họp.`}
+                    </p>
+                    <p className="mt-1 text-xs font-bold" style={{ color: "#1f1400" }}>Mã đặt lịch #{sessionData.orderNum}</p>
                   </div>
+                  {paymentDeadlinePassed ? (
+                    <Link
+                      to={apiBooking?.mentorshipRequestId ? `/mentor-requests/${apiBooking.mentorshipRequestId}` : "/mentors"}
+                      className="inline-flex shrink-0 items-center justify-center rounded-xl px-5 py-3 text-sm font-bold"
+                      style={{ background: "#1f1400", color: "#ffffff" }}
+                    >
+                      Đặt lại giờ khác
+                    </Link>
+                  ) : (
+                    <Link
+                      to="/payment-history?status=pending"
+                      className="inline-flex shrink-0 items-center justify-center rounded-xl px-5 py-3 text-sm font-bold"
+                      style={{ background: "#1f1400", color: "#ffffff" }}
+                    >
+                      Tiếp tục thanh toán
+                    </Link>
+                  )}
                 </div>
-                <div className="shrink-0 sm:text-right rounded-2xl border border-white/10 bg-white/5 px-4 py-2">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Mã đặt lịch
+          ) : (
+            <UpcomingSessionHero sessionData={sessionData} totalSec={totalSec} />
+          )}
+
+          <div className="grid min-w-0 gap-6 lg:grid-cols-3 lg:items-start">
+            <div className="min-w-0 lg:col-span-2">
+              <section className="sd-card">
+                <h2 className="sd-card-title">Lời dặn từ mentor</h2>
+                {sessionData.mentorPrepNote ? (
+                  <div className="sd-prep-note">
+                    <p className="sd-prep-note-text">{sessionData.mentorPrepNote}</p>
+                    {sessionData.mentorPrepNoteUpdatedAt ? (
+                      <p className="sd-muted mt-3 text-xs">
+                        {sessionData.mentorName || "Mentor"} gửi lúc{" "}
+                        {new Date(sessionData.mentorPrepNoteUpdatedAt).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" })}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : (
+                  <p className="sd-muted text-sm leading-relaxed">
+                    Mentor không gửi lời dặn riêng cho buổi này. Bạn xem các gợi ý chung bên dưới.
                   </p>
-                  <p className="text-sm font-black text-white">#{sessionData.orderNum}</p>
-                </div>
-              </div>
+                )}
+                <h3 className="sd-card-subtitle">Gợi ý chuẩn bị chung</h3>
+                <ol className="sd-tips">
+                  {MENTOR_INTERVIEW_TIPS.map(({ tip }) => (
+                    <li key={tip}>{tip}</li>
+                  ))}
+                </ol>
+              </section>
             </div>
 
-            {/* Cột trái desktop — mobile: children tách ra flex parent (contents) */}
-            <div className="max-lg:contents lg:col-span-2 lg:row-start-2 lg:space-y-6">
-              <div className="order-3 lg:order-none">
-                <SessionMeetingLinkCard sessionData={sessionData} />
-              </div>
-
-              <div className="order-6 lg:order-none">
-                <div className="rounded-3xl border border-white/12 bg-gradient-to-b from-[#1c1745]/90 via-[#141035]/92 to-[#0c0824]/96 p-6 shadow-[0_20px_50px_rgba(5,3,20,0.45)] backdrop-blur-2xl">
-                  <div className="mb-4 flex items-center gap-2.5">
-                    <div className="flex size-8 items-center justify-center rounded-xl bg-violet-500/20 border border-violet-400/30 text-violet-300">
-                      <Zap className="size-4 text-violet-300" />
-                    </div>
-                    <span className="text-sm font-bold text-white">Tips từ mentor cho buổi phỏng vấn</span>
+            <div className="min-w-0 space-y-6 max-lg:order-first">
+              <section className="sd-card">
+                <h2 className="sd-card-title">Mentor của bạn</h2>
+                <div className="sd-mentor">
+                  <img src={sessionData.mentorAvatar} alt={sessionData.mentorName} />
+                  <div className="min-w-0">
+                    <p className="sd-mentor-name truncate">{sessionData.mentorName}</p>
+                    {sessionData.mentorTitle ? <p className="sd-muted truncate text-sm">{sessionData.mentorTitle}</p> : null}
+                    {sessionData.mentorCompany ? <p className="sd-mentor-company truncate">{sessionData.mentorCompany}</p> : null}
                   </div>
-                  <div className="space-y-3">
-                    {MENTOR_INTERVIEW_TIPS.map(({ Icon, tip }) => (
-                      <div
-                        key={tip}
-                        className="flex items-start gap-3 rounded-2xl border border-white/8 bg-white/[0.03] p-3.5 hover:border-violet-500/30 hover:bg-violet-500/[0.04] transition-all"
-                      >
-                        <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-violet-500/20 text-violet-300 border border-violet-400/25">
-                          <Icon className="size-3.5" />
-                        </div>
-                        <p className="min-w-0 text-xs sm:text-sm leading-relaxed text-slate-300">{tip}</p>
+                </div>
+                <button type="button" onClick={() => navigate(`/mentors/${sessionData.mentorId}`)} className="sd-btn-plain mt-4">
+                  Xem hồ sơ mentor
+                </button>
+              </section>
+
+              <section className="sd-card">
+                <h2 className="sd-card-title">Tài liệu đã gửi mentor</h2>
+                {[
+                  { key: "cv", name: sessionData.cvFile, url: sessionData.cvFileUrl, label: "CV" },
+                  { key: "jd", name: sessionData.jdFile, url: sessionData.jdFileUrl, label: "JD" },
+                ]
+                  .filter((doc) => doc.name)
+                  .map((doc) => (
+                    <div key={doc.key} className="sd-doc">
+                      <FileText className="size-4" />
+                      <div className="min-w-0 flex-1">
+                        <p className="sd-strong truncate text-sm font-semibold">{doc.name}</p>
+                        <p className="sd-muted text-xs">{doc.label} đính kèm</p>
                       </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Cột phải desktop — xếp dọc độc lập, không bị kéo theo chiều cao cột trái */}
-            <div className="max-lg:contents lg:col-start-3 lg:row-start-2 lg:space-y-6">
-              <div className="order-4 lg:order-none">
-                <div className="rounded-3xl border border-white/12 bg-gradient-to-b from-[#18133d]/85 via-[#130f32]/90 to-[#0e0c24]/95 p-6 shadow-[0_20px_50px_rgba(5,3,20,0.45)] backdrop-blur-2xl">
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">Mentor của bạn</p>
-                  <div className="flex items-center gap-3.5 mb-5">
-                    <img
-                      src={sessionData.mentorAvatar}
-                      alt={sessionData.mentorName}
-                      className="size-14 rounded-2xl object-cover ring-2 ring-violet-500/40 shadow-md shrink-0"
-                    />
-                    <div className="min-w-0">
-                      <p className="text-white font-bold text-base truncate">{sessionData.mentorName}</p>
-                      <p className="text-slate-400 text-xs truncate">{sessionData.mentorTitle}</p>
-                      <p className="text-xs font-bold text-violet-300 mt-1 truncate">{sessionData.mentorCompany}</p>
+                      {doc.url ? (
+                        <a href={doc.url} target="_blank" rel="noopener noreferrer">Mở</a>
+                      ) : apiBooking?.mentorshipRequestId ? (
+                        <button
+                          type="button"
+                          className="sd-doc-btn"
+                          onClick={() => downloadMentorshipFile(apiBooking.mentorshipRequestId, doc.key, doc.name).catch((err) => toastApiError(err.message))}
+                        >
+                          Tải
+                        </button>
+                      ) : null}
                     </div>
-                  </div>
+                  ))}
+                {!sessionData.cvFile && !sessionData.jdFile ? (
+                  <p className="sd-muted text-sm">Không có tài liệu kèm theo.</p>
+                ) : !sessionData.jdFile ? (
+                  <p className="sd-muted mt-2 text-xs">Không có JD kèm theo.</p>
+                ) : null}
+              </section>
+
+              <section className="sd-card">
+                <div className="sd-price-row">
+                  <span className="sd-muted text-sm font-semibold">{paymentMeta.title}</span>
+                  <span className="sd-price">{formatVnd(sessionData.price)}</span>
+                </div>
+                <p className="sd-muted mt-2 mb-4 text-xs leading-relaxed">{paymentMeta.note}</p>
+
+              {needsRefundBankForm ? (
+                <div className="mb-4 rounded-2xl border border-amber-400/25 bg-amber-500/10 p-4">
+                  <p className="mb-3 text-sm font-bold text-amber-200">{refundBankFormTitle}</p>
+                  {Number(sessionData?.cancelRefundAmountVnd) > 0 ? (
+                    <p className="mb-3 text-sm text-slate-300">
+                      Hoàn dự kiến:{" "}
+                      <strong className="text-white">
+                        {formatVnd(
+                          Math.round(
+                            sessionData.rebookCreditRemainderVnd ?? sessionData.cancelRefundAmountVnd,
+                          ),
+                        )}
+                      </strong>
+                    </p>
+                  ) : null}
+                  <RefundBankFields
+                    bankSelect={refundBankSelect}
+                    onBankSelectChange={handleRefundBankSelectChange}
+                    customBankName={refundCustomBankName}
+                    onCustomBankNameChange={setRefundCustomBankName}
+                    accountNumber={refundAccountNumber}
+                    onAccountNumberChange={setRefundAccountNumber}
+                    accountHolder={refundAccountHolder}
+                    onAccountHolderChange={setRefundAccountHolder}
+                  />
                   <button
-                    onClick={() => navigate(`/mentors/${sessionData.mentorId}`)}
-                    className="w-full py-2.5 rounded-xl text-xs font-bold text-slate-200 transition-all border border-white/15 bg-white/5 hover:bg-white/10 hover:border-violet-400/40 hover:text-white cursor-pointer"
+                    data-on-brand
+                    type="button"
+                    disabled={refundDestBusy}
+                    onClick={() => void handleSubmitRefundDestination()}
+                    className="mt-4 w-full rounded-xl border border-[#8037f4] bg-[#8037f4] hover:bg-[#6d28d9] py-2.5 text-xs sm:text-sm font-bold !text-white shadow-[0_6px_20px_rgba(128,55,244,0.35)] active:scale-95 disabled:opacity-50 transition cursor-pointer"
                   >
-                    Xem hồ sơ mentor
+                    {refundDestBusy ? "Đang lưu…" : "Lưu STK nhận hoàn"}
                   </button>
                 </div>
-              </div>
-
-              <div className="order-2 lg:order-none">
-                <div className="rounded-3xl border border-white/12 bg-gradient-to-b from-[#18133d]/85 via-[#130f32]/90 to-[#0e0c24]/95 p-6 shadow-[0_20px_50px_rgba(5,3,20,0.45)] backdrop-blur-2xl">
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">Chi tiết buổi hẹn</p>
-                  <div className="space-y-3.5">
-                    {[
-                      { icon: Calendar, label: "Ngày", value: sessionData.date },
-                      { icon: Clock, label: "Thời gian", value: `${sessionData.time} – ${sessionData.endTime}` },
-                      { icon: Timer, label: "Thời lượng", value: "60 phút" },
-                    ].map((row) => (
-                      <div key={row.label} className="flex items-start gap-3">
-                        <div className="size-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 bg-violet-500/15 border border-violet-400/20 text-violet-300">
-                          <row.icon className="size-4" />
-                        </div>
-                        <div>
-                          <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">{row.label}</p>
-                          <p className="text-sm font-bold text-white">{row.value}</p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <div className="order-5 lg:order-none">
-                <div className="rounded-3xl border border-white/12 bg-gradient-to-b from-[#18133d]/85 via-[#130f32]/90 to-[#0e0c24]/95 p-6 shadow-[0_20px_50px_rgba(5,3,20,0.45)] backdrop-blur-2xl">
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">Tài liệu đã gửi mentor</p>
-                  <div className="space-y-2.5">
-                    {sessionData.cvFile && (
-                      <div className="flex items-center gap-3 p-3 rounded-2xl border border-white/10 bg-white/[0.04]">
-                        <FileText className="size-4 shrink-0 text-violet-300" />
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs font-semibold text-slate-200 truncate">{sessionData.cvFile}</p>
-                          <p className="text-[10px] text-slate-400">CV đính kèm</p>
-                        </div>
-                        {sessionData.cvFileUrl ? (
-                          <a
-                            href={sessionData.cvFileUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-xs font-bold text-violet-300 hover:text-violet-200 shrink-0"
-                          >
-                            Mở
-                          </a>
-                        ) : (
-                          <Check className="size-4 shrink-0 text-[#93f72b] [html[data-workspace-theme=light]_&]:!text-[#4d7c0f]" />
-                        )}
-                      </div>
-                    )}
-                    {sessionData.jdFile && (
-                      <div className="flex items-center gap-3 p-3 rounded-2xl border border-white/10 bg-white/[0.04]">
-                        <FileText className="size-4 shrink-0 text-[#8037f4] [html[data-workspace-theme=light]_&]:!text-[#6d28d9]" />
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs font-semibold text-slate-200 truncate">{sessionData.jdFile}</p>
-                          <p className="text-[10px] text-slate-400">JD đính kèm</p>
-                        </div>
-                        {sessionData.jdFileUrl ? (
-                          <a
-                            href={sessionData.jdFileUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-xs font-bold text-violet-300 hover:text-violet-200 shrink-0"
-                          >
-                            Mở
-                          </a>
-                        ) : (
-                          <Check className="size-4 shrink-0 text-[#93f72b] [html[data-workspace-theme=light]_&]:!text-[#4d7c0f]" />
-                        )}
-                      </div>
-                    )}
-                    {!sessionData.jdFile && (
-                      <p className="text-xs text-slate-400 italic">Không có JD kèm theo.</p>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <div className="order-7 lg:order-none">
-                <div className="rounded-3xl border border-white/12 bg-gradient-to-b from-[#18133d]/85 via-[#130f32]/90 to-[#0e0c24]/95 p-6 shadow-[0_20px_50px_rgba(5,3,20,0.45)] backdrop-blur-2xl">
-                  <div className="flex justify-between items-center mb-3">
-                    <span className="text-sm font-semibold text-slate-300">{paymentMeta.title}</span>
-                    <span className="font-black text-white text-base">{formatVnd(sessionData.price)}</span>
-                  </div>
-                  <div className="flex items-start gap-2 pt-3 border-t border-white/10 mb-4">
-                    <ShieldCheck className="size-4 shrink-0 mt-0.5 text-violet-400" />
-                    <p className="text-xs text-slate-400 leading-relaxed">{paymentMeta.note}</p>
-                  </div>
-
-                  {needsRefundBankForm ? (
-                    <div className="mb-4 rounded-2xl border border-amber-400/25 bg-amber-500/10 p-4">
-                      <p className="mb-3 text-sm font-bold text-amber-200">{refundBankFormTitle}</p>
-                      {Number(sessionData?.cancelRefundAmountVnd) > 0 ? (
-                        <p className="mb-3 text-sm text-slate-300">
-                          Hoàn dự kiến:{" "}
-                          <strong className="text-white">
-                            {formatVnd(
-                              Math.round(
-                                sessionData.rebookCreditRemainderVnd ?? sessionData.cancelRefundAmountVnd,
-                              ),
-                            )}
-                          </strong>
-                        </p>
-                      ) : null}
-                      <RefundBankFields
-                        bankSelect={refundBankSelect}
-                        onBankSelectChange={handleRefundBankSelectChange}
-                        customBankName={refundCustomBankName}
-                        onCustomBankNameChange={setRefundCustomBankName}
-                        accountNumber={refundAccountNumber}
-                        onAccountNumberChange={setRefundAccountNumber}
-                        accountHolder={refundAccountHolder}
-                        onAccountHolderChange={setRefundAccountHolder}
-                      />
-                      <button
-                        data-on-brand
-                        type="button"
-                        disabled={refundDestBusy}
-                        onClick={() => void handleSubmitRefundDestination()}
-                        className="mt-4 w-full rounded-xl border border-[#8037f4] bg-[#8037f4] hover:bg-[#6d28d9] py-2.5 text-xs sm:text-sm font-bold !text-white shadow-[0_6px_20px_rgba(128,55,244,0.35)] active:scale-95 disabled:opacity-50 transition cursor-pointer"
-                      >
-                        {refundDestBusy ? "Đang lưu…" : "Lưu STK nhận hoàn"}
-                      </button>
-                    </div>
-                  ) : null}
+              ) : null}
 
                   <div className="space-y-3">
                     {canCancelOnServer ? (
                       <button
                         type="button"
                         onClick={() => setCancelModalOpen(true)}
-                        className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 py-3 text-xs font-bold text-slate-300 hover:border-rose-400/40 hover:bg-rose-500/10 hover:text-rose-200 transition-all cursor-pointer"
+                        className="sd-btn-plain sd-btn-plain--danger"
                       >
                         <X className="size-4" />
                         Hủy buổi phỏng vấn
@@ -1452,9 +1445,9 @@ export function SessionDetail() {
 
                     <UserCancelPolicyBrief variant="icons" hoursLeft={hoursLeft} />
                   </div>
-                </div>
-              </div>
+              </section>
             </div>
+          </div>
         </div>
       )}
 

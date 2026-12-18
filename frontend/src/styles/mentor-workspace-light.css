@@ -1277,9 +1277,11 @@
    color: var(--mw-text);
  }
 
- :root[data-workspace-theme="light"] .notification-trigger-count {
-   border: 2px solid var(--mw-border);
-   box-shadow: 0 0 10px rgba(30, 27, 46, 0.12);
+ :root[data-workspace-theme="light"] .notification-trigger .notification-trigger-count {
+   border: 2px solid #ffffff;
+   box-shadow: none;
+   background: #dc2626;
+   color: #ffffff;
  }
 
  :root[data-workspace-theme="light"] .notification-center[data-slot="popover-content"] {
@@ -1641,8 +1643,8 @@
    border-bottom: 1px solid rgba(241, 245, 249, 0.9) !important;
  }
  :root[data-workspace-theme="light"] .admin-shell [data-admin-content] table tbody tr:hover {
-   background: rgba(243, 232, 255, 0.45) !important;
-   box-shadow: inset 4px 0 0 #7c3aed !important;
+   background: rgba(237, 225, 255, 0.7) !important;
+   box-shadow: none !important;
  }
  :root[data-workspace-theme="light"] .admin-shell [data-admin-content] table tbody tr:hover td,
  :root[data-workspace-theme="light"] .admin-shell [data-admin-content] table tbody tr:hover td :is(.text-slate-900, .text-slate-800, .text-slate-700) {
@@ -2253,7 +2255,7 @@
    background: #ffffff !important;
  }
 
- :root[data-workspace-theme="light"] .pricing-plan-card:hover .pricing-border-beam-wrap::after {
+ :root[data-workspace-theme="light"] .pricing-card-slot:hover > .pricing-plan-card .pricing-border-beam-wrap::after {
    background: radial-gradient(circle at 50% 0%, var(--card-top-glow, rgba(128, 55, 244, 0.08)), transparent 75%), #ffffff !important;
  }
 
@@ -2940,3 +2942,42 @@
  :root[data-workspace-theme="light"] :is([class^="bg-sky-950"], [class*=" bg-sky-950"], [class^="bg-sky-900/"], [class*=" bg-sky-900/"], [class^="bg-blue-950"], [class*=" bg-blue-950"], [class^="bg-blue-900/"], [class*=" bg-blue-900/"], [class^="bg-cyan-950"], [class*=" bg-cyan-950"], [class^="bg-cyan-900/"], [class*=" bg-cyan-900/"]) {
    background-color: #f0f9ff;
  }
+
+/* Nút lọc "Tất cả / Lịch sắp tới / Đã hoàn thành" ở bảng điều khiển mentor.
+   Class riêng để tránh các luật chung đổi màu Tailwind trong khu mentor (nền trắng + bóng khi rê chuột ở nền sáng). */
+.mentor-filter-pill {
+  border-radius: 9999px;
+  padding: 0.25rem 0.875rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1rem;
+  background: rgba(255, 255, 255, 0.05);
+  color: #a09cc4;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+.mentor-filter-pill:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+.mentor-filter-pill[aria-selected="true"] {
+  background: #93f72b;
+  color: #131f00;
+}
+:root[data-workspace-theme="light"] .mentor-filter-pill {
+  background: #f1ebfd;
+  color: #5b5772;
+}
+:root[data-workspace-theme="light"] .mentor-filter-pill:hover {
+  background: #e4d8fb;
+  color: #6d28d9;
+}
+:root[data-workspace-theme="light"] .mentor-filter-pill[aria-selected="true"] {
+  background: #8037f4;
+  color: #ffffff;
+}
+
+/* Số thông báo chưa đọc nằm trong header.sticky: luật `header.sticky span` ở trên đổi chữ thành xám bằng !important nên phải đè bằng !important. */
+:root[data-workspace-theme="light"] header.sticky .notification-trigger .notification-trigger-count,
+:root[data-workspace-theme="light"] .notification-trigger .notification-trigger-count.notification-trigger-count {
+  color: #ffffff !important;
+}

@@ -15,22 +15,24 @@
 .notification-trigger:focus-visible { outline: 2px solid #8037f4; outline-offset: 3px; }
 .notification-trigger-count {
   position: absolute;
-  top: 1px;
-  right: -3px;
+  top: -3px;
+  right: -6px;
   display: grid;
-  min-width: 17px;
-  height: 17px;
+  min-width: 20px;
+  height: 20px;
   place-items: center;
   border: 2px solid #0a0416;
   border-radius: 9999px;
-  padding: 0 4px;
-  background: linear-gradient(135deg, #7c3aed 0%, #6366f1 100%);
+  padding: 0 5px;
+  background: #dc2626;
   color: #ffffff;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   line-height: 1;
-  box-shadow: 0 0 10px rgba(124, 58, 237, 0.6);
+  font-variant-numeric: tabular-nums;
 }
+/* Số chưa đọc: đỏ đặc chữ trắng, giao diện nào cũng đọc được (trước là chấm tím nhỏ, số bị chìm). */
+.notification-trigger .notification-trigger-count.notification-trigger-count { background: #dc2626; color: #ffffff; }
 
 /* ── Dark Luxury Glass Notification Popover ── */
 .notification-center[data-slot="popover-content"] {
@@ -181,7 +183,6 @@
 }
 .notification-row--unread {
   background: rgba(124, 58, 237, 0.08) !important;
-  box-shadow: inset 3px 0 0 #a855f7 !important;
 }
 .notification-row:hover, .notification-row:focus-within { background: rgba(255, 255, 255, 0.06); }
 .notification-row-main {

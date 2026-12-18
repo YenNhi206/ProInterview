@@ -134,6 +134,9 @@ const bookingSchema = new Schema(
     refundCompletedBy: { type: Schema.Types.ObjectId, ref: "User" },
 
     mentorNotes: { type: String, default: "" },
+    /** Lời dặn mentor gửi mentee trước buổi (cần chuẩn bị gì); khác `mentorNotes` là nhận xét sau buổi. */
+    mentorPrepNote: { type: String, default: "", maxlength: 2000 },
+    mentorPrepNoteUpdatedAt: { type: Date },
     reviewId: { type: Schema.Types.ObjectId, ref: "Review" },
     completedAt: { type: Date },
     /** Đã ghi có thu nhập vào ví mentor (tránh cộng trùng). */

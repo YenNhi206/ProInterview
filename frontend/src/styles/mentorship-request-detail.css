@@ -1,0 +1,460 @@
+/* Chi tiết nhu cầu: chữ to hơn, bỏ nhãn chữ hoa nhỏ. Nạp sau mentorship-requests.css
+   và mentor-workspace-light.css; lặp class (.x.x) để thắng các quy tắc cũ cùng phạm vi. */
+
+.mr-page-detail.mr-page-detail { max-width: 1240px; }
+.mr-page-detail.mr-page-detail .mr-heading p { font-size: 15px; margin-top: 8px; }
+.mr-page-detail.mr-page-detail .mr-heading h1 { font-size: 34px; font-weight: 700; }
+
+.mr-page-detail.mr-page-detail .mr-detail-layout { grid-template-columns: minmax(0, 1fr) 340px; }
+.mr-page-detail.mr-page-detail .mr-panel { padding: 28px; }
+
+/* Khối tổng quan */
+.mr-page-detail.mr-page-detail .mr-detail-overview .mr-meta { font-size: 14px; margin-bottom: 18px; }
+.mr-page-detail.mr-page-detail .mr-detail-overview .mr-meta > span:not(.mr-status) { font-size: 14px; }
+.mr-page-detail.mr-page-detail .mr-detail-overview .mr-status { padding: 5px 12px; font-size: 13px; font-weight: 600; }
+.mr-page-detail.mr-page-detail .mr-status-dot { width: 7px; height: 7px; }
+.mr-page-detail.mr-page-detail .mr-detail-overview > h2 { font-size: 30px; font-weight: 700; line-height: 1.25; }
+.mr-page-detail.mr-page-detail .mr-detail-type { margin-top: 14px; gap: 10px; font-size: 15px; }
+.mr-page-detail.mr-page-detail .mr-detail-type .mr-kind-badge { padding: 4px 12px; font-size: 13px; }
+.mr-detail-session-type { font-weight: 600; color: #93f72b; }
+.mr-page-detail.mr-page-detail .mr-detail-overview > p { margin-top: 12px; font-size: 15px; }
+
+.mr-page-detail.mr-page-detail .mr-detail-goal { margin-top: 24px; padding-top: 22px; }
+.mr-page-detail.mr-page-detail .mr-detail-goal h3 {
+  margin-bottom: 10px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #ffffff;
+}
+.mr-page-detail.mr-page-detail .mr-detail-goal .mr-description { font-size: 16px; line-height: 1.7; }
+
+/* Đề nghị */
+.mr-page-detail.mr-page-detail .mr-detail-offers h2 { font-size: 22px; font-weight: 700; }
+.mr-page-detail.mr-page-detail .mr-detail-offers .mr-empty { padding: 40px 16px; gap: 14px; }
+.mr-page-detail.mr-page-detail .mr-detail-offers .mr-empty > svg { width: 30px; height: 30px; }
+.mr-page-detail.mr-page-detail .mr-detail-offers .mr-empty h3 { font-size: 19px; font-weight: 700; }
+.mr-page-detail.mr-page-detail .mr-detail-offers .mr-empty p { max-width: 440px; font-size: 15px; line-height: 1.65; }
+.mr-page-detail.mr-page-detail .mr-detail-offers .mr-empty .mr-text-button { font-size: 15px !important; }
+
+/* Cột phải */
+.mr-page-detail.mr-page-detail .mr-detail-section-label { gap: 10px; }
+.mr-page-detail.mr-page-detail .mr-detail-section-label > svg { width: 20px; height: 20px; }
+.mr-page-detail.mr-page-detail .mr-detail-section-label h2 { font-size: 17px; font-weight: 700; }
+.mr-page-detail.mr-page-detail .mr-detail-dl { gap: 20px; }
+.mr-page-detail.mr-page-detail .mr-detail-dl dt { font-size: 13px; }
+.mr-page-detail.mr-page-detail .mr-detail-dl dd { margin-top: 4px; font-size: 16px; font-weight: 600; line-height: 1.5; }
+.mr-page-detail.mr-page-detail .mr-detail-dl dd.mr-detail-amount { font-size: 26px; font-weight: 700; }
+.mr-page-detail.mr-page-detail .mr-file-kind { width: 38px; height: 38px; border-radius: 10px; font-size: 12px; font-weight: 700; }
+.mr-page-detail.mr-page-detail .mr-file-name { font-size: 14px; font-weight: 600; }
+.mr-page-detail.mr-page-detail .mr-detail-file-list > button { gap: 12px; padding: 10px 12px; }
+.mr-page-detail.mr-page-detail .mr-detail-private { font-size: 13px; line-height: 1.6; }
+.mr-page-detail.mr-page-detail .mr-detail-tip p { font-size: 14px; line-height: 1.65; }
+.mr-page-detail.mr-page-detail .mr-close-request { font-size: 14px !important; }
+
+@media (max-width: 1024px) {
+  .mr-page-detail.mr-page-detail .mr-detail-layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .mr-page-detail.mr-page-detail .mr-heading h1 { font-size: 28px; }
+  .mr-page-detail.mr-page-detail .mr-detail-overview > h2 { font-size: 24px; }
+  .mr-page-detail.mr-page-detail .mr-panel { padding: 20px; }
+}
+
+/* ---------- Giao diện sáng ---------- */
+:root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-detail-goal h3 { color: #1e1b2e; }
+:root[data-workspace-theme="light"] .mr-detail-session-type { color: #4d7c0f; }
+:root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-detail-dl dd:not(.mr-detail-amount) { color: #1e1b2e; }
+
+/* ---------- Màu đặc thay cho nền nhạt (cả hai giao diện) ---------- */
+/* Trạng thái: đang mở = lime đặc; đã chọn mentor = tím đặc; đã đóng = xám đậm */
+.mr-page-detail.mr-page-detail .mr-detail-overview .mr-status.mr-status { border: 0; }
+.mr-page-detail.mr-page-detail .mr-detail-overview .mr-status.open { background: #93f72b; color: #142000; }
+.mr-page-detail.mr-page-detail .mr-detail-overview .mr-status.selected,
+.mr-page-detail.mr-page-detail .mr-detail-overview .mr-status.assessing,
+.mr-page-detail.mr-page-detail .mr-detail-overview .mr-status.path_proposed { background: #8037f4; color: #ffffff; }
+.mr-page-detail.mr-page-detail .mr-detail-overview .mr-status.closed { background: #4a4660; color: #ffffff; }
+
+/* Biểu tượng mục: tím */
+.mr-page-detail.mr-page-detail .mr-detail-section-label > svg { color: #a46bff; }
+
+/* Ô CV / JD: CV tím đặc, JD lime đặc */
+.mr-page-detail.mr-page-detail .mr-file-kind { border: 0; background: #8037f4; color: #ffffff; }
+.mr-page-detail.mr-page-detail .mr-detail-file-list > button:nth-child(2) .mr-file-kind { background: #93f72b; color: #142000; }
+
+/* Trống đề nghị: vòng tím đặc, biểu tượng trắng */
+.mr-page-detail.mr-page-detail .mr-detail-offers .mr-empty > svg {
+  box-sizing: content-box;
+  width: 28px;
+  height: 28px;
+  padding: 14px;
+  border: 0;
+  border-radius: 9999px;
+  background: #8037f4;
+  color: #ffffff;
+}
+
+:root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-detail-section-label > svg { color: #8037f4; }
+:root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-file-kind { color: #ffffff; }
+:root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-detail-file-list > button:nth-child(2) .mr-file-kind { color: #142000; }
+:root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-detail-offers .mr-empty > svg { color: #ffffff; }
+:root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-detail-offers .mr-empty .mr-text-button { color: #8037f4; }
+
+/* Ngừng nhận đề nghị / Đóng yêu cầu: nút đỏ */
+.mr-page-detail.mr-page-detail .mr-close-request {
+  align-self: stretch;
+  margin: 0;
+  padding: 11px 16px;
+  border: 2px solid #ef4444;
+  border-radius: 12px;
+  background: transparent;
+  color: #f87171;
+  font-weight: 700;
+  text-align: center;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+.mr-page-detail.mr-page-detail .mr-close-request:hover { background: #ef4444; color: #ffffff; }
+.mr-page-detail.mr-page-detail .mr-close-request:focus-visible { outline: 2px solid #ef4444; outline-offset: 2px; }
+:root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-close-request { border-color: #dc2626; color: #dc2626; background: #ffffff; }
+:root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-close-request:hover { background: #dc2626; color: #ffffff; }
+
+/* Giao diện sáng: chữ trạng thái theo nền đặc (quy tắc cũ ép chữ xanh lá) */
+:root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-detail-overview .mr-status.open { background: #93f72b; color: #142000; }
+:root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-detail-overview .mr-status.selected,
+:root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-detail-overview .mr-status.assessing,
+:root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-detail-overview .mr-status.path_proposed { background: #8037f4; color: #ffffff; }
+:root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-detail-overview .mr-status.closed { background: #4a4660; color: #ffffff; }
+
+/* Chữ cái đầu tên mentor: tím đặc */
+.mr-page-detail.mr-page-detail .mr-avatar { border: 0; background: #8037f4; color: #ffffff; font-weight: 700; }
+:root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-avatar { background: #8037f4; color: #ffffff; }
+
+/* Thẻ đề nghị: thẻ có viền và lề trong ở cả hai giao diện
+   (trước đây giao diện tối là hàng phẳng padding 20px 0, giao diện sáng thêm viền lại → chữ dính viền). */
+.mr-page-detail.mr-page-detail .mr-offers { gap: 14px; }
+.mr-page-detail.mr-page-detail .mr-offer {
+  padding: 22px 24px;
+  border: 1px solid rgba(185, 143, 255, 0.22);
+  border-radius: 16px;
+  background: #1a122c;
+}
+.mr-page-detail.mr-page-detail .mr-offer.selected { border: 2px solid #8037f4; }
+.mr-page-detail.mr-page-detail .mr-offer-top { gap: 14px; }
+.mr-page-detail.mr-page-detail .mr-offer-top a { font-size: 17px; font-weight: 700; }
+.mr-page-detail.mr-page-detail .mr-offer-top p { font-size: 13px; }
+.mr-page-detail.mr-page-detail .mr-estimate { font-size: 22px; font-weight: 700; }
+.mr-page-detail.mr-page-detail .mr-estimate small { font-size: 12px; font-weight: 500; }
+.mr-page-detail.mr-page-detail .mr-offer .mr-description { margin-top: 14px; font-size: 15px; line-height: 1.65; }
+.mr-page-detail.mr-page-detail .mr-offer-time { font-size: 14px; }
+.mr-page-detail.mr-page-detail .mr-offer-bottom { margin-top: 18px; padding-top: 16px; }
+.mr-page-detail.mr-page-detail .mr-offer-bottom > span { font-size: 13px; }
+
+:root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-offer { border-color: #e4dcf7; background: #ffffff; box-shadow: none; }
+:root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-offer.selected { border-color: #8037f4; }
+:root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-offer-bottom { border-top-color: #eee8fa; }
+
+/* Hộp rút đề nghị: chọn lý do + nút đỏ */
+.mr-page .mr-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 19px;
+  border: 0;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background-color 0.18s ease;
+}
+.mr-page .mr-danger:hover:not(:disabled) { background: #b91c1c; }
+.mr-page .mr-danger:disabled { cursor: not-allowed; opacity: 0.45; }
+.mr-page .mr-danger:focus-visible { outline: 2px solid #ef4444; outline-offset: 2px; }
+
+.mr-withdraw-reasons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+}
+.mr-withdraw-reasons legend {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffffff;
+}
+.mr-page .mr-withdraw-reasons label {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-start;
+  text-align: left;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #e1d6ed;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+.mr-page .mr-withdraw-reasons label:hover { border-color: #a46bff; }
+.mr-page .mr-withdraw-reasons label.is-checked { border-color: #8037f4; background: #8037f4; color: #ffffff; }
+.mr-page .mr-withdraw-reasons input[type="radio"] {
+  flex: none;
+  width: 16px;
+  min-width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  accent-color: #93f72b;
+}
+.mr-page .mr-withdraw-reasons label > span { flex: 1; min-width: 0; }
+.mr-page .mr-withdraw-reasons textarea {
+  width: 100%;
+  margin-top: 4px;
+  padding: 10px 12px;
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: transparent;
+  font-size: 14px;
+  color: inherit;
+  resize: vertical;
+}
+.mr-page .mr-withdraw-reasons textarea:focus { outline: none; border-color: #8037f4; }
+
+:root[data-workspace-theme="light"] .mr-withdraw-reasons legend { color: #1e1b2e; }
+:root[data-workspace-theme="light"] .mr-page .mr-withdraw-reasons label { border-color: #e4dcf7; background: #ffffff; color: #2f2a45; }
+:root[data-workspace-theme="light"] .mr-page .mr-withdraw-reasons label:hover { border-color: #8037f4; }
+:root[data-workspace-theme="light"] .mr-page .mr-withdraw-reasons label.is-checked { border-color: #8037f4; background: #8037f4; color: #ffffff; }
+:root[data-workspace-theme="light"] .mr-page .mr-withdraw-reasons textarea { border-color: #e4dcf7; background: #ffffff; color: #1e1b2e; }
+:root[data-workspace-theme="light"] .mr-page .mr-danger { background: #dc2626; color: #ffffff; }
+
+/* Form gửi đề nghị (một buổi): số tiền mentee trả cho buổi. Màu đặc. */
+.mr-page .mr-price-check {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin: 4px 0 8px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.mr-page .mr-price-check strong {
+  font-weight: 800;
+}
+.mr-page .mr-price-check p {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+.mr-page .mr-price-check {
+  background: #93f72b;
+  color: #142000;
+}
+
+/* ── Giờ đề xuất (nhu cầu một buổi): bộ chọn của mentor + ô giờ trên thẻ đề nghị. Màu đặc. ── */
+.mr-page .mr-slot-picker {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: 12px;
+}
+.mr-page .mr-slot-picker legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-bottom: 10px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.mr-page .mr-slot-picker legend small {
+  font-size: 13px;
+  font-weight: 500;
+  color: #a7a3bd;
+}
+.mr-page .mr-slot-days {
+  display: grid;
+  gap: 10px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.mr-page .mr-slot-day {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  align-items: start;
+  gap: 10px;
+}
+.mr-page .mr-slot-day-label {
+  padding-top: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.mr-page .mr-slot-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mr-page .mr-slot-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  width: auto;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 2px solid #3a3358;
+  background: #17122e;
+  color: #f4f2ff;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.mr-page .mr-slot-chip:hover:not(:disabled):not(.is-static) {
+  border-color: #8037f4;
+}
+.mr-page .mr-slot-chip.is-on {
+  background: #8037f4;
+  border-color: #8037f4;
+  color: #ffffff;
+}
+.mr-page .mr-slot-chip:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.mr-page .mr-slot-chip.is-static {
+  cursor: default;
+}
+.mr-page .mr-slot-chip.is-taken {
+  text-decoration: line-through;
+  opacity: 0.55;
+}
+.mr-page .mr-slot-chip--pay {
+  background: #93f72b;
+  border-color: #93f72b;
+  color: #142000;
+  text-decoration: none;
+}
+.mr-page .mr-slot-chip--pay:hover {
+  background: #7fe014;
+  border-color: #7fe014;
+}
+.mr-page .mr-slot-empty {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+}
+.mr-page .mr-slot-empty a {
+  color: #ffffff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 800;
+}
+.mr-page .mr-offer-slots {
+  display: grid;
+  gap: 10px;
+}
+.mr-page .mr-offer-slots-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #c4b5fd;
+}
+.mr-page .mr-chosen-pay {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+
+:root[data-workspace-theme="light"] .mr-page .mr-slot-picker legend small {
+  color: #5f5a78;
+}
+:root[data-workspace-theme="light"] .mr-page .mr-slot-chip {
+  border-color: #d9d0f5;
+  background: #ffffff;
+  color: #1e1b2e;
+}
+:root[data-workspace-theme="light"] .mr-page .mr-slot-chip.is-on {
+  background: #8037f4;
+  border-color: #8037f4;
+  color: #ffffff;
+}
+:root[data-workspace-theme="light"] .mr-page .mr-slot-chip--pay {
+  background: #93f72b;
+  border-color: #93f72b;
+  color: #142000;
+}
+:root[data-workspace-theme="light"] .mr-page .mr-offer-slots-label {
+  color: #6d28d9;
+}
+
+/* Hover chung cho nút ở giao diện sáng làm ô giờ nhạt đi: giữ màu đặc khi rê chuột. */
+.mr-page.mr-page .mr-slot-chip.mr-slot-chip:hover:not(:disabled):not(.is-static):not(.is-on):not(.mr-slot-chip--pay) {
+  background: #2a2150;
+  border-color: #8037f4;
+  color: #ffffff;
+}
+.mr-page.mr-page .mr-slot-chip.mr-slot-chip.is-on,
+.mr-page.mr-page .mr-slot-chip.mr-slot-chip.is-on:hover {
+  background: #8037f4;
+  border-color: #8037f4;
+  color: #ffffff;
+}
+:root[data-workspace-theme="light"] .mr-page.mr-page .mr-slot-chip.mr-slot-chip:hover:not(:disabled):not(.is-static):not(.is-on):not(.mr-slot-chip--pay) {
+  background: #ffffff;
+  border-color: #8037f4;
+  color: #1e1b2e;
+}
+:root[data-workspace-theme="light"] .mr-page.mr-page .mr-slot-chip.mr-slot-chip.is-on,
+:root[data-workspace-theme="light"] .mr-page.mr-page .mr-slot-chip.mr-slot-chip.is-on:hover {
+  background: #8037f4;
+  border-color: #8037f4;
+  color: #ffffff;
+}
+
+/* Nhãn hình thức hỗ trợ trên thẻ nhu cầu: màu đặc, không để quy tắc chung của giao diện sáng đổi màu nền/chữ. */
+.mr-type-badge.mr-type-badge--mock { background: #93f72b; color: #142000; }
+.mr-type-badge.mr-type-badge--cv { background: #8037f4; color: #ffffff; }
+.mr-type-badge.mr-type-badge--career { background: #ffffff; color: #1e1b2e; }
+:root[data-workspace-theme="light"] .mr-type-badge.mr-type-badge--mock { background: #93f72b; color: #142000; }
+:root[data-workspace-theme="light"] .mr-type-badge.mr-type-badge--cv { background: #8037f4; color: #ffffff; }
+:root[data-workspace-theme="light"] .mr-type-badge.mr-type-badge--career { background: #1e1b2e; color: #ffffff; }
+.mr-type-badge svg { color: currentColor; }
+
+/* Nhu cầu đã chọn giờ nhưng chưa chuyển khoản: khối vàng đặc, không phải lịch đã xác nhận. */
+.mr-page .mr-pay-pending {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: #fbbf24;
+  color: #1f1400;
+}
+.mr-page .mr-pay-pending strong { font-size: 16px; font-weight: 800; }
+.mr-page .mr-pay-pending p { margin: 0; font-size: 14px; font-weight: 500; color: #1f1400; }
+:root[data-workspace-theme="light"] .mr-page .mr-pay-pending,
+:root[data-workspace-theme="light"] .mr-page .mr-pay-pending p { background: #fbbf24; color: #1f1400; }
+:root[data-workspace-theme="light"] .mr-page .mr-pay-pending p { background: transparent; }

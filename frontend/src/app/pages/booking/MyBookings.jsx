@@ -237,7 +237,7 @@ function BookingRow({ booking: s, tab, index }) {
           {status === "pending" && !paid && (
             <Link
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#8037f4] hover:bg-[#6d28d9] text-white text-xs font-bold shadow-[0_4px_16px_rgba(128,55,244,0.35)] active:scale-95 transition-all"
-              to="/account/payments?status=pending"
+              to="/payment-history?status=pending"
               onClick={(e) => e.stopPropagation()}
             >
               <CreditCard size={13} aria-hidden="true" />

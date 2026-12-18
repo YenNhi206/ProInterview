@@ -9,7 +9,7 @@
 .lp-ready { display: flex; flex-direction: column; gap: 14px; margin-bottom: 30px; }
 .lp-ready-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .lp-ready-heading h2 { font-size: 16px !important; font-weight: 550 !important; }
-.lp-ready-heading p { font-size: 12px; color: var(--lp-muted); }
+.lp-ready-heading p { font-size: 14px; color: var(--lp-muted); }
 .lp-ready-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
 .lp-ready-card {
   display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 18px;
@@ -17,20 +17,20 @@
   background: linear-gradient(180deg, rgba(147, 247, 43, .06), transparent 90px), #1a122c;
 }
 .lp-ready-card h3 { font-size: 14px !important; font-weight: 550 !important; color: #f1e8fb; overflow-wrap: anywhere; }
-.lp-ready-card p { font-size: 11px; color: var(--lp-muted); }
+.lp-ready-card p { font-size: 13px; color: var(--lp-muted); }
 .lp-ready-card .mr-primary { align-self: flex-start; margin-top: 4px; }
 .lp-ready-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .lp-ready-actions .mr-primary, .lp-ready-actions .mr-secondary { margin-top: 0; display: inline-flex; align-items: center; gap: 6px; }
-.lp-ready-assess { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: #c9b6de; }
+.lp-ready-assess { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #c9b6de; }
 .lp-ready-assess svg { flex-shrink: 0; }
 .lp-ready-assess.is-done { color: #b9ee8c; }
 
 .lp-page .mr-tabs { flex-wrap: wrap; gap: 8px; margin-bottom: 32px; }
-.lp-page .mr-tabs button { padding: 10px 16px 14px 16px; margin-bottom: -1px; font-size: 13.5px; line-height: 1.4; }
+.lp-page .mr-tabs button { padding: 10px 16px 14px 16px; margin-bottom: -1px; font-size: 15px; line-height: 1.4; }
 .lp-page .mr-tabs button span {
   display: inline-flex; align-items: center; justify-content: center;
   min-width: 20px; height: 20px; padding: 0 6px; margin-left: 6px;
-  border-radius: 999px; font-size: 11px; font-weight: 700;
+  border-radius: 999px; font-size: 13px; font-weight: 700;
   background: rgba(255, 255, 255, 0.08); color: #af99c4;
 }
 .lp-page .mr-tabs button.active span { background: rgba(147, 247, 43, 0.18); color: #93f72b; }
@@ -40,7 +40,7 @@
 .mr-status.revision_requested { color: #fda4af; border-color: #fda4af45; background: #fda4af0a; }
 .mr-status.active, .mr-status.completed { color: #b9ee8c; border-color: #93f72b40; background: #93f72b08; }
 .mr-status.cancelled { color: #aaa0bd; border-color: rgba(185, 143, 255, .17); background: rgba(185, 143, 255, .05); }
-.lp-card-facts { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 14px; font-size: 12px; color: #c9b9da; }
+.lp-card-facts { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 14px; font-size: 14px; color: #c9b9da; }
 .lp-card-facts span { display: inline-flex; align-items: center; gap: 6px; }
 .lp-card-facts svg { flex-shrink: 0; color: #93f72b; }
 
@@ -48,7 +48,7 @@
 .lp-editor .mr-detail-overview > h2 { font-size: 22px !important; }
 .lp-revision {
   display: flex; gap: 10px; align-items: flex-start; margin-top: 18px; padding: 13px 15px;
-  border: 1px solid #fda4af45; border-radius: 12px; background: #fda4af0a; color: #ffd4d9; font-size: 12px; line-height: 1.8;
+  border: 1px solid #fda4af45; border-radius: 12px; background: #fda4af0a; color: #ffd4d9; font-size: 14px; line-height: 1.8;
 }
 .lp-revision svg { flex-shrink: 0; margin-top: 3px; }
 .lp-revision strong { display: block; font-weight: 600; color: #ffe4e9; }
@@ -57,12 +57,12 @@
 .lp-block-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .lp-block-heading h2 { font-size: 16px !important; font-weight: 550 !important; }
 .lp-block-heading .mr-eyebrow { display: block; margin-bottom: 3px; color: #bda1e6; }
-.lp-counter { font-size: 11px; color: var(--lp-muted); }
+.lp-counter { font-size: 13px; color: var(--lp-muted); }
 .lp-price-row { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 18px; align-items: end; }
 .lp-price-input { position: relative; }
 .lp-price-input input { padding-right: 52px !important; font-variant-numeric: tabular-nums; }
-.lp-price-input span { position: absolute; right: 13px; bottom: 12px; font-size: 11px; color: #a997be; pointer-events: none; }
-.lp-shares { font-size: 11px; color: var(--lp-muted); line-height: 1.8; }
+.lp-price-input span { position: absolute; right: 13px; bottom: 12px; font-size: 13px; color: #a997be; pointer-events: none; }
+.lp-shares { font-size: 13px; color: var(--lp-muted); line-height: 1.8; }
 .lp-shares strong { color: #d2f6b5; font-weight: 550; }
 
 .lp-sessions { display: flex; flex-direction: column; gap: 0; counter-reset: lp-session; }
@@ -74,7 +74,7 @@
 .lp-session-index {
   display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
   border: 1px solid rgba(147, 247, 43, .4); background: rgba(147, 247, 43, .07);
-  color: #93f72b; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
+  color: #93f72b; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums;
 }
 .lp-session-body { display: flex; flex-direction: column; gap: 13px; min-width: 0; }
 .lp-session-top { display: flex; gap: 10px; align-items: flex-end; }
@@ -88,15 +88,15 @@
 .lp-icon-btn:hover:not(:disabled) { border-color: #b998ed; color: #fff; }
 .lp-icon-btn.is-danger:hover:not(:disabled) { border-color: #fda4af90; color: #fda4af; }
 .lp-session textarea { min-height: 74px; }
-.lp-field-hint { font-size: 10px; font-weight: 400; color: #9f8db3; }
+.lp-field-hint { font-size: 12px; font-weight: 400; color: #9f8db3; }
 
 .lp-chip-group { display: flex; flex-direction: column; gap: 8px; }
-.lp-chip-group > span { font-size: 12px; font-weight: 550; color: #e4d7f2; }
+.lp-chip-group > span { font-size: 14px; font-weight: 550; color: #e4d7f2; }
 .lp-chips { display: flex; flex-wrap: wrap; gap: 7px; }
 .lp-page .lp-chip {
   display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px;
   border: 1px solid #ffffff1c; border-radius: 999px; background: #ffffff05;
-  color: #cdb9e1; font-size: 11px; line-height: 1.3; transition: color .15s, border-color .15s, background-color .15s;
+  color: #cdb9e1; font-size: 13px; line-height: 1.3; transition: color .15s, border-color .15s, background-color .15s;
 }
 .lp-page .lp-chip:hover:not(:disabled) { border-color: #c6a3ec; color: #f3eafa; }
 .lp-page .lp-chip[aria-pressed="true"] { background: #93f72b; border-color: #bcff79; color: #17210b; font-weight: 600; }
@@ -105,19 +105,19 @@
 .lp-add-session {
   display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 16px; padding: 13px;
   border: 1px dashed rgba(147, 247, 43, .45); border-radius: 12px; background: rgba(147, 247, 43, .04);
-  color: #93f72b; font-size: 12px; font-weight: 600;
+  color: #93f72b; font-size: 14px; font-weight: 600;
 }
 .lp-add-session:hover:not(:disabled) { background: rgba(147, 247, 43, .09); }
-.lp-empty-sessions { padding: 22px 4px 6px; font-size: 12px; color: var(--lp-muted); line-height: 1.8; }
+.lp-empty-sessions { padding: 22px 4px 6px; font-size: 14px; color: var(--lp-muted); line-height: 1.8; }
 
-.lp-readonly-objectives { margin: 0; padding-left: 18px; color: #d1c2e0; font-size: 12px; line-height: 1.9; }
+.lp-readonly-objectives { margin: 0; padding-left: 18px; color: #d1c2e0; font-size: 14px; line-height: 1.9; }
 .lp-readonly-title { font-size: 14px; font-weight: 550; color: #f1e8fb; overflow-wrap: anywhere; }
 
 /* Sidebar */
 .lp-profile-head { display: flex; gap: 11px; align-items: center; margin: 18px 0 4px; }
-.lp-profile-head strong { font-size: 13px; font-weight: 550; }
-.lp-profile-head p { font-size: 11px; color: var(--lp-muted); margin-top: 2px; }
-.lp-profile-need { margin-top: 12px; font-size: 12px; line-height: 1.85; color: #d1c2e0; white-space: pre-wrap; overflow-wrap: anywhere;
+.lp-profile-head strong { font-size: 14px; font-weight: 550; }
+.lp-profile-head p { font-size: 13px; color: var(--lp-muted); margin-top: 2px; }
+.lp-profile-need { margin-top: 12px; font-size: 14px; line-height: 1.85; color: #d1c2e0; white-space: pre-wrap; overflow-wrap: anywhere;
   display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
 .lp-profile-link { margin-top: 12px; }
 .mr-primary.lp-profile-link { display: inline-flex; align-items: center; justify-content: center; width: 100%; }
@@ -125,14 +125,14 @@
 .lp-send { display: flex; flex-direction: column; gap: 14px; }
 .lp-send .mr-detail-section-label { color: #93f72b; }
 .lp-checklist { display: flex; flex-direction: column; gap: 9px; margin: 4px 0 0; padding: 0; list-style: none; }
-.lp-checklist li { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; line-height: 1.6; color: #c9b9da; }
+.lp-checklist li { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; line-height: 1.6; color: #c9b9da; }
 .lp-checklist li svg { flex-shrink: 0; margin-top: 2px; color: #8f86a8; }
 .lp-checklist li.is-ok { color: #e4f6d3; }
 .lp-checklist li.is-ok svg { color: #93f72b; }
 .lp-send-actions { display: flex; flex-direction: column; gap: 9px; }
 .lp-page .lp-send-actions :is(.mr-primary, .mr-secondary) { width: 100%; white-space: normal; text-align: center; }
-.lp-dirty { font-size: 11px; color: #f7d27a; }
-.lp-send-note { font-size: 11px; line-height: 1.8; color: var(--lp-muted); }
+.lp-dirty { font-size: 13px; color: #f7d27a; }
+.lp-send-note { font-size: 13px; line-height: 1.8; color: var(--lp-muted); }
 
 @media (max-width: 720px) {
   .lp-price-row { grid-template-columns: 1fr; }
@@ -147,14 +147,14 @@
 .lp-candidate-card .mr-list-link { margin-top: auto; }
 .lp-mentor-link { color: #e9dcf8; font-weight: 550; }
 .lp-mentor-link:hover { color: #93f72b; }
-.lp-next-step { margin: 14px 0 17px !important; font-size: 12px; color: #d7c9e6; }
+.lp-next-step { margin: 14px 0 17px !important; font-size: 14px; color: #d7c9e6; }
 
 /* ---------- LP-19 / LP-21: chi tiết lộ trình, timeline buổi, đặt lịch, thanh toán, chấm buổi ---------- */
 .lp-detail { display: flex; flex-direction: column; gap: 20px; }
 .lp-detail > .mr-back { margin-bottom: 0; }
 .lp-detail .mr-error, .lp-detail .mr-notice { margin-bottom: 0; }
 .lp-detail-title { font-size: clamp(22px, 3vw, 30px) !important; overflow-wrap: anywhere; }
-.lp-page .lp-refresh { padding: 6px 12px; font-size: 11px; margin-left: auto; }
+.lp-page .lp-refresh { padding: 6px 12px; font-size: 13px; margin-left: auto; }
 .lp-detail .mr-meta { flex-wrap: wrap; justify-content: flex-start; }
 .lp-done { margin-bottom: 0; }
 
@@ -176,23 +176,23 @@
 .lp-attempts { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .lp-attempt { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid var(--lp-border); border-left: 3px solid var(--lp-tone); border-radius: 10px; background: #ffffff04; }
 .lp-attempt-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.lp-attempt-name { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 550; color: #e4d7f2; }
+.lp-attempt-name { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 550; color: #e4d7f2; }
 .lp-attempt-name em { font-style: normal; color: #f7d27a; }
-.lp-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--lp-tone) 45%, transparent); color: var(--lp-tone); font-size: 11px; }
-.lp-attempt-meta { font-size: 11px; color: var(--lp-muted); }
+.lp-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--lp-tone) 45%, transparent); color: var(--lp-tone); font-size: 13px; }
+.lp-attempt-meta { font-size: 13px; color: var(--lp-muted); }
 .lp-page .lp-attempt-action { align-self: flex-start; }
 
-.lp-feedback { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 8px; background: #ffffff06; font-size: 12px; color: #d8cae6; }
+.lp-feedback { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 8px; background: #ffffff06; font-size: 14px; color: #d8cae6; }
 .lp-feedback-summary { white-space: pre-wrap; overflow-wrap: anywhere; color: #efe6f8; }
-.lp-feedback strong { display: block; font-size: 11px; font-weight: 600; color: #bda1e6; }
+.lp-feedback strong { display: block; font-size: 13px; font-weight: 600; color: #bda1e6; }
 .lp-feedback ul { margin: 3px 0 0; padding-left: 18px; }
 .lp-feedback-scores { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 14px; margin: 0; }
-.lp-feedback-scores dt { font-size: 10px; color: #a997be; }
+.lp-feedback-scores dt { font-size: 12px; color: #a997be; }
 .lp-feedback-scores dd { margin: 2px 0 0; color: #e8dcf5; }
 
 .lp-picker { display: flex; flex-direction: column; gap: 12px; padding: 14px; border: 1px solid rgba(147, 247, 43, .35); border-radius: 12px; background: #140d22; }
 .lp-picker-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.lp-picker-head strong { font-size: 13px; font-weight: 550; }
+.lp-picker-head strong { font-size: 14px; font-weight: 550; }
 .lp-picker-manual, .lp-picker-extra { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
 .lp-picker-manual > p { grid-column: 1 / -1; }
 .lp-picker-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
@@ -208,18 +208,18 @@
 .lp-pay-ref { color: #93f72b; letter-spacing: .04em; }
 .lp-pay-expired { color: #fda4af !important; }
 .lp-pay-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; }
-.lp-page .lp-copy { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 2px 8px; border: 1px solid #ffffff25; border-radius: 6px; background: transparent; color: #cdb9e1; font-size: 10px; }
+.lp-page .lp-copy { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 2px 8px; border: 1px solid #ffffff25; border-radius: 6px; background: transparent; color: #cdb9e1; font-size: 12px; }
 .lp-page .lp-copy:hover { color: #93f72b; border-color: #93f72b70; }
 
 .lp-outcome { display: flex; flex-direction: column; gap: 18px; }
 .lp-outcome .mr-error, .lp-outcome .mr-notice { margin-bottom: 0; }
 .lp-score-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; padding: 14px; border: 1px solid var(--lp-border); border-radius: 12px; }
 .lp-score-grid > p { grid-column: 1 / -1; }
-.lp-suggest { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-size: 12px; color: #d9b8ff; }
+.lp-suggest { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-size: 14px; color: #d9b8ff; }
 .lp-suggest strong { color: #f1e8fb; }
 .lp-outcome-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .lp-page .lp-choice { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px; border: 1px solid #ffffff20; border-radius: 12px; background: #ffffff04; color: #e4d7f2; font-size: 14px; font-weight: 600; text-align: left; }
-.lp-page .lp-choice small { font-size: 11px; font-weight: 400; color: var(--lp-muted); }
+.lp-page .lp-choice small { font-size: 13px; font-weight: 400; color: var(--lp-muted); }
 .lp-page .lp-choice.is-pass[aria-checked="true"] { border-color: #93f72b; background: #93f72b12; color: #c9fb98; }
 .lp-page .lp-choice.is-fail[aria-checked="true"] { border-color: #fda4af; background: #fda4af12; color: #ffd4d9; }
 .lp-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -271,8 +271,8 @@
 .lp-hint.is-unknown { border-left-color: #8f86a8; }
 .lp-hint.is-met { border-left-color: #93f72b; opacity: .75; }
 .lp-hint-text { display: grid; gap: 2px; min-width: 0; }
-.lp-hint-text strong { font-size: 13px; font-weight: 600; color: #f1e8fb; }
-.lp-hint-text span { font-size: 11px; color: var(--lp-muted); }
+.lp-hint-text strong { font-size: 14px; font-weight: 600; color: #f1e8fb; }
+.lp-hint-text span { font-size: 13px; color: var(--lp-muted); }
 .lp-hint .lp-chip { flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; }
 .lp-hint .lp-chip:disabled { opacity: .55; cursor: default; }
 
@@ -284,11 +284,11 @@
   gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--lp-rule);
 }
 .lp-assess-row:first-child { padding-top: 0; }
-.lp-assess-row strong { font-size: 13px; font-weight: 550; color: #e8dcf5; }
+.lp-assess-row strong { font-size: 14px; font-weight: 550; color: #e8dcf5; }
 .lp-assess-add { display: flex; flex-direction: column; gap: 6px; max-width: 320px; }
-.lp-assess-add > span { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: #d2c3e6; }
-.lp-assess-error { font-size: 12px; color: #fda4af; }
-.lp-assess-notice { font-size: 12px; color: #c9fb98; }
+.lp-assess-add > span { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; color: #d2c3e6; }
+.lp-assess-error { font-size: 14px; color: #fda4af; }
+.lp-assess-notice { font-size: 14px; color: #c9fb98; }
 
 @media (max-width: 720px) {
   .lp-assess-row { grid-template-columns: minmax(0, 1fr) 34px; }
@@ -302,3 +302,68 @@
 :root[data-workspace-theme="light"] .lp-assess-add > span { color: #4d2489; }
 :root[data-workspace-theme="light"] .lp-assess-error { color: #b4233a; }
 :root[data-workspace-theme="light"] .lp-assess-notice { color: #3f7a0f; }
+
+/* Tài liệu mentee trên trang soạn lộ trình: bấm là tải, không phải sang trang nhu cầu. */
+.lp-docs { margin-top: 14px; display: grid; gap: 8px; }
+.lp-docs .lp-docs-label { font-size: 14px; font-weight: 600; color: #a9a3c4; }
+.lp-docs .lp-doc {
+  display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+  border-radius: 12px; border: 1px solid #3a3366; background: transparent; color: #ffffff;
+  padding: 10px 12px; cursor: pointer; transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.lp-docs .lp-doc:hover:not(:disabled) { background: #221c45; border-color: #8037f4; }
+.lp-docs .lp-doc:disabled { opacity: 0.5; cursor: not-allowed; }
+.lp-docs .lp-doc svg { flex-shrink: 0; }
+.lp-docs .lp-doc-name { min-width: 0; flex: 1; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+.lp-docs .lp-doc-name small { display: block; font-size: 13px; font-weight: 700; color: #a9a3c4; }
+.lp-docs .lp-doc-action { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; font-size: 14px; font-weight: 800; color: #93f72b; }
+.lp-docs .lp-docs-empty { font-size: 14px; color: #a9a3c4; }
+:root[data-workspace-theme="light"] .lp-docs .lp-docs-label,
+:root[data-workspace-theme="light"] .lp-docs .lp-doc-name small,
+:root[data-workspace-theme="light"] .lp-docs .lp-docs-empty { color: #5f5a75; }
+:root[data-workspace-theme="light"] .lp-docs .lp-doc { border-color: #d6cdee; color: #1f1c2e; }
+:root[data-workspace-theme="light"] .lp-docs .lp-doc:hover:not(:disabled) { background: #f3effc; border-color: #8037f4; }
+:root[data-workspace-theme="light"] .lp-docs .lp-doc-action { color: #5b21b6; }
+/* Link phụ "Xem nhu cầu của mentee": cùng kiểu link "Quay lại" ở đầu trang (icon bên trái, chữ xám). */
+.lp-request-link { margin-top: 14px; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: #a9a3c4; transition: color 0.15s ease; }
+.lp-request-link:hover { color: #c4b5fd; }
+:root[data-workspace-theme="light"] .lp-request-link { color: #5f5a75; }
+:root[data-workspace-theme="light"] .lp-request-link:hover { color: #6d28d9; }
+
+/* Trang soạn lộ trình: chữ form và nút dùng chung kiểu trang nhu cầu (11–12px) quá nhỏ cho trang soạn dài. */
+.lp-editor .mr-eyebrow { font-size: 12px; }
+.lp-editor .mr-status { font-size: 14px; }
+.lp-editor label,
+.lp-editor .lp-price-input { font-size: 14px; }
+.lp-editor input,
+.lp-editor textarea { font-size: 15px; }
+.lp-editor .lp-field-hint,
+.lp-editor .lp-shares,
+.lp-editor .lp-counter,
+.lp-editor .lp-send-note,
+.lp-editor .lp-dirty,
+.lp-editor .mr-detail-dl dt { font-size: 14px; }
+.lp-editor .lp-chip { font-size: 14px; }
+.lp-editor .mr-primary,
+.lp-editor .mr-secondary { font-size: 14px; }
+.lp-editor .mr-status.mr-status { font-size: 14px; }
+.lp-editor .mr-detail-dl dt.mr-detail-dt,
+.lp-editor dl dt { font-size: 14px; }
+
+/* Năng lực rèn luyện: ô đã chọn phải khác hẳn ô chưa chọn ở cả hai giao diện (trước đây giao diện sáng ghi đè mất màu đã chọn). */
+.lp-page .lp-chip { display: inline-flex; align-items: center; gap: 6px; }
+.lp-page .lp-chip:disabled:not([aria-pressed="true"]) { opacity: 0.45; cursor: not-allowed; }
+.lp-chip-group .lp-chip-count { margin-left: 8px; font-size: 13px; font-weight: 600; color: #a9a3c4; }
+:root[data-workspace-theme="light"] .lp-page .lp-chip[aria-pressed="true"],
+:root[data-workspace-theme="light"] .lp-page .lp-chip[aria-pressed="true"]:hover:not(:disabled) {
+  background: #8037f4;
+  border-color: #8037f4;
+  color: #ffffff;
+  font-weight: 700;
+}
+:root[data-workspace-theme="light"] .lp-chip-group .lp-chip-count { color: #5f5a75; }
+/* Danh sách lộ trình của mentor: nhãn trạng thái và chữ thẻ to hơn, đồng bộ trang Nhu cầu mentee. */
+.lp-page .mr-list-item .mr-meta { font-size: 13px; }
+.lp-page .mr-list-item .mr-status { font-size: 13px; padding: 4px 10px; }
+.lp-page .mr-list-item .mr-row-position { font-size: 14px; }
+.lp-page .mr-list-item .mr-list-link { font-size: 14px; }

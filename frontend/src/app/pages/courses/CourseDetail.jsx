@@ -346,9 +346,16 @@ export function CourseDetail() {
                     {course.category}
                   </span>
                 )}
+                {/* Chưa có điểm thì nói rõ, không hiện "5.0" mặc định. */}
                 <span className="inline-flex items-center gap-1.5 text-slate-300 [html[data-workspace-theme=light]_&]:text-[#5b5772]">
-                  <span className="font-bold text-amber-500 [html:not([data-workspace-theme=light])_&]:text-amber-300">★ {course.rating ? course.rating.toFixed(1) : "5.0"}</span>
-                  <span className="text-slate-400 [html[data-workspace-theme=light]_&]:text-slate-500">· {course.reviewsCount || 0} đánh giá</span>
+                  {course.rating > 0 ? (
+                    <>
+                      <span className="font-bold text-amber-500 [html:not([data-workspace-theme=light])_&]:text-amber-300">★ {Number(course.rating).toFixed(1)}</span>
+                      <span className="text-slate-400 [html[data-workspace-theme=light]_&]:text-slate-500">· {course.reviewsCount || 0} đánh giá</span>
+                    </>
+                  ) : (
+                    <span className="text-slate-400 [html[data-workspace-theme=light]_&]:text-slate-500">Chưa có đánh giá</span>
+                  )}
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-slate-300 [html[data-workspace-theme=light]_&]:text-[#5b5772]">
                   <Users className="size-3.5 text-slate-400 [html[data-workspace-theme=light]_&]:text-[#8037f4]" />

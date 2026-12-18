@@ -246,6 +246,19 @@ export function AdminBookings() {
       });
       return;
     }
+    const nextLabel = BOOKING_STATUS_MENU.find((o) => o.value === nextStatus)?.label || nextStatus;
+    const ok = await confirmDialog({
+      title: `Chuyển buổi hẹn sang "${nextLabel}"?`,
+      message:
+        nextStatus === "no_show"
+          ? "Buổi sẽ ghi là có người vắng; tiền và thu nhập mentor xử lý theo quy tắc no-show."
+          : nextStatus === "completed"
+          ? "Buổi ghi là đã xong; thu nhập của mentor được ghi nhận."
+          : "Trạng thái buổi hẹn sẽ đổi ngay, mentor và ứng viên thấy trạng thái mới.",
+      confirmLabel: "Đổi trạng thái",
+      tone: nextStatus === "no_show" ? "danger" : "primary",
+    });
+    if (!ok) return;
     setBusyId(bookingId);
     const res = await tryApi(() => adminApi.updateBookingStatus(bookingId, nextStatus, ""), {
       fallback: "Không thể cập nhật trạng thái lịch hẹn.",
@@ -458,6 +471,16 @@ export function AdminBookings() {
                         paymentMethod={b.paymentMethod}
                         mentorCancelResolution={b.mentorCancelResolution}
                       />
+                      {b.paymentMethod === "transfer" && pst === "pending" && (
+                        <AdminSepayOverrideAction
+                          iconOnly={false}
+                          busy={busyId === b._id}
+                          onConfirm={(body) => confirmBookingTransferOverride(b, body)}
+                          groupCount={paymentRefGroups.get(b.paymentRef)?.count ?? 1}
+                          groupTotalVnd={paymentRefGroups.get(b.paymentRef)?.totalVnd ?? 0}
+                          className="mt-2 !px-2.5 !py-1.5 !text-xs"
+                        />
+                      )}
                       {b.staleFlaggedAt && ["pending", "confirmed", "in_progress"].includes(b.status) && (
                         <p className="mt-2 text-xs font-semibold text-violet-300 [html[data-workspace-theme=light]_&]:text-[#6d28d9]">Quá giờ · cần rà soát</p>
                       )}

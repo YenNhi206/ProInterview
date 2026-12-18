@@ -214,7 +214,7 @@
 }
 .admin-shell [data-admin-content] table tbody tr:hover {
   background: linear-gradient(90deg, rgba(128, 55, 244, 0.14) 0%, rgba(128, 55, 244, 0.06) 45%, rgba(255, 255, 255, 0.03) 100%) !important;
-  box-shadow: inset 4px 0 0 #8037f4, 0 8px 24px -4px rgba(128, 55, 244, 0.2) !important;
+  box-shadow: 0 8px 24px -4px rgba(128, 55, 244, 0.2) !important;
 }
 .admin-shell [data-admin-content] table tbody tr:hover td {
   color: #ffffff !important;
@@ -444,8 +444,7 @@
   background: linear-gradient(90deg, rgba(128, 55, 244, 0.18) 0%, rgba(128, 55, 244, 0.06) 100%) !important;
   border-color: rgba(168, 85, 247, 0.35) !important;
   color: #ffffff !important;
-  box-shadow: inset 3px 0 0 #a855f7, 0 0 20px rgba(168, 85, 247, 0.22) !important;
-  transform: translateX(6px) !important;
+  box-shadow: 0 0 20px rgba(168, 85, 247, 0.22) !important;
 }
 
 .admin-shell [data-sidebar="menu-button"]:not([data-active="true"]):hover svg,

@@ -1,7 +1,8 @@
 import React from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
+import { recordTrail, trailBefore } from "../../utils/mentor/navTrail.js";
 import { motion } from "motion/react";
-import { ArrowLeft, Sparkles } from "lucide-react";
+import { ArrowLeft, ChevronRight, Sparkles } from "lucide-react";
 
 /**
  * Header chuẩn thống nhất cho tất cả các trang Mentor trong ProInterview:
@@ -18,12 +19,26 @@ export function MentorPageHeader({
   highlight,
   subtitle,
   backTo,
+  /** Đường dẫn dạng Lịch làm việc › Chi tiết buổi hẹn: [{ label, to? }], mục cuối là trang hiện tại. Có thì thay link Quay lại. */
+  breadcrumbs,
   backLabel = "Quay lại",
   backState,
   actions,
   className = "",
   children,
 }) {
+  const location = useLocation();
+  // Đường dẫn theo nơi mentor vào trang này (vết trong tab); mở thẳng thì dùng đường dẫn mặc định của trang.
+  const trail = React.useMemo(() => trailBefore(location.pathname), [location.pathname]);
+  React.useEffect(() => {
+    recordTrail(location.pathname, location.search);
+  }, [location.pathname, location.search]);
+  const crumbs =
+    Array.isArray(breadcrumbs) && breadcrumbs.length > 0
+      ? trail.length > 0
+        ? [...trail, breadcrumbs[breadcrumbs.length - 1]]
+        : breadcrumbs
+      : null;
   return (
     <motion.header
       initial={{ opacity: 0, y: -12 }}
@@ -33,7 +48,29 @@ export function MentorPageHeader({
     >
       <div className="min-w-0 max-w-3xl flex-1">
         {/* Back navigation link if provided */}
-        {backTo && (
+        {crumbs ? (
+          <nav aria-label="Đường dẫn" className="mb-3">
+            <ol className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-slate-400">
+              {crumbs.map((crumb, i) => {
+                const last = i === crumbs.length - 1;
+                return (
+                  <li key={`${crumb.label}-${i}`} className="inline-flex items-center gap-1">
+                    {crumb.to && !last ? (
+                      <Link to={crumb.to} state={crumb.state} className="transition hover:text-violet-300 hover:underline underline-offset-2">
+                        {crumb.label}
+                      </Link>
+                    ) : (
+                      <span aria-current={last ? "page" : undefined} className={last ? "text-slate-200" : ""}>
+                        {crumb.label}
+                      </span>
+                    )}
+                    {!last && <ChevronRight size={15} aria-hidden="true" className="opacity-70" />}
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+        ) : backTo && (
           <Link
             to={backTo}
             state={backState}
