@@ -623,6 +623,7 @@ Chi tiết response lỗi / thành công: tham chiếu `API_INDEX.md` (phần đ
 | `GET /api/admin/analytics/user-behavior` | Funnel / hành vi nền tảng (`?days=`) |
 | `GET /api/admin/analytics/users/:id/journey` | Hành trình user |
 | `GET /api/admin/finance/platform-summary` | Tài chính nền tảng |
+| `GET /api/admin/transactions` | ✅ A-01: sổ giao dịch (tiền vào từ Payment, tiền ra từ PayoutRequest), lọc loại / trạng thái / thời gian / tìm kiếm |
 | `GET /api/admin/payouts` | Yêu cầu rút tiền mentor |
 | `PATCH /api/admin/mentors/:id/reject` | Từ chối hồ sơ mentor |
 

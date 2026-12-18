@@ -43,7 +43,11 @@ export class UsersController {
       }
       const result = await userRoleService.setRoleByAdmin(req.userId, id, req.body?.role);
       if (!result.ok) {
-        return res.status(result.status).json({ success: false, error: result.error });
+        return res.status(result.status).json({
+          success: false,
+          error: result.error,
+          ...(result.mentorId ? { mentorId: result.mentorId } : {}),
+        });
       }
       res.json({ success: true, user: result.user });
     } catch (err) {

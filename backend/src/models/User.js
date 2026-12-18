@@ -133,6 +133,18 @@ const userSchema = new Schema(
 
     isEmailVerified: { type: Boolean, default: false },
     isActive: { type: Boolean, default: true },
+    /** Admin khóa tài khoản (`PATCH /api/admin/users/:id/status`): lý do, lúc nào, ai khóa. Mở khóa → `null`. */
+    adminLock: {
+      type: new Schema(
+        {
+          reason: { type: String, trim: true, default: "" },
+          lockedAt: { type: Date, required: true },
+          lockedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
+        },
+        { _id: false },
+      ),
+      default: null,
+    },
     accountClosedAt: Date,
     lastLoginAt: { type: Date },
     /** Lần cuối có request/presence từ client — admin dùng để hiển thị online. */

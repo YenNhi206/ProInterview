@@ -56,6 +56,7 @@ erDiagram
         date lockUntil
         bool isEmailVerified
         bool isActive
+        object adminLock "reason, lockedAt, lockedBy → USER (admin khóa)"
         object journeyProgress
         object consent "camera.acceptedAt, version"
     }

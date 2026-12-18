@@ -94,6 +94,12 @@ export async function listRequests(actor, scope) {
   let filter;
   if (actor.mentor) filter = scope === "mine" ? { "offers.mentorId": actor.mentor._id } : { status: "open" };
   else filter = { userId: actor.userId };
+  // Yêu cầu đang mở của ứng viên bị khóa / đã đóng tài khoản: họ không đăng nhập được để chọn đề nghị,
+  // nên không hiện cho cố vấn tìm việc mới.
+  if (actor.mentor && scope !== "mine") {
+    const inactive = await User.distinct("_id", { isActive: false });
+    if (inactive.length) filter.userId = { $nin: inactive };
+  }
   const rows = await MentorshipRequest.find(filter).sort({ createdAt: -1 }).limit(100).lean();
   return Promise.all(rows.map(row => requestDTO(row, actor)));
 }
@@ -121,6 +127,9 @@ export async function sendOffer(actor, requestId, body) {
   const input = validate(offerInput, body);
   const request = await loadRequest(requestId);
   if (own(request, actor)) throw httpError(403, "Không thể gửi đề nghị cho chính mình.");
+  if (await User.exists({ _id: request.userId, isActive: false })) {
+    throw httpError(409, "Ứng viên này hiện không hoạt động nên không nhận đề nghị mới.");
+  }
   const session = actor.mentor.sessionTypes?.find(s => s.type === request.sessionType);
   const priceEstimate = session?.price > 0 ? session.price : actor.mentor.pricePerHour;
   const updated = await MentorshipRequest.findOneAndUpdate({ _id: request._id, status: "open", "offers.mentorId": { $ne: actor.mentor._id }, "offers.49": { $exists: false } }, { $push: { offers: { mentorId: actor.mentor._id, ...input, priceEstimate } } }, { returnDocument: "after", runValidators: true }).lean();
