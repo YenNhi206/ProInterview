@@ -2,7 +2,7 @@ fastapi
 uvicorn[standard]
 python-multipart
 pdfplumber
-PyMuPDF
+PyMuPDF<2.3  # 2.3 (18/12/2026) đổi cách tách dòng chữ, phần học vấn đọc sai (test_cv_content_extractor)
 rapidfuzz
 httpx
 python-dotenv
