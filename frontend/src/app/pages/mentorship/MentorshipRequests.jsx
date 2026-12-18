@@ -378,31 +378,15 @@ export function MentorshipRequests() {
       <header className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           {!isListView && backTarget ? (
-            <nav
-              aria-label="Đường dẫn điều hướng"
-              className="mb-3.5 flex flex-wrap items-center gap-2 text-sm sm:text-base font-medium text-slate-300 [html[data-workspace-theme=light]_&]:text-[#5b5772]"
-            >
+            <nav aria-label="Đường dẫn điều hướng" className="mb-3">
+              {/* Một liên kết quay lại dạng chữ; tên nhu cầu nằm ở tiêu đề lớn bên dưới, không lặp ở đây. */}
               <Link
                 to={backTarget.to}
-                title={`Quay lại ${backTarget.label}`}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-[#c4b5fd] transition hover:border-[#8037f4]/50 hover:bg-[#8037f4]/15 hover:text-white [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:text-[#6d28d9] [html[data-workspace-theme=light]_&]:hover:border-[#8037f4]/40 [html[data-workspace-theme=light]_&]:hover:bg-[#efe9fc]"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#c4b5fd] underline-offset-4 transition-colors hover:text-white hover:underline [html[data-workspace-theme=light]_&]:text-[#6d28d9] [html[data-workspace-theme=light]_&]:hover:text-[#5b21b6]"
               >
-                <ArrowLeft size={13} strokeWidth={2} aria-hidden />
+                <ArrowLeft size={15} strokeWidth={2} aria-hidden />
                 {backTarget.label}
               </Link>
-              {requestId && !isNew && requestTitle ? (
-                <>
-                  <span className="text-slate-500" aria-hidden>
-                    ›
-                  </span>
-                  <span
-                    className="max-w-[260px] truncate font-semibold text-slate-100 sm:max-w-md [html[data-workspace-theme=light]_&]:text-[#23252f]"
-                    title={requestTitle}
-                  >
-                    {requestTitle}
-                  </span>
-                </>
-              ) : null}
             </nav>
           ) : null}
           <h1 className={mentor ? "font-headline text-3xl font-black tracking-tight text-white sm:text-4xl" : `font-headline ${CUSTOMER_PAGE_TITLE_CLASS}`}>
@@ -412,10 +396,7 @@ export function MentorshipRequests() {
                 <span className={CUSTOMER_PAGE_TITLE_ACCENT}>tìm Mentor</span>
               </>
             ) : requestId ? (
-              <>
-                <span className={mentor ? "text-white" : CUSTOMER_PAGE_TITLE_BASE}>Chi tiết</span>{" "}
-                <span className={mentor ? "text-[#93f72b]" : CUSTOMER_PAGE_TITLE_ACCENT}>nhu cầu</span>
-              </>
+              <span className={mentor ? "text-white [html[data-workspace-theme=light]_&]:text-[#1a1b23]" : CUSTOMER_PAGE_TITLE_BASE}>Chi tiết nhu cầu</span>
             ) : mentor ? (
               <>
                 Nhu cầu <span className="text-[#93f72b]">của mentee</span>
