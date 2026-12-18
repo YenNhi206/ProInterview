@@ -632,6 +632,11 @@ export async function createBooking(userId, body) {
     } catch (error) {
       return { ok: false, status: error.status || 400, error: error.message };
     }
+    // Booking cũ của nhu cầu đã quá hạn chuyển khoản thì hủy trước, để mentee đặt lại giờ khác
+    // (không thì index một-booking-mỗi-nhu-cầu báo "Yêu cầu này đã có lịch hẹn").
+    for (const stale of await Booking.find({ mentorshipRequestId: mentorshipRequest._id, status: "pending", paymentStatus: "pending" })) {
+      await expireBookingTransferIfNeeded(stale);
+    }
     body = { ...body, sessionType: mentorshipRequest.sessionType, durationMinutes: 60,
       position: mentorshipRequest.position,
       notes: `Vị trí ứng tuyển: ${mentorshipRequest.position}\nNhu cầu: ${mentorshipRequest.title}\n${mentorshipRequest.description}\nTài liệu riêng tư: /mentor/requests/${mentorshipRequest._id}`,

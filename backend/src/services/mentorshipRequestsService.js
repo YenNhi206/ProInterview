@@ -122,7 +122,11 @@ export async function requestDTO(request, actor) {
   const mentors = await Mentor.find({ _id: { $in: offers.map(o => o.mentorId) } }).select("name publicId title pricePerHour availableSlots recurringSchedule blockedDates").lean();
   const byId = new Map(mentors.map(m => [String(m._id), m]));
   const canDownload = owner || String(request.selectedMentorId) === String(actor.mentor?._id);
-  const bookings = owner || canDownload ? await Booking.find({ mentorshipRequestId: request._id, sessionType: { $ne: "assessment" }, status: { $nin: ["cancelled", "no_show"] } }).select("_id status").lean() : [];
+  // Booking chờ chuyển khoản đã quá hạn không còn giữ chỗ: coi như chưa có lịch để mentee đặt lại.
+  const bookings = owner || canDownload
+    ? (await Booking.find({ mentorshipRequestId: request._id, sessionType: { $ne: "assessment" }, status: { $nin: ["cancelled", "no_show"] } }).select("_id status paymentStatus paymentMethod paymentExpiresAt createdAt").lean())
+      .filter(b => !(b.status === "pending" && b.paymentStatus === "pending" && isTransferPaymentExpired(b)))
+    : [];
   // Mentor được chọn thấy cả bản nháp; ứng viên chỉ thấy lộ trình đã gửi.
   const learningPath = owner || canDownload
     ? await LearningPath.findOne({ mentorshipRequestId: request._id, status: { $nin: owner && !actor.mentor ? ["cancelled", "draft"] : ["cancelled"] } }).select("_id status").lean()
@@ -151,6 +155,9 @@ export async function requestDTO(request, actor) {
     selectedOfferId: request.selectedOfferId ? String(request.selectedOfferId) : "", canDownload,
     cvName: canDownload ? request.cvName : "", jdName: canDownload ? request.jdName : "",
     bookingId: bookings[0]?._id ? String(bookings[0]._id) : "",
+    /** Booking của nhu cầu đã thanh toán chưa (false = đang chờ chuyển khoản, chưa phải lịch đã xác nhận). */
+    bookingPaid: bookings[0] ? bookings[0].paymentStatus === "paid" : false,
+    bookingPaymentExpiresAt: bookings[0] && bookings[0].paymentStatus === "pending" ? bookings[0].paymentExpiresAt || null : null,
     jobPostId: request.jobPostId ? String(request.jobPostId) : "",
     /** Quyết định 5: job gắn kèm (tiêu đề, công ty, năng lực yêu cầu) để mentor soạn lộ trình theo khung của job. */
     jobPost: request.jobPostId ? await jobPostSummary(request.jobPostId) : null,

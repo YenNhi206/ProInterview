@@ -442,3 +442,19 @@
 :root[data-workspace-theme="light"] .mr-type-badge.mr-type-badge--cv { background: #8037f4; color: #ffffff; }
 :root[data-workspace-theme="light"] .mr-type-badge.mr-type-badge--career { background: #1e1b2e; color: #ffffff; }
 .mr-type-badge svg { color: currentColor; }
+
+/* Nhu cầu đã chọn giờ nhưng chưa chuyển khoản: khối vàng đặc, không phải lịch đã xác nhận. */
+.mr-page .mr-pay-pending {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: #fbbf24;
+  color: #1f1400;
+}
+.mr-page .mr-pay-pending strong { font-size: 16px; font-weight: 800; }
+.mr-page .mr-pay-pending p { margin: 0; font-size: 14px; font-weight: 500; color: #1f1400; }
+:root[data-workspace-theme="light"] .mr-page .mr-pay-pending,
+:root[data-workspace-theme="light"] .mr-page .mr-pay-pending p { background: #fbbf24; color: #1f1400; }
+:root[data-workspace-theme="light"] .mr-page .mr-pay-pending p { background: transparent; }

@@ -331,6 +331,28 @@ describe("Compact mentorship request", () => {
     assert.equal(slots.find(x => x.timeSlot === s2.timeSlot && x.date === s2.date).available, true);
     assert.equal(asOwner.myOpenSlots, undefined);
   });
+  it("one-session request: unpaid booking is not shown as confirmed; once the transfer expires the mentee can book again", async () => {
+    const owner = await User.create({ name: "Unpaid owner", email: "unpaid-owner@test.local", role: "customer" });
+    const request = await service.createRequest(await actor(owner), { ...fields, requestKind: "session", budget: 200000 }, files);
+    const offered = await service.sendOffer(await actor(mentors[0].user), String(request._id), await sessionOfferBody(request));
+    await service.selectOffer(await actor(owner), String(request._id), String(offered.offers[0]._id));
+    const day = (n) => { const d = new Date(Date.now() + n * 86400000); return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`; };
+    const first = await createBooking(String(owner._id), { mentorshipRequestId: String(request._id), mentorId: mentors[0].mentor.publicId, date: day(16), timeSlot: "16:00", paymentMethod: "transfer" });
+    assert.equal(first.ok, true, first.error);
+    let dto = await service.requestDTO(await service.loadRequest(String(request._id)), await actor(owner));
+    assert.equal(dto.bookingId, first.booking.id);
+    assert.equal(dto.bookingPaid, false, "Chưa chuyển khoản thì chưa phải lịch đã xác nhận");
+    assert.ok(dto.bookingPaymentExpiresAt);
+    // Còn hạn: đặt giờ khác bị chặn (một booking mỗi nhu cầu).
+    assert.equal((await createBooking(String(owner._id), { mentorshipRequestId: String(request._id), mentorId: mentors[0].mentor.publicId, date: day(16), timeSlot: "17:00", paymentMethod: "transfer" })).status, 409);
+    // Quá hạn chuyển khoản → nhu cầu trở lại chưa có lịch, đặt lại được.
+    await Booking.updateOne({ _id: first.booking.id }, { $set: { paymentExpiresAt: new Date(Date.now() - 60000) } });
+    dto = await service.requestDTO(await service.loadRequest(String(request._id)), await actor(owner));
+    assert.equal(dto.bookingId, "");
+    const again = await createBooking(String(owner._id), { mentorshipRequestId: String(request._id), mentorId: mentors[0].mentor.publicId, date: day(16), timeSlot: "17:00", paymentMethod: "transfer" });
+    assert.equal(again.ok, true, again.error);
+    assert.equal((await Booking.findById(first.booking.id).lean()).status, "cancelled");
+  });
   it("one-session request: the mentee's budget is the session fee, whatever the mentor's listed price", async () => {
     const owner = await User.create({ name: "Budget owner", email: "budget-owner@test.local", role: "customer" });
     const request = await service.createRequest(await actor(owner), { ...fields, requestKind: "session", budget: 180000 }, files);

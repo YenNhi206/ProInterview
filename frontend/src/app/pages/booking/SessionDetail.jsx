@@ -489,6 +489,13 @@ export function SessionDetail() {
     return autoState;
   }, [mentorActionMode, sessionData?.status, autoState]);
 
+  /** Đã giữ giờ nhưng chưa chuyển khoản: chưa phải lịch hẹn đã xác nhận, chưa có phòng họp. */
+  const awaitingPayment =
+    String(sessionData?.status || "").toLowerCase() === "pending" &&
+    String(sessionData?.paymentStatus || "").toLowerCase() === "pending";
+  const paymentDeadline = apiBooking?.paymentExpiresAt ? new Date(apiBooking.paymentExpiresAt) : null;
+  const paymentDeadlinePassed = Boolean(paymentDeadline && paymentDeadline.getTime() <= Date.now());
+
   const meetingEntry = useMemo(() => {
     if (!apiBooking || typeof apiBooking !== "object") return { ok: false, message: "" };
     return canEnterMeetingRoom(apiBooking);
@@ -1252,6 +1259,38 @@ export function SessionDetail() {
         <div className="flex min-w-0 flex-col gap-6 lg:grid lg:grid-cols-3 lg:items-start lg:gap-6">
             {/* 1 — Trạng thái xác nhận */}
             <div className="order-1 lg:col-span-3">
+              {awaitingPayment ? (
+                <div className="flex flex-col gap-4 rounded-3xl p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6" style={{ background: "#fbbf24", color: "#1f1400" }}>
+                  <div className="min-w-0">
+                    <p className="text-lg font-black" style={{ color: "#1f1400" }}>
+                      {paymentDeadlinePassed ? "Đã quá hạn thanh toán" : "Chờ thanh toán"}
+                    </p>
+                    <p className="mt-1 text-sm font-medium" style={{ color: "#1f1400" }}>
+                      {paymentDeadlinePassed
+                        ? "Bạn chưa chuyển khoản trong thời hạn nên giờ hẹn không còn được giữ. Đặt lại để chọn giờ khác."
+                        : `Giờ hẹn đang được giữ nhưng chưa được xác nhận. Chuyển khoản${paymentDeadline ? ` trước ${paymentDeadline.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}` : ""} để mentor nhận lịch và mở phòng họp.`}
+                    </p>
+                    <p className="mt-1 text-xs font-bold" style={{ color: "#1f1400" }}>Mã đặt lịch #{sessionData.orderNum}</p>
+                  </div>
+                  {paymentDeadlinePassed ? (
+                    <Link
+                      to={apiBooking?.mentorshipRequestId ? `/mentor-requests/${apiBooking.mentorshipRequestId}` : "/mentors"}
+                      className="inline-flex shrink-0 items-center justify-center rounded-xl px-5 py-3 text-sm font-bold"
+                      style={{ background: "#1f1400", color: "#ffffff" }}
+                    >
+                      Đặt lại giờ khác
+                    </Link>
+                  ) : (
+                    <Link
+                      to="/payment-history?status=pending"
+                      className="inline-flex shrink-0 items-center justify-center rounded-xl px-5 py-3 text-sm font-bold"
+                      style={{ background: "#1f1400", color: "#ffffff" }}
+                    >
+                      Tiếp tục thanh toán
+                    </Link>
+                  )}
+                </div>
+              ) : (
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 rounded-3xl border border-[#8037f4]/25 bg-gradient-to-r from-[#8037f4]/15 via-[#1a143d]/85 to-[#120e2e]/95 [html[data-workspace-theme=light]_&]:!bg-none [html[data-workspace-theme=light]_&]:!bg-[#faf8ff] [html[data-workspace-theme=light]_&]:!border-[#d6c9fa] p-5 sm:p-6 shadow-[0_16px_40px_rgba(5,3,20,0.4)] backdrop-blur-2xl">
                 <div className="flex min-w-0 items-center gap-3.5">
                   <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-[#93f72b]/15 border border-[#93f72b]/40 text-[#93f72b] shadow-[0_0_20px_rgba(147,247,43,0.2)] [html[data-workspace-theme=light]_&]:!bg-[#ecfccb] [html[data-workspace-theme=light]_&]:!border-[#7fd925]/60 [html[data-workspace-theme=light]_&]:!text-[#365314] [html[data-workspace-theme=light]_&]:!shadow-none">
@@ -1271,13 +1310,16 @@ export function SessionDetail() {
                   <p className="text-sm font-black text-white">#{sessionData.orderNum}</p>
                 </div>
               </div>
+              )}
             </div>
 
             {/* Cột trái desktop — mobile: children tách ra flex parent (contents) */}
             <div className="max-lg:contents lg:col-span-2 lg:row-start-2 lg:space-y-6">
-              <div className="order-3 lg:order-none">
-                <SessionMeetingLinkCard sessionData={sessionData} />
-              </div>
+              {!awaitingPayment && (
+                <div className="order-3 lg:order-none">
+                  <SessionMeetingLinkCard sessionData={sessionData} />
+                </div>
+              )}
 
               <div className="order-6 lg:order-none">
                 <div className="rounded-3xl border border-white/12 bg-gradient-to-b from-[#1c1745]/90 via-[#141035]/92 to-[#0c0824]/96 p-6 shadow-[0_20px_50px_rgba(5,3,20,0.45)] backdrop-blur-2xl">

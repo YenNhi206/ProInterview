@@ -1338,7 +1338,25 @@ export function MentorshipRequests() {
                       <p className="text-xs text-slate-400">{chosen.mentorTitle}</p>
                     </div>
                   </div>
-                  {request.bookingId ? (
+                  {request.bookingId && !request.bookingPaid ? (
+                    mentor ? (
+                      <p className="mr-muted">Mentee đã chọn giờ, đang chờ chuyển khoản. Lịch hẹn được xác nhận khi thanh toán xong.</p>
+                    ) : (
+                      <div className="mr-pay-pending">
+                        <strong>Chờ thanh toán</strong>
+                        <p>
+                          Giờ hẹn đang được giữ nhưng bạn chưa chuyển khoản
+                          {request.bookingPaymentExpiresAt
+                            ? ` (hạn đến ${new Date(request.bookingPaymentExpiresAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })})`
+                            : ""}
+                          . Quá hạn thì giờ được trả lại và bạn chọn giờ khác.
+                        </p>
+                        <Link className="mr-primary" to="/payment-history?status=pending">
+                          Tiếp tục thanh toán <ArrowRight size={16} />
+                        </Link>
+                      </div>
+                    )
+                  ) : request.bookingId ? (
                     <Link
                       className="mr-primary"
                       to={
