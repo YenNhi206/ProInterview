@@ -2024,3 +2024,8 @@
 }
 .mr-kind-badge--session { background: #93f72b; color: #131f00; }
 .mr-kind-badge--path { background: #8037f4; color: #ffffff; }
+
+/* Lộ trình: chỉ còn ô Vị trí ứng tuyển, trải hết chiều ngang */
+.mr-form-single {
+  display: grid
+}

@@ -563,11 +563,14 @@ export function MentorshipRequests() {
               {jobPostError} Yêu cầu sẽ được gửi không kèm job.
             </p>
           ) : null}
-          <div className="mr-form-grid">
+          <div className={requestKind === "session" ? "mr-form-grid" : "mr-form-single"}>
             <label>
               <span>Vị trí ứng tuyển</span>
               <input name="position" required maxLength={160} defaultValue={jobPost?.title || ""} placeholder="Ví dụ: Frontend Developer" />
             </label>
+            {/* Lộ trình: mentor soạn nội dung sau buổi đánh giá, mentee không chọn hình thức; backend vẫn cần sessionType nên gửi mặc định. */}
+            {requestKind !== "session" ? <input type="hidden" name="sessionType" value="mock_interview" /> : null}
+            {requestKind === "session" ? (
             <label>
               <span>Hình thức hỗ trợ</span>
               <input type="hidden" name="sessionType" value={sessionType} />
@@ -581,6 +584,7 @@ export function MentorshipRequests() {
                 options={Object.entries(TYPES).map(([key, label]) => ({ value: key, label }))}
               />
             </label>
+            ) : null}
           </div>
           <label>
             <span>Bạn muốn Mentor giúp gì?</span>
@@ -833,8 +837,12 @@ export function MentorshipRequests() {
                 <div className="mr-detail-type">
                   <Briefcase size={15} className="text-[#93f72b]" />
                   <span className="font-semibold text-slate-200">{request.position}</span>
-                  <span aria-hidden className="text-slate-600">·</span>
-                  <span className="text-[#93f72b] font-medium">{TYPES[request.sessionType]}</span>
+                  {kindOf(request) === "session" ? (
+                    <>
+                      <span aria-hidden className="text-slate-600">·</span>
+                      <span className="text-[#93f72b] font-medium">{TYPES[request.sessionType]}</span>
+                    </>
+                  ) : null}
                   <RequestKindBadge kind={kindOf(request)} />
                 </div>
                 {request.jobPost ? (
@@ -1161,10 +1169,12 @@ export function MentorshipRequests() {
                       {request.budget == null ? "Thương lượng" : money(request.budget)}
                     </dd>
                   </div>
-                  <div>
-                    <dt>{mentor ? "Loại hỗ trợ" : "Hình thức"}</dt>
-                    <dd className="font-semibold text-[#93f72b]">{TYPES[request.sessionType]}</dd>
-                  </div>
+                  {kindOf(request) === "session" ? (
+                    <div>
+                      <dt>{mentor ? "Loại hỗ trợ" : "Hình thức"}</dt>
+                      <dd className="font-semibold text-[#93f72b]">{TYPES[request.sessionType]}</dd>
+                    </div>
+                  ) : null}
                   <div>
                     <dt>Loại nhu cầu</dt>
                     <dd className="font-semibold">{REQUEST_KINDS[kindOf(request)].label}</dd>
@@ -1438,6 +1448,7 @@ export function MentorshipRequests() {
                     <div>
                       {/* Top Badges */}
                       <div className="mb-4 flex items-center justify-between gap-3">
+                        {kindOf(row) === "session" ? (
                         <span
                           className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${
                             isMock
@@ -1456,6 +1467,7 @@ export function MentorshipRequests() {
                           )}
                           {sessionLabel}
                         </span>
+                        ) : null}
                         <RequestKindBadge kind={kindOf(row)} />
 
                         <div className="flex items-center gap-2 text-[11px] text-slate-400">
