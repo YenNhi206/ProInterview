@@ -19,6 +19,7 @@ import interviewFeaturePreview from "../../../assets/images/feature-interview-ai
 import cvFeaturePreview from "../../../assets/images/feature-cv-preview-v1.webp?url";
 import { HomeHero } from "../../components/home/HomeHero";
 import { CountUp } from "../../components/home/landing/CountUp";
+import { useRevealOnce } from "../../components/home/landing/useRevealOnce";
 import { FeatureShowcaseStack } from "../../components/home/FeatureShowcaseStack";
 import { CvAnalysisFeatureShowcase } from "../../components/home/CvAnalysisFeatureShowcase";
 import { InterviewFeatureShowcase } from "../../components/home/InterviewFeatureShowcase";
@@ -72,6 +73,7 @@ function StatCount({ num, stagger = 0 }) {
 
 export function Home() {
   const navigate = useNavigate();
+  const proofRef = useRevealOnce({ amount: 0.2 });
   
   const [homeData, setHomeData] = useState({ stats: null, reviews: [] });
   const [isLoadingHomeData, setIsLoadingHomeData] = useState(true);
@@ -228,9 +230,9 @@ export function Home() {
           { x: 10, y: 86, size: 30, opacity: 0.38 },
         ])}
         <div className={`${homeTy.sectionShell} ${HOME_SECTION_INNER}`}>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-10 w-full max-w-[78.5rem] mx-auto">
+          <div ref={proofRef} data-reveal="proof" className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-10 w-full max-w-[78.5rem] mx-auto">
             {/* Left Column: Recent Reviews */}
-            <div className="liquid-glass-strong flex flex-col rounded-[2rem] p-6 md:p-8 shadow-sm h-[36rem] lg:h-[40rem]">
+            <div className="home-proof-reviews liquid-glass-strong flex flex-col rounded-[2rem] p-6 md:p-8 shadow-sm h-[36rem] lg:h-[40rem]">
               <div className="flex justify-between items-center mb-6 shrink-0">
                 <h3 className="font-black text-white tracking-tight text-xl sm:text-2xl flex items-center flex-wrap gap-x-2 gap-y-1">
                   Phản hồi từ người dùng
@@ -240,7 +242,7 @@ export function Home() {
               
               <div className="flex-1 overflow-y-auto pr-2 -mr-2 space-y-4" style={{ scrollbarWidth: "thin" }}>
                 {(homeData.reviews?.length > 0 ? homeData.reviews : [...TESTIMONIALS, ...TESTIMONIALS]).map((t, i) => (
-                  <div key={t.id || i} className="liquid-glass flex flex-col p-4 rounded-2xl hover:scale-[1.01] transition-transform">
+                  <div key={t.id || i} className="home-proof-review liquid-glass flex flex-col p-4 rounded-2xl hover:scale-[1.01] transition-transform" style={{ "--reveal-i": Math.min(i, 4) }}>
                     <div className="flex justify-between items-start mb-3">
                       <div className="flex gap-3 items-center">
                         <div className="h-11 w-11 rounded-full overflow-hidden border border-white/10 bg-white/5 shrink-0 flex items-center justify-center">
@@ -271,7 +273,7 @@ export function Home() {
             </div>
 
             {/* Right Column: Key Statistics */}
-            <div className="liquid-glass-strong flex flex-col rounded-[20px] p-6 md:p-8 shadow-sm relative h-[36rem] lg:h-[40rem]">
+            <div className="home-proof-stats liquid-glass-strong flex flex-col rounded-[20px] p-6 md:p-8 shadow-sm relative h-[36rem] lg:h-[40rem]">
               {/* Background accent */}
               <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3"></div>
 
@@ -289,7 +291,7 @@ export function Home() {
 
               <div className="grid grid-cols-2 gap-4 md:gap-6 flex-1 relative z-10">
                 {/* Stat 1 */}
-                <div className="liquid-glass rounded-[16px] p-4 sm:p-5 flex items-center gap-3.5 hover:scale-[1.02] transition-transform">
+                <div className="home-proof-stat liquid-glass rounded-[16px] p-4 sm:p-5 flex items-center gap-3.5 hover:scale-[1.02] transition-transform" style={{ "--reveal-i": 0 }}>
                   <div className="h-11 w-11 shrink-0 rounded-xl bg-[#8037f4]/15 text-[#c4b5fd] flex items-center justify-center">
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                   </div>
@@ -302,7 +304,7 @@ export function Home() {
                 </div>
                 
                 {/* Stat 2 */}
-                <div className="liquid-glass rounded-[16px] p-4 sm:p-5 flex items-center gap-3.5 hover:scale-[1.02] transition-transform">
+                <div className="home-proof-stat liquid-glass rounded-[16px] p-4 sm:p-5 flex items-center gap-3.5 hover:scale-[1.02] transition-transform" style={{ "--reveal-i": 1 }}>
                   <div className="h-11 w-11 shrink-0 rounded-xl bg-[#fdf2f8] text-[#ec4899] flex items-center justify-center">
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
                   </div>
@@ -315,7 +317,7 @@ export function Home() {
                 </div>
 
                 {/* Stat 3 */}
-                <div className="liquid-glass rounded-[16px] p-4 sm:p-5 flex items-center gap-3.5 hover:scale-[1.02] transition-transform">
+                <div className="home-proof-stat liquid-glass rounded-[16px] p-4 sm:p-5 flex items-center gap-3.5 hover:scale-[1.02] transition-transform" style={{ "--reveal-i": 2 }}>
                   <div className="h-11 w-11 shrink-0 rounded-xl bg-[#fff7ed] text-[#f97316] flex items-center justify-center">
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                   </div>
@@ -334,7 +336,7 @@ export function Home() {
                 </div>
 
                 {/* Stat 4 */}
-                <div className="liquid-glass rounded-[16px] p-4 sm:p-5 flex items-center gap-3.5 hover:scale-[1.02] transition-transform">
+                <div className="home-proof-stat liquid-glass rounded-[16px] p-4 sm:p-5 flex items-center gap-3.5 hover:scale-[1.02] transition-transform" style={{ "--reveal-i": 3 }}>
                   <div className="h-11 w-11 shrink-0 rounded-xl bg-[#fff1f2] text-[#e11d48] flex items-center justify-center">
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />

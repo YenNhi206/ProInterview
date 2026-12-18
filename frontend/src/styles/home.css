@@ -752,3 +752,56 @@
 @keyframes hero-cta-sheen {
   to { transform: translateX(120%); }
 }
+
+/* ── Cuộn tới: cùng giọng với hero ─────────────────────────────────────────
+   `data-in` do useRevealOnce gắn khi khối vào màn hình. Chỉ chạy khi không giảm chuyển động;
+   giảm chuyển động thì mọi thứ hiện sẵn. Dùng fill `backwards` để xong rồi hover (scale) vẫn chạy. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Tiêu đề từng phần: dòng chữ lộ ra từ dưới như tiêu đề hero, nhãn nhỏ hiện trước. */
+  [data-reveal="title"]:not([data-in]) :is(h2 > span, h2 + p),
+  [data-reveal="title"]:not([data-in]) > span:first-child { opacity: 0; }
+  [data-reveal="title"][data-in] h2 > span {
+    display: block;
+    animation: hero-line-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.08s backwards;
+  }
+  [data-reveal="title"][data-in] h2 > span + span { animation-delay: 0.2s; }
+  [data-reveal="title"][data-in] > span:first-child { animation: intro-reveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+  [data-reveal="title"][data-in] h2 + p { animation: intro-reveal 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.36s backwards; }
+
+  /* 4 thẻ tính năng: hiện như một dãy, lần lượt từ trái qua (tổng trễ ≤ 0.3s). */
+  [data-reveal="windows"]:not([data-in]) .feature-window-slot { opacity: 0; }
+  [data-reveal="windows"][data-in] .feature-window-slot {
+    animation: reveal-rise 0.75s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation-delay: calc(var(--reveal-i, 0) * 0.09s);
+  }
+
+  /* Đánh giá + thống kê: hai khung trượt vào từ hai phía, rồi các thẻ bên trong lần lượt hiện. */
+  [data-reveal="proof"]:not([data-in]) :is(.home-proof-reviews, .home-proof-stats, .home-proof-review, .home-proof-stat) { opacity: 0; }
+  [data-reveal="proof"][data-in] .home-proof-reviews { animation: reveal-from-left 0.8s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+  [data-reveal="proof"][data-in] .home-proof-stats { animation: reveal-from-right 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.08s backwards; }
+  [data-reveal="proof"][data-in] .home-proof-review {
+    animation: reveal-rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation-delay: calc(0.3s + var(--reveal-i, 0) * 0.07s);
+  }
+  [data-reveal="proof"][data-in] .home-proof-stat {
+    animation: reveal-pop 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation-delay: calc(0.35s + var(--reveal-i, 0) * 0.08s);
+  }
+}
+
+@keyframes reveal-rise {
+  from { opacity: 0; transform: translateY(28px); filter: blur(6px); }
+  to   { opacity: 1; transform: none; filter: none; }
+}
+@keyframes reveal-from-left {
+  from { opacity: 0; transform: translateX(-36px); filter: blur(6px); }
+  to   { opacity: 1; transform: none; filter: none; }
+}
+@keyframes reveal-from-right {
+  from { opacity: 0; transform: translateX(36px); filter: blur(6px); }
+  to   { opacity: 1; transform: none; filter: none; }
+}
+@keyframes reveal-pop {
+  from { opacity: 0; transform: translateY(14px) scale(0.94); }
+  to   { opacity: 1; transform: none; }
+}

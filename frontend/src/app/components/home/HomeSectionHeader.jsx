@@ -1,4 +1,5 @@
 import React from "react";
+import { useRevealOnce } from "./landing/useRevealOnce";
 import {
   HOME_SECTION_TITLE_SIZE,
   homeSectionClasses as ty,
@@ -26,9 +27,10 @@ export function HomeSectionHeader({
 }) {
   const wrapClass =
     align === "center" ? ty.sectionCopyCenter : ty.sectionCopy;
+  const revealRef = useRevealOnce({ amount: 0.4 });
 
   return (
-    <div className={`${wrapClass} ${className}`.trim()}>
+    <div ref={revealRef} data-reveal="title" className={`${wrapClass} ${className}`.trim()}>
       {badge ? (
         <span className={ty.badge}>
           {Icon ? <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden /> : null}
