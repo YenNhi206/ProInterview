@@ -10,6 +10,9 @@
   pointer-events: none;
   background: transparent;
   z-index: 1;
+  /* Mờ dần ở hai mép: vòng không chạm thanh điều hướng, vệt sáng không bị cắt thành đường ngang ở đáy hero. */
+  mask-image: linear-gradient(to bottom, transparent 0%, black 22%, black 72%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 22%, black 72%, transparent 100%);
 }
 
 /* ── 1. Celestial Deep Starfield (Hệ sao tri thức lấp lánh nhẹ) ── */
@@ -109,9 +112,9 @@
   /* Vòng là hình tròn trong khung vuông, ép dẹt bằng scaleY: xoay không đổi hình (chỉ nét đứt trượt),
      nên vòng luôn nằm ngang. Trước đây là elip 1200×600 tự xoay trong mặt phẳng nghiêng 3D:
      cứ mỗi 1/4 vòng elip dựng đứng lên, cắt chéo tiêu đề và ô tìm kiếm. */
-  width: 1200px;
-  height: 1200px;
-  transform: translate(-50%, -50%) scaleY(0.34);
+  width: 1080px;
+  height: 1080px;
+  transform: translate(-50%, -50%) scaleY(0.3);
   pointer-events: none;
 }
 
@@ -130,7 +133,7 @@
 /* Orbit 2 — Middle Lime/Cyan Glow Ring */
 .mentor-atmo-ring-2 {
   position: absolute;
-  inset: 150px;
+  inset: 135px;
   border-radius: 50%;
   border: 1.2px solid rgba(147, 247, 43, 0.28);
   box-shadow: 0 0 20px rgba(147, 247, 43, 0.18);
@@ -142,7 +145,7 @@
 /* Orbit 3 — Inner Subtle Harmonic Ring */
 .mentor-atmo-ring-3 {
   position: absolute;
-  inset: 290px;
+  inset: 260px;
   border-radius: 50%;
   border: 1px dotted rgba(192, 132, 252, 0.25);
   animation: mentorOrbitSpin 40s linear infinite;
