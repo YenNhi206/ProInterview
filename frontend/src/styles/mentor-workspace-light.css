@@ -3012,3 +3012,11 @@
   color: #fff;
 }
 
+/* Trang Phân tích CV: dòng mẹo lúc đang xử lý (màu tím nhạt của nền tối không đọc được trên nền sáng). */
+:root[data-workspace-theme="light"] .cv-loading-tip {
+  color: #4c1d95;
+  border-color: #c4b0f5;
+}
+:root[data-workspace-theme="light"] .cv-loading-track {
+  background-color: #e4dcf3;
+}

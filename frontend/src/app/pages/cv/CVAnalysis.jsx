@@ -1199,16 +1199,13 @@ export function CVAnalysis() {
               </div>
               <h2 className="mb-2 text-xl font-semibold tracking-tight text-[#f5f2ff]">Đang xử lý...</h2>
               <p className="mb-6 max-w-xs text-sm leading-relaxed text-[#c7bfdc]">Đang đối chiếu CV với yêu cầu của bạn. Vui lòng đợi trong giây lát.</p>
-              <div className="mb-3 h-2.5 w-full overflow-hidden rounded-full bg-white/15">
-                <div className="h-full rounded-full transition-all duration-700" style={{ width: `${progress}%`, background: "#b99aff" }} />
+              <div className="cv-loading-track mb-3 h-2.5 w-full overflow-hidden rounded-full bg-white/15">
+                <div className="h-full rounded-full transition-all duration-700" style={{ width: `${progress}%`, background: "#8037f4" }} />
               </div>
               <p className="text-[#c7adff] text-sm font-medium mb-6">{Math.round(progress)}%</p>
-              <div
-                className="w-full rounded-md px-3 py-2.5 text-center text-xs"
-                style={{ background: "rgba(185, 154, 255, 0.08)", color: "#d5c2ff" }}
-              >
+              <p className="cv-loading-tip w-full rounded-lg border border-[#b99aff]/30 px-3 py-2.5 text-center text-xs leading-relaxed text-[#e4d9ff]">
                 {loadingTip}
-              </div>
+              </p>
             </div>
           )}
 
