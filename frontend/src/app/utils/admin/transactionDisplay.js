@@ -29,7 +29,6 @@ export const TX_PERIOD_OPTIONS = [
   { id: "", label: "Mọi thời gian" },
 ];
 
-const fmtDate = (d) => new Date(d).toLocaleDateString("vi-VN");
 
 /**
  * Một nhãn trạng thái duy nhất cho mỗi giao dịch (thay cho cặp "Buổi hẹn / Thanh toán" cũ), kèm dòng phụ
@@ -46,19 +45,19 @@ export function txStatusView(tx, now = Date.now()) {
   }
   switch (tx.status) {
     case "pending": {
-      if (tx.expiresAt && new Date(tx.expiresAt).getTime() < now) return { label: "Chờ chuyển khoản", tone: "wait", sub: "Đã quá hạn thanh toán" };
-      return { label: "Chờ chuyển khoản", tone: "wait", sub: tx.expiresAt ? `Hạn ${fmtDate(tx.expiresAt)}` : undefined };
+      if (tx.expiresAt && new Date(tx.expiresAt).getTime() < now) return { label: "Chờ chuyển khoản", tone: "wait", sub: "Quá hạn" };
+      return { label: "Chờ chuyển khoản", tone: "wait" };
     }
     case "success":
       return { label: "Đã nhận tiền", tone: "ok" };
     case "refund_pending":
-      return { label: "Chờ hoàn tiền", tone: "refund", sub: "Cần chuyển trả học viên" };
+      return { label: "Chờ hoàn tiền", tone: "refund" };
     case "refunded":
       return { label: "Đã hoàn tiền", tone: "refund", sub: tx.refundAmount ? `Hoàn ${formatVnd(tx.refundAmount)}` : undefined };
     case "partial_refund":
       return { label: "Hoàn một phần", tone: "refund", sub: tx.refundAmount ? `Hoàn ${formatVnd(tx.refundAmount)}` : undefined };
     case "held_inactive_account":
-      return { label: "Tạm giữ", tone: "held", sub: tx.note || "Tài khoản người trả bị khóa" };
+      return { label: "Tạm giữ", tone: "held", sub: tx.note || undefined };
     case "failed":
       return { label: "Thất bại", tone: "danger", sub: tx.note || undefined };
     case "cancelled":

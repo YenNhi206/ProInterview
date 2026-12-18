@@ -14,8 +14,8 @@ describe("txStatusView", () => {
   it("chờ chuyển khoản báo quá hạn", () => {
     const late = txStatusView({ direction: "in", status: "pending", expiresAt: "2026-12-01T00:00:00Z" }, NOW);
     assert.equal(late.label, "Chờ chuyển khoản");
-    assert.equal(late.sub, "Đã quá hạn thanh toán");
-    assert.match(txStatusView({ direction: "in", status: "pending", expiresAt: "2026-12-20T00:00:00Z" }, NOW).sub, /^Hạn /);
+    assert.equal(late.sub, "Quá hạn");
+    assert.equal(txStatusView({ direction: "in", status: "pending", expiresAt: "2026-12-20T00:00:00Z" }, NOW).sub, undefined);
   });
 
   it("rút tiền: chờ duyệt, đã duyệt chờ chuyển, đã chi, từ chối kèm lý do", () => {

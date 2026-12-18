@@ -4,22 +4,15 @@ import { motion } from "motion/react";
 import {
   ArrowDownLeft,
   ArrowUpRight,
-  Banknote,
-  BookOpen,
-  Building2,
-  Calendar,
   ChevronLeft,
   ChevronRight,
-  Copy,
-  Crown,
   ExternalLink,
   Hourglass,
-  Route,
   RotateCcw,
   Wallet,
 } from "lucide-react";
 import { adminApi } from "../../api/adminApi.js";
-import { tryApi, toastApiError, toastApiSuccess } from "../../utils/shared/apiToast.js";
+import { tryApi } from "../../utils/shared/apiToast.js";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
 import { getInitials } from "../../utils/auth/auth.js";
 import { StatusPill } from "../../components/admin/AdminStatusPill.jsx";
@@ -35,7 +28,6 @@ import {
   adminThCell,
 } from "../../components/admin/AdminPageShell.jsx";
 import {
-  TX_KIND_LABELS,
   TX_KIND_OPTIONS,
   TX_PERIOD_OPTIONS,
   TX_STAGE_OPTIONS,
@@ -49,36 +41,20 @@ const TEXT_STRONG = `text-white ${LIGHT}:text-slate-900`;
 const TEXT_MUTED = `text-slate-400 ${LIGHT}:text-slate-500`;
 const PAGE_SIZE = 20;
 
-const KIND_ICONS = {
-  booking: Calendar,
-  course: BookOpen,
-  subscription: Crown,
-  learning_path: Route,
-  company_practice: Building2,
-  payout: Banknote,
-};
-
 const STATUS_TONES = {
   ok: `border-[#93f72b]/40 bg-[#93f72b]/12 text-[#93f72b] ${LIGHT}:border-[#7fd925] ${LIGHT}:bg-[#93f72b]/25 ${LIGHT}:text-[#131f00]`,
-  wait: `border-amber-400/40 bg-amber-400/10 text-amber-300 ${LIGHT}:border-amber-300 ${LIGHT}:bg-amber-50 ${LIGHT}:text-amber-800`,
-  refund: `border-sky-400/40 bg-sky-400/10 text-sky-300 ${LIGHT}:border-sky-300 ${LIGHT}:bg-sky-50 ${LIGHT}:text-sky-800`,
+  wait: `border-violet-400/40 bg-violet-500/15 text-violet-200 ${LIGHT}:border-[#ddd3f5] ${LIGHT}:bg-[#efe9fc] ${LIGHT}:text-[#6d28d9]`,
+  refund: `border-violet-400/40 bg-violet-500/15 text-violet-200 ${LIGHT}:border-[#ddd3f5] ${LIGHT}:bg-[#efe9fc] ${LIGHT}:text-[#6d28d9]`,
   held: `border-violet-400/40 bg-violet-500/15 text-violet-200 ${LIGHT}:border-[#ddd3f5] ${LIGHT}:bg-[#efe9fc] ${LIGHT}:text-[#6d28d9]`,
-  danger: `border-rose-500/30 bg-rose-500/10 text-rose-400 ${LIGHT}:border-rose-300 ${LIGHT}:bg-rose-50 ${LIGHT}:text-rose-700`,
+  danger: `border-white/15 bg-white/5 text-slate-400 ${LIGHT}:border-slate-300 ${LIGHT}:bg-slate-100 ${LIGHT}:text-slate-600`,
   muted: `border-white/15 bg-white/5 text-slate-400 ${LIGHT}:border-slate-300 ${LIGHT}:bg-slate-100 ${LIGHT}:text-slate-600`,
 };
 const AMOUNT_TONES = {
   in: `text-[#93f72b] ${LIGHT}:text-[#3f6212]`,
-  out: `text-rose-300 ${LIGHT}:text-rose-700`,
+  out: `text-violet-300 ${LIGHT}:text-[#6d28d9]`,
   plain: TEXT_STRONG,
   muted: `text-slate-500 ${LIGHT}:text-slate-400`,
 };
-
-function copyRef(ref) {
-  void navigator.clipboard.writeText(ref).then(
-    () => toastApiSuccess("Đã sao chép mã thanh toán."),
-    () => toastApiError("Trình duyệt không cho phép sao chép."),
-  );
-}
 
 function StatCard({ label, value, hint, icon: Icon, iconTone, active, onClick }) {
   return (
@@ -109,7 +85,7 @@ function PartyCell({ tx }) {
       <span
         className={`flex size-9 shrink-0 items-center justify-center rounded-full text-[11px] font-black ${
           tx.direction === "out"
-            ? `bg-rose-500/15 text-rose-300 ${LIGHT}:bg-rose-50 ${LIGHT}:text-rose-700`
+            ? `bg-[#93f72b]/15 text-[#93f72b] ${LIGHT}:bg-[#93f72b]/25 ${LIGHT}:text-[#3f6212]`
             : `bg-violet-500/20 text-violet-200 ${LIGHT}:bg-[#efe9fc] ${LIGHT}:text-[#6d28d9]`
         }`}
         aria-hidden
@@ -124,7 +100,7 @@ function PartyCell({ tx }) {
         ) : (
           <p className={`truncate font-semibold ${TEXT_STRONG}`}>{tx.party?.name}</p>
         )}
-        <p className={`truncate text-xs ${TEXT_MUTED}`} title={tx.description}>
+        <p className={`truncate text-xs ${TEXT_MUTED}`} title={tx.paymentRef ? `${tx.description} · Mã ${tx.paymentRef}` : tx.description}>
           {tx.description}
         </p>
       </div>
@@ -172,7 +148,6 @@ export function AdminTransactions() {
     setStage(same ? "open" : nextStage);
   };
   const isFiltered = kind !== "" || stage !== "open" || period !== "30";
-  const periodLabel = TX_PERIOD_OPTIONS.find((o) => o.id === period)?.label.toLowerCase() || "";
 
   return (
     <div className={adminPageWrap}>
@@ -180,7 +155,6 @@ export function AdminTransactions() {
         <AdminPageHeader
           kicker="Tài chính"
           title="Giao dịch"
-          subtitle="Mọi khoản tiền vào (người dùng thanh toán) và tiền ra (rút tiền). Việc còn treo luôn hiện dù chọn khoảng thời gian nào. Bấm thẻ số liệu để lọc nhanh."
         />
         <AdminPageToolbar
           loading={loading}
@@ -195,7 +169,7 @@ export function AdminTransactions() {
         <StatCard
           label="Đã nhận"
           value={formatVnd(s?.received.amount ?? 0)}
-          hint={`${s?.received.count ?? 0} khoản tiền vào · ${periodLabel || "mọi thời gian"}`}
+          hint={`${s?.received.count ?? 0} khoản`}
           icon={ArrowDownLeft}
           iconTone="text-[#93f72b]"
           active={kind === "" && stage === "done"}
@@ -204,27 +178,27 @@ export function AdminTransactions() {
         <StatCard
           label="Chờ chuyển khoản"
           value={String(s?.awaitingTransfer.count ?? 0)}
-          hint={`${formatVnd(s?.awaitingTransfer.amount ?? 0)} chưa về tài khoản`}
+          hint={formatVnd(s?.awaitingTransfer.amount ?? 0)}
           icon={Hourglass}
-          iconTone="text-amber-300"
+          iconTone="text-violet-300"
           active={kind === "" && stage === "waiting"}
           onClick={() => quick("", "waiting")}
         />
         <StatCard
           label="Hoàn tiền"
           value={String(s?.refunds.count ?? 0)}
-          hint={s?.refunds.pending ? `${s.refunds.pending} khoản chờ chuyển trả` : `Đã hoàn ${formatVnd(s?.refunds.amount ?? 0)}`}
+          hint={s?.refunds.pending ? `${s.refunds.pending} chờ chuyển trả` : formatVnd(s?.refunds.amount ?? 0)}
           icon={RotateCcw}
-          iconTone="text-sky-300"
+          iconTone="text-violet-300"
           active={kind === "" && stage === "refund"}
           onClick={() => quick("", "refund")}
         />
         <StatCard
-          label="Rút tiền chờ chi"
+          label="Chờ chi rút tiền"
           value={String(s?.payoutWaiting.count ?? 0)}
-          hint={`${formatVnd(s?.payoutWaiting.amount ?? 0)} · đã chi ${formatVnd(s?.paidOut.amount ?? 0)}`}
+          hint={formatVnd(s?.payoutWaiting.amount ?? 0)}
           icon={Wallet}
-          iconTone="text-rose-300"
+          iconTone="text-violet-300"
           active={kind === "payout" && stage === "waiting"}
           onClick={() => quick("payout", "waiting")}
         />
@@ -237,7 +211,7 @@ export function AdminTransactions() {
           onClick={() => quick("", "held")}
           className={`w-full rounded-xl border px-4 py-3 text-left text-sm ${STATUS_TONES.held}`}
         >
-          <strong>{s.held.count} khoản đang tạm giữ</strong> ({formatVnd(s.held.amount)}) vì tài khoản người trả bị khóa. Bấm để xem.
+          <strong>{s.held.count} khoản tạm giữ</strong> · {formatVnd(s.held.amount)}
         </button>
       ) : null}
 
@@ -261,12 +235,11 @@ export function AdminTransactions() {
 
       <div className={adminGlassTable}>
         <div className="max-w-full overflow-x-auto">
-          <table className="w-full min-w-[56rem] border-collapse text-left">
+          <table className="w-full min-w-[46rem] border-collapse text-left">
             <thead>
               <tr className={`border-b border-white/10 ${LIGHT}:border-slate-200`}>
                 <th className={`${adminThCell} w-[11rem]`}>Thời gian</th>
                 <th className={adminThCell}>Người · nội dung</th>
-                <th className={`${adminThCell} w-[11.5rem]`}>Loại</th>
                 <th className={`${adminThCell} w-[12rem]`}>Trạng thái</th>
                 <th className={`${adminThCell} w-[10rem] text-right`}>Số tiền</th>
                 <th className={`${adminThCell} w-[4rem]`}>
@@ -277,21 +250,20 @@ export function AdminTransactions() {
             <tbody className={`divide-y divide-white/5 ${LIGHT}:divide-slate-100`}>
               {loading && rows.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-20 text-center">
+                  <td colSpan={5} className="py-20 text-center">
                     <div className="admin-orbital-loader mx-auto" />
                   </td>
                 </tr>
               ) : rows.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className={`py-16 text-center text-sm ${TEXT_MUTED}`}>
-                    Không có giao dịch phù hợp. {isFiltered ? "Thử đổi bộ lọc hoặc chọn “Mọi thời gian”." : ""}
+                  <td colSpan={5} className={`py-16 text-center text-sm ${TEXT_MUTED}`}>
+                    Không có giao dịch phù hợp.
                   </td>
                 </tr>
               ) : (
                 pageRows.map((tx) => {
                   const st = txStatusView(tx);
                   const amt = txAmountView(tx);
-                  const KindIcon = KIND_ICONS[tx.kind] || Wallet;
                   const when = new Date(tx.at);
                   return (
                     <tr key={`${tx.direction}-${tx.id}`} className={`transition-colors hover:bg-white/[0.03] ${LIGHT}:hover:bg-violet-50/50`}>
@@ -301,22 +273,6 @@ export function AdminTransactions() {
                       </td>
                       <td className={`${adminTdCell} max-w-0`}>
                         <PartyCell tx={tx} />
-                        {tx.paymentRef ? (
-                          <button
-                            type="button"
-                            data-button-surface="none"
-                            onClick={() => copyRef(tx.paymentRef)}
-                            title="Sao chép mã thanh toán"
-                            className={`ml-12 mt-1 inline-flex max-w-full items-center gap-1 truncate font-mono text-[11px] text-violet-300 hover:underline ${LIGHT}:text-violet-700`}
-                          >
-                            {tx.paymentRef} <Copy size={11} aria-hidden />
-                          </button>
-                        ) : null}
-                      </td>
-                      <td className={adminTdCell}>
-                        <span className={`inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold ${TEXT_MUTED}`}>
-                          <KindIcon size={14} aria-hidden /> {TX_KIND_LABELS[tx.kind] || tx.kind}
-                        </span>
                       </td>
                       <td className={adminTdCell}>
                         <StatusPill label={st.label} toneClass={STATUS_TONES[st.tone]} />
