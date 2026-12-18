@@ -325,10 +325,10 @@ stateDiagram-v2
     selected --> closed : Ứng viên đóng (V4 C-07, trước khi trả tiền lộ trình)
     assessing --> closed : Ứng viên đóng (hủy buổi 0đ chưa diễn ra)
     path_proposed --> closed : Ứng viên đóng (hủy lộ trình chưa thanh toán)
-    selected --> assessing : Mentor được chọn tạo buổi đánh giá 0đ<br/>(accept-assessment, LP-05)
+    selected --> assessing : Nhu cầu lộ trình: Mentor được chọn<br/>tạo buổi đánh giá 0đ (accept-assessment, LP-05)
     assessing --> assessing : Buổi 0đ bị hủy / vắng → Mentor hẹn lại
     assessing --> path_proposed : Mentor gửi lộ trình (LP-07)
-    selected --> [*] : Ứng viên đặt Booking thường<br/>(mentorshipRequestId)
+    selected --> [*] : Nhu cầu một buổi: ứng viên đặt Booking<br/>trả phí (mentorshipRequestId)
     closed --> [*]
 ```
 
@@ -341,7 +341,12 @@ Offer: `pending → withdrawn` (mentor rút). Chọn offer chỉ thành công kh
 | `selected / assessing → assessing` | `acceptAssessment` — `POST /:id/accept-assessment`: tạo Booking `assessment`, ghi `assessmentBookingId` (cập nhật có điều kiện, lỗi thì xóa booking vừa tạo). Chặn khi buổi 0đ hiện tại còn `pending/confirmed/in_progress` hoặc đã `completed` |
 | `assessing → path_proposed` | LP-07 |
 
-Ở `selected`, `assessing`, `path_proposed` ứng viên vẫn đặt được booking thường (`resolveRequestBooking` dùng `REQUEST_MENTOR_CHOSEN_STATUSES`). Giới hạn số buổi 0đ (quyết định 13) làm ở LP-06.
+Loại nhu cầu `requestKind` (ứng viên chọn khi đăng; nhu cầu cũ không có trường này là `learning_path`) quyết định nhánh sau `selected`:
+
+- `session` (một buổi phỏng vấn): ứng viên đặt booking trả phí qua `resolveRequestBooking`; request ở lại `selected`. `accept-assessment` và tạo lộ trình trả 409.
+- `learning_path` (lộ trình): `selected → assessing → path_proposed` như trên. Đặt booking trả phí kèm `mentorshipRequestId` trả 409 (trước đây cho phép ở mọi status sau `selected`).
+
+Giới hạn số buổi 0đ (quyết định 13) làm ở LP-06.
 
 ---
 

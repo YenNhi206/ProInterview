@@ -200,6 +200,7 @@ export function Booking() {
     getMentorshipRequest(mentorshipRequestId).then(({ request }) => {
       const offer = request.offers.find(item => item.id === request.selectedOfferId);
       if (request.status !== "selected" || !offer || String(offer.mentorPublicId) !== String(mentor.id)) throw new Error("Yêu cầu chưa chọn Mentor này.");
+      if (request.requestKind !== "session") throw new Error("Nhu cầu này theo lộ trình: mentor sẽ hẹn buổi đánh giá 0đ, không đặt buổi trả phí riêng.");
       if (request.bookingId) { navigate(`/session/${request.bookingId}`, { replace: true }); return; }
       if (!active) return;
       setMatchedRequest(request);

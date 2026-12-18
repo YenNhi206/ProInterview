@@ -8,7 +8,7 @@ import mongoose from "mongoose";
 import Joi from "joi";
 import { LearningPath } from "../models/LearningPath.js";
 import { LearningPathSession } from "../models/LearningPathSession.js";
-import { MentorshipRequest } from "../models/MentorshipRequest.js";
+import { MentorshipRequest, requestKindOf } from "../models/MentorshipRequest.js";
 import { requireTakingNewStudents } from "./mentorshipRequestsService.js";
 import { Booking } from "../models/Booking.js";
 import { User } from "../models/User.js";
@@ -300,6 +300,9 @@ export async function createLearningPathDraft(actor, body) {
   const request = await MentorshipRequest.findById(input.mentorshipRequestId).lean();
   if (!request || String(request.selectedMentorId || "") !== String(actor.mentor._id)) {
     throw httpError(404, "Không tìm thấy yêu cầu bạn được mentee chọn.");
+  }
+  if (requestKindOf(request) === "session") {
+    throw httpError(409, "Nhu cầu này là một buổi phỏng vấn, không soạn lộ trình. Mentee đăng nhu cầu loại lộ trình nếu muốn học theo lộ trình.");
   }
   if (!["selected", "assessing"].includes(request.status)) {
     throw httpError(409, request.status === "path_proposed" ? "Yêu cầu này đã có lộ trình." : "Yêu cầu chưa chọn Mentor hoặc đã đóng.");

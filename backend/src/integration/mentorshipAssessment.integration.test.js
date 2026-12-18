@@ -151,29 +151,60 @@ describe("POST /api/mentorship-requests/:id/accept-assessment (LP-05)", () => {
   });
 });
 
-describe("Luồng đặt lịch thường từ yêu cầu với status mới (LP-05, sửa mentorshipRequestsService.js:125)", () => {
-  for (const status of ["assessing", "path_proposed"]) {
-    it(`request ${status}: mentee vẫn đặt được booking thường, không bị 403`, async () => {
+describe("Đặt buổi trả phí theo nhu cầu chỉ dành cho nhu cầu loại một buổi (requestKind)", () => {
+  function bookingPayload(request, timeSlot) {
+    const d = new Date(Date.now() + 14 * 86400000);
+    return {
+      mentorshipRequestId: String(request._id), mentorId: mentors[0].mentor.publicId,
+      date: `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`, timeSlot,
+      sessionType: "mock_interview", paymentMethod: "transfer",
+    };
+  }
+
+  it("nhu cầu một buổi: mentee đặt được booking trả phí, người lạ bị chặn", async () => {
+    const request = await selectedRequest({ requestKind: "session" });
+    const payload = bookingPayload(request, "10:00");
+    assert.equal((await createBooking(String(stranger._id), payload)).status, 403);
+    const created = await createBooking(String(mentee._id), payload);
+    assert.equal(created.ok, true, created.error);
+    assert.equal(created.booking.mentorshipRequestId, String(request._id));
+    const dto = await service.requestDTO(await service.loadRequest(String(request._id)), await actor(mentee));
+    assert.equal(dto.requestKind, "session");
+    assert.equal(dto.bookingId, created.booking.id);
+  });
+
+  for (const status of ["selected", "assessing", "path_proposed"]) {
+    it(`nhu cầu lộ trình (${status}): không đặt được buổi trả phí lẻ (409)`, async () => {
       const request = await selectedRequest();
       if (status === "assessing") {
         await resetAssessmentQuota(mentee._id); // LP-06
         await service.acceptAssessment(await actor(mentors[0].user), String(request._id), slot(3));
+      } else if (status === "path_proposed") {
+        await models.MentorshipRequest.updateOne({ _id: request._id }, { $set: { status } });
       }
-      else await models.MentorshipRequest.updateOne({ _id: request._id }, { $set: { status } });
-      const d = new Date(Date.now() + 14 * 86400000);
-      const payload = {
-        mentorshipRequestId: String(request._id), mentorId: mentors[0].mentor.publicId,
-        date: `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`, timeSlot: status === "assessing" ? "10:00" : "11:00",
-        sessionType: "mock_interview", paymentMethod: "transfer",
-      };
-      assert.equal((await createBooking(String(stranger._id), payload)).status, 403);
-      const created = await createBooking(String(mentee._id), payload);
-      assert.equal(created.ok, true, created.error);
-      assert.equal(created.booking.mentorshipRequestId, String(request._id));
-      const dto = await service.requestDTO(await service.loadRequest(String(request._id)), await actor(mentee));
-      assert.equal(dto.bookingId, created.booking.id);
+      const res = await createBooking(String(mentee._id), bookingPayload(request, "11:00"));
+      assert.equal(res.status, 409);
+      assert.equal(await models.Booking.countDocuments({ mentorshipRequestId: request._id, sessionType: { $ne: "assessment" } }), 0);
     });
   }
+
+  it("nhu cầu một buổi: mentor không tạo buổi đánh giá 0đ, không soạn lộ trình (409)", async () => {
+    const request = await selectedRequest({ requestKind: "session" });
+    await resetAssessmentQuota(mentee._id);
+    await assert.rejects(service.acceptAssessment(await actor(mentors[0].user), String(request._id), slot(3)), { status: 409 });
+    const { createLearningPathDraft } = await import("../services/learningPathsService.js");
+    await assert.rejects(
+      createLearningPathDraft(await actor(mentors[0].user), { mentorshipRequestId: String(request._id), goal: "Đậu Frontend Junior", totalAmount: 1_000_000, sessions: [] }),
+      { status: 409 },
+    );
+  });
+
+  it("nhu cầu cũ không có requestKind được coi là lộ trình", async () => {
+    const request = await selectedRequest();
+    await models.MentorshipRequest.collection.updateOne({ _id: request._id }, { $unset: { requestKind: "" } });
+    const dto = await service.requestDTO(await service.loadRequest(String(request._id)), await actor(mentee));
+    assert.equal(dto.requestKind, "learning_path");
+  });
 
   it("request còn open (chưa chọn mentor) vẫn bị chặn như cũ", async () => {
     const request = await service.createRequest(await actor(mentee), fields, files);

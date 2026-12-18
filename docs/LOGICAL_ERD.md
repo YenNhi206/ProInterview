@@ -141,6 +141,7 @@ erDiagram
         string title
         string position
         enum sessionType
+        enum requestKind "session|learning_path (mặc định learning_path)"
         number budget
         enum status "open|selected|assessing|path_proposed|closed"
         ObjectId jobPostId FK "→ JOB_POST (tùy chọn, LP-05)"

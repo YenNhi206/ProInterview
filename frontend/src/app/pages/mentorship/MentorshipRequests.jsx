@@ -73,6 +73,28 @@ const STATUS = {
 
 /** Trạng thái sau khi đã chọn Mentor (LP-05): vẫn hiện khung Mentor đã chọn và cho đặt lịch thường. */
 const CHOSEN_STATUSES = ["selected", "assessing", "path_proposed"];
+/** Mentee chọn khi đăng (backend `requestKind`). Nhu cầu cũ không có trường này là lộ trình. */
+const REQUEST_KINDS = {
+  session: {
+    label: "Một buổi phỏng vấn",
+    short: "Một buổi",
+    hint: "Chọn mentor xong, bạn đặt lịch và chuyển khoản theo giá buổi của mentor.",
+  },
+  learning_path: {
+    label: "Lộ trình",
+    short: "Lộ trình",
+    hint: "Buổi đầu 0đ để mentor đánh giá, sau đó mentor gửi lộ trình nhiều buổi, bạn trả trọn gói.",
+  },
+};
+const kindOf = (row) => (row?.requestKind === "session" ? "session" : "learning_path");
+
+function RequestKindBadge({ kind }) {
+  return (
+    <span className={`mr-kind-badge mr-kind-badge--${kind === "session" ? "session" : "path"}`}>
+      {REQUEST_KINDS[kind].short}
+    </span>
+  );
+}
 
 const ASSESSMENT_STATUS = {
   pending: "Chờ xác nhận",
@@ -155,6 +177,7 @@ export function MentorshipRequests() {
 
   const [documentMode, setDocumentMode] = useState({ cv: "upload", jd: "upload" });
   const [sessionType, setSessionType] = useState("mock_interview");
+  const [requestKind, setRequestKind] = useState("session");
   const [savedDocChoice, setSavedDocChoice] = useState({ cv: "", jd: "" });
   const [selectedFiles, setSelectedFiles] = useState({ cv: "", jd: "" });
   const { resolved: resolvedTheme } = useWorkspaceTheme(true);
@@ -351,6 +374,7 @@ export function MentorshipRequests() {
   const canScheduleAssessment =
     mentor &&
     request &&
+    kindOf(request) === "learning_path" &&
     ["selected", "assessing"].includes(request.status) &&
     request.canDownload &&
     assessmentClosed(request.assessment);
@@ -515,6 +539,26 @@ export function MentorshipRequests() {
       ) : isNew ? (
         /* Create Request View (Candidate only) */
         <form className="mr-form mr-panel" onSubmit={submitNew} key={jobPost?.id || "no-job"}>
+          <fieldset className="mr-kind-picker">
+            <legend>Bạn cần gì từ mentor?</legend>
+            <input type="hidden" name="requestKind" value={requestKind} />
+            <div className="mr-kind-options" role="radiogroup" aria-label="Loại nhu cầu">
+              {Object.entries(REQUEST_KINDS).map(([key, kind]) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="radio"
+                  aria-checked={requestKind === key}
+                  data-button-surface="none"
+                  className="mr-kind-option"
+                  onClick={() => setRequestKind(key)}
+                >
+                  <strong>{kind.label}</strong>
+                  <span>{kind.hint}</span>
+                </button>
+              ))}
+            </div>
+          </fieldset>
           {jobPost ? (
             <div className="mr-job-link flex items-start gap-3 rounded-[16px] border border-[#93f72b]/30 bg-[#93f72b]/10 p-4 [html[data-workspace-theme=light]_&]:border-[#8037f4]/25 [html[data-workspace-theme=light]_&]:bg-[#efe9fc]">
               <Briefcase size={18} strokeWidth={1.85} className="mt-0.5 shrink-0 text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#8037f4]" />
@@ -574,7 +618,7 @@ export function MentorshipRequests() {
                 <input name="availability" maxLength={500} placeholder="Ví dụ: Tối thứ 3 hoặc thứ 5 sau 19:30" />
               </label>
               <label>
-                <span>Ngân sách dự kiến / buổi (VND)</span>
+                <span>{requestKind === "session" ? "Ngân sách dự kiến cho buổi (VND)" : "Ngân sách dự kiến cho lộ trình (VND)"}</span>
                 <input
                   name="budget"
                   type="number"
@@ -806,6 +850,7 @@ export function MentorshipRequests() {
                   <span className="font-semibold text-slate-200">{request.position}</span>
                   <span aria-hidden className="text-slate-600">·</span>
                   <span className="text-[#93f72b] font-medium">{TYPES[request.sessionType]}</span>
+                  <RequestKindBadge kind={kindOf(request)} />
                 </div>
                 {request.jobPost ? (
                   <p className="mt-2 text-sm text-slate-300">
@@ -952,7 +997,9 @@ export function MentorshipRequests() {
                       />
                     </label>
                     <p className="mr-muted">
-                      Mỗi đề nghị là 1 buổi 60 phút, phí lấy theo giá trong hồ sơ của bạn. Nếu mentee chọn bạn, họ sẽ đặt giờ theo lịch trống của bạn và thanh toán.
+                      {kindOf(request) === "session"
+                        ? "Mỗi đề nghị là 1 buổi 60 phút, phí lấy theo giá trong hồ sơ của bạn. Nếu mentee chọn bạn, họ sẽ đặt giờ theo lịch trống của bạn và thanh toán."
+                        : "Mentee cần lộ trình. Nếu được chọn, bạn hẹn buổi đánh giá 0đ rồi soạn lộ trình và đặt giá trọn gói. Giá trong đề nghị là giá một buổi trong hồ sơ của bạn, để mentee tham khảo."}
                     </p>
                     <button data-button-surface="none" className="mr-primary" disabled={busy}>
                       {busy ? "Đang gửi…" : "Gửi đề nghị"}
@@ -965,7 +1012,7 @@ export function MentorshipRequests() {
 
             {/* Sidebar */}
             <aside className="mr-detail-sidebar" aria-label="Thông tin và tài liệu của nhu cầu">
-              {CHOSEN_STATUSES.includes(request.status) && chosen && (request.assessment || canScheduleAssessment || !mentor || request.canDownload) && (
+              {kindOf(request) === "learning_path" && CHOSEN_STATUSES.includes(request.status) && chosen && (request.assessment || canScheduleAssessment || !mentor || request.canDownload) && (
                 <section className="mr-panel mr-detail-assessment" id="buoi-danh-gia">
                   <div className="mr-detail-section-label">
                     <ClipboardCheck size={17} className="text-[#93f72b]" />
@@ -1095,6 +1142,14 @@ export function MentorshipRequests() {
                     >
                       Xem lịch hẹn <ArrowRight size={16} />
                     </Link>
+                  ) : kindOf(request) === "session" ? (
+                    mentor ? (
+                      <p className="mr-muted">Bước tiếp theo: mentee đặt lịch và chuyển khoản. Bạn nhận thông báo khi có lịch.</p>
+                    ) : (
+                      <Link className="mr-primary" to={`/booking/${chosen.mentorPublicId}?mentorshipRequestId=${request.id}`}>
+                        Đặt lịch và thanh toán <ArrowRight size={16} />
+                      </Link>
+                    )
                   ) : (
                     <p className="mr-muted">
                       {mentor
@@ -1116,7 +1171,7 @@ export function MentorshipRequests() {
                     <dd>{request.availability || "Linh hoạt trao đổi"}</dd>
                   </div>
                   <div>
-                    <dt>Ngân sách / buổi</dt>
+                    <dt>{kindOf(request) === "session" ? "Ngân sách / buổi" : "Ngân sách lộ trình"}</dt>
                     <dd className={request.budget == null ? "" : "mr-detail-amount"}>
                       {request.budget == null ? "Thương lượng" : money(request.budget)}
                     </dd>
@@ -1124,6 +1179,10 @@ export function MentorshipRequests() {
                   <div>
                     <dt>{mentor ? "Loại hỗ trợ" : "Hình thức"}</dt>
                     <dd className="font-semibold text-[#93f72b]">{TYPES[request.sessionType]}</dd>
+                  </div>
+                  <div>
+                    <dt>Loại nhu cầu</dt>
+                    <dd className="font-semibold">{REQUEST_KINDS[kindOf(request)].label}</dd>
                   </div>
                 </dl>
 
@@ -1412,6 +1471,7 @@ export function MentorshipRequests() {
                           )}
                           {sessionLabel}
                         </span>
+                        <RequestKindBadge kind={kindOf(row)} />
 
                         <div className="flex items-center gap-2 text-[11px] text-slate-400">
                           <span className="h-1.5 w-1.5 rounded-full bg-[#93f72b]" />

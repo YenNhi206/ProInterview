@@ -97,6 +97,7 @@ ensureCollection("mentorship_requests", {
   properties: {
     userId: oid,
     sessionType: en("mock_interview", "cv_review", "career_consulting"),
+    requestKind: en("session", "learning_path"),
     status: en("open", "selected", "assessing", "path_proposed", "closed"),
     selectedMentorId: oid,
     jobPostId: oidOrNull,

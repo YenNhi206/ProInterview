@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import { readOwnedDocument } from "./mentorshipDocumentsService.js";
 import Joi from "joi";
-import { MentorshipRequest, REQUEST_MENTOR_CHOSEN_STATUSES } from "../models/MentorshipRequest.js";
+import { MentorshipRequest, REQUEST_MENTOR_CHOSEN_STATUSES, REQUEST_KINDS, requestKindOf } from "../models/MentorshipRequest.js";
 import { Mentor } from "../models/Mentor.js";
 import { User } from "../models/User.js";
 import { Booking } from "../models/Booking.js";
@@ -17,7 +17,7 @@ import { isTransferPaymentExpired, resolvePaymentExpiresAt } from "../utils/tran
 import { findPublicJob, jobPostSummary } from "./publicJobsService.js";
 
 const text = max => Joi.string().trim().max(max).required();
-const requestInput = Joi.object({ title: Joi.string().trim().min(5).max(160).allow(""), position: text(160), description: text(4000).min(20), sessionType: Joi.string().valid("mock_interview", "cv_review", "career_consulting").required(), availability: Joi.string().trim().max(500).allow("").default(""), budget: Joi.number().integer().min(0).max(100000000).empty("").allow(null).default(null), cvSource: Joi.string().max(80).allow(""), jdSource: Joi.string().max(80).allow(""), jobPostId: Joi.string().hex().length(24).empty("").allow(null).default(null) });
+const requestInput = Joi.object({ title: Joi.string().trim().min(5).max(160).allow(""), position: text(160), description: text(4000).min(20), sessionType: Joi.string().valid("mock_interview", "cv_review", "career_consulting").required(), requestKind: Joi.string().valid(...REQUEST_KINDS).default("learning_path"), availability: Joi.string().trim().max(500).allow("").default(""), budget: Joi.number().integer().min(0).max(100000000).empty("").allow(null).default(null), cvSource: Joi.string().max(80).allow(""), jdSource: Joi.string().max(80).allow(""), jobPostId: Joi.string().hex().length(24).empty("").allow(null).default(null) });
 /** LP-05: mentor được chọn tạo buổi đánh giá 0đ. Ngày theo định dạng booking hiện có (DD/MM/YYYY). */
 const assessmentInput = Joi.object({
   date: Joi.string().trim().pattern(/^\d{2}\/\d{2}\/\d{4}$/).required(),
@@ -76,7 +76,7 @@ export async function requestDTO(request, actor) {
     : null;
   return {
     id: String(request._id), title: request.title, position: request.position, description: request.description,
-    sessionType: request.sessionType, availability: request.availability, budget: request.budget,
+    sessionType: request.sessionType, requestKind: requestKindOf(request), availability: request.availability, budget: request.budget,
     status: request.status, createdAt: request.createdAt, offerCount: owner ? request.offers.filter(o => o.status === "pending").length : undefined,
     selectedOfferId: request.selectedOfferId ? String(request.selectedOfferId) : "", canDownload,
     cvName: canDownload ? request.cvName : "", jdName: canDownload ? request.jdName : "",
@@ -137,11 +137,14 @@ export async function selectOffer(actor, requestId, offerId) {
   const updated = await MentorshipRequest.findOneAndUpdate({ _id: id(requestId), userId: actor.userId, status: "open", offers: { $elemMatch: { _id: offerId, status: "pending" } } }, { $set: { status: "selected", selectedOfferId: offerId, selectedMentorId: selected.mentorId } }, { returnDocument: "after" }).lean();
   if (!updated) throw httpError(409, "Yêu cầu không còn mở hoặc đề nghị không khả dụng.");
 
-  // Bước tiếp theo của mentor là hẹn buổi đánh giá 0đ (C-06, M-02): báo để mentor không bỏ lỡ.
+  // Báo mentor bước tiếp theo (C-06, M-02): lộ trình thì mentor hẹn buổi 0đ; một buổi thì chờ mentee đặt lịch.
+  const nextStep = requestKindOf(updated) === "session"
+    ? "Mentee sẽ đặt lịch và chuyển khoản cho buổi phỏng vấn; bạn nhận thông báo khi có lịch."
+    : "Hãy hẹn buổi đánh giá đầu vào 0đ trước khi soạn lộ trình.";
   await deliverNotification(mentor.userId, {
     type: "system",
     title: "Bạn được chọn làm mentor",
-    body: `Mentee đã chọn đề nghị của bạn cho "${updated.title || updated.position || "nhu cầu mentor"}". Hãy hẹn buổi đánh giá đầu vào 0đ trước khi soạn lộ trình.`,
+    body: `Mentee đã chọn đề nghị của bạn cho "${updated.title || updated.position || "nhu cầu mentor"}". ${nextStep}`,
     metadata: { mentorId: mentor._id, actionUrl: `/mentor/requests/${updated._id}` },
   }).catch(() => {});
 
@@ -261,6 +264,8 @@ export async function resolveRequestBooking(userId, requestId, mentor) {
   const row = await loadRequest(requestId);
   const offer = row.offers.find(o => String(o._id) === String(row.selectedOfferId));
   if (String(row.userId) !== String(userId) || !REQUEST_MENTOR_CHOSEN_STATUSES.includes(row.status) || !offer || String(offer.mentorId) !== String(mentor._id)) throw httpError(403, "Yêu cầu chưa chọn Mentor này hoặc không thuộc về bạn.");
+  // Nhu cầu lộ trình: buổi đầu là buổi đánh giá 0đ do mentor hẹn, các buổi sau nằm trong lộ trình trả trọn gói.
+  if (requestKindOf(row) !== "session") throw httpError(409, "Nhu cầu này theo lộ trình: mentor sẽ hẹn buổi đánh giá 0đ rồi gửi lộ trình, không đặt buổi trả phí riêng.");
   return row;
 }
 
@@ -300,6 +305,7 @@ export async function acceptAssessment(actor, requestId, body) {
   if (String(request.selectedMentorId || "") !== String(actor.mentor._id)) {
     throw httpError(403, "Chỉ Mentor được mentee chọn mới tạo được buổi đánh giá.");
   }
+  if (requestKindOf(request) === "session") throw httpError(409, "Nhu cầu này là một buổi phỏng vấn: mentee tự đặt lịch, không có buổi đánh giá 0đ.");
   if (request.status === "path_proposed") throw httpError(409, "Yêu cầu đã có lộ trình đề xuất.");
   if (!["selected", "assessing"].includes(request.status)) throw httpError(409, "Yêu cầu chưa chọn Mentor hoặc đã đóng.");
   if (request.assessmentBookingId) {

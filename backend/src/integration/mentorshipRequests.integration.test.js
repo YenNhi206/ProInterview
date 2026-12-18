@@ -11,8 +11,8 @@ const files = { cv: [{ originalname: "cv.pdf", buffer: Buffer.from("private cv")
 const offerBody = { message: "Tôi có thể hỗ trợ luyện React và nhận xét cách trình bày dự án.", availability: "Thứ 5, 19:00–20:00" };
 async function actor(user) { return service.requestActor(String(user._id)); }
 async function freshRequest() { return service.createRequest(await actor(mentee), fields, files); }
-async function selectedRequest() {
-  const request = await freshRequest();
+async function selectedRequest(extra = {}) {
+  const request = await service.createRequest(await actor(mentee), { ...fields, ...extra }, files);
   const offered = await service.sendOffer(await actor(mentors[0].user), String(request._id), offerBody);
   return service.selectOffer(await actor(mentee), String(request._id), String(offered.offers[0]._id));
 }
@@ -157,7 +157,7 @@ describe("Mentorship requests: ownership, privacy and selection", () => {
     await assert.rejects(async () => service.selectOffer(await actor(mentee), String(request._id), offerId), { status: 409 });
   });
   it("binds booking to the selected owner and mentor, snapshots files and blocks duplicate sessions", async () => {
-    const request = await selectedRequest();
+    const request = await selectedRequest({ requestKind: "session" });
     const d = new Date(Date.now() + 14 * 86400000);
     const payload = { mentorshipRequestId: String(request._id), mentorId: mentors[0].mentor.publicId, date: `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`, timeSlot: "10:00", sessionType: "career_consulting", durationMinutes: 480, paymentMethod: "transfer", cvFileUrl: "https://attacker.invalid/file" };
     assert.equal((await createBooking(String(stranger._id), payload)).status, 403);
