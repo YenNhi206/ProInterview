@@ -253,3 +253,48 @@ it("mentor gửi yêu cầu rút tiền thì mọi admin đang hoạt động nh
   assert.equal(byAdmin.status, 201);
   assert.equal(await countFor(admin), before + 1);
 });
+
+it("refunds one held SePay receipt in a single step for every order line it paid", async () => {
+  const f = await fixture();
+  const second = await models.Course.create({ mentorId: f.mentor._id, title: "Khóa thứ hai", price: 50000, level: "basic", status: "published" });
+  assert.equal((await request(f.customer, "/api/cart/items", "POST", { courseId: f.course._id })).status, 200);
+  assert.equal((await request(f.customer, "/api/cart/items", "POST", { courseId: second._id })).status, 200);
+  const checkout = await request(f.customer, "/api/cart/checkout", "POST", {}); assert.equal(checkout.status, 200);
+  const order = checkout.order;
+  await models.User.updateOne({ _id: f.customer._id }, { $set: { isActive: false } });
+  const received = order.totalAmount; // một lần chuyển cho cả giỏ 2 khóa
+  const res = await fetch(http.baseUrl + "/api/payments/webhook/sepay", { method: "POST", headers: { Authorization: "Apikey finance-test-webhook", "Content-Type": "application/json" },
+    body: JSON.stringify({ id: `held-group-${order.id}`, transferType: "in", transferAmount: received, content: order.orderRef }) });
+  assert.equal(res.status, 200);
+  const held = await models.Payment.find({ userId: f.customer._id, status: "held_inactive_account" }).sort({ _id: 1 });
+  assert.equal(held.length, 2);
+  const list = await request(admin, "/api/admin/payments/held");
+  const row = list.payments.find((p) => String(p._id) === String(held[0]._id));
+  assert.equal(row.receivedAmount, received); assert.equal(row.groupSize, 2);
+  const path = `/api/admin/payments/${held[0]._id}/refund-held`;
+  assert.equal((await request(admin, path, "PATCH", { amount: held[0].amount, transferRef: "REF-G", reason: "Hoàn tiền" })).status, 409, "phải hoàn cả lần chuyển, không hoàn lẻ từng dòng");
+  const ok = await request(admin, path, "PATCH", { amount: received, transferRef: "REF-G", reason: "Hoàn tiền" });
+  assert.equal(ok.status, 200); assert.equal(ok.refundedAmount, received);
+  const after = await models.Payment.find({ _id: { $in: held.map((p) => p._id) } });
+  assert.ok(after.every((p) => p.status === "refunded"));
+  assert.equal(after.reduce((s, p) => s + p.refundAmount, 0), received);
+  assert.equal((await request(admin, `/api/admin/payments/${held[1]._id}/refund-held`, "PATCH", { amount: received, transferRef: "REF-G", reason: "Lặp" })).status, 409);
+});
+
+it("release button also releases company practice income, and reconciliation covers company wallets", async () => {
+  const stamp = Date.now();
+  const company = await models.Company.create({ name: `Công ty đối soát ${stamp}`, slug: `cong-ty-doi-soat-${stamp}`, finance: { clearingBalance: 7000 } });
+  const round = new db.Types.ObjectId();
+  await db.connection.collection("company_practice_rounds").insertOne({ _id: round, companyId: company._id, companyEarningsCreditedAt: new Date(),
+    earningsClearAt: new Date(Date.now() - 1000), earningsClearedAt: null, earningsNetAmount: 7000 });
+  let report = (await request(admin, "/api/admin/finance/reconciliation")).report;
+  assert.ok(!report.mismatches.some((m) => m.companyId === String(company._id)), "clearing khớp vòng chưa giải phóng");
+  const released = await request(admin, "/api/admin/finance/release-earnings", "POST", {});
+  assert.equal(released.status, 200); assert.ok(released.result.releasedCount >= 1);
+  const c = await models.Company.findById(company._id);
+  assert.equal(c.finance.availableBalance, 7000); assert.equal(c.finance.clearingBalance, 0);
+  await models.Company.updateOne({ _id: company._id }, { $set: { "finance.pendingBalance": 3000 } });
+  report = (await request(admin, "/api/admin/finance/reconciliation")).report;
+  const off = report.payoutMismatches.find((m) => m.companyId === String(company._id));
+  assert.ok(off); assert.equal(off.ownerType, "company"); assert.equal(off.diff, 3000);
+});

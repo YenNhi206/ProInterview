@@ -1,8 +1,10 @@
 import mongoose from "mongoose";
-import { Payment, Booking, Enrollment, CartOrder } from "../models/index.js";
+import { Payment } from "../models/index.js";
 import { getAccountImpact, closeAccount } from "../services/accountClosureService.js";
 import { createMentorPayout, transitionPayout } from "../services/payoutService.js";
 import { releaseEligibleEarnings, reconcileMentorClearingBalances } from "../services/mentorEarningsService.js";
+import { releaseEligibleCompanyEarnings } from "../services/companyPracticeEarningsService.js";
+import { refundHeldReceipt, decorateHeldPayments } from "../services/heldPaymentService.js";
 
 export const AdminAccountController = {
   impact: async (req, res) => res.json({ success: true, impact: await getAccountImpact(req.params.id) }),
@@ -19,7 +21,15 @@ export const AdminAccountController = {
   paid: async (req, res) => res.json({ success: true, payout: await transitionPayout(req.params.id, "paid", req.userId, req.body) }),
   reconciliation: async (req, res) => res.json({ success: true, report: await reconcileMentorClearingBalances() }),
   release: async (req, res) => {
-    const result = await releaseEligibleEarnings();
+    // Giống job `earningsClearanceJob`: giải phóng cả tiền cố vấn lẫn tiền gói luyện của công ty.
+    const mentor = await releaseEligibleEarnings();
+    const company = await releaseEligibleCompanyEarnings();
+    const result = {
+      ok: true,
+      releasedCount: mentor.releasedCount + company.released,
+      heldCount: mentor.heldCount,
+      failedCount: mentor.failedCount + company.failed,
+    };
     res.locals.auditSummary = result.releasedCount > 0
       ? `Đã giải ngân ${result.releasedCount} khoản${result.heldCount ? `, giữ lại ${result.heldCount} khoản` : ""}.`
       : `Không có khoản nào đến hạn giải ngân${result.heldCount ? ` (${result.heldCount} khoản đang bị giữ)` : ""}.`;
@@ -32,25 +42,16 @@ export const AdminAccountController = {
       Payment.find(filter).sort({ heldAt: -1, _id: -1 }).skip((page - 1) * 25).limit(25).populate("userId", "name email").lean(),
       Payment.countDocuments(filter),
     ]);
-    res.json({ success: true, payments, pagination: { page, total, totalPages: Math.max(1, Math.ceil(total / 25)) } });
+    res.json({ success: true, payments: await decorateHeldPayments(payments), pagination: { page, total, totalPages: Math.max(1, Math.ceil(total / 25)) } });
   },
   refundHeld: async (req, res) => {
     if (!mongoose.isObjectIdOrHexString(req.params.id)) return res.status(400).json({ success: false, error: "Mã giao dịch không hợp lệ." });
     const transferRef = String(req.body?.transferRef || "").trim().slice(0, 500);
     const reason = String(req.body?.reason || "").trim().slice(0, 2000);
     if (transferRef.length < 3 || reason.length < 3) return res.status(400).json({ success: false, error: "Cần mã chuyển khoản hoàn và lý do đối soát." });
-    const pay = await Payment.findOneAndUpdate({ _id: req.params.id, status: "held_inactive_account", amount: Number(req.body?.amount) },
-      { $set: { status: "refunded", refundedAt: new Date(), refundAmount: Number(req.body.amount),
-        "providerResponse.refundTransferRef": transferRef, "providerResponse.refundReason": reason, "providerResponse.refundConfirmedBy": req.userId } }, { returnDocument: "after" });
-    if (!pay) return res.status(409).json({ success: false, error: "Trạng thái hoặc số tiền không khớp; vui lòng tải lại." });
-    if (pay.type === "booking") await Booking.updateOne({ _id: pay.referenceId, paymentStatus: { $ne: "paid" } },
-      { $set: { status: "cancelled", paymentStatus: "refunded" } });
-    if (pay.type === "course") {
-      const enrollment = await Enrollment.findOne({ _id: pay.referenceId, paymentStatus: "pending" });
-      if (enrollment?.cartOrderId) await CartOrder.updateOne({ _id: enrollment.cartOrderId, status: "pending" },
-        { $set: { status: "expired", active: false } });
-      await Enrollment.deleteOne({ _id: pay.referenceId, paymentStatus: "pending" });
-    }
-    res.json({ success: true, payment: pay });
+    const result = await refundHeldReceipt(req.params.id, { amount: Number(req.body?.amount), transferRef, reason, adminId: req.userId });
+    if (!result.ok) return res.status(result.status).json({ success: false, error: result.error });
+    res.locals.auditSummary = `Hoàn ${result.refundedAmount}đ tiền tạm giữ (${result.payments.length} khoản).`;
+    res.json({ success: true, payment: result.payments[0], payments: result.payments, refundedAmount: result.refundedAmount });
   },
 };
