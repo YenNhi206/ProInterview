@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import {
   ListFilter,
-  ArrowLeft,
   ArrowRight,
   Briefcase,
   CheckCircle2,
@@ -378,15 +377,20 @@ export function MentorshipRequests() {
       <header className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           {!isListView && backTarget ? (
-            <nav aria-label="Đường dẫn điều hướng" className="mb-3">
-              {/* Một liên kết quay lại dạng chữ; tên nhu cầu nằm ở tiêu đề lớn bên dưới, không lặp ở đây. */}
+            <nav
+              aria-label="Đường dẫn điều hướng"
+              className="mb-3 flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-400 [html[data-workspace-theme=light]_&]:text-[#6b6785]"
+            >
               <Link
                 to={backTarget.to}
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#c4b5fd] underline-offset-4 transition-colors hover:text-white hover:underline [html[data-workspace-theme=light]_&]:text-[#6d28d9] [html[data-workspace-theme=light]_&]:hover:text-[#5b21b6]"
+                className="text-[#c4b5fd] underline-offset-4 transition-colors hover:text-white hover:underline [html[data-workspace-theme=light]_&]:text-[#6d28d9] [html[data-workspace-theme=light]_&]:hover:text-[#5b21b6]"
               >
-                <ArrowLeft size={15} strokeWidth={2} aria-hidden />
                 {backTarget.label}
               </Link>
+              <span aria-hidden>›</span>
+              <span aria-current="page" className="text-slate-200 [html[data-workspace-theme=light]_&]:text-[#23252f]">
+                {isNew ? "Đăng nhu cầu" : "Chi tiết"}
+              </span>
             </nav>
           ) : null}
           <h1 className={mentor ? "font-headline text-3xl font-black tracking-tight text-white sm:text-4xl" : `font-headline ${CUSTOMER_PAGE_TITLE_CLASS}`}>
