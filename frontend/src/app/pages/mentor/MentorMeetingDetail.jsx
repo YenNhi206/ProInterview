@@ -55,7 +55,6 @@ import {
   DropdownMenuTrigger,
 } from "../../components/ui/dropdown-menu";
 import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
-import { MentorPrepNoteCard } from "../../components/mentor/MentorPrepNoteCard.jsx";
 
 function normalizeSessionType(type) {
   return String(type || "").trim().replace(/-/g, "_");
@@ -183,8 +182,6 @@ export function MentorMeetingDetail() {
         cvFileUrl: b.cvFileUrl || "",
         jdFileUrl: b.jdFileUrl || "",
         feedback: b.mentorNotes || "",
-        prepNote: b.mentorPrepNote || "",
-        prepNoteUpdatedAt: b.mentorPrepNoteUpdatedAt || null,
         position: sessionTypeLabel(b.sessionType),
         company: b.customerEmail || "",
         overallScore: Number(b.menteeRating || 0),
@@ -600,14 +597,6 @@ export function MentorMeetingDetail() {
                     </div>
                  </div>
               </div>
-
-              {["pending", "confirmed", "in_progress"].includes(meeting.status) ? (
-                <MentorPrepNoteCard
-                  bookingId={meeting.id}
-                  initialNote={meeting.prepNote}
-                  updatedAt={meeting.prepNoteUpdatedAt}
-                />
-              ) : null}
 
               {/* STAR Components Analysis (Visible if completed) */}
               {isCompleted && (

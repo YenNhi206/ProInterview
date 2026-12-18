@@ -1318,7 +1318,7 @@ export function SessionDetail() {
                   </div>
                 ) : (
                   <p className="sd-muted text-sm leading-relaxed">
-                    Mentor chưa gửi lời dặn cho buổi này. Khi mentor gửi, lời dặn hiện ở đây và bạn nhận được thông báo.
+                    Mentor không gửi lời dặn riêng cho buổi này. Bạn xem các gợi ý chung bên dưới.
                   </p>
                 )}
                 <h3 className="sd-card-subtitle">Gợi ý chuẩn bị chung</h3>

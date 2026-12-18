@@ -21,7 +21,6 @@ bookingsRouter.patch("/:id/submit-transfer", authJwt, asyncHandler(BookingsContr
 bookingsRouter.patch("/:id/confirm", authJwt, requireMentor, asyncHandler(BookingsController.confirmForMentor));
 bookingsRouter.patch("/:id/start", authJwt, asyncHandler(BookingsController.startMeeting));
 bookingsRouter.patch("/:id/complete", authJwt, requireMentor, asyncHandler(BookingsController.completeForMentor));
-bookingsRouter.patch("/:id/prep-note", authJwt, requireMentor, asyncHandler(BookingsController.updatePrepNoteForMentor));
 bookingsRouter.patch("/:id/notes", authJwt, requireMentor, asyncHandler(BookingsController.updateNotesForMentor));
 bookingsRouter.patch("/:id/reschedule", authJwt, asyncHandler(BookingsController.reschedule));
 bookingsRouter.patch("/:id/refund-destination", authJwt, asyncHandler(BookingsController.updateRefundDestination));

@@ -26,6 +26,8 @@ const offerSchema = new Schema({
     type: [{ _id: false, date: { type: String, required: true, maxlength: 10 }, timeSlot: { type: String, required: true, maxlength: 5 } }],
     default: [],
   },
+  /** Nhu cầu một buổi: lời dặn mentor gửi kèm giờ đề xuất; thành `Booking.mentorPrepNote` khi mentee đặt lịch. */
+  prepNote: { type: String, maxlength: 2000, default: "" },
   status: { type: String, enum: ["pending", "withdrawn"], default: "pending" },
   /** Lúc mentor gửi lại đề nghị đã rút (chỉ 1 lần mỗi nhu cầu); null = chưa gửi lại. */
   resentAt: { type: Date, default: null },

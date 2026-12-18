@@ -32,6 +32,7 @@ const ACTIVE_ASSESSMENT_STATUSES = ["pending", "confirmed", "in_progress", "resc
 const offerInput = Joi.object({
   message: text(3000).min(20),
   availability: Joi.string().trim().max(500).allow("").default(""),
+  prepNote: Joi.string().trim().max(2000).allow("").default(""),
   proposedSlots: Joi.array().items(Joi.object({ date: Joi.string().pattern(/^\d{2}\/\d{2}\/\d{4}$/).required(), timeSlot: Joi.string().pattern(/^\d{2}:\d{2}$/).required() })).max(3).default([]),
 });
 /** Số ngày tới mà mentor được đề xuất giờ cho nhu cầu một buổi. */
@@ -164,7 +165,7 @@ export async function requestDTO(request, actor) {
     /** LP-20: lộ trình chưa hủy của yêu cầu (Mentor mở trình soạn; ứng viên chỉ dùng khi không còn là bản nháp). */
     learningPath: learningPath ? { id: String(learningPath._id), status: learningPath.status } : null,
     assessment: assessment ? { bookingId: String(assessment._id), status: assessment.status, date: assessment.date, timeSlot: assessment.timeSlot, durationMinutes: assessment.durationMinutes, cancelledBy: assessment.cancelledBy || "" } : null,
-    offers: offers.map(o => { const m = byId.get(String(o.mentorId)); return { id: String(o._id), mentorId: String(o.mentorId), mentorPublicId: m?.publicId || String(o.mentorId), mentorName: m?.name || "Mentor", mentorTitle: m?.title || "", message: o.message, availability: o.availability, proposedSlots: (o.proposedSlots || []).map(sl => ({ date: sl.date, timeSlot: sl.timeSlot, available: openByMentor.get(String(o.mentorId))?.has(slotKey(sl)) ?? false })), priceEstimate: o.priceEstimate, status: o.status, createdAt: o.createdAt, resentAt: o.resentAt || null, withdrawReason: o.status === "withdrawn" ? o.withdrawReason || null : null, withdrawNote: o.status === "withdrawn" ? o.withdrawNote || "" : "" }; }),
+    offers: offers.map(o => { const m = byId.get(String(o.mentorId)); return { id: String(o._id), mentorId: String(o.mentorId), mentorPublicId: m?.publicId || String(o.mentorId), mentorName: m?.name || "Mentor", mentorTitle: m?.title || "", message: o.message, availability: o.availability, proposedSlots: (o.proposedSlots || []).map(sl => ({ date: sl.date, timeSlot: sl.timeSlot, available: openByMentor.get(String(o.mentorId))?.has(slotKey(sl)) ?? false })), prepNote: o.prepNote || "", priceEstimate: o.priceEstimate, status: o.status, createdAt: o.createdAt, resentAt: o.resentAt || null, withdrawReason: o.status === "withdrawn" ? o.withdrawReason || null : null, withdrawNote: o.status === "withdrawn" ? o.withdrawNote || "" : "" }; }),
   };
 }
 export async function listRequests(actor, scope) {
@@ -214,6 +215,7 @@ export async function sendOffer(actor, requestId, body) {
   } else {
     if (input.availability.length < 3) throw httpError(400, "Vui lòng ghi thời gian bạn có thể nhận.");
     input.proposedSlots = [];
+    input.prepNote = "";
   }
   // Mỗi mentor một đề nghị trên một nhu cầu. Đã rút thì được gửi lại đúng 1 lần, ghi đè lên đề nghị cũ (không thêm thẻ thứ hai).
   const existing = request.offers.find(o => String(o.mentorId) === String(actor.mentor._id));
@@ -223,7 +225,7 @@ export async function sendOffer(actor, requestId, body) {
   const updated = resent
     ? await MentorshipRequest.findOneAndUpdate(
       { _id: request._id, status: "open", offers: { $elemMatch: { _id: existing._id, mentorId: actor.mentor._id, status: "withdrawn", resentAt: null } } },
-      { $set: { "offers.$.status": "pending", "offers.$.message": input.message, "offers.$.availability": input.availability, "offers.$.proposedSlots": input.proposedSlots, "offers.$.priceEstimate": priceEstimate, "offers.$.resentAt": new Date(), "offers.$.withdrawReason": null, "offers.$.withdrawNote": "" } },
+      { $set: { "offers.$.status": "pending", "offers.$.message": input.message, "offers.$.availability": input.availability, "offers.$.proposedSlots": input.proposedSlots, "offers.$.prepNote": input.prepNote, "offers.$.priceEstimate": priceEstimate, "offers.$.resentAt": new Date(), "offers.$.withdrawReason": null, "offers.$.withdrawNote": "" } },
       { returnDocument: "after", runValidators: true },
     ).lean()
     : await MentorshipRequest.findOneAndUpdate({ _id: request._id, status: "open", "offers.mentorId": { $ne: actor.mentor._id }, "offers.49": { $exists: false } }, { $push: { offers: { mentorId: actor.mentor._id, ...input, priceEstimate } } }, { returnDocument: "after", runValidators: true }).lean();

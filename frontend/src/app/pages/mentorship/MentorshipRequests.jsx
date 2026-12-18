@@ -1191,6 +1191,19 @@ export function MentorshipRequests() {
                           </p>
                         )}
                       </fieldset>
+                    ) : null}
+                    {kindOf(request) === "session" ? (
+                    <label>
+                      Lời dặn cho mentee trước buổi (không bắt buộc)
+                      <textarea
+                        name="prepNote"
+                        maxLength={2000}
+                        rows={3}
+                        defaultValue={canResendOffer ? ownOffer.prepNote : undefined}
+                        placeholder="Ví dụ: Em chọn sẵn 1 dự án muốn kể theo STAR và chuẩn bị 1 câu hỏi về quy trình tuyển dụng."
+                      />
+                      <span className="mr-field-hint">Mentee thấy lời dặn này ở trang buổi hẹn sau khi đặt lịch.</span>
+                    </label>
                     ) : (
                     <label>
                       Bạn rảnh lúc nào?

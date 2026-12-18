@@ -356,7 +356,8 @@ describe("Compact mentorship request", () => {
   it("one-session request: the mentee's budget is the session fee, whatever the mentor's listed price", async () => {
     const owner = await User.create({ name: "Budget owner", email: "budget-owner@test.local", role: "customer" });
     const request = await service.createRequest(await actor(owner), { ...fields, requestKind: "session", budget: 180000 }, files);
-    const offered = await service.sendOffer(await actor(mentors[0].user), String(request._id), await sessionOfferBody(request));
+    const offered = await service.sendOffer(await actor(mentors[0].user), String(request._id), { ...(await sessionOfferBody(request)), prepNote: "  Ôn dự án gần nhất theo STAR.  " });
+    assert.equal(offered.offers[0].prepNote, "Ôn dự án gần nhất theo STAR.");
     assert.equal(offered.offers[0].priceEstimate, 180000, "Phí trong đề nghị là ngân sách mentee, không phải giá 250.000đ của mentor");
     await service.selectOffer(await actor(owner), String(request._id), String(offered.offers[0]._id));
     const d = new Date(Date.now() + 15 * 86400000);
@@ -365,5 +366,6 @@ describe("Compact mentorship request", () => {
     const booking = await Booking.findById(created.booking.id).lean();
     assert.equal(booking.price, 180000);
     assert.equal(booking.totalAmount, 180000);
+    assert.equal(booking.mentorPrepNote, "Ôn dự án gần nhất theo STAR.", "Lời dặn gửi kèm giờ thành lời dặn trước buổi");
   });
 });
