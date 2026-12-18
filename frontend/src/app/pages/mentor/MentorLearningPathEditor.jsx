@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import {
-  AlertTriangle, ArrowDown, ClipboardList, ArrowLeft, ArrowUp, Briefcase, CheckCircle2, Circle, ClipboardCheck,
+  AlertTriangle, ArrowDown, ClipboardList, ArrowUp, Briefcase, CheckCircle2, Circle, ClipboardCheck,
   Download, FileText, Layers, Lightbulb, MessageSquareWarning, Plus, Send, Trash2, UserRound,
 } from "lucide-react";
 import { createLearningPath, getLearningPath, getLearningPathCompetencyHints, proposeLearningPath, updateLearningPath } from "../../api/learningPathsApi.js";
@@ -489,7 +489,6 @@ export function MentorLearningPathEditor() {
                 </>
               )}
             </section>
-            <Link className="mr-text-button" to={requestLink}><ArrowLeft size={13} /> Về yêu cầu của mentee</Link>
           </aside>
         </div>
       )}
