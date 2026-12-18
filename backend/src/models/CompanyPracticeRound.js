@@ -90,6 +90,11 @@ const companyPracticeRoundSchema = new Schema(
     proposedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
     proposalNote: { type: String, trim: true, default: "", maxlength: 1000 },
     /**
+     * Lịch đang chờ là do công ty dời một lịch ứng viên đã xác nhận: ứng viên không trả lời thì vòng mở lại để
+     * xếp lịch khác, không bị huỷ (`proposalForfeitsIfUnanswered`).
+     */
+    movedByCompany: { type: Boolean, default: false },
+    /**
      * Lịch sử vòng (ai làm gì, lúc nào) để xử lý tranh chấp; ghi qua `logRoundEvent`
      * (`services/companyPracticeRoundEvents.js`), không ghi tay.
      */

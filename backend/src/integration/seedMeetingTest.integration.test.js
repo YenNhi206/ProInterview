@@ -6,6 +6,7 @@ import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
+import { muteConsoleOutput } from "../test_helpers/mongoTestHarness.js";
 import { User } from "../models/User.js";
 import { Booking } from "../models/Booking.js";
 import { Payment } from "../models/Payment.js";
@@ -30,15 +31,19 @@ const slot = `${pad2(now.getHours())}:00`;
 describe("Seed test phòng họp mentor + doanh nghiệp", () => {
   let mongod;
   let result;
+  let restoreConsole = () => {};
 
   before(async () => {
     mongod = await MongoMemoryServer.create();
     process.env.MONGO_URI = mongod.getUri();
     delete process.env.TARGET_MONGO_URI;
+    // Seed in nhiều dòng ra stdout; tắt suốt file vì test "chạy lại" gọi seed lần nữa.
+    restoreConsole = muteConsoleOutput();
     result = await seedMeetingTest({ date: today, timeSlot: slot });
   });
 
   after(async () => {
+    restoreConsole();
     await mongoose.disconnect();
     if (mongod) await mongod.stop();
   });

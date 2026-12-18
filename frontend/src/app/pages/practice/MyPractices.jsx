@@ -209,7 +209,7 @@ export function MyPractices() {
           ) : !state.error ? (
             <>
               <div
-                className="relative inline-flex max-w-full flex-wrap items-center gap-1 rounded-2xl border border-white/15 bg-gradient-to-b from-[#1c183d]/85 via-[#14122e]/90 to-[#0e0c24]/95 p-1 shadow-[0_8px_32px_rgba(5,3,20,0.5),inset_0_1px_1px_rgba(255,255,255,0.12)] backdrop-blur-2xl sm:p-1.5 [html[data-workspace-theme=light]_&]:!border-[#ddd3f5] [html[data-workspace-theme=light]_&]:!bg-none [html[data-workspace-theme=light]_&]:!bg-white [html[data-workspace-theme=light]_&]:shadow-sm"
+                className="relative inline-flex max-w-full items-center gap-1 border p-1 rounded-full border-white/10 bg-white/5 overflow-x-auto no-scrollbar"
                 role="tablist"
                 aria-label="Lọc gói luyện"
               >
@@ -226,16 +226,17 @@ export function MyPractices() {
                       tabIndex={isSelected ? 0 : -1}
                       onClick={() => setFilter(f.value)}
                       onKeyDown={(event) => handleTabKeyDown(event, index)}
-                      className={`relative flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-all duration-200 select-none outline-none focus-visible:ring-2 focus-visible:ring-[#8037f4] sm:gap-2.5 sm:px-5 sm:py-2.5 sm:text-sm ${
+                      data-on-brand={isSelected ? "" : undefined}
+                      className={`relative flex items-center justify-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition-colors duration-200 select-none outline-none focus-visible:ring-2 focus-visible:ring-[#8037f4] sm:gap-2.5 sm:px-5 sm:text-sm ${
                         isSelected
-                          ? "font-bold text-white [html[data-workspace-theme=light]_&]:!text-[#6d28d9]"
-                          : "text-slate-400 hover:bg-white/[0.04] hover:text-slate-200 [html[data-workspace-theme=light]_&]:!text-[#5b5772] [html[data-workspace-theme=light]_&]:hover:!bg-[#f6f3fc] [html[data-workspace-theme=light]_&]:hover:!text-[#23252f]"
+                          ? "font-bold text-white"
+                          : "text-slate-400 hover:text-white hover:bg-white/5"
                       }`}
                     >
                       {isSelected ? (
                         <motion.div
                           layoutId="my-practices-tab-pill"
-                          className="absolute inset-0 rounded-xl border border-white/20 border-t-white/35 bg-gradient-to-b from-white/[0.18] via-white/[0.08] to-transparent shadow-[0_4px_16px_rgba(0,0,0,0.45),0_1px_2px_rgba(0,0,0,0.3),inset_0_1px_1px_rgba(255,255,255,0.25)] backdrop-blur-md [html[data-workspace-theme=light]_&]:!border-[#ddd3f5] [html[data-workspace-theme=light]_&]:!bg-none [html[data-workspace-theme=light]_&]:!bg-[#efe9fc] [html[data-workspace-theme=light]_&]:shadow-none"
+                          className="absolute inset-0 rounded-full bg-[#8037f4]"
                           transition={{ type: "spring", stiffness: 450, damping: 35 }}
                         />
                       ) : null}

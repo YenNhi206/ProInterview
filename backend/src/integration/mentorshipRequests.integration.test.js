@@ -49,6 +49,28 @@ describe("Mentorship requests: ownership, privacy and selection", () => {
     assert.match(note.body, /đánh giá đầu vào 0đ/);
     assert.equal(note.metadata.actionUrl, `/mentor/requests/${request._id}`);
   });
+  it("báo mentor không được chọn; mentor đã rút đề nghị thì không báo", async () => {
+    const { Notification } = await import("../models/Notification.js");
+    const loserNote = (request) => Notification.findOne({
+      userId: mentors[1].user._id, title: "Mentee đã chọn mentor khác", "metadata.actionUrl": `/mentor/requests/${request._id}`,
+    }).lean();
+
+    const request = await freshRequest();
+    const first = await service.sendOffer(await actor(mentors[0].user), String(request._id), offerBody);
+    await service.sendOffer(await actor(mentors[1].user), String(request._id), offerBody);
+    await service.selectOffer(await actor(mentee), String(request._id), String(first.offers[0]._id));
+    const note = await loserNote(request);
+    assert.ok(note);
+    assert.match(note.body, /mentor khác/);
+    assert.equal(await Notification.countDocuments({ userId: mentors[0].user._id, title: "Mentee đã chọn mentor khác", "metadata.actionUrl": `/mentor/requests/${request._id}` }), 0);
+
+    const withdrawn = await freshRequest();
+    const a = await service.sendOffer(await actor(mentors[0].user), String(withdrawn._id), offerBody);
+    const b = await service.sendOffer(await actor(mentors[1].user), String(withdrawn._id), offerBody);
+    await service.withdrawOffer(await actor(mentors[1].user), String(withdrawn._id), String(b.offers[1]._id));
+    await service.selectOffer(await actor(mentee), String(withdrawn._id), String(a.offers[0]._id));
+    assert.equal(await loserNote(withdrawn), null);
+  });
   it("requires authentication and creates a real request with private multipart CV/JD", async () => {
     let res = await fetch(`${baseUrl}/api/mentorship-requests`);
     assert.equal(res.status, 401);

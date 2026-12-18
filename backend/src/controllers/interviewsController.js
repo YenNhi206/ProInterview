@@ -220,7 +220,7 @@ import { ROOM_PROMPT_LINE_KEYS, ROOM_PROMPT_VIDEO_KEYS, promptLineText } from ".
 import { getCachedVideoUrl } from "../services/avatarService.js";
 import { defaultSettings } from "../config/systemSettings.js";
 import { isValidObjectId } from "mongoose";
-import { PROBE_STAGES, probesEnabledByFlag } from "../config/interviewProbes.js";
+import { PROBE_LINES, PROBE_STAGES, probesEnabledByFlag } from "../config/interviewProbes.js";
 import { saveProbeAnswer, selectProbeForAnswer } from "../services/interviewProbeService.js";
 import {
   applyIncompleteFlags,
@@ -586,25 +586,54 @@ export const InterviewsController = {
   getRoomConfig: async (req, res) => {
     if (!isValidObjectId(req.params.id)) return res.status(400).json({ success: false, error: "id không hợp lệ." });
     const session = await InterviewSession.findOne({ _id: req.params.id, userId: req.userId })
-      .select("plan.silence plan.probesEnabled hrGender")
+      .select("plan.silence plan.probesEnabled hrGender questions.transitionLineKey")
       .lean();
     if (!session) return res.status(404).json({ success: false, error: "Không tìm thấy" });
-    // Video câu nhắc đã warmup (IV-19) theo giới tính HR của buổi; chỉ đọc cache, câu chưa có video → phòng đọc
-    // bằng giọng trình duyệt. Cache lỗi không làm hỏng cấu hình phòng.
+    // Video đã warmup (IV-19) theo giới tính HR của buổi; chỉ đọc cache, không render. Chữ chưa có video → phòng
+    // đọc bằng giọng trình duyệt. Cache lỗi không làm hỏng cấu hình phòng.
+    const gender = session.hrGender === "male" ? "male" : "female";
+    const lookupVideo = async (text, logKey) => {
+      if (!text) return null;
+      try {
+        return (await getCachedVideoUrl(text, { gender })) || null;
+      } catch (err) {
+        logger.warn("room_prompt_video_lookup_failed", { key: logKey, error: err.message });
+        return null;
+      }
+    };
     const promptVideos = {};
     await Promise.all(ROOM_PROMPT_VIDEO_KEYS.map(async (k) => {
-      try {
-        const url = await getCachedVideoUrl(promptLineText(k), { gender: session.hrGender === "male" ? "male" : "female" });
-        if (url) promptVideos[k] = url;
-      } catch (err) {
-        logger.warn("room_prompt_video_lookup_failed", { key: k, error: err.message });
-      }
+      const url = await lookupVideo(promptLineText(k), k);
+      if (url) promptVideos[k] = url;
     }));
+    // Lời dẫn chuyển phần: mỗi câu có lời dẫn → danh sách đoạn theo thứ tự đọc (câu đầu: chào + lời dẫn phần),
+    // mỗi đoạn kèm chữ để phòng đọc phần còn lại bằng giọng trình duyệt nếu một đoạn chưa có video.
+    const lineUrls = {};
+    const transitionKeysOf = (q, i) => [i === 0 ? "greeting" : "", q?.transitionLineKey || ""]
+      .filter((k) => k && promptLineText(k));
+    const questions = Array.isArray(session.questions) ? session.questions : [];
+    const neededKeys = [...new Set(questions.flatMap((q, i) => transitionKeysOf(q, i)))];
+    await Promise.all(neededKeys.map(async (k) => { lineUrls[k] = await lookupVideo(promptLineText(k), k); }));
+    const transitionVideos = {};
+    questions.forEach((q, i) => {
+      const parts = transitionKeysOf(q, i).map((k) => ({ key: k, text: promptLineText(k), url: lineUrls[k] || null }));
+      if (parts.some((p) => p.url)) transitionVideos[i] = parts;
+    });
+    // IV-15: câu đào sâu đã duyệt (chữ cố định) cũng có video warmup; chỉ tra khi buổi bật câu đào sâu.
+    const probeVideos = {};
+    if (session.plan?.probesEnabled) {
+      await Promise.all(Object.entries(PROBE_LINES).map(async ([k, line]) => {
+        const url = await lookupVideo(line.text, k);
+        if (url) probeVideos[k] = url;
+      }));
+    }
     res.json({
       success: true,
       silence: session.plan?.silence ?? defaultSettings("interview"),
       promptLines: Object.fromEntries(ROOM_PROMPT_LINE_KEYS.map((k) => [k, promptLineText(k)])),
       promptVideos,
+      transitionVideos,
+      probeVideos,
       // IV-15: phòng chỉ hỏi chọn câu đào sâu sau câu thuộc các giai đoạn này.
       probes: { enabled: Boolean(session.plan?.probesEnabled), stages: PROBE_STAGES },
     });

@@ -29,6 +29,9 @@ const NEW_TYPES = [
   "company_invite",
   "rubric_approved",
   "rubric_rejected",
+  // CO-16: Platform Mod duyệt / từ chối câu hỏi doanh nghiệp
+  "company_question_approved",
+  "company_question_rejected",
   "job_post_hidden",
   "ai_improvement_proposed",
   "mentor_application_submitted",

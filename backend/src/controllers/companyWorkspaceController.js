@@ -105,6 +105,12 @@ async function normalizeRubricCriteria(input, companyId) {
   return { criteria };
 }
 
+/** Số phiên bản kế tiếp của rubric theo công ty + nhóm vị trí. */
+async function nextRubricVersion(companyId, roleCategory) {
+  const last = await CompanyRubric.findOne({ companyId, roleCategory }).sort({ version: -1 }).select("version").lean();
+  return (last?.version || 0) + 1;
+}
+
 /** Mức chưa có mô tả của từng tiêu chí — rubric chỉ gửi duyệt khi danh sách này rỗng. */
 function missingLevelDescriptions(criteria = []) {
   const missing = [];
@@ -251,6 +257,9 @@ export const CompanyWorkspaceController = {
     if (!cleanText) {
       return res.status(400).json({ success: false, error: "Nội dung câu hỏi không được để trống." });
     }
+    if (cleanText.length > QUESTION_TEXT_MAX_LENGTH) {
+      return res.status(400).json({ success: false, error: `Câu hỏi tối đa ${QUESTION_TEXT_MAX_LENGTH} ký tự.` });
+    }
 
     let job = null;
     if (req.body.jobPostId) {
@@ -284,6 +293,7 @@ export const CompanyWorkspaceController = {
       layer,
       seniority,
       status: status === "draft" ? "draft" : COMPANY_APPROVED_STATUS,
+      createdBy: req.userId,
       moderation: {
         reviewedBy: req.userId,
         reviewedAt: new Date(),
@@ -418,6 +428,9 @@ export const CompanyWorkspaceController = {
     const cleanText = (req.body.text || req.body.questionText || req.body.question || "").trim();
     const previousQuestion = question.text;
     const textChanged = Boolean(cleanText) && cleanText !== question.text;
+    if (cleanText.length > QUESTION_TEXT_MAX_LENGTH) {
+      return res.status(400).json({ success: false, error: `Câu hỏi tối đa ${QUESTION_TEXT_MAX_LENGTH} ký tự.` });
+    }
 
     if (roleCategory && !isValidRoleCategory(roleCategory)) {
       return res.status(400).json({ success: false, error: ROLE_CATEGORY_ERROR });
@@ -445,13 +458,19 @@ export const CompanyWorkspaceController = {
       }
       question.text = cleanText;
       question.textHash = textHash;
-      // Platform Mod duyệt nội dung (CO-16): đổi chữ câu đã duyệt thì phải duyệt lại.
-      if (question.status === "approved") question.status = COMPANY_APPROVED_STATUS;
     }
 
+    // Platform Mod duyệt nội dung câu (CO-16): đổi chữ, nhóm vị trí, năng lực chấm hoặc độ khó của câu đã duyệt
+    // thì phải duyệt lại. Đổi tin gắn kèm (`jobPostId`) chỉ là sắp xếp, không cần duyệt lại.
+    const contentChanged =
+      textChanged ||
+      (roleCategory && roleCategory !== question.roleCategory) ||
+      (competencyId && competencyId !== question.competencyId) ||
+      (difficulty && difficulty !== question.difficulty);
     if (difficulty) question.difficulty = difficulty;
     if (roleCategory) question.roleCategory = roleCategory;
     if (competencyId) question.competencyId = competencyId;
+    if (contentChanged && question.status === "approved") question.status = COMPANY_APPROVED_STATUS;
 
     question.history.push({
       action: "edit",
@@ -682,27 +701,27 @@ export const CompanyWorkspaceController = {
       return res.status(400).json({ success: false, error: ROLE_CATEGORY_ERROR });
     }
 
-    // Đếm version cho roleCategory này
-    const maxVersionDoc = await CompanyRubric.findOne({ companyId, roleCategory })
-      .sort({ version: -1 })
-      .select("version")
-      .lean();
-
-    const nextVersion = (maxVersionDoc?.version || 0) + 1;
-
+    const role = roleCategory.trim();
     const normalized = await normalizeRubricCriteria(criteria, companyId);
     if (normalized.error) return res.status(400).json({ success: false, error: normalized.error });
 
     const rubric = await CompanyRubric.create({
       companyId,
       title: title.trim(),
-      roleCategory: roleCategory.trim(),
+      roleCategory: role,
       description: description.trim(),
-      version: nextVersion,
+      version: await nextRubricVersion(companyId, role),
       status: "draft",
       criteria: normalized.criteria,
       createdBy: req.userId,
     });
+    // Hai lần tạo cùng lúc có thể lấy trùng số phiên bản (không có unique index): bản tạo sau lấy số kế tiếp.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const clash = await CompanyRubric.exists({ companyId, roleCategory: role, version: rubric.version, _id: { $lt: rubric._id } });
+      if (!clash) break;
+      rubric.version = await nextRubricVersion(companyId, role);
+      await rubric.save();
+    }
 
     return res.status(201).json({ success: true, rubric });
   },

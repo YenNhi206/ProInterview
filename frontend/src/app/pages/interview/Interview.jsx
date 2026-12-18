@@ -6,6 +6,7 @@ import {
   checkSTTSupport,
 } from "../../components/interview/BrowserCompatibilityWarning";
 import { AiLoadingState } from "../../components/shared/AiLoadingState";
+import { AppSelect } from "../../components/ui/AppSelect";
 import { InterviewStepBar } from "../../components/interview/InterviewStepBar";
 import { InterviewPageTabs } from "../../components/interview/InterviewPageTabs";
 import { InterviewHistoryPanel } from "../../components/interview/InterviewHistoryPanel.jsx";
@@ -68,15 +69,15 @@ const IS = { strokeWidth: 1.75, strokeLinecap: "round", strokeLinejoin: "round" 
 
 /** Khung card trong suốt khớp nền ambient, sắc nét không bị mờ đục */
 const INTERVIEW_CARD_DARK =
-  "w-full overflow-hidden rounded-[1.75rem] border border-white/15 bg-[#120826]/75 shadow-[0_24px_60px_rgba(0,0,0,0.45)] backdrop-blur-md [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-white/90 [html[data-workspace-theme=light]_&]:shadow-sm";
+  "w-full overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#18113c]/80 backdrop-blur-xl [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-white/90 [html[data-workspace-theme=light]_&]:shadow-sm";
 
 /** Chiều cao cố định ô chi tiết bước 1 */
 const SOURCE_DETAIL_PANEL_CLASS =
-  "flex h-[15rem] flex-col rounded-xl border border-white/15 bg-[#1a0f38]/60 px-4 py-4 sm:h-[16rem] sm:px-5 sm:py-5 md:h-[18rem] lg:h-[20rem] backdrop-blur-sm [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:shadow-sm";
+  "flex h-[15rem] flex-col rounded-xl border border-white/15 bg-white/[0.05] px-4 py-4 sm:h-[16rem] sm:px-5 sm:py-5 md:h-[18rem] lg:h-[20rem] backdrop-blur-sm [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:shadow-sm";
 
 /** Ô xem trước HR, cao hơn để video lớn hơn */
 const HR_PREVIEW_PANEL_CLASS =
-  "flex h-[16rem] flex-col rounded-xl border border-white/15 bg-[#1a0f38]/60 px-4 py-3 sm:h-[18rem] sm:px-5 md:h-[20rem] lg:h-[22rem] backdrop-blur-sm [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:shadow-sm";
+  "flex h-[16rem] flex-col rounded-xl border border-white/15 bg-white/[0.05] px-4 py-3 sm:h-[18rem] sm:px-5 md:h-[20rem] lg:h-[22rem] backdrop-blur-sm [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:shadow-sm";
 
 function formatCvAnalysisDate(value) {
   if (!value) return "";
@@ -149,7 +150,7 @@ function UploadCvDetailPanel({ cvUploaded, uploadedFile, onPickFile }) {
           <p className="text-xs text-slate-400">
             {(uploadedFile.size / 1024 / 1024).toFixed(2)} MB
           </p>
-          <button
+          <button data-button-surface="none"
             type="button"
             onClick={onPickFile}
             className="mt-1 text-xs font-bold text-[#93f72b] hover:underline"
@@ -158,7 +159,7 @@ function UploadCvDetailPanel({ cvUploaded, uploadedFile, onPickFile }) {
           </button>
         </div>
       ) : (
-        <button
+        <button data-button-surface="none"
           type="button"
           onClick={onPickFile}
           className="group flex min-h-0 flex-1 w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-white/20 bg-white/[0.02] text-center transition-all hover:border-[#93f72b]/60 hover:bg-white/[0.06]"
@@ -269,7 +270,7 @@ function RecentJobsCard({ jobs, selectedJobId, onSelect, optBase, optOn, optIdle
         </p>
       </div>
       <div className="grid gap-2" role="radiogroup" aria-label="Chọn job để luyện">
-        <button
+        <button data-button-surface="none"
           type="button"
           role="radio"
           aria-checked={!selectedJobId}
@@ -283,7 +284,7 @@ function RecentJobsCard({ jobs, selectedJobId, onSelect, optBase, optOn, optIdle
           </div>
         </button>
         {selectedFromUrlOnly && (
-          <button type="button" role="radio" aria-checked className={`${optBase} py-3 ${optOn}`}>
+          <button data-button-surface="none" type="button" role="radio" aria-checked className={`${optBase} py-3 ${optOn}`}>
             <div className="flex items-center gap-3">
               <SelectOptionRing selected />
               <span className="text-sm font-semibold text-white">Job bạn vừa chọn ở trang việc làm</span>
@@ -293,7 +294,7 @@ function RecentJobsCard({ jobs, selectedJobId, onSelect, optBase, optOn, optIdle
         {jobs.map((job) => {
           const selected = String(job.id) === selectedJobId;
           return (
-            <button
+            <button data-button-surface="none"
               key={job.id}
               type="button"
               role="radio"
@@ -324,9 +325,9 @@ function RoleSalaryPanel({ roles, roleCategory, onRoleChange, salaryInput, onSal
   const salary = parseSalaryInput(salaryInput);
   const band = role ? salaryBandOf(role.salaryBands, salary) : null;
   const fieldClass =
-    "w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2.5 text-sm text-white focus:border-[#93f72b] focus:outline-none focus:ring-1 focus:ring-[#93f72b] [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:text-[#1a1b23] [html[data-workspace-theme=light]_&]:focus:border-[#8037f4] [html[data-workspace-theme=light]_&]:focus:ring-[#8037f4]";
+    "w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2.5 text-sm text-white focus:border-[#93f72b] focus:outline-none focus:ring-1 focus:ring-[#93f72b] [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:text-[#1a1b23] [html[data-workspace-theme=light]_&]:focus:border-[#8037f4] [html[data-workspace-theme=light]_&]:focus:ring-[#8037f4]";
   return (
-    <div className="space-y-3 rounded-xl border border-white/15 bg-[#1a0f38]/60 p-4 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:shadow-sm">
+    <div className="space-y-3 rounded-xl border border-white/15 bg-white/[0.05] p-4 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:shadow-sm">
       <div>
         <h3 className="flex items-center gap-2 text-sm font-bold text-white [html[data-workspace-theme=light]_&]:text-[#1a1b23]">
           <Briefcase className="h-4 w-4 text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#8037f4]" {...IS} />
@@ -340,17 +341,17 @@ function RoleSalaryPanel({ roles, roleCategory, onRoleChange, salaryInput, onSal
         <p className="text-xs text-amber-300 [html[data-workspace-theme=light]_&]:text-amber-700">Chưa có vị trí nào sẵn sàng cho phỏng vấn AI. Vui lòng quay lại sau.</p>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block space-y-1">
-            <span className="text-xs font-semibold text-slate-300 [html[data-workspace-theme=light]_&]:text-[#5b5772]">Vị trí</span>
-            <select value={roleCategory} onChange={(e) => onRoleChange(e.target.value)} className={fieldClass}>
-              <option value="">Chọn vị trí</option>
-              {roles.map((r) => (
-                <option key={r.key} value={r.key}>
-                  {r.name} (fresher)
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="space-y-1">
+            <label htmlFor="interview-role-select" className="block text-xs font-semibold text-slate-300 [html[data-workspace-theme=light]_&]:text-[#5b5772]">Vị trí</label>
+            <AppSelect
+              id="interview-role-select"
+              size="md"
+              value={roleCategory}
+              onValueChange={onRoleChange}
+              placeholder="Chọn vị trí"
+              options={roles.map((r) => ({ value: r.key, label: `${r.name} (fresher)` }))}
+            />
+          </div>
           <label className="block space-y-1">
             <span className="text-xs font-semibold text-slate-300 [html[data-workspace-theme=light]_&]:text-[#5b5772]">Mức lương mong muốn (triệu đồng/tháng)</span>
             <input
@@ -388,7 +389,7 @@ function RoleSalaryPanel({ roles, roleCategory, onRoleChange, salaryInput, onSal
 function SkillsToAskPanel({ preview, loading }) {
   if (!preview && !loading) return null;
   return (
-    <div className="space-y-3 rounded-xl border border-white/15 bg-[#1a0f38]/60 p-4 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:shadow-sm">
+    <div className="space-y-3 rounded-xl border border-white/15 bg-white/[0.05] p-4 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:shadow-sm">
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="text-sm font-bold text-white [html[data-workspace-theme=light]_&]:text-[#1a1b23]">Kỹ năng sẽ được hỏi</h3>
         {preview && (
@@ -821,7 +822,7 @@ export function Interview() {
   const optBase =
     "group relative w-full rounded-xl border-2 p-4 text-left transition-all duration-200 sm:p-5";
   const optIdle =
-    "cursor-pointer border-white/15 bg-[#1a0f38]/60 hover:border-[#8037f4]/60 hover:bg-[#201344]/80 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:shadow-sm [html[data-workspace-theme=light]_&]:hover:border-[#8037f4]/40 [html[data-workspace-theme=light]_&]:hover:bg-slate-50";
+    "cursor-pointer border-white/20 bg-white/[0.06] hover:border-[#8037f4]/70 hover:bg-white/[0.1] [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:shadow-sm [html[data-workspace-theme=light]_&]:hover:border-[#8037f4]/40 [html[data-workspace-theme=light]_&]:hover:bg-slate-50";
   const optOn =
     "border-[#93f72b] bg-[#93f72b]/10 ring-1 ring-[#93f72b]/50 shadow-[0_4px_16px_rgba(147,247,43,0.18)] [html[data-workspace-theme=light]_&]:border-[#8037f4] [html[data-workspace-theme=light]_&]:bg-[#8037f4]/[0.08] [html[data-workspace-theme=light]_&]:ring-[#8037f4]/30";
 
@@ -905,7 +906,7 @@ export function Interview() {
                     </div>
 
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <button
+                      <button data-button-surface="none"
                         type="button"
                         aria-pressed={option === "A"}
                         onClick={handleSelectAnalyzedCv}
@@ -926,7 +927,7 @@ export function Interview() {
                         </div>
                       </button>
 
-                      <button
+                      <button data-button-surface="none"
                         type="button"
                         aria-pressed={option === "B"}
                         onClick={handleSelectUploadCv}
@@ -948,7 +949,7 @@ export function Interview() {
                     {!latestCV && (
                       <p className="text-xs text-slate-400">
                         Chưa có phân tích CV.{" "}
-                        <button
+                        <button data-button-surface="none"
                           type="button"
                           onClick={() => navigate("/cv-analysis")}
                           className="font-semibold text-[#93f72b] hover:underline"
@@ -976,11 +977,11 @@ export function Interview() {
                     />
 
                     {/* JD optional, giúp câu hỏi sát yêu cầu công ty hơn */}
-                    <div className="overflow-hidden rounded-xl border border-white/15 bg-[#1a0f38]/60 transition-all [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:shadow-sm">
-                      <button
+                    <div className="overflow-hidden rounded-xl border border-white/15 bg-white/[0.05] transition-all [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:shadow-sm">
+                      <button data-button-surface="none"
                         type="button"
                         onClick={() => setJdExpanded(v => !v)}
-                        className="flex w-full items-center gap-2.5 px-4 py-3 text-left transition-colors hover:bg-white/[0.04] [html[data-workspace-theme=light]_&]:hover:bg-slate-50"
+                        className="flex w-full items-center gap-2.5 px-4 py-3 text-left transition-colors hover:bg-white/[0.08] [html[data-workspace-theme=light]_&]:hover:bg-slate-50"
                       >
                         <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded border border-violet-400/40 bg-violet-500/20 text-[11px] font-bold text-[#c084fc] [html[data-workspace-theme=light]_&]:border-violet-300 [html[data-workspace-theme=light]_&]:bg-violet-100 [html[data-workspace-theme=light]_&]:text-violet-700">
                           JD
@@ -1011,11 +1012,11 @@ export function Interview() {
                             onChange={e => { setJdInputText(e.target.value); if (e.target.value.trim()) setJdFile(null); }}
                             placeholder="Dán mô tả công việc (Job Description) vào đây..."
                             rows={5}
-                            className="w-full resize-none rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-sm text-white placeholder:text-slate-400 focus:border-[#93f72b] focus:outline-none focus:ring-1 focus:ring-[#93f72b] [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:text-[#1a1b23] [html[data-workspace-theme=light]_&]:placeholder:text-slate-400 [html[data-workspace-theme=light]_&]:focus:border-[#8037f4] [html[data-workspace-theme=light]_&]:focus:ring-[#8037f4]"
+                            className="w-full resize-none rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-slate-400 focus:border-[#93f72b] focus:outline-none focus:ring-1 focus:ring-[#93f72b] [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:text-[#1a1b23] [html[data-workspace-theme=light]_&]:placeholder:text-slate-400 [html[data-workspace-theme=light]_&]:focus:border-[#8037f4] [html[data-workspace-theme=light]_&]:focus:ring-[#8037f4]"
                           />
                           <div className="flex items-center gap-2">
                             <span className="text-xs text-slate-300 [html[data-workspace-theme=light]_&]:text-[#5b5772]">hoặc</span>
-                            <button
+                            <button data-button-surface="none"
                               type="button"
                               onClick={() => jdFileInputRef.current?.click()}
                               className="flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:bg-white/10 hover:text-white [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:text-[#1a1b23] [html[data-workspace-theme=light]_&]:hover:bg-slate-100"
@@ -1024,7 +1025,7 @@ export function Interview() {
                               {jdFile ? jdFile.name : "Upload file JD (PDF)"}
                             </button>
                             {jdFile && (
-                              <button
+                              <button data-button-surface="none"
                                 type="button"
                                 onClick={() => setJdFile(null)}
                                 className="text-xs text-slate-400 hover:text-rose-400"
@@ -1044,7 +1045,7 @@ export function Interview() {
                       </div>
                     )}
 
-                    <button
+                    <button data-button-surface="none"
                       type="button"
                       onClick={handleContinueToHr}
                       disabled={!canProceedSetup}
@@ -1074,7 +1075,7 @@ export function Interview() {
                         const preview = HR_PREVIEWS[g];
                         const Icon = g === "male" ? Mars : Venus;
                         return (
-                          <button
+                          <button data-button-surface="none"
                             key={g}
                             type="button"
                             aria-pressed={hrGender === g}
@@ -1117,7 +1118,7 @@ export function Interview() {
                           {extractWarning.includes("hết lượt") && (
                             <>
                               {" "}
-                              <button
+                              <button data-button-surface="none"
                                 type="button"
                                 onClick={() => navigate("/pricing")}
                                 className="font-semibold text-[#93f72b] hover:underline"
@@ -1130,7 +1131,7 @@ export function Interview() {
                       </div>
                     )}
 
-                    <button
+                    <button data-button-surface="none"
                       type="button"
                       onClick={handleStart}
                       disabled={!canStart || Boolean(loadingStep)}

@@ -111,13 +111,15 @@ function paidInRange(start, end, fallbackField = "createdAt") {
 }
 
 function emptyBucket() {
-  return { grossCollected: 0, platformRevenue: 0, mentorNet: 0, count: 0 };
+  return { grossCollected: 0, platformRevenue: 0, mentorNet: 0, companyNet: 0, count: 0 };
 }
 
-function addRow(bucket, { gross, fee }) {
+/** Phần còn lại sau phí (`gross − fee`) trả cho mentor, riêng gói luyện công ty trả cho công ty (`companyNet`). */
+function addRow(bucket, { gross, fee }, payee = "mentor") {
   bucket.grossCollected += gross;
   bucket.platformRevenue += fee;
-  bucket.mentorNet += gross - fee;
+  if (payee === "company") bucket.companyNet += gross - fee;
+  else bucket.mentorNet += gross - fee;
   bucket.count += 1;
 }
 
@@ -284,7 +286,7 @@ export async function getRevenueBySource(period) {
     seriesByDay.set(vnDayKey(t), Object.fromEntries(REVENUE_SOURCES.map((s) => [s.key, 0])));
   }
   const record = (source, at, money) => {
-    addRow(buckets[source], money);
+    addRow(buckets[source], money, source === "company_practice" ? "company" : "mentor");
     const day = seriesByDay.get(vnDayKey(at));
     if (day) day[source] += money.gross;
   };
@@ -308,6 +310,7 @@ export async function getRevenueBySource(period) {
     totals.grossCollected += b.grossCollected;
     totals.platformRevenue += b.platformRevenue;
     totals.mentorNet += b.mentorNet;
+    totals.companyNet += b.companyNet;
     totals.count += b.count;
   }
 

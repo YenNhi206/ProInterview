@@ -34,13 +34,15 @@ const toIso = (ddmm) => (ddmm ? ddmm.split("/").reverse().join("-") : "");
  */
 function ScheduleForm({ practiceId, round, onSaved, onCancel }) {
   // Đổi lịch / ứng viên vừa báo không tham gia: điền sẵn lần gửi trước, HR chỉ sửa chỗ cần đổi.
-  const prev = round.status === "proposed" ? { date: round.date, timeSlot: round.timeSlot } : round.lastDecline;
+  // Dời lịch đã chốt: để trống ngày giờ (phải chọn giờ mới) và lý do (bắt buộc, gửi cho ứng viên).
+  const isMove = round.status === "scheduled";
+  const prev = round.status === "proposed" ? { date: round.date, timeSlot: round.timeSlot } : isMove ? null : round.lastDecline;
   const [date, setDate] = useState(toIso(prev?.date || ""));
   const [time, setTime] = useState(prev?.timeSlot || "");
-  const [note, setNote] = useState(round.proposalNote || "");
+  const [note, setNote] = useState(isMove ? "" : round.proposalNote || "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const isChange = round.status === "proposed";
+  const isChange = round.status !== "open";
   /** Giờ ứng viên đã báo không tham gia (backend cũng chặn). */
   const declinedAgain = Boolean(date && time) && (round.declinedSlots ?? []).some((d) => d.date === toDdMm(date) && d.timeSlot === time);
 
@@ -48,12 +50,13 @@ function ScheduleForm({ practiceId, round, onSaved, onCancel }) {
     e.preventDefault();
     if (!date || !time) return setError("Chọn ngày và giờ bắt đầu.");
     if (declinedAgain) return;
+    if (isMove && note.trim().length < 5) return setError("Nhập lý do dời lịch (ít nhất 5 ký tự) để ứng viên biết.");
     setBusy(true);
     setError("");
     const res = await companyPracticeApi.proposeSchedule(practiceId, round.id, { date: toDdMm(date), timeSlot: time, note: note.trim() });
     setBusy(false);
     if (!res.success) return setError(res.error);
-    onSaved(`${isChange ? "Đã đổi" : "Đã gửi"} lịch vòng ${round.order} (${time} ngày ${toDdMm(date)}). Ứng viên nhận thông báo và email để xác nhận.`);
+    onSaved(`${isMove ? "Đã dời" : isChange ? "Đã đổi" : "Đã gửi"} lịch vòng ${round.order} (${time} ngày ${toDdMm(date)}). Ứng viên nhận thông báo và email để xác nhận.`);
   }
 
   return (
@@ -69,14 +72,16 @@ function ScheduleForm({ practiceId, round, onSaved, onCancel }) {
       {declinedAgain && (
         <p className="text-xs font-semibold text-rose-300" role="alert">Ứng viên đã báo không tham gia được {time} ngày {toDdMm(date)}. Chọn ngày hoặc giờ khác.</p>
       )}
-      <label className="block text-xs text-slate-400">Ghi chú cho ứng viên (không bắt buộc)
-        <textarea rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ví dụ: người phỏng vấn, nội dung cần chuẩn bị" className={`${inputCls} mt-1`} />
+      <label className="block text-xs text-slate-400">{isMove ? "Lý do dời lịch (bắt buộc, gửi cho ứng viên)" : "Ghi chú cho ứng viên (không bắt buộc)"}
+        <textarea rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} placeholder={isMove ? "Ví dụ: người phỏng vấn có việc đột xuất" : "Ví dụ: người phỏng vấn, nội dung cần chuẩn bị"} className={`${inputCls} mt-1`} required={isMove} />
       </label>
-      <p className="text-xs text-slate-500">Ứng viên phải xác nhận trước giờ hẹn. Lịch gửi trước ít nhất 24 giờ: không trả lời thì vòng bị huỷ, không hoàn tiền. Lịch gửi sát hơn: không trả lời thì vòng quay về chờ bạn xếp lại.</p>
+      <p className="text-xs text-slate-500">{isMove
+        ? `Lịch ${round.timeSlot} ngày ${round.date} ứng viên đã xác nhận sẽ bị huỷ; ứng viên cần xác nhận lại giờ mới. Ứng viên không kịp trả lời thì vòng quay về chờ bạn xếp lại, không bị huỷ.`
+        : "Ứng viên phải xác nhận trước giờ hẹn. Lịch gửi trước ít nhất 24 giờ: không trả lời thì vòng bị huỷ, không hoàn tiền. Lịch gửi sát hơn: không trả lời thì vòng quay về chờ bạn xếp lại."}</p>
       {error && <p className="text-xs text-rose-300" role="alert">{error}</p>}
       <div className="flex flex-wrap justify-end gap-2">
         {onCancel && <button type="button" className={btn} onClick={onCancel} disabled={busy}>Huỷ</button>}
-        <button type="submit" className={primary} disabled={busy || declinedAgain}>{busy ? <Loader2 className="size-3 animate-spin" /> : <Send className="size-3" />}{isChange ? "Gửi lịch mới" : "Gửi lịch cho ứng viên"}</button>
+        <button type="submit" className={primary} disabled={busy || declinedAgain}>{busy ? <Loader2 className="size-3 animate-spin" /> : <Send className="size-3" />}{isMove ? "Dời lịch" : isChange ? "Gửi lịch mới" : "Gửi lịch cho ứng viên"}</button>
       </div>
     </form>
   );
@@ -307,9 +312,13 @@ export function CompanyPracticeDetail() {
                     onClick={() => navigate(`/company/practices/${practice.id}/rounds/${r.id}/meeting`)}><Video className="size-3" />Vào phòng</button>
                   <button type="button" className={btn} disabled={busy} onClick={() => guestLink(r)}><Link2 className="size-3" />{links[r.id] || r.guestLinkExpiresAt ? "Tạo lại link khách" : "Tạo link khách"}</button>
                   {roundStarted(r) && <button type="button" className={btn} onClick={() => setGrading(grading === r.id ? null : r.id)}><ClipboardCheck className="size-3" />Ghi kết quả</button>}
-                  <button type="button" className={btn} disabled={busy} onClick={() => noShow(r, "company")}><UserX className="size-3" />Công ty vắng</button>
+                  {!roundStarted(r) && <button type="button" className={btn} onClick={() => setScheduling(scheduling === r.id ? null : r.id)}><CalendarClock className="size-3" />Dời lịch</button>}
+                  {roundStarted(r) && <button type="button" className={btn} disabled={busy} onClick={() => noShow(r, "company")}><UserX className="size-3" />Công ty vắng</button>}
                   {candidateNoShowAllowed(r) && <button type="button" className={btn} disabled={busy} onClick={() => noShow(r, "candidate")}><UserX className="size-3" />Ứng viên vắng</button>}
                 </div>
+              )}
+              {r.status === "scheduled" && scheduling === r.id && !roundStarted(r) && (
+                <ScheduleForm practiceId={practice.id} round={r} onSaved={afterSchedule} onCancel={() => setScheduling(null)} />
               )}
               {links[r.id] && (
                 <div className="mt-2 rounded-lg border border-violet-500/30 bg-violet-500/10 p-2 text-xs">

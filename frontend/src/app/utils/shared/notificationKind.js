@@ -14,6 +14,8 @@ export function notificationKind(type = "") {
   if (type === "company_practice_cancelled" || type === "company_practice_round_flagged") return { icon: Presentation, label: "Luyện với doanh nghiệp", tone: "coral" };
   if (type === "company_practice_payout") return { icon: Banknote, label: "Rút tiền", tone: "amber" };
   if (type.startsWith("company_practice")) return { icon: Presentation, label: "Luyện với doanh nghiệp", tone: "teal" };
+  if (type === "company_question_rejected") return { icon: ShieldCheck, label: "Câu hỏi", tone: "coral" };
+  if (type === "company_question_approved") return { icon: ShieldCheck, label: "Câu hỏi", tone: "green" };
   if (type.startsWith("company")) return { icon: Building2, label: "Công ty", tone: "teal" };
   if (type === "rubric_rejected") return { icon: ShieldCheck, label: "Rubric", tone: "coral" };
   if (type.startsWith("rubric")) return { icon: ShieldCheck, label: "Rubric", tone: "green" };

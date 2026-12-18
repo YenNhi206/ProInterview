@@ -24,7 +24,8 @@ import { CVAnalysis, CV_ANALYSIS_DONE_FILTER } from "../models/CVAnalysis.js";
 import { EXCLUDE_LEARNING_PATH_BOOKINGS } from "../utils/learningPathBookingMoney.js";
 import { sessionTypesForHourly } from "../utils/mentorPricing.js";
 import { VISIBLE_OVERALL_SCORE_EXPR, visibleOverallScoreFilter } from "../utils/sessionEvaluation.js";
-import { closePrescreenItem } from "../services/coursePrescreenService.js";
+import { closePrescreenItem, prescreenContentHash, prescreenTarget } from "../services/coursePrescreenService.js";
+import { removeArchivedCourseFromCarts, voidPendingPurchasesForCourse } from "../services/courseArchivePolicy.js";
 import {
   bookingRevenueRow,
   courseRevenueRow,
@@ -1028,7 +1029,7 @@ export const AdminController = {
         { grossCollected: 0, platformRevenue: 0, mentorNet: 0, count: 0 },
       );
 
-      // CP-06: gói luyện công ty thu trọn gói qua Payment `company_practice`; phần `mentorNet` ở đây là phần của công ty.
+      // CP-06: gói luyện công ty thu trọn gói qua Payment `company_practice`; phần sau phí là của công ty (`companyNet`), không cộng vào `mentorNet`.
       const practicePaymentRows = await Payment.find(COMPANY_PRACTICE_PAID_FILTER)
         .select("userId amount refundAmount referenceId referenceModel paidAt createdAt")
         .lean();
@@ -1042,11 +1043,11 @@ export const AdminController = {
         (acc, { gross, fee }) => {
           acc.grossCollected += gross;
           acc.platformRevenue += fee;
-          acc.mentorNet += gross - fee;
+          acc.companyNet += gross - fee;
           acc.count += 1;
           return acc;
         },
-        { grossCollected: 0, platformRevenue: 0, mentorNet: 0, count: 0 },
+        { grossCollected: 0, platformRevenue: 0, mentorNet: 0, companyNet: 0, count: 0 },
       );
 
       const paidCustomerIds = new Set();
@@ -1059,7 +1060,8 @@ export const AdminController = {
       const totals = {
         grossCollected: booking.grossCollected + course.grossCollected + subscription.grossCollected + learningPath.grossCollected + companyPractice.grossCollected,
         platformRevenue: booking.platformRevenue + course.platformRevenue + subscription.platformRevenue + learningPath.platformRevenue + companyPractice.platformRevenue,
-        mentorNet: booking.mentorNet + course.mentorNet + subscription.mentorNet + learningPath.mentorNet + companyPractice.mentorNet,
+        mentorNet: booking.mentorNet + course.mentorNet + subscription.mentorNet + learningPath.mentorNet,
+        companyNet: companyPractice.companyNet,
         paidCustomerCount: paidCustomerIds.size,
       };
 
@@ -1324,9 +1326,31 @@ export const AdminController = {
   approveCourse: async (req, res, next) => {
     try {
       const { id } = req.params;
-      const course = await Course.findById(id);
+      const course = await Course.findById(id).populate({
+        path: "mentorId",
+        select: "userId",
+        populate: { path: "userId", select: "name email" },
+      });
       if (!course) return res.status(404).json({ success: false, error: "Không tìm thấy khóa học" });
-      if (course.status === "pending_update" && course.pendingUpdate) {
+      // Chỉ duyệt khóa mentor đã gửi duyệt: bản nháp chưa gửi, khóa đã gỡ, khóa đang hiển thị không đi qua đây.
+      if (!["pending_review", "pending_update"].includes(course.status)) {
+        return res.status(400).json({
+          success: false,
+          error: "Chỉ duyệt được khóa đang chờ duyệt hoặc bản cập nhật chờ duyệt.",
+        });
+      }
+      // Kiểm duyệt viên duyệt đúng bản đã xem: mentor gửi bản cập nhật mới / sửa khóa đang chờ duyệt trong lúc
+      // kiểm duyệt viên đang đọc thì trước đây bản mới được duyệt luôn. Giao diện gửi `reviewVersion` của bản đang xem.
+      const expectedVersion = typeof req.body?.reviewVersion === "string" ? req.body.reviewVersion.trim() : "";
+      if (expectedVersion && expectedVersion !== courseReviewVersion(course)) {
+        return res.status(409).json({
+          success: false,
+          error: "Mentor vừa thay đổi nội dung khóa học. Vui lòng tải lại trang và xem bản mới trước khi duyệt.",
+        });
+      }
+
+      const wasUpdate = course.status === "pending_update";
+      if (wasUpdate && course.pendingUpdate) {
         const next = course.pendingUpdate;
         course.title = next.title ?? course.title;
         course.description = next.description ?? course.description;
@@ -1345,6 +1369,19 @@ export const AdminController = {
       course.adminReview = { reason: "", reviewedAt: null, reviewedBy: null, lastAction: "" };
       await course.save();
       await closePrescreenItem(course._id, { decision: "approve", moderatorId: req.userId });
+
+      const mentorUserId = course.mentorId?.userId?._id || course.mentorId?.userId;
+      if (mentorUserId) {
+        await Notification.create({
+          userId: mentorUserId,
+          type: "system",
+          title: wasUpdate ? "Bản cập nhật khóa học đã được duyệt" : "Khóa học đã được duyệt",
+          body: wasUpdate
+            ? `Bản cập nhật khóa "${course.title}" đã được duyệt và hiển thị cho học viên.`
+            : `Khóa "${course.title}" đã được duyệt và đang hiển thị trên marketplace.`,
+          metadata: { courseId: course._id, actionUrl: "/mentor/courses" },
+        }).catch((notifErr) => console.error("[Moderator] approveCourse notification:", notifErr));
+      }
       res.json({ success: true, course: serializePendingCourseForAdmin(course) });
     } catch (error) {
       next(error);
@@ -1395,8 +1432,8 @@ export const AdminController = {
           const title = wasUpdate ? "Bản cập nhật khóa học bị từ chối" : "Khóa học bị từ chối";
           const reasonShort = reason.length > 200 ? `${reason.slice(0, 197)}…` : reason;
           const body = wasUpdate
-            ? `Admin không duyệt bản cập nhật "${course.title}". Lý do: ${reasonShort}`
-            : `Admin từ chối khóa "${course.title}". Lý do: ${reasonShort}. Vui lòng chỉnh sửa và gửi duyệt lại.`;
+            ? `Kiểm duyệt viên không duyệt bản cập nhật "${course.title}". Lý do: ${reasonShort}`
+            : `Kiểm duyệt viên từ chối khóa "${course.title}". Lý do: ${reasonShort}. Vui lòng chỉnh sửa và gửi duyệt lại.`;
           await Notification.create({
             userId: mentorUserId,
             type: "feedback",
@@ -1449,6 +1486,11 @@ export const AdminController = {
         lastAction: "archive",
       };
       await course.save();
+      // Gỡ là gỡ ngay: khóa ra khỏi giỏ hàng, đơn đang chờ thanh toán bị hủy (tiền về sau → Admin đối soát),
+      // mục sàng lọc AI của bản cập nhật đang chờ đóng theo. Mentor tự gỡ thì bị chặn khi còn giao dịch chờ.
+      await removeArchivedCourseFromCarts(course._id);
+      const voided = await voidPendingPurchasesForCourse(course);
+      await closePrescreenItem(course._id, { decision: "archive", moderatorId: req.userId, note: reason });
 
       const mentorUserId = course.mentorId?.userId?._id || course.mentorId?.userId;
       if (mentorUserId) {
@@ -1469,7 +1511,7 @@ export const AdminController = {
         }
       }
 
-      res.json({ success: true, course: serializePendingCourseForAdmin(course) });
+      res.json({ success: true, course: serializePendingCourseForAdmin(course), voidedPurchases: voided });
     } catch (error) {
       next(error);
     }
@@ -1847,6 +1889,12 @@ function detectPendingChanges(current, pending) {
 }
 
 /** Khóa học chờ admin — nội dung review + thống kê chương/bài. */
+/** Mã băm nội dung kiểm duyệt viên đang duyệt (bản cập nhật chờ duyệt, hoặc chính khóa) — cùng cách băm của AI-08. */
+function courseReviewVersion(course) {
+  const plain = typeof course?.toObject === "function" ? course.toObject() : course;
+  return prescreenContentHash(prescreenTarget(plain).content);
+}
+
 export function serializePendingCourseForAdmin(course) {
   const doc = serializeCourseForApi(course);
   const isUpdate = doc.status === "pending_update";
@@ -1860,6 +1908,7 @@ export function serializePendingCourseForAdmin(course) {
   return {
     _id: doc._id,
     status: doc.status,
+    reviewVersion: courseReviewVersion(course),
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
     publishedAt: doc.publishedAt,

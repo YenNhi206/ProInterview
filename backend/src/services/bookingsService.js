@@ -21,7 +21,7 @@ import { recordAdminTransferSuccess, recordTransferPending, recordTransferSubmit
 import { EARNINGS_HOLD_DAYS, tryCreditMentorForCompletedBooking, tryCreditMentorForLateCancel } from "./mentorEarningsService.js";
 import { deliverNotification } from "./notificationDeliveryService.js";
 import { runInTransaction } from "../helpers/dbHelper.js";
-import { resolveStoredUploadUrl } from "../utils/resolveStoredUploadUrl.js";
+import { isMeetingCheckInImageUrl, resolveStoredUploadUrl } from "../utils/resolveStoredUploadUrl.js";
 import {
   isBookingAtOrPastStart,
   isBookingInLiveWindow,
@@ -1417,6 +1417,34 @@ export async function listMentorBookings(mentorUserId) {
   };
 }
 
+const ACTIVE_SESSION_STATUSES = ["confirmed", "in_progress"];
+
+/**
+ * Đánh dấu buổi hoàn thành (ghi tiền mentor sau đó) chỉ khi không có báo vắng đang mở.
+ * Kiểm tra báo vắng và đổi trạng thái trong cùng transaction; `openNoShowDispute` cũng ghi vào booking trong
+ * transaction của nó, nên hai thao tác chạy cùng lúc va nhau ở booking: một bên thắng, bên kia chạy lại và thấy kết quả.
+ * Trước đây kiểm tra rồi mới lưu: học viên báo vắng đúng lúc đó thì buổi vẫn "hoàn thành" kèm tranh chấp mở.
+ * Mongo không hỗ trợ transaction (standalone, dev) thì chạy tuần tự như cũ.
+ */
+async function markBookingCompletedUnlessDisputed(bookingId) {
+  const completedAt = new Date();
+  return runInTransaction(async (session) => {
+    const open = await Report.countDocuments({
+      targetType: "booking",
+      targetId: bookingId,
+      reason: "no_show",
+      status: { $in: OPEN_REPORT_STATUSES },
+    }).session(session);
+    if (open > 0) return { ok: false, reason: "disputed" };
+    const res = await Booking.updateOne(
+      { _id: bookingId, status: { $in: ACTIVE_SESSION_STATUSES } },
+      { $set: { status: "completed", completedAt } },
+      { session },
+    );
+    return res.modifiedCount === 1 ? { ok: true, completedAt } : { ok: false, reason: "changed" };
+  });
+}
+
 /** Tự đánh dấu completed nếu đã qua giờ buổi + grace và vẫn confirmed/in_progress. */
 async function maybeAutoCompleteStaleBooking(bookingDoc) {
   if (!bookingDoc) return false;
@@ -1427,11 +1455,10 @@ async function maybeAutoCompleteStaleBooking(bookingDoc) {
   // Trước đây chỉ cần ai đó mở trang buổi sau giờ kết thúc là mentor vắng mặt vẫn được ghi tiền. Không check-in
   // thì để nguyên: `bookingStaleSweepJob` gắn cờ cho Admin, học viên vẫn báo no-show được.
   if (!bookingDoc.mentorCheckInAt) return false;
-  if (await hasOpenNoShowDispute(bookingDoc._id)) return false;
-
+  const marked = await markBookingCompletedUnlessDisputed(bookingDoc._id);
+  if (!marked.ok) return false;
   bookingDoc.status = "completed";
-  bookingDoc.completedAt = new Date();
-  await bookingDoc.save();
+  bookingDoc.completedAt = marked.completedAt;
 
   const credit = await tryCreditMentorForCompletedBooking(bookingDoc._id);
   if (!credit.ok) {
@@ -1816,9 +1843,14 @@ export async function completeMentorBooking(mentorUserId, rawId) {
     };
   }
 
+  const marked = await markBookingCompletedUnlessDisputed(booking._id);
+  if (!marked.ok) {
+    return marked.reason === "disputed"
+      ? { ok: false, status: 409, error: "Học viên đã báo bạn vắng mặt ở buổi này. Admin đang xem xét nên chưa đánh dấu hoàn thành được." }
+      : { ok: false, status: 409, error: "Lịch hẹn vừa đổi trạng thái. Vui lòng tải lại trang." };
+  }
   booking.status = "completed";
-  booking.completedAt = new Date();
-  await booking.save();
+  booking.completedAt = marked.completedAt;
 
   await promoteSessionCaptureToKnowledge(booking, mentor._id, mentorUserId);
 
@@ -2046,6 +2078,10 @@ export async function recordMentorMeetingCheckIn(mentorUserId, rawId, body = {})
   if (!imageUrl) {
     return { ok: false, status: 400, error: "Thiếu ảnh check-in." };
   }
+  // Chỉ nhận ảnh vừa tải qua /api/upload/meeting-checkin: gọi thẳng API kèm link ngoài không tính là check-in.
+  if (!isMeetingCheckInImageUrl(imageUrl)) {
+    return { ok: false, status: 400, error: "Ảnh check-in không hợp lệ. Vui lòng chụp lại bằng webcam trong phòng họp." };
+  }
 
   const booking = await Booking.findOne({ _id: rawId, mentorId: mentor._id });
   if (!booking) return { ok: false, status: 404, error: "Không tìm thấy booking." };
@@ -2197,6 +2233,9 @@ function learningPathCancelNotice(booking) {
     : "Học phí lộ trình đã thanh toán trọn gói nên buổi này không hoàn tiền riêng — bạn đặt lại buổi này trên trang lộ trình.";
 }
 
+/** Trang đặt nhiều buổi hủy các buổi vừa tạo khi buổi sau lỗi (QR chưa hiện) — xem `cancelMyBooking`. */
+const BOOKING_ROLLBACK_WINDOW_MS = 2 * 60 * 1000;
+
 export async function cancelMyBooking(userId, rawId, body) {
   if (!isMongoReady()) return { ok: false, status: 503, error: MONGO_ERR };
   const uid = String(userId).trim();
@@ -2229,6 +2268,37 @@ export async function cancelMyBooking(userId, rawId, body) {
       status: 400,
       error: "Yêu cầu hoàn tiền chỉ được gửi một lần cho mỗi lịch hẹn.",
     };
+  }
+
+  // Đề xuất (ar)/(as) áp cho booking: tiền về sau khi booking đã hủy thì SePay không khớp được (thành `unmatched`,
+  // Admin đối soát tay). Chặn khi học viên đã báo chuyển, hoặc mã CK còn hạn (có thể đã quét QR).
+  // Ngoại lệ `rollback`: trang đặt nhiều buổi tạo lỗi giữa chừng thì hủy các buổi vừa tạo, lúc đó QR chưa hiện.
+  const createdMs = booking.createdAt ? new Date(booking.createdAt).getTime() : 0;
+  const isCheckoutRollback =
+    body?.rollback === true && !booking.transferSubmittedAt && Date.now() - createdMs <= BOOKING_ROLLBACK_WINDOW_MS;
+  if (
+    !isCheckoutRollback &&
+    payStatusNow === "pending" &&
+    booking.paymentRef &&
+    String(booking.paymentMethod || "").toLowerCase() === "transfer"
+  ) {
+    if (booking.transferSubmittedAt) {
+      return {
+        ok: false,
+        status: 409,
+        error: "Bạn đã báo chuyển khoản cho buổi này. Chờ Admin đối soát; nếu chưa chuyển tiền thật, liên hệ hỗ trợ để hủy.",
+      };
+    }
+    if (!isTransferPaymentExpired(booking)) {
+      const until = booking.paymentExpiresAt
+        ? new Date(booking.paymentExpiresAt).toLocaleTimeString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit" })
+        : "";
+      return {
+        ok: false,
+        status: 409,
+        error: `Mã chuyển khoản ${booking.paymentRef} còn hạn${until ? ` tới ${until}` : ""}. Nếu bạn đã chuyển tiền, chờ hệ thống xác nhận; nếu chưa, hủy sau khi mã hết hạn.`,
+      };
+    }
   }
 
   // Buổi đã trả tiền mà đã tới giờ bắt đầu (hoặc đang diễn ra) thì không hủy được nữa. Trước đây hủy được cả
@@ -2505,16 +2575,67 @@ export async function cancelMentorBooking(mentorUserId, rawId, body) {
     };
   }
 
+  // Booking chờ chuyển khoản: học viên đã báo chuyển, hoặc mã CK còn hạn (có thể đã quét QR) → không cho mentor
+  // hủy. Trước đây hủy được, booking thành `failed` và tiền về sau đó không khớp đơn nào (`unmatched`, Admin đối
+  // soát tay) — cùng lỗ hổng đã chặn ở phía học viên (`cancelMyBooking`).
+  if (payStatusBefore === "pending" && String(booking.paymentMethod || "").toLowerCase() === "transfer") {
+    if (booking.transferSubmittedAt) {
+      return {
+        ok: false,
+        status: 409,
+        error: "Học viên đã báo chuyển khoản cho buổi này, đang chờ Admin đối soát. Liên hệ hỗ trợ nếu cần hủy.",
+      };
+    }
+    if (booking.paymentRef && !isTransferPaymentExpired(booking)) {
+      const until = booking.paymentExpiresAt
+        ? new Date(booking.paymentExpiresAt).toLocaleTimeString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit" })
+        : "";
+      return {
+        ok: false,
+        status: 409,
+        error: `Học viên có thể đang chuyển khoản (mã còn hạn${until ? ` tới ${until}` : ""}). Vui lòng hủy sau khi mã hết hạn.`,
+      };
+    }
+  }
+
   const paidBooking = payStatusBefore === "paid";
   const paidTotal = Math.round(Number(booking.totalAmount ?? booking.price ?? 0));
   const isLateCancel =
     hoursUntilStart != null && hoursUntilStart > 0 && hoursUntilStart < MENTOR_CANCEL_MIN_HOURS;
 
+  if (paidBooking && paidTotal > 0 && isLateCancel) {
+    // Kiểm trước khi chuyển trạng thái (bước ghi tiền thật coi `cancelRefundAmountVnd > 0` là đã yêu cầu hoàn).
+    const dry = await applyUserCancellationLedger(booking, 100, { dryRun: true });
+    if (dry.ledger === "refund_already_requested" || Number(booking.cancelRefundAmountVnd || 0) > 0) {
+      return { ok: false, status: 400, error: "Yêu cầu hoàn tiền chỉ được gửi một lần." };
+    }
+  }
+
+  // Chuyển trạng thái có điều kiện trước khi ghi tiền: SePay / Admin xác nhận, hoặc học viên hủy cùng lúc thì chỉ
+  // một bên thắng (trước đây `save()` ghi đè `paid` thành `failed` + `cancelled`).
+  const cancelledAt = new Date();
+  const claimed = await Booking.updateOne(
+    { _id: booking._id, status: booking.status, paymentStatus: booking.paymentStatus },
+    {
+      $set: {
+        status: "cancelled",
+        cancelledBy: "mentor",
+        cancelReason: reason,
+        cancelledAt,
+        mentorCancelResolutionAt: cancelledAt,
+        ...(payStatusBefore === "pending" ? { paymentStatus: "failed" } : {}),
+      },
+    },
+  );
+  if (claimed.modifiedCount !== 1) {
+    return { ok: false, status: 409, error: "Lịch hẹn vừa đổi trạng thái. Vui lòng tải lại trang." };
+  }
+
   booking.status = "cancelled";
   booking.cancelledBy = "mentor";
   booking.cancelReason = reason;
-  booking.cancelledAt = new Date();
-  booking.mentorCancelResolutionAt = new Date();
+  booking.cancelledAt = cancelledAt;
+  booking.mentorCancelResolutionAt = cancelledAt;
 
   if (paidBooking && paidTotal > 0 && isLateCancel) {
     /** <24h: ưu tiên hoàn 100% — không chọn đổi lịch/đổi mentor. */
@@ -2541,7 +2662,14 @@ export async function cancelMentorBooking(mentorUserId, rawId, body) {
     booking.cancelRefundPercent = null;
     booking.cancelRefundAmountVnd = null;
     booking.cancelRetainedAmountVnd = null;
-    if (payStatusBefore === "pending") booking.paymentStatus = "failed";
+    if (payStatusBefore === "pending") {
+      booking.paymentStatus = "failed";
+      // Giao dịch CK chờ (mã đã hết hạn) đóng theo booking, không treo `pending` trên trang tài chính.
+      await Payment.updateMany(
+        { type: "booking", referenceId: booking._id, provider: "transfer", status: "pending" },
+        { $set: { status: "cancelled", failureReason: "mentor_cancelled" } },
+      );
+    }
   }
 
   await booking.save();
@@ -2703,7 +2831,16 @@ async function openNoShowDispute(booking, actorUserId, note = "") {
   if (existing) return { reportId: String(existing._id), idempotent: true };
 
   const checkInAt = booking.mentorCheckInAt ? new Date(booking.mentorCheckInAt).toISOString() : "";
-  const report = await Report.create({
+  // Cùng transaction: ghi vào booking (chỉ khi buổi còn đang diễn ra) rồi tạo báo cáo, để va với
+  // `markBookingCompletedUnlessDisputed` khi mentor hoàn thành buổi đúng lúc này.
+  const report = await runInTransaction(async (session) => {
+    const touched = await Booking.updateOne(
+      { _id: booking._id, status: { $in: ACTIVE_SESSION_STATUSES } },
+      { $set: { updatedAt: new Date() } },
+      { session },
+    );
+    if (touched.matchedCount !== 1) return null;
+    const [row] = await Report.create([{
     reportedBy: actorUserId,
     targetType: "booking",
     targetId: booking._id,
@@ -2717,7 +2854,10 @@ async function openNoShowDispute(booking, actorUserId, note = "") {
       .join("\n")
       .slice(0, 8000),
     evidenceUrls: booking.mentorCheckInImageUrl ? [String(booking.mentorCheckInImageUrl)] : [],
+    }], { session });
+    return row;
   });
+  if (!report) return { conflict: true };
 
   const mentorLean = await Mentor.findById(booking.mentorId).select("userId").lean();
   if (mentorLean?.userId) {
@@ -2789,6 +2929,16 @@ export async function processBookingNoShow(rawId, body = {}, { markedBy = "admin
     if (String(booking.userId) !== uid) {
       return { ok: false, status: 403, error: "Chỉ học viên của buổi hẹn mới được báo no-show." };
     }
+    // Buổi chưa thanh toán / chưa xác nhận thì mentor chưa nhận buổi: trước đây học viên vẫn báo được, buổi thành
+    // `no_show` và mentor bị ghi vi phạm dù không có buổi nào để vắng.
+    const payNow = String(booking.paymentStatus || "").toLowerCase();
+    if (payNow !== "paid" || !["confirmed", "in_progress"].includes(booking.status)) {
+      return {
+        ok: false,
+        status: 409,
+        error: "Chỉ báo mentor vắng mặt cho buổi đã thanh toán và đã được xác nhận.",
+      };
+    }
   }
 
   const note = typeof body?.note === "string" ? body.note.trim().slice(0, 2000) : "";
@@ -2799,6 +2949,13 @@ export async function processBookingNoShow(rawId, body = {}, { markedBy = "admin
   // qua `hasOpenReportBlocking`, chặn tự hoàn thành buổi); Admin xem và tự đánh no-show nếu đúng.
   if (markedBy === "user" && booking.mentorCheckInAt) {
     const dispute = await openNoShowDispute(booking, actorUserId, note);
+    if (dispute.conflict) {
+      return {
+        ok: false,
+        status: 409,
+        error: "Buổi vừa được mentor đánh dấu hoàn thành. Nếu mentor thực sự vắng mặt, vui lòng liên hệ hỗ trợ để Admin xem xét.",
+      };
+    }
     const mentor = await Mentor.findById(booking.mentorId).lean();
     return {
       ok: true,
