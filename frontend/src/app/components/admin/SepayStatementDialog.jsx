@@ -95,30 +95,38 @@ function EventCard({ ev, expected }) {
   );
 }
 
-/** `paymentId` khác rỗng thì mở; `onClose` để đóng. */
-export function SepayStatementDialog({ paymentId, onClose }) {
+/**
+ * Mở khi có `paymentId` (tra theo giao dịch) hoặc `orderRef` (tra theo mã PI, kèm `expectedAmount` để báo lệch).
+ * `onClose` để đóng.
+ */
+export function SepayStatementDialog({ paymentId = "", orderRef = "", expectedAmount = 0, onClose }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!paymentId) return undefined;
+    if (!paymentId && !orderRef) return undefined;
     let cancelled = false;
     setData(null);
+    setError("");
     setLoading(true);
-    tryApi(() => adminApi.getPaymentSepayEvents(paymentId), { fallback: "Không tải được sao kê." }).then((res) => {
+    const call = paymentId ? () => adminApi.getPaymentSepayEvents(paymentId) : () => adminApi.getSepayEventsByRef(orderRef);
+    tryApi(call, { silent: true }).then((res) => {
       if (cancelled) return;
-      setData(res.success ? { payment: res.payment, events: res.events || [] } : null);
+      const payment = res.payment || { providerRef: orderRef, amount: Math.round(Number(expectedAmount) || 0), confirmedVia: "" };
+      setData(res.success ? { payment, events: res.events || [] } : null);
+      setError(res.success ? "" : res.error || "Không tải được sao kê.");
       setLoading(false);
     });
     return () => { cancelled = true; };
-  }, [paymentId]);
+  }, [paymentId, orderRef, expectedAmount]);
 
   const pay = data?.payment;
   const events = data?.events ?? [];
   const adminNote = pay?.confirmedVia === "admin";
 
   return (
-    <Dialog open={Boolean(paymentId)} onOpenChange={(open) => !open && onClose()}>
+    <Dialog open={Boolean(paymentId || orderRef)} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className={DIALOG}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-lg font-extrabold">
@@ -152,14 +160,37 @@ export function SepayStatementDialog({ paymentId, onClose }) {
               <p className={`${BOX} text-sm ${TEXT_MUTED}`}>
                 {adminNote
                   ? "SePay không ghi nhận khoản nào mang mã này. Giao dịch được admin xác nhận tay sau khi đối chiếu sao kê ngân hàng."
-                  : "Chưa có khoản chuyển nào mang mã này về qua SePay."}
+                  : pay.confirmedVia === "sepay"
+                    ? "Giao dịch đã ghi nhận thanh toán nhưng không có bản ghi SePay nào mang mã này (dữ liệu tạo bằng script, hoặc nhận trước khi hệ thống lưu webhook)."
+                    : "Chưa có khoản chuyển nào mang mã này về qua SePay."}
               </p>
             ) : (
               events.map((ev) => <EventCard key={ev.sepayId} ev={ev} expected={pay.amount} />)
             )}
           </div>
+        ) : error ? (
+          <p className="py-4 text-sm font-semibold text-rose-400 [html[data-workspace-theme=light]_&]:text-rose-600">{error}</p>
         ) : null}
       </DialogContent>
     </Dialog>
   );
 }
+
+/** Nút mở sao kê SePay, dùng chung ở các trang xác nhận chuyển khoản. */
+export function SepayStatementButton({ onClick, className = "" }) {
+  return (
+    <button
+      type="button"
+      data-button-surface="none"
+      title="Xem sao kê SePay"
+      aria-label="Xem sao kê SePay"
+      onClick={onClick}
+      className={`inline-flex size-8 shrink-0 items-center justify-center rounded-xl border border-white/10 ${TEXT_MUTED} transition hover:bg-white/5 ${LIGHT}:border-slate-300 ${className}`}
+    >
+      <Landmark size={15} aria-hidden />
+    </button>
+  );
+}
+
+/** Mã có dạng PI… (mã chuyển khoản thật); dữ liệu mẫu hoặc đơn cũ có mã khác thì SePay không có gì để tra. */
+export const isPiOrderRef = (ref) => /^PI[A-Z0-9]{2,}$/i.test(String(ref || "").trim());

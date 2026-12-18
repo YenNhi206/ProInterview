@@ -2,13 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { motion } from "motion/react";
 import { toast } from "sonner";
-import { CheckCircle2, Clock, Copy, Crown, Hourglass, Landmark, ShieldCheck, Tag } from "lucide-react";
+import { CheckCircle2, Clock, Copy, Crown, Hourglass, ShieldCheck, Tag } from "lucide-react";
 import { adminApi } from "../../api/adminApi.js";
 import { tryApi } from "../../utils/shared/apiToast.js";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
 import { getInitials } from "../../utils/auth/auth.js";
 import { StatusPill } from "../../components/admin/AdminStatusPill.jsx";
-import { SepayStatementDialog } from "../../components/admin/SepayStatementDialog.jsx";
+import { SepayStatementButton, SepayStatementDialog } from "../../components/admin/SepayStatementDialog.jsx";
 import { AdminFilterSelect, AdminListFilterBar } from "../../components/admin/AdminListFilters.jsx";
 import {
   AdminPageHeader,
@@ -329,16 +329,7 @@ export function AdminSubscriptionPayments() {
                             <ShieldCheck size={14} aria-hidden /> Đã nhận tiền
                           </button>
                         )}
-                        <button
-                          type="button"
-                          data-button-surface="none"
-                          title="Xem sao kê SePay"
-                          aria-label="Xem sao kê SePay"
-                          onClick={() => setStatementId(row.id)}
-                          className={`inline-flex size-8 items-center justify-center rounded-xl border border-white/10 ${TEXT_MUTED} transition hover:bg-white/5 ${LIGHT}:border-slate-300`}
-                        >
-                          <Landmark size={15} aria-hidden />
-                        </button>
+                        <SepayStatementButton onClick={() => setStatementId(row.id)} />
                       </div>
                     </td>
                   </tr>

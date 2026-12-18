@@ -5,6 +5,7 @@ import { tryApi } from "../../utils/shared/apiToast.js";
 import { adminApi } from "../../api/adminApi.js";
 import { formatTransferConfirmedAt } from "../../utils/admin/adminPaymentUi.js";
 import { AdminSepayOverrideAction } from "../../components/admin/AdminSepayOverrideAction.jsx";
+import { SepayStatementButton, SepayStatementDialog, isPiOrderRef } from "../../components/admin/SepayStatementDialog.jsx";
 import { PaymentStatusPill } from "../../components/admin/AdminStatusPill.jsx";
 import { AdminFilterSelect, AdminListFilterBar } from "../../components/admin/AdminListFilters.jsx";
 import {
@@ -49,6 +50,8 @@ export function AdminCoursePayments() {
   const [searchTerm, setSearchTerm] = useState("");
   const [filter, setFilter] = useState("all");
   const [busyId, setBusyId] = useState("");
+  /** Sao kê SePay theo mã PI của dòng (đơn giỏ hàng dùng mã chung của cả đơn). */
+  const [statement, setStatement] = useState(null);
 
   const confirmEnrollmentOverride = async (row, confirmBody) => {
     const id = row?._id;
@@ -293,7 +296,12 @@ export function AdminCoursePayments() {
                         {r.cartOrderId && <p className="mt-1 text-xs text-slate-500">Đơn {r.cartOrderId.items?.length} khóa · tổng {Number(r.cartOrderId.totalAmount).toLocaleString("vi-VN")}đ</p>}
                       </td>
                       <td className={`${adminTdCell} text-center`}>
-                        <div className="inline-flex justify-center">
+                        <div className="inline-flex items-center justify-center gap-2">
+                          {isPiOrderRef(r.cartOrderId?.orderRef || r.paymentRef) ? (
+                            <SepayStatementButton
+                              onClick={() => setStatement({ ref: r.cartOrderId?.orderRef || r.paymentRef, amount: r.cartOrderId?.totalAmount || amountOf(r) })}
+                            />
+                          ) : null}
                           {st === "pending" ? (
                             <AdminSepayOverrideAction
                               groupCount={r.cartOrderId?.items?.length || 1}
@@ -315,6 +323,7 @@ export function AdminCoursePayments() {
           </table>
         </div>
       </div>
+      <SepayStatementDialog orderRef={statement?.ref || ""} expectedAmount={statement?.amount || 0} onClose={() => setStatement(null)} />
     </div>
   );
 }

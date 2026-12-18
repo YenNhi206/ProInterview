@@ -104,6 +104,12 @@ adminRouter.get("/payments/:id/sepay-events", asyncHandler(async (req, res) => {
   if (!result.ok) return res.status(result.status).json({ success: false, error: result.error });
   res.json({ success: true, payment: result.payment, events: result.events });
 }));
+adminRouter.get("/sepay-events", asyncHandler(async (req, res) => {
+  const { listSepayEventsByRef } = await import("../services/adminSepayEventsService.js");
+  const result = await listSepayEventsByRef(req.query.ref);
+  if (!result.ok) return res.status(result.status).json({ success: false, error: result.error });
+  res.json({ success: true, events: result.events });
+}));
 adminRouter.patch(
   "/payments/:id/confirm-subscription-transfer",
   asyncHandler(AdminController.confirmSubscriptionTransferPayment),

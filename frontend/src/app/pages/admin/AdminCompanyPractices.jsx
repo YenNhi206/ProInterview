@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertTriangle, Ban, CheckCircle2, Loader2, Presentation, RotateCcw, Undo2, X } from "lucide-react";
+import { AlertTriangle, Ban, CheckCircle2, Landmark, Loader2, Presentation, RotateCcw, Undo2, X } from "lucide-react";
 import { adminPracticeApi } from "../../api/companyPracticesApi.js";
 import { PRACTICE_STATUS, ROUND_OUTCOME, ROUND_STATUS } from "../../utils/practice/practiceView.js";
 import { RoundHistory } from "../../components/practice/RoundHistory.jsx";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
 import { RefreshIconButton } from "../../components/shared/RefreshIconButton.jsx";
+import { SepayStatementDialog } from "../../components/admin/SepayStatementDialog.jsx";
 
 /**
  * CP-14 (A-06): Admin quản lý gói luyện công ty.
@@ -67,6 +68,7 @@ export function AdminCompanyPractices() {
   const requestRef = useRef(0);
   const [notice, setNotice] = useState("");
   const [dialog, setDialog] = useState(null);
+  const [statementId, setStatementId] = useState("");
 
   const load = useCallback(async () => {
     const requestId = ++requestRef.current;
@@ -186,6 +188,7 @@ export function AdminCompanyPractices() {
                 {tab === "pending" && row.status === "submitted" && <button type="button" className={primary} onClick={() => confirmNormal(row)}><CheckCircle2 className="size-3" />Xác nhận đã nhận</button>}
                 {(tab === "pending" || tab === "expired") && <button type="button" className={btn} onClick={() => confirmTransfer(row, true)}>Xác nhận ngoại lệ</button>}
                 {tab === "refund" && row.status === "refund_pending" && <button type="button" className={primary} onClick={() => confirmRefund(row)}><Undo2 className="size-3" />Đã chuyển khoản hoàn</button>}
+                <button type="button" className={btn} onClick={() => setStatementId(row.paymentId)}><Landmark className="size-3" />Sao kê SePay</button>
               </div>
             </li>
           ))}
@@ -229,6 +232,7 @@ export function AdminCompanyPractices() {
       )}
 
       {dialog && <ActionDialog {...dialog} onClose={() => setDialog(null)} />}
+      <SepayStatementDialog paymentId={statementId} onClose={() => setStatementId("")} />
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import { tryApi } from "../../utils/shared/apiToast.js";
 import { adminApi } from "../../api/adminApi.js";
 import { AdminSepayOverrideAction } from "../../components/admin/AdminSepayOverrideAction.jsx";
+import { SepayStatementButton, SepayStatementDialog } from "../../components/admin/SepayStatementDialog.jsx";
 import { StatusPill } from "../../components/admin/AdminStatusPill.jsx";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
 import { ACTION_BTN } from "../../utils/shared/actionButtons.js";
@@ -53,6 +54,7 @@ export function AdminLearningPathPayments() {
   const [stats, setStats] = useState({ paidCount: 0, paidTotalAmount: 0, pendingCount: 0, submittedCount: 0 });
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState("");
+  const [statementId, setStatementId] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   // LP-15: hộp hủy lộ trình / xác nhận đã hoàn tiền đang mở cho dòng nào
   const [cancelRow, setCancelRow] = useState(null);
@@ -240,9 +242,12 @@ export function AdminLearningPathPayments() {
                         <p className="truncate text-xs text-slate-500">Phiên bản lộ trình v{row.learningPath?.version ?? 1}</p>
                       </td>
                       <td className={`${tdCell} min-w-0`}>
-                        <p className="font-mono text-xs font-semibold text-violet-700" title={row.orderRef}>
-                          {row.orderRef || "—"}
-                        </p>
+                        <div className="flex items-center gap-2">
+                          <p className="font-mono text-xs font-semibold text-violet-700" title={row.orderRef}>
+                            {row.orderRef || "—"}
+                          </p>
+                          <SepayStatementButton className="size-7" onClick={() => setStatementId(row.paymentId)} />
+                        </div>
                         <div className="mt-1.5">
                           <StatusPill icon={pill.icon} label={pill.label} toneClass={pill.tone} />
                         </div>
@@ -330,6 +335,8 @@ export function AdminLearningPathPayments() {
           </table>
         </div>
       </div>
+
+      <SepayStatementDialog paymentId={statementId} onClose={() => setStatementId("")} />
 
       {cancelRow && (
         <CancelLearningPathDialog

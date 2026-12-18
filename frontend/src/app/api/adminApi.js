@@ -98,6 +98,8 @@ export const adminApi = {
       body: JSON.stringify(body ?? {}),
     }),
   /** A-04: sao kê SePay của một Payment (đã khớp hoặc cùng mã PI). */
+  /** A-04: sao kê SePay theo mã PI (trang không có Payment theo dòng, vd. ghi danh khóa học). */
+  getSepayEventsByRef: (ref) => authedFetch(`/api/admin/sepay-events?ref=${encodeURIComponent(ref)}`),
   getPaymentSepayEvents: (paymentId) => authedFetch(`/api/admin/payments/${encodeURIComponent(paymentId)}/sepay-events`),
   /** A-04: chuyển khoản gói Pro/Elite — status: pending | expired | paid. */
   getSubscriptionTransfers: (status = "pending") =>

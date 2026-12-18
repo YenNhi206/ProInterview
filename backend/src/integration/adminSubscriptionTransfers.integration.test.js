@@ -49,7 +49,7 @@ async function startTransfer(user, planKey = "starter_pro", billing = "monthly")
   const res = await fetch(`${http.baseUrl}/api/payments/subscription/transfer-pending`, {
     method: "POST",
     headers: headers(user._id),
-    body: JSON.stringify({ planKey, billing, orderNum: `PI-SUB-${Date.now()}-${seq}` }),
+    body: JSON.stringify({ planKey, billing, orderNum: `PI${String(Date.now() % 1e8).padStart(8, "0")}${String(seq).padStart(2, "0")}` }),
   });
   const body = await res.json();
   assert.ok(res.ok, JSON.stringify(body));
@@ -155,5 +155,12 @@ describe("A-04: admin xác nhận chuyển khoản gói Pro/Elite", () => {
 
     const forbidden = await fetch(`${http.baseUrl}/api/admin/payments/${paymentId}/sepay-events`, { headers: headers(buyer._id) });
     assert.equal(forbidden.status, 403);
+
+    // Tra theo mã PI (trang ghi danh khóa học): cùng hai khoản, mã viết thường vẫn khớp.
+    const byRef = await fetch(`${http.baseUrl}/api/admin/sepay-events?ref=${pay.providerRef.toLowerCase()}`, { headers: headers(admin._id) });
+    assert.equal(byRef.status, 200);
+    assert.deepEqual((await byRef.json()).events.map((e) => e.status), ["unmatched", "processed"]);
+    const badRef = await fetch(`${http.baseUrl}/api/admin/sepay-events?ref=${encodeURIComponent(".*")}`, { headers: headers(admin._id) });
+    assert.equal(badRef.status, 400);
   });
 });

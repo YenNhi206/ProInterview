@@ -6,6 +6,7 @@
  * (`accumulated`) và chỉ để lộ 4 số cuối tài khoản nhận.
  */
 import mongoose from "mongoose";
+import { normalizePiOrderRef } from "../utils/orderRef.js";
 
 const escapeRegex = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -45,7 +46,8 @@ export async function listSepayEventsForPayment(paymentId) {
 
   const or = [{ entityId: String(pay._id) }];
   const ref = String(pay.providerRef || "").trim();
-  if (/^PI/i.test(ref)) or.push({ orderRef: { $regex: `^${escapeRegex(ref)}$`, $options: "i" } });
+  const piRef = normalizePiOrderRef(ref);
+  if (/^PI/i.test(piRef)) or.push({ orderRef: { $regex: `^${escapeRegex(piRef)}$`, $options: "i" } });
   const events = await SepayWebhookEvent.find({ $or: or }).sort({ createdAt: 1, _id: 1 }).limit(50).lean();
 
   const pr = pay.providerResponse && typeof pay.providerResponse === "object" ? pay.providerResponse : {};
@@ -62,4 +64,19 @@ export async function listSepayEventsForPayment(paymentId) {
     },
     events: events.map(serializeSepayEvent),
   };
+}
+
+/**
+ * Sao kê theo mã PI (`GET /api/admin/sepay-events?ref=`), cho trang không có sẵn Payment theo dòng
+ * (ghi danh khóa học, đơn giỏ hàng nhiều khóa chung một mã).
+ */
+export async function listSepayEventsByRef(rawRef) {
+  const ref = normalizePiOrderRef(String(rawRef ?? "").trim().slice(0, 80));
+  if (!/^PI[A-Z0-9]{2,40}$/i.test(ref)) return { ok: false, status: 400, error: "Mã chuyển khoản không hợp lệ." };
+  const SepayWebhookEvent = mongoose.model("SepayWebhookEvent");
+  const events = await SepayWebhookEvent.find({ orderRef: { $regex: `^${escapeRegex(ref)}$`, $options: "i" } })
+    .sort({ createdAt: 1, _id: 1 })
+    .limit(50)
+    .lean();
+  return { ok: true, events: events.map(serializeSepayEvent) };
 }
