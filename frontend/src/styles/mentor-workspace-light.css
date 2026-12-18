@@ -2232,7 +2232,7 @@
    box-shadow: 0 4px 20px -2px rgba(128, 55, 244, 0.06), 0 1px 3px rgba(0, 0, 0, 0.03) !important;
  }
 
- :root[data-workspace-theme="light"] .cv-hub-demo-stack>div:not(.liquid-glass-strong) {
+ :root[data-workspace-theme="light"] .cv-hub-demo-stack>div:not(.liquid-glass-strong, .cv-hub-match) {
    background: transparent !important;
    border: none !important;
    box-shadow: none !important;
@@ -2242,7 +2242,7 @@
    color: #1a1b23 !important;
  }
 
- :root[data-workspace-theme="light"] .cv-hub-demo-stack p {
+ :root[data-workspace-theme="light"] .cv-hub-demo-stack p:not(.cv-hub-match p) {
    color: #5b5772 !important;
  }
 
