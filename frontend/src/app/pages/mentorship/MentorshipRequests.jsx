@@ -1757,13 +1757,7 @@ export function MentorshipRequests() {
                       <div className="mb-4 flex items-center justify-between gap-3">
                         {kindOf(row) === "session" ? (
                         <span
-                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${
-                            isMock
-                              ? "bg-[#93f72b] text-[#142000]"
-                              : isCv
-                              ? "bg-[#8037f4] text-white"
-                              : "bg-white text-[#1e1b2e] [html[data-workspace-theme=light]_&]:bg-[#1e1b2e] [html[data-workspace-theme=light]_&]:text-white"
-                          }`}
+                          className={`mr-type-badge mr-type-badge--${isMock ? "mock" : isCv ? "cv" : "career"} inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold`}
                         >
                           {isMock ? (
                             <Users size={12} />

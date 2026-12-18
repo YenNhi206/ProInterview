@@ -433,3 +433,12 @@
   border-color: #8037f4;
   color: #ffffff;
 }
+
+/* Nhãn hình thức hỗ trợ trên thẻ nhu cầu: màu đặc, không để quy tắc chung của giao diện sáng đổi màu nền/chữ. */
+.mr-type-badge.mr-type-badge--mock { background: #93f72b; color: #142000; }
+.mr-type-badge.mr-type-badge--cv { background: #8037f4; color: #ffffff; }
+.mr-type-badge.mr-type-badge--career { background: #ffffff; color: #1e1b2e; }
+:root[data-workspace-theme="light"] .mr-type-badge.mr-type-badge--mock { background: #93f72b; color: #142000; }
+:root[data-workspace-theme="light"] .mr-type-badge.mr-type-badge--cv { background: #8037f4; color: #ffffff; }
+:root[data-workspace-theme="light"] .mr-type-badge.mr-type-badge--career { background: #1e1b2e; color: #ffffff; }
+.mr-type-badge svg { color: currentColor; }
