@@ -4,10 +4,13 @@ import { adminApi } from "../../api/adminApi.js";
 import { tryApi } from "../../utils/shared/apiToast.js";
 import { formatDurationMs, labelAction, labelRoute } from "../../utils/analytics/analyticsLabels.js";
 
+const TIMELINE_PREVIEW = 8;
+
 /** Hành trình thật của user (sự kiện tracking trong 30 ngày). N-09: không bù sự kiện mẫu. */
 export function UserJourneyPanel({ userId }) {
   const [journey, setJourney] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [showAll, setShowAll] = useState(false);
 
   const load = useCallback(async () => {
     if (!userId) return;
@@ -37,7 +40,8 @@ export function UserJourneyPanel({ userId }) {
   }
 
   const events = journey.events || [];
-  const topRoutes = journey.topRoutes || [];
+  const topRoutes = (journey.topRoutes || []).slice(0, 5);
+  const shownEvents = showAll ? events : events.slice(0, TIMELINE_PREVIEW);
 
   return (
     <div className="space-y-6">
@@ -84,7 +88,7 @@ export function UserJourneyPanel({ userId }) {
         <div>
           <p className="mb-3 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-slate-500">
             <Clock className="size-3.5" />
-            Trang ở lâu nhất (30 ngày)
+            5 trang ở lâu nhất
           </p>
           <div className="overflow-hidden rounded-xl border border-slate-200">
             <table className="w-full text-left text-sm">
@@ -120,7 +124,7 @@ export function UserJourneyPanel({ userId }) {
           <p className="text-sm text-slate-500">Chưa có sự kiện trong 30 ngày qua.</p>
         ) : (
           <ol className="relative space-y-0 border-l-2 border-violet-100 pl-4">
-            {events.map((ev) => (
+            {shownEvents.map((ev) => (
               <li key={ev._id} className="relative pb-4 last:pb-0">
                 <span className="absolute -left-[9px] top-1.5 size-3 rounded-full border-2 border-white bg-violet-400" />
                 <p className="text-xs text-slate-500">{new Date(ev.createdAt).toLocaleString("vi-VN")}</p>
@@ -143,6 +147,15 @@ export function UserJourneyPanel({ userId }) {
             ))}
           </ol>
         )}
+        {events.length > TIMELINE_PREVIEW ? (
+          <button
+            type="button"
+            onClick={() => setShowAll((v) => !v)}
+            className="mt-3 text-xs font-bold text-violet-600 hover:text-violet-800"
+          >
+            {showAll ? "Thu gọn" : `Xem thêm ${events.length - TIMELINE_PREVIEW} sự kiện`}
+          </button>
+        ) : null}
       </div>
 
       <button

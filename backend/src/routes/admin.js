@@ -15,6 +15,7 @@ import { adminConfirmCompanyPracticeTransfer, listCompanyPracticeTransfersForAdm
 import * as practiceAdmin from "../services/companyPracticeAdminService.js";
 import { cancelLearningPathByAdmin, confirmLearningPathRefund, previewLearningPathCancel } from "../services/learningPathCancelService.js";
 import { getRevenueBySource, resolveRevenuePeriod } from "../services/revenueAnalyticsService.js";
+import { listAdminTransactions } from "../services/adminTransactionsService.js";
 import { getSystemSettings, systemSettingsSchema, updateSystemSettings } from "../services/systemSettingsService.js";
 
 export const adminRouter = Router();
@@ -152,6 +153,8 @@ adminRouter.post("/learning-paths/:id/cancel", asyncHandler(async (req, res) =>
 adminRouter.patch("/payments/:id/confirm-learning-path-refund", asyncHandler(async (req, res) =>
   sendResult(res, await confirmLearningPathRefund(req.params.id, { adminUserId: req.userId, transferRef: req.body?.transferRef }))));
 adminRouter.patch("/bookings/:id/status", asyncHandler(AdminController.updateBookingStatus));
+// A-01: sổ giao dịch thống nhất (tiền vào từ Payment, tiền ra từ PayoutRequest).
+adminRouter.get("/transactions", asyncHandler(async (req, res) => res.json({ success: true, ...(await listAdminTransactions(req.query)) })));
 adminRouter.get("/payouts", asyncHandler(AdminController.getPayoutRequests));
 adminRouter.patch("/payouts/:id/approve", asyncHandler(AdminAccountController.approve));
 adminRouter.patch("/payouts/:id/mark-paid", asyncHandler(AdminAccountController.paid));

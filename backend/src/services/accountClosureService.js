@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { User, Mentor, Booking, Enrollment, Payment, Course, PayoutRequest, CartOrder, Cart } from "../models/index.js";
+import { User, Mentor, Booking, Enrollment, Payment, Course, PayoutRequest, CartOrder, Cart, LearningPath } from "../models/index.js";
 import { expireCartOrder } from "./cartService.js";
 import { expireEnrollmentTransferIfNeeded, expireBookingTransferIfNeeded } from "./transferPaymentExpiryService.js";
 
@@ -23,12 +23,14 @@ export async function getAccountImpact(userId) {
   const mentor = await Mentor.findOne({ userId }).select("finance status").lean();
   const courses = mentor ? await Course.find({ mentorId: mentor._id }).distinct("_id") : [];
   const now = new Date();
-  const [bookings, enrollments, payments, cartOrders] = await Promise.all([
+  const [bookings, enrollments, payments, cartOrders, learningPaths] = await Promise.all([
     Booking.countDocuments({ userId, status: { $in: active }, paymentStatus: { $in: ["paid", "refund_pending"] } }),
     Enrollment.countDocuments({ userId, paymentStatus: "paid" }),
     Payment.countDocuments({ userId, $or: [{ status: { $in: ["held_inactive_account", "refund_pending"] } },
       { status: "pending", $or: [{ paymentExpiresAt: { $gt: now } }, { paymentExpiresAt: null }] }] }),
     CartOrder.countDocuments({ userId, active: true, $or: [{ status: "paid" }, { paymentExpiresAt: { $gt: now } }] }),
+    // Chỉ để admin đọc khi khóa tài khoản (không chặn đóng tài khoản ở đây).
+    LearningPath.countDocuments({ candidateId: userId, status: { $in: ["active", "pending_payment"] } }),
   ]);
   const checks = { bookings: bookings === 0, payments: payments === 0, cart: cartOrders === 0,
     plan: !(user.plan !== "free" && user.planExpiresAt && new Date(user.planExpiresAt) > now) };
@@ -66,7 +68,7 @@ export async function getAccountImpact(userId) {
         maskedNumber: `••••${String(f.bankAccount.accountNumber || "").slice(-4)}` } : null };
   }
   return { user: { ...user, id: String(user._id) }, mentor: mentorImpact,
-    asStudent: { unusedPaidBookings: bookings, activeEnrollments: enrollments, heldPayments: payments, cartOrders,
+    asStudent: { unusedPaidBookings: bookings, activeEnrollments: enrollments, heldPayments: payments, cartOrders, activeLearningPaths: learningPaths,
       plan: user.plan, planExpiresAt: user.planExpiresAt }, closeChecks: checks,
     canClose: Object.values(checks).every(Boolean),
     blockers: Object.entries(checks).filter(([, ok]) => !ok).map(([code]) => ({ code, message: messages[code] })) };

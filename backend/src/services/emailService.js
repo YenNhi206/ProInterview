@@ -723,3 +723,38 @@ export async function sendPracticeRoundResponseEmail(
   });
   return sendPracticeMail("sendPracticeRoundResponseEmail", mailOptions);
 }
+
+/**
+ * Admin mời Company Moderator (CO-02): gửi liên kết nhận lời mời tới HR.
+ * Liên kết chứa mã một lần (chỉ lưu hash), nên không gửi lại được bản cũ: muốn gửi lại thì tạo lời mời mới.
+ */
+export async function sendCompanyInviteEmail(to, { companyName, inviteUrl, expiresAt }) {
+  if (!to) return { ok: false, error: "Thiếu email người nhận." };
+  if (!isMailConfigured()) return { ok: false, error: "Máy chủ chưa cấu hình gửi email (MAIL_USER / MAIL_PASS)." };
+  const company = companyName || "doanh nghiệp";
+  const expiry = expiresAt ? new Date(expiresAt).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) : "";
+  const mailOptions = createBrandedMailOptions({
+    to,
+    subject: `[ProInterview] Lời mời quản lý tuyển dụng cho ${company}`,
+    preheader: `Tạo tài khoản HR của ${company} trên ProInterview${expiry ? ` trước ngày ${expiry}` : ""}.`,
+    eyebrow: "Lời mời doanh nghiệp",
+    title: `HR của ${company}`,
+    bodyHtml: `
+        <p style="margin: 0 0 16px;">Xin chào,</p>
+        <p style="margin: 0 0 12px; color: ${BRAND.textMuted};">
+          Quản trị viên ProInterview mời bạn làm người phụ trách (Company Moderator) của
+          <strong style="color: ${BRAND.text};">${escapeHtml(company)}</strong>. Với tài khoản này, bạn soạn bộ câu hỏi phỏng vấn,
+          khung đánh giá (rubric), đăng tin tuyển dụng và xem hồ sơ ứng viên.
+        </p>
+        <p style="margin: 16px 0 0; padding: 12px 14px; border-radius: 12px; background: rgba(128,55,244,0.06); border: 1px solid rgba(128,55,244,0.14); font-size: 13px; color: ${BRAND.textMuted};">
+          Nhấn nút bên dưới để đặt tên, mật khẩu và đồng ý điều khoản sử dụng.${
+            expiry ? ` Liên kết dùng được một lần, hết hạn ngày <strong style="color: ${BRAND.text};">${escapeHtml(expiry)}</strong>.` : ""
+          }
+        </p>`,
+    ctaLabel: "Nhận lời mời",
+    ctaUrl: inviteUrl,
+    fallbackUrl: inviteUrl,
+    footerNote: "Nếu bạn không phải người phụ trách tuyển dụng của công ty này, hãy bỏ qua email này.",
+  });
+  return sendPracticeMail("sendCompanyInviteEmail", mailOptions);
+}
