@@ -2981,3 +2981,30 @@
 :root[data-workspace-theme="light"] .notification-trigger .notification-trigger-count.notification-trigger-count {
   color: #ffffff !important;
 }
+
+/* Trang kết quả phân tích CV (`CVAnalysisResultContent`, `.cv-result-page`): chữ viết thẳng mã màu nhạt cho nền tối. */
+:root[data-workspace-theme="light"] .cv-result-page :is([class*="text-[#eee8f7]"]) {
+  color: var(--mw-text);
+}
+:root[data-workspace-theme="light"] .cv-result-page :is([class*="text-[#d1c8df]"], [class*="text-[#c6bbd7]"], [class*="text-[#bfb5cf]"], [class*="text-[#d1c5e0]"], [class*="text-[#b4a7c9]"]) {
+  color: var(--mw-muted);
+}
+:root[data-workspace-theme="light"] .cv-result-page :is([class*="text-[#cdb8f1]"], [class*="text-[#c5aff0]"], [class*="text-[#c8a5ff]"]) {
+  color: #6d28d9;
+}
+:root[data-workspace-theme="light"] .cv-result-page [class*="text-[#ffb087]"] {
+  color: #c2410c;
+}
+:root[data-workspace-theme="light"] .cv-result-page .cv-result-tier[class~="bg-[#93f72b]"] {
+  color: #142000;
+}
+:root[data-workspace-theme="light"] .cv-result-page .cv-result-takeaway {
+  border-color: #c4b0f5;
+}
+
+/* Dải "Đã hết lượt" trang phân tích CV: nút "Xem gói" nền đen chữ vàng ở cả hai chế độ. */
+:root[data-workspace-theme="light"] .cv-quota-cta {
+  background-color: #1f1400;
+  color: #fbbf24;
+}
+

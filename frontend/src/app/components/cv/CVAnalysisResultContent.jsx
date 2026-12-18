@@ -331,7 +331,7 @@ export function CVAnalysisResultContent({
   const strokeDash = (displayScore / 100) * 263.89;
 
   return (
-    <div className="flex flex-col gap-6 pb-16 w-full animate-in fade-in duration-500">
+    <div className="cv-result-page flex flex-col gap-6 pb-16 w-full animate-in fade-in duration-500">
       {/* ─── Top Bar: Navigation & Action CTAs ─────────────────────────── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10 animate-in fade-in slide-in-from-top-2 duration-500">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-3">
@@ -392,7 +392,7 @@ export function CVAnalysisResultContent({
               <span className={`text-7xl font-bold leading-none tracking-tight sm:text-8xl ${scoreTier === "high" ? "text-[#93f72b]" : scoreTier === "mid" ? "text-[#c8a5ff]" : "text-[#ffb087]"}`}>{displayScore}</span>
               <span className="text-xl font-medium text-[#d1c5e0]">/100</span>
             </p>
-            <p className={`mt-4 inline-flex rounded-lg border px-3 py-1.5 text-sm font-semibold ${scoreTier === "high" ? "border-[#93f72b]/25 bg-[#93f72b]/10 text-[#93f72b]" : scoreTier === "mid" ? "border-[#c8a5ff]/25 bg-[#c8a5ff]/10 text-[#d5baff]" : "border-[#ffb087]/25 bg-[#ffb087]/10 text-[#ffbd9c]"}`}>{scoreTier === "high" ? "Phù hợp cao" : scoreTier === "mid" ? "Phù hợp một phần" : "Mức phù hợp còn thấp"}</p>
+            <p className={`cv-result-tier mt-4 inline-flex rounded-lg px-3 py-1.5 text-sm font-bold ${scoreTier === "high" ? "bg-[#93f72b] text-[#142000]" : scoreTier === "mid" ? "bg-[#8037f4] text-white" : "bg-[#fbbf24] text-[#1f1400]"}`}>{scoreTier === "high" ? "Phù hợp cao" : scoreTier === "mid" ? "Phù hợp một phần" : "Mức phù hợp còn thấp"}</p>
             <p className="mt-4 text-xs leading-relaxed text-[#b4a7c9]">Điểm thể hiện độ khớp với yêu cầu đã chọn, không đánh giá toàn bộ năng lực của bạn.</p>
           </div>
           <div className="min-w-0">
@@ -644,13 +644,13 @@ export function CVAnalysisResultContent({
 
                           {/* Core Action Callout (Điểm cốt lõi ứng viên cần làm) */}
                           {parsedReason.takeaway && (
-                            <div className="mt-3 p-3 rounded-xl bg-gradient-to-r from-violet-500/15 via-indigo-500/10 to-transparent border-l-2 border-violet-400 flex items-start gap-2.5">
-                              <Sparkles className="w-4 h-4 text-violet-400 shrink-0 mt-0.5" />
+                            <div className="cv-result-takeaway mt-3 flex items-start gap-2.5 rounded-xl border border-[#8037f4]/50 p-3">
+                              <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#c5aff0]" />
                               <div className="min-w-0 flex-1">
-                                <span className="text-[10px] font-extrabold uppercase tracking-wider text-violet-300 block mb-0.5">
+                                <span className="mb-0.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#c5aff0]">
                                   Gợi ý đưa vào CV
                                 </span>
-                                <p className="text-xs text-slate-100 font-medium leading-relaxed">
+                                <p className="text-xs font-medium leading-relaxed text-white">
                                   {parsedReason.takeaway}
                                 </p>
                               </div>
@@ -1121,7 +1121,7 @@ export function CVAnalysisResultContent({
             <button data-button-surface="none" type="button" onClick={() => navigate(path)}
               className={primary
                 ? "cv-analyze-cta mt-auto inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition-all"
-                : "mt-auto inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#b799dc] bg-[#2b213b] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#382b4b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#b799dc]"}
+                : "mt-auto inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#8037f4] px-5 py-3 text-sm font-semibold text-white transition-[filter] hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#8037f4]"}
             >
               {label}<ArrowUpRight className="h-4 w-4" aria-hidden />
             </button>
