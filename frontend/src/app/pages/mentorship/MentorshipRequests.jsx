@@ -529,7 +529,7 @@ export function MentorshipRequests() {
         <form className="mr-form mr-panel mr-new-form" onSubmit={submitNew} key={jobPost?.id || "no-job"}>
           <fieldset className="mr-kind-picker">
             <legend>
-              <span className="mr-step mr-step--lime" aria-hidden>1</span>
+              <span className="mr-step" aria-hidden>1</span>
               Bạn cần gì từ mentor? <small>Chọn một</small>
             </legend>
             <input type="hidden" name="requestKind" value={requestKind} />
@@ -576,7 +576,7 @@ export function MentorshipRequests() {
             </p>
           ) : null}
           <p className="mr-step-heading">
-            <span className="mr-step mr-step--violet" aria-hidden>2</span>
+            <span className="mr-step" aria-hidden>2</span>
             Thông tin nhu cầu
           </p>
           <div className={requestKind === "session" ? "mr-form-grid" : "mr-form-single"}>
@@ -638,7 +638,7 @@ export function MentorshipRequests() {
 
           <div className="mr-document-section-heading">
             <h2 className="mr-step-heading text-base font-bold text-white sm:text-lg [html[data-workspace-theme=light]_&]:text-[#1e1b2e]">
-              <span className="mr-step mr-step--lime" aria-hidden>3</span>
+              <span className="mr-step" aria-hidden>3</span>
               CV & JD mục tiêu
             </h2>
             <span className="inline-flex items-center gap-1.5 text-xs text-slate-400 [html[data-workspace-theme=light]_&]:text-[#5b5772]">
