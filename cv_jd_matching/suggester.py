@@ -338,6 +338,7 @@ def extract_bullets_from_text(cv_text: str) -> list[dict]:
     """
     bullets = []
     current_section = "Experience"
+    prev_was_bullet = False
 
     section_keywords = {
         "experience": "Experience",
@@ -365,9 +366,20 @@ def extract_bullets_from_text(cv_text: str) -> list[dict]:
             or (len(line_stripped) > 20 and line.startswith("  ") and line_stripped[0].isupper())
         )
 
+        if not line_stripped:
+            continue  # dòng trống giữa hai khối chữ PDF: không cắt mạch nối bullet bên dưới
+
+        # Dòng bị ngắt giữa chừng của bullet trước (PDF xuống dòng theo bề ngang trang): nối vào bullet đó.
+        if (not is_bullet and bullets and prev_was_bullet
+                and (line_stripped[0].islower() or line_stripped[0] in "(,;&")):
+            bullets[-1]["original"] = f'{bullets[-1]["original"]} {line_stripped}'
+            continue
+        prev_was_bullet = False
+
         if is_bullet and len(line_stripped) > 15:
             text = re.sub(r'^[•\-–▪\*◦]\s*', '', line_stripped)
             if text:
+                prev_was_bullet = True
                 bullets.append({
                     "id":             f"b{str(i).zfill(3)}",
                     "original":       text,
