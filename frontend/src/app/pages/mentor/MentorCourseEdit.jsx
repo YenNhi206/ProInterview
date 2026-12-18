@@ -861,8 +861,7 @@ function CreateCourseForm({ navigate }) {
          <style>{mentorValidationKeyframes}</style>
          <div className="relative z-10 mx-auto max-w-4xl px-4 pb-8 pt-8 sm:px-6 sm:pt-12">
             <MentorPageHeader
-               backTo="/mentor/courses"
-               backLabel="Quay lại danh sách khóa học"
+               breadcrumbs={[{ label: "Khóa học", to: "/mentor/courses" }, { label: "Soạn khóa học" }]}
                title="Tạo khóa học &"
                highlight="Tải video mới"
             />

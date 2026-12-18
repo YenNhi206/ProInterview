@@ -472,8 +472,7 @@ export function MentorMeetingDetail() {
       <div className="relative z-10 mx-auto max-w-7xl px-10 pb-10">
         {/* Unified Mentor Header */}
         <MentorPageHeader
-          backTo="/mentor/schedule"
-          backLabel="Quay lại Lịch làm việc"
+          breadcrumbs={[{ label: "Lịch làm việc", to: "/mentor/schedule" }, { label: "Chi tiết buổi hẹn" }]}
           title={isCompleted ? "Báo cáo chi tiết" : "Sẵn sàng phỏng vấn"}
           highlight={isCompleted ? "buổi Mentor" : "cùng Mentee"}
           actions={

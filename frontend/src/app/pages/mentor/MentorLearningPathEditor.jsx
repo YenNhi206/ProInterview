@@ -206,8 +206,10 @@ export function MentorLearningPathEditor() {
       <div className="relative z-10 mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8 py-5">
         <div className="mr-page mr-page-mentor mr-page-detail lp-page lp-editor !max-w-none !p-0">
           <MentorPageHeader
-            backTo="/mentor/learning-paths"
-            backLabel="Quay lại Lộ trình học"
+            breadcrumbs={[
+              { label: "Lộ trình học", to: "/mentor/learning-paths" },
+              { label: editable ? (isNew ? "Soạn lộ trình mới" : "Chỉnh sửa lộ trình") : "Chi tiết lộ trình" },
+            ]}
             title={editable ? (isNew ? "Soạn lộ trình mới" : "Chỉnh sửa lộ trình") : "Lộ trình học"}
           />
 

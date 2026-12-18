@@ -105,8 +105,11 @@ ${generalNotes || "Không có ghi chú thêm."}
       <MentorPageShell bottomPad="pb-32" mentorRole>
         <div className="relative z-10 mx-auto max-w-4xl px-4 pb-10 sm:px-10">
           <MentorPageHeader
-            backTo={`/mentor/meeting-detail/${sessionId}`}
-            backLabel="Quay lại chi tiết buổi hẹn"
+            breadcrumbs={[
+              { label: "Lịch làm việc", to: "/mentor/schedule" },
+              { label: "Chi tiết buổi hẹn", to: `/mentor/meeting-detail/${sessionId}` },
+              { label: "Chấm buổi" },
+            ]}
             title="Chấm buổi"
             highlight="lộ trình"
             subtitle="Kết quả quyết định mentee được học buổi tiếp theo hay học lại."
@@ -129,8 +132,11 @@ ${generalNotes || "Không có ghi chú thêm."}
         >
           {/* Unified Mentor Header */}
           <MentorPageHeader
-            backTo={`/mentor/meetings/${sessionId}`}
-            backLabel="Quay lại Chi tiết buổi hẹn"
+            breadcrumbs={[
+              { label: "Lịch làm việc", to: "/mentor/schedule" },
+              { label: "Chi tiết buổi hẹn", to: `/mentor/meeting-detail/${sessionId}` },
+              { label: "Đánh giá" },
+            ]}
             title="Đánh giá"
             highlight="chuyên sâu"
           />
