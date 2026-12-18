@@ -83,8 +83,7 @@ export function AdminBookingCheckIns() {
   return (
     <div className={adminPageWrap}>
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <AdminPageHeader
-          kicker="Xác minh mentor"
+        <AdminPageHeader
           title="Ảnh check-in webcam"
           subtitle="Danh sách buổi mentor đã chụp ảnh qua webcam trước khi vào phòng họp. Dùng để đối chiếu danh tính."
         />

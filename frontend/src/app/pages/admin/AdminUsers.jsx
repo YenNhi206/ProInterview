@@ -12,7 +12,7 @@ import { UserOnlineStatus } from "../../components/admin/UserOnlineStatus.jsx";
 import { StatusPill } from "../../components/admin/AdminStatusPill.jsx";
 import { UserLockDialog } from "../../components/admin/UserLockDialog.jsx";
 import { AdminFilterSelect, AdminListFilterBar } from "../../components/admin/AdminListFilters.jsx";
-import {
+import { AdminPageHeader,
   AdminPageToolbar,
   adminGlassTable,
   adminHeaderRow,
@@ -216,9 +216,7 @@ export function AdminUsers() {
     <div className={adminPageWrap}>
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={adminHeaderRow}>
         <div className="min-w-0 flex-1">
-          <h2 className={`font-headline text-3xl font-black uppercase tracking-tighter text-white ${LIGHT_TEXT}`}>
-            <span className="admin-title-accent text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">Người dùng</span>
-          </h2>
+          <AdminPageHeader title="Người dùng" />
         </div>
         <AdminPageToolbar
           loading={loading}

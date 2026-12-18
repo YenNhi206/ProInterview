@@ -7,6 +7,7 @@ import { formatVnd } from "../../utils/shared/formatVnd.js";
 import { RefreshIconButton } from "../../components/shared/RefreshIconButton.jsx";
 import { SepayStatementDialog } from "../../components/admin/SepayStatementDialog.jsx";
 
+import { AdminPageHeader } from "../../components/admin/AdminPageShell.jsx";
 /**
  * CP-14 (A-06): Admin quản lý gói luyện công ty.
  *   - Chờ đối soát / Hết hạn / Đã nhận: chuyển khoản trọn gói (CP-06), xác nhận thường hoặc ngoại lệ kèm lý do.
@@ -138,8 +139,7 @@ export function AdminCompanyPractices() {
     <div className={`space-y-5 ${text}`}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="font-headline text-3xl font-black uppercase tracking-tighter"><span className="text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">Gói luyện</span> công ty</h2>
-          <p className={`text-sm ${muted}`}>Đối soát chuyển khoản, huỷ và hoàn tiền, xử lý vòng quá 48 giờ chưa có kết quả. Duyệt rút tiền của công ty ở trang Rút tiền.</p>
+          <AdminPageHeader title="Gói luyện công ty" subtitle="Đối soát chuyển khoản, hủy và hoàn tiền, xử lý vòng quá 48 giờ chưa có kết quả." />
         </div>
         <RefreshIconButton onClick={load} />
       </div>

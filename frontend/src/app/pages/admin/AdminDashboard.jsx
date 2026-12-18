@@ -194,7 +194,7 @@ export function AdminDashboard() {
   return (
     <div className={adminPageWrap}>
       <motion.div {...sectionMotion(0)} className={adminHeaderRow}>
-        <AdminPageHeader kicker="Tổng quan" title={`Xin chào, ${name}`} subtitle={today.charAt(0).toUpperCase() + today.slice(1)} />
+        <AdminPageHeader title={`Xin chào, ${name}`} subtitle={today.charAt(0).toUpperCase() + today.slice(1)} />
         <RefreshIconButton onClick={() => void loadOverview()} loading={loadingOverview} />
       </motion.div>
 

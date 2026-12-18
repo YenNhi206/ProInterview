@@ -145,7 +145,7 @@ export function AdminFinanceOperations() {
   return (
     <div className={adminPageWrap}>
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={adminHeaderRow}>
-        <AdminPageHeader kicker="Tài chính" title="Giải ngân & đối soát" subtitle="Thu nhập được giữ 7 ngày (gói luyện công ty 3 ngày) rồi mới chuyển sang số dư rút được." />
+        <AdminPageHeader title="Giải ngân & đối soát" subtitle="Thu nhập được giữ 7 ngày (gói luyện công ty 3 ngày) rồi mới chuyển sang số dư rút được." />
         <div className="flex items-center gap-2">
           <RefreshIconButton onClick={() => void load()} loading={loading} />
           <button

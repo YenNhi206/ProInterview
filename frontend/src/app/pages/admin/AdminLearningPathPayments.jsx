@@ -10,6 +10,7 @@ import { formatVnd } from "../../utils/shared/formatVnd.js";
 import { ACTION_BTN } from "../../utils/shared/actionButtons.js";
 import { RefreshIconButton } from "../../components/shared/RefreshIconButton.jsx";
 
+import { AdminPageHeader } from "../../components/admin/AdminPageShell.jsx";
 /**
  * LP-11: đối soát chuyển khoản lộ trình học (trả trọn gói, Payment `learning_path`).
  * API: GET /api/admin/payments/learning-path-transfers?status=pending|expired|paid,
@@ -106,13 +107,7 @@ export function AdminLearningPathPayments() {
         className="flex min-w-0 flex-col justify-between gap-4 lg:flex-row lg:items-start lg:gap-6"
       >
         <div className="min-w-0 flex-1">
-          <h2 className="font-headline text-3xl font-black uppercase tracking-tighter text-white [html[data-workspace-theme=light]_&]:text-slate-900">
-            <span className="admin-title-accent text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">Lộ trình</span> học
-          </h2>
-          <p className="mt-1 text-sm text-slate-400 [html[data-workspace-theme=light]_&]:text-slate-500">
-            Ứng viên trả trọn gói bằng chuyển khoản. SePay tự xác nhận khi đúng mã PI và đúng số tiền; trang này dùng khi
-            SePay không khớp.
-          </p>
+          <AdminPageHeader title="Lộ trình học" subtitle="Xác nhận tay khi sao kê có tiền mà SePay không tự khớp." />
         </div>
         <div className="flex w-full min-w-0 flex-wrap items-center gap-3 sm:w-auto sm:justify-end">
           <RefreshIconButton onClick={() => void load(activeTab)} loading={loading} />

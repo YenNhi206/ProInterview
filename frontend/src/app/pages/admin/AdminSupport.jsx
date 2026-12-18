@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { motion } from "motion/react";
 import { ExternalLink, ChevronLeft, ChevronRight, MessageSquare, AlertCircle, Clock } from "lucide-react";
 import { AdminFilterSelect, AdminListFilterBar } from "../../components/admin/AdminListFilters.jsx";
-import {
+import { AdminPageHeader,
   AdminPageToolbar,
   adminGlassTable,
   adminHeaderRow,
@@ -239,9 +239,7 @@ export function AdminSupport() {
     <div className={adminPageWrap}>
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={adminHeaderRow}>
         <div className="min-w-0 flex-1">
-          <h2 className="font-headline text-3xl font-black uppercase tracking-tighter text-white [html[data-workspace-theme=light]_&]:text-slate-900">
-            <span className="admin-title-accent text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">Hỗ trợ</span> & khiếu nại
-          </h2>
+          <AdminPageHeader title="Hỗ trợ & khiếu nại" />
         </div>
         <AdminPageToolbar
           loading={loading}

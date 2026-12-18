@@ -12,7 +12,7 @@ import {
   Coins,
   AlertTriangle,
 } from "lucide-react";
-import {
+import { AdminPageHeader,
   adminGlassTable,
   adminHeaderRow,
   adminPageWrap,
@@ -323,9 +323,7 @@ export function AdminAnalytics() {
     <div className={adminPageWrap}>
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={adminHeaderRow}>
         <div className="min-w-0 flex-1">
-          <h2 className="font-headline text-3xl font-black uppercase tracking-tighter text-white [html[data-workspace-theme=light]_&]:text-slate-900">
-            <span className="admin-title-accent text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">Phân tích</span> nền tảng
-          </h2>
+          <AdminPageHeader title="Phân tích nền tảng" />
         </div>
         <RefreshIconButton onClick={refreshAll} loading={loading || revenueLoading || aiCostLoading} />
       </motion.div>

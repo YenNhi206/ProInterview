@@ -20,7 +20,7 @@ import { AdminFilterSelect, AdminListFilterBar } from "../../components/admin/Ad
 import { StatusPill } from "../../components/admin/AdminStatusPill.jsx";
 import { CompanyFormDialog } from "../../components/admin/CompanyFormDialog.jsx";
 import { CompanyInviteDialog } from "../../components/admin/CompanyInviteDialog.jsx";
-import {
+import { AdminPageHeader,
   AdminPageToolbar,
   adminGlassTable,
   adminHeaderRow,
@@ -220,9 +220,7 @@ export function AdminCompanies() {
     <div className={adminPageWrap}>
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={adminHeaderRow}>
         <div className="min-w-0 flex-1">
-          <h2 className={`font-headline text-3xl font-black uppercase tracking-tighter text-white ${LIGHT_TEXT}`}>
-            <span className="admin-title-accent text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">Đối tác doanh nghiệp</span>
-          </h2>
+          <AdminPageHeader title="Đối tác doanh nghiệp" />
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <AdminPageToolbar

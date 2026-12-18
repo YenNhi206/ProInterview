@@ -23,6 +23,7 @@ import { formatVnd } from "../../utils/shared/formatVnd.js";
 import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 import { RefreshIconButton } from "../../components/shared/RefreshIconButton.jsx";
 
+import { AdminPageHeader } from "../../components/admin/AdminPageShell.jsx";
 function vnd(n) {
   return formatVnd(n);
 }
@@ -282,9 +283,7 @@ export function AdminBookings() {
         className="flex min-w-0 flex-col justify-between gap-4 lg:flex-row lg:items-start lg:gap-6"
       >
         <div className="min-w-0 flex-1">
-          <h2 className="font-headline text-3xl font-black uppercase tracking-tighter text-white [html[data-workspace-theme=light]_&]:text-slate-900">
-            <span className="admin-title-accent text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">Lịch hẹn</span> &amp; thanh toán
-          </h2>
+          <AdminPageHeader title="Lịch hẹn & thanh toán" />
         </div>
         <div className="flex w-full min-w-0 flex-wrap items-center gap-3 sm:w-auto sm:justify-end">
           <Link
