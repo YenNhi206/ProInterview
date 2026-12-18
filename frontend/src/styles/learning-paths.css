@@ -324,3 +324,8 @@
 :root[data-workspace-theme="light"] .lp-docs .lp-doc { border-color: #d6cdee; color: #1f1c2e; }
 :root[data-workspace-theme="light"] .lp-docs .lp-doc:hover:not(:disabled) { background: #f3effc; border-color: #8037f4; }
 :root[data-workspace-theme="light"] .lp-docs .lp-doc-action { color: #5b21b6; }
+/* Link phụ "Xem nhu cầu của mentee": cùng kiểu link "Quay lại" ở đầu trang (icon bên trái, chữ xám). */
+.lp-request-link { margin-top: 14px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #a9a3c4; transition: color 0.15s ease; }
+.lp-request-link:hover { color: #c4b5fd; }
+:root[data-workspace-theme="light"] .lp-request-link { color: #5f5a75; }
+:root[data-workspace-theme="light"] .lp-request-link:hover { color: #6d28d9; }

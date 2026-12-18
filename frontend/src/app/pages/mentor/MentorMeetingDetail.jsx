@@ -21,6 +21,7 @@ import {
   X,
   ChevronDown,
   ExternalLink,
+  ClipboardList,
   Download,
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
@@ -745,7 +746,7 @@ export function MentorMeetingDetail() {
                             <span className="font-semibold text-slate-800">Ghi chú:</span> {att.note}
                           </p>
                         ) : null}
-                        {att.mentorshipRequestId && <Link to={`/mentor/requests/${att.mentorshipRequestId}`} className="mb-3 inline-block text-sm font-semibold text-[#93f72b]">Xem nhu cầu của mentee →</Link>}
+                        {att.mentorshipRequestId && <Link to={`/mentor/requests/${att.mentorshipRequestId}`} className="mb-3 group inline-flex items-center gap-1.5 text-sm font-semibold text-slate-400 transition hover:text-violet-300"><ClipboardList size={14} /><span>Xem nhu cầu của mentee</span></Link>}
                         <DocRow label="CV học viên" name={att.cvFileName} url={att.cvFileUrl} kind="cv" />
                         {att.jdFileName ? (
                           <DocRow label="JD" name={att.jdFileName} url={att.jdFileUrl} kind="jd" />

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import {
-  AlertTriangle, ArrowDown, ArrowLeft, ArrowUp, Briefcase, CheckCircle2, Circle, ClipboardCheck,
+  AlertTriangle, ArrowDown, ClipboardList, ArrowLeft, ArrowUp, Briefcase, CheckCircle2, Circle, ClipboardCheck,
   Download, FileText, Layers, Lightbulb, MessageSquareWarning, Plus, Send, Trash2, UserRound,
 } from "lucide-react";
 import { createLearningPath, getLearningPath, getLearningPathCompetencyHints, proposeLearningPath, updateLearningPath } from "../../api/learningPathsApi.js";
@@ -449,7 +449,7 @@ export function MentorLearningPathEditor() {
               {editable && context.mentorshipRequestId && (!context.assessment || ["cancelled", "no_show"].includes(context.assessment.status)) && (
                 <Link className="mr-primary lp-profile-link" to={`${requestLink}#buoi-danh-gia`}>Hẹn buổi đánh giá 0đ →</Link>
               )}
-              <Link className="mr-text-button lp-profile-link" to={requestLink}>Xem nhu cầu của mentee →</Link>
+              <Link className="lp-request-link" to={requestLink}><ClipboardList size={14} /><span>Xem nhu cầu của mentee</span></Link>
             </section>
 
             <section className="mr-panel lp-send" aria-labelledby="lp-send-title">
