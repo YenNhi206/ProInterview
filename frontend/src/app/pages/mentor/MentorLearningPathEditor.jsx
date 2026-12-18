@@ -359,9 +359,6 @@ export function MentorLearningPathEditor() {
                           </label>
                           <div className="lp-chip-group" role="group" aria-label={`Năng lực rèn ở buổi ${i + 1}`}>
                             <span>Năng lực rèn luyện <small className="lp-chip-count">{s.shrmKeys.length}/{MAX_SHRM_KEYS} đã chọn</small></span>
-                            <span className="lp-field-hint">
-                              Bấm để chọn năng lực buổi này rèn (không bắt buộc). Khi chấm buổi, bạn cho điểm theo các năng lực này để hệ thống gợi ý đạt / chưa đạt, và kết quả cộng vào hồ sơ năng lực của mentee.
-                            </span>
                             {frameworkError && <span className="lp-field-hint">{frameworkError}</span>}
                             <div className="lp-chips">
                               {options.map((c) => (
