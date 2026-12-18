@@ -129,3 +129,27 @@
 /* Chữ cái đầu tên mentor: tím đặc */
 .mr-page-detail.mr-page-detail .mr-avatar { border: 0; background: #8037f4; color: #ffffff; font-weight: 700; }
 :root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-avatar { background: #8037f4; color: #ffffff; }
+
+/* Thẻ đề nghị: thẻ có viền và lề trong ở cả hai giao diện
+   (trước đây giao diện tối là hàng phẳng padding 20px 0, giao diện sáng thêm viền lại → chữ dính viền). */
+.mr-page-detail.mr-page-detail .mr-offers { gap: 14px; }
+.mr-page-detail.mr-page-detail .mr-offer {
+  padding: 22px 24px;
+  border: 1px solid rgba(185, 143, 255, 0.22);
+  border-radius: 16px;
+  background: #1a122c;
+}
+.mr-page-detail.mr-page-detail .mr-offer.selected { border: 2px solid #8037f4; }
+.mr-page-detail.mr-page-detail .mr-offer-top { gap: 14px; }
+.mr-page-detail.mr-page-detail .mr-offer-top a { font-size: 17px; font-weight: 700; }
+.mr-page-detail.mr-page-detail .mr-offer-top p { font-size: 13px; }
+.mr-page-detail.mr-page-detail .mr-estimate { font-size: 22px; font-weight: 700; }
+.mr-page-detail.mr-page-detail .mr-estimate small { font-size: 12px; font-weight: 500; }
+.mr-page-detail.mr-page-detail .mr-offer .mr-description { margin-top: 14px; font-size: 15px; line-height: 1.65; }
+.mr-page-detail.mr-page-detail .mr-offer-time { font-size: 14px; }
+.mr-page-detail.mr-page-detail .mr-offer-bottom { margin-top: 18px; padding-top: 16px; }
+.mr-page-detail.mr-page-detail .mr-offer-bottom > span { font-size: 13px; }
+
+:root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-offer { border-color: #e4dcf7; background: #ffffff; box-shadow: none; }
+:root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-offer.selected { border-color: #8037f4; }
+:root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-offer-bottom { border-top-color: #eee8fa; }
