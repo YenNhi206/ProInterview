@@ -1,0 +1,15 @@
+/* Trang chi tiết buổi hẹn của mentor (pages/mentor/MentorMeetingDetail.jsx): khối đầu tím đặc, ghi rõ loại buổi. */
+.mmd-hero { background: #8037f4; color: #ffffff; border-radius: 24px; padding: 28px; }
+@media (min-width: 640px) { .mmd-hero { padding: 36px; } }
+.mmd-hero .mmd-hero-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mmd-hero .mmd-pill { border-radius: 999px; background: #93f72b; color: #142000; padding: 5px 12px; font-size: 13px; font-weight: 800; }
+.mmd-hero .mmd-pill.is-done { background: #ffffff; color: #5b21b6; }
+.mmd-hero .mmd-kind { border-radius: 999px; background: #ffffff; color: #1f1c2e; padding: 5px 12px; font-size: 13px; font-weight: 800; }
+.mmd-hero .mmd-type { border-radius: 999px; border: 2px solid #ffffff; color: #ffffff; padding: 3px 12px; font-size: 13px; font-weight: 700; }
+.mmd-hero .mmd-hero-date { margin-top: 18px; font-size: 30px; line-height: 1.15; font-weight: 900; color: #ffffff; letter-spacing: -0.01em; }
+@media (min-width: 640px) { .mmd-hero .mmd-hero-date { font-size: 36px; } }
+.mmd-hero .mmd-hero-sub { margin-top: 8px; font-size: 16px; font-weight: 600; color: #ffffff; }
+.mmd-hero .mmd-hero-sub strong { font-weight: 800; }
+.mmd-hero .mmd-hero-desc { margin-top: 16px; font-size: 14px; line-height: 1.55; color: #ffffff; max-width: 640px; }
+.mmd-hero .mmd-hero-link { margin-top: 14px; display: inline-flex; border-radius: 12px; background: #ffffff; color: #5b21b6; padding: 9px 16px; font-size: 14px; font-weight: 800; }
+.mmd-hero .mmd-hero-link:hover { background: #f3effc; color: #5b21b6; }
