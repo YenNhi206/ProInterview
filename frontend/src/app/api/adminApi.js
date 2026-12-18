@@ -76,6 +76,9 @@ export const adminApi = {
       body: JSON.stringify({}),
     }),
   getCoursePaymentEnrollments: () => authedFetch("/api/admin/enrollments/course-payments"),
+  /** A-04: chuyển khoản khóa học theo lần trả (mua lẻ / đơn giỏ hàng) — status: pending | paid. */
+  getCourseTransfers: (status = "pending") =>
+    authedFetch(`/api/admin/payments/course-transfers?status=${encodeURIComponent(status)}`),
   getCourseFinanceSummary: () => authedFetch("/api/admin/finance/courses"),
   getSubscriptionFinanceSummary: () => authedFetch("/api/admin/finance/subscriptions"),
   getPlatformFinanceSummary: (params = {}) => {

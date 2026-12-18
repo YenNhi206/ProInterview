@@ -404,6 +404,7 @@ Routers mount: `/api/auth`, `/api/mentors`, `/api/bookings`, `/api/plans`, `/api
 | PATCH | `/api/admin/bookings/:id/status` | Cập nhật trạng thái booking |
 | GET | `/api/admin/enrollments/course-payments` | Thanh toán khóa học |
 | PATCH | `/api/admin/enrollments/:id/confirm-transfer-payment` | Xác nhận CK ghi danh |
+| GET | `/api/admin/payments/course-transfers` | **A-04:** CK khóa học, một dòng = một lần trả (`kind`: `single` mua lẻ \| `cart` cả đơn giỏ hàng) — `?status=pending` (chưa trả, `expired: true` nếu quá hạn mà job chưa dọn) \| `paid` (300 mới nhất) → `{ payments[], stats: { pending: { count, amount, submitted }, paid: { count, amount } } }`; mỗi dòng có `orderRef`, `amount`, `items[]` (khóa, mentor, giá), `couponCode`, `paymentExpiresAt`, `submittedAt`, `paidAt`, `confirmedVia` (sepay \| admin \| rỗng với dữ liệu cũ), `note`. Bỏ ghi danh mẫu `ui-mentor-courses-demo-…`, `COMMISSION_SAMPLE-…`. Xác nhận: mua lẻ `PATCH /enrollments/:id/confirm-transfer-payment`, giỏ hàng `POST /cart-orders/:id/confirm-transfer` |
 | GET | `/api/admin/payments/subscription-transfers` | **A-04:** CK gói Pro/Elite — `?status=pending` (còn hạn) \| `expired` (hết hạn trong 7 ngày, ứng viên chưa mua gói sau đó) \| `paid` (200 mới nhất) → `{ payments[], stats: { pending: { count, amount, submitted }, expired: { count, amount, windowDays }, paid: { count, amount } } }`; mỗi dòng có `plan`, `billing`, `couponCode`, `couponDiscountAmount`, `paymentExpiresAt`, `submittedAt`, `confirmedVia` (sepay \| admin), `forceNote`, `user` (kèm gói đang dùng). Bỏ Payment demo `UIMOCK-` |
 | GET | `/api/admin/payments/:id/sepay-events` | **A-04:** sao kê SePay của một Payment: webhook đã khớp vào giao dịch (`entityId`) và webhook cùng mã PI không khớp được (`orderRef`, không phân biệt hoa thường) → `{ payment: { id, providerRef, amount, status, confirmedVia, forceNote, confirmedAt }, events[]: { sepayId, status, resultMessage, gateway, accountNumber (chỉ 4 số cuối), transactionDate, content, description, referenceCode, transferType, transferAmount, receivedAt, processedAt, processingMs } }`; không trả số dư `accumulated`. Dùng ở trang Gói Pro/Elite, Lộ trình học, Gói luyện công ty |
 | GET | `/api/admin/sepay-events?ref=PI…` | **A-04:** sao kê SePay theo mã PI (chuẩn hóa như webhook, mã không phải dạng PI → 400) → `{ events[] }` cùng dạng trên. Dùng ở trang Khóa học (dòng là ghi danh, đơn giỏ hàng dùng mã chung) |
@@ -1127,6 +1128,7 @@ Danh sách phẳng method/path (C.1–C.17) để tra cứu nhanh. **Đã có ro
 | GET | `/api/admin/finance/courses` |
 | GET | `/api/admin/enrollments/course-payments` |
 | PATCH | `/api/admin/enrollments/:id/confirm-transfer-payment` |
+| GET | `/api/admin/payments/course-transfers` |
 | GET | `/api/admin/payments/subscription-transfers` |
 | GET | `/api/admin/payments/:id/sepay-events` |
 | GET | `/api/admin/sepay-events` |

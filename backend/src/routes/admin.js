@@ -85,6 +85,11 @@ adminRouter.patch(
 );
 adminRouter.patch("/bookings/:id/confirm-refund", asyncHandler(AdminController.confirmBookingRefund));
 adminRouter.get("/enrollments/course-payments", asyncHandler(AdminController.getCoursePaymentEnrollments));
+// A-04: chuyển khoản khóa học, một dòng = một lần trả (mua lẻ hoặc cả đơn giỏ hàng) — ?status=pending | paid.
+adminRouter.get("/payments/course-transfers", asyncHandler(async (req, res) => {
+  const { listCourseTransfersForAdmin } = await import("../services/adminCoursePaymentsService.js");
+  res.json({ success: true, ...(await listCourseTransfersForAdmin({ status: req.query.status })) });
+}));
 adminRouter.patch(
   "/enrollments/:id/confirm-transfer-payment",
   asyncHandler(AdminController.confirmEnrollmentTransferPayment),
