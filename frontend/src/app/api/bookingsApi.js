@@ -189,6 +189,12 @@ export async function saveMentorSessionCapture(id, payload) {
   return authedSend("PATCH", `/api/bookings/mentor/${encodeURIComponent(id)}/session-capture`, payload);
 }
 
+/** Mentor gửi / sửa lời dặn trước buổi cho mentee; chuỗi rỗng là xóa. */
+export async function updateMentorPrepNote(id, note) {
+  if (!id) return { success: false, error: "Thiếu id." };
+  return authedSend("PATCH", `/api/bookings/${encodeURIComponent(id)}/prep-note`, { note });
+}
+
 export async function updateMentorNotes(id, body) {
   if (!id) return { success: false, error: "Thiếu id." };
   return authedSend("PATCH", `/api/bookings/${encodeURIComponent(id)}/notes`, body);

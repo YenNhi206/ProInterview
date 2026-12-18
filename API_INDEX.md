@@ -955,6 +955,7 @@ Danh sách phẳng method/path (C.1–C.17) để tra cứu nhanh. **Đã có ro
 | PATCH | `/api/bookings/:id/confirm` |
 | PATCH | `/api/bookings/:id/complete` (Mentor; sau giờ bắt đầu ≥ 15 phút và **đã check-in** `mentorCheckInAt`, chưa check-in → 400) |
 | PATCH | `/api/bookings/:id/notes` |
+| PATCH | `/api/bookings/:id/prep-note` (Mentor; body `{ note }` ≤ 2000 ký tự, chuỗi rỗng là xóa; chỉ buổi `pending` / `confirmed` / `in_progress`; ghi `mentorPrepNote`, `mentorPrepNoteUpdatedAt`, gửi thông báo `booking_prep_note` cho mentee khi có nội dung) |
 | PATCH | `/api/bookings/:id/submit-transfer` |
 | PATCH | `/api/bookings/:id/start` |
 | PATCH | `/api/bookings/mentor/:id/start` |

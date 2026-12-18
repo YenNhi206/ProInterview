@@ -1185,6 +1185,8 @@ export function toPublicBooking(doc, mentorLean) {
     cvFileUrl: resolveStoredUploadUrl(b.cvFileUrl ?? ""),
     jdFileUrl: resolveStoredUploadUrl(b.jdFileUrl ?? ""),
     mentorNotes: b.mentorNotes ?? "",
+    mentorPrepNote: b.mentorPrepNote ?? "",
+    mentorPrepNoteUpdatedAt: b.mentorPrepNoteUpdatedAt || null,
     reviewId: b.reviewId ? String(b.reviewId) : "",
     meetingLink: b.meetingLink ?? "",
     status: b.status,
@@ -2126,6 +2128,52 @@ export async function recordMentorMeetingCheckIn(mentorUserId, rawId, body = {})
       populate: { path: "userId", select: "email" },
     },
   ]);
+  return { ok: true, booking: toPublicBooking(booking) };
+}
+
+export const MENTOR_PREP_NOTE_MAX = 2000;
+const PREP_NOTE_EDITABLE_STATUSES = ["pending", "confirmed", "in_progress"];
+
+/** Mentor gửi / sửa lời dặn cho mentee trước buổi; chuỗi rỗng là xóa lời dặn. */
+export async function updateMentorPrepNote(mentorUserId, rawId, body) {
+  if (!isMongoReady()) return { ok: false, status: 503, error: MONGO_ERR };
+  const mentor = await getMentorByUserId(mentorUserId);
+  if (!mentor?._id) return { ok: false, status: 404, error: "Không tìm thấy hồ sơ mentor." };
+  if (!mongoose.isValidObjectId(rawId)) return { ok: false, status: 400, error: "id booking không hợp lệ." };
+  if (typeof body?.note !== "string") return { ok: false, status: 400, error: "Thiếu lời dặn." };
+  const note = body.note.trim();
+  if (note.length > MENTOR_PREP_NOTE_MAX) {
+    return { ok: false, status: 400, error: `Lời dặn tối đa ${MENTOR_PREP_NOTE_MAX} ký tự.` };
+  }
+
+  const booking = await Booking.findOne({ _id: rawId, mentorId: mentor._id });
+  if (!booking) return { ok: false, status: 404, error: "Không tìm thấy booking." };
+  if (!PREP_NOTE_EDITABLE_STATUSES.includes(booking.status)) {
+    return { ok: false, status: 400, error: "Chỉ gửi lời dặn cho buổi chưa diễn ra xong." };
+  }
+
+  const hadNote = Boolean(booking.mentorPrepNote);
+  booking.mentorPrepNote = note;
+  booking.mentorPrepNoteUpdatedAt = note ? new Date() : undefined;
+  await booking.save();
+  await booking.populate([
+    { path: "userId", select: "name email avatar" },
+    { path: "mentorId", select: "name title company avatar publicId userId", populate: { path: "userId", select: "email" } },
+  ]);
+
+  if (note && booking.userId?._id) {
+    try {
+      await notifyBookingOwner(booking.userId._id, {
+        type: "booking_prep_note",
+        title: hadNote ? "Mentor đã sửa lời dặn trước buổi" : "Mentor gửi lời dặn trước buổi",
+        body: `${booking.mentorId?.name || "Mentor"} dặn bạn chuẩn bị cho buổi ${booking.date} ${booking.timeSlot}.`,
+        metadata: { bookingId: booking._id, actionUrl: `/session/${booking._id}` },
+      });
+    } catch (err) {
+      console.error("[updateMentorPrepNote] notify", err?.message);
+    }
+  }
+
   return { ok: true, booking: toPublicBooking(booking) };
 }
 

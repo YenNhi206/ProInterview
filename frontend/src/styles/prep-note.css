@@ -1,0 +1,43 @@
+/* Lời dặn trước buổi: thẻ mentor viết (components/mentor/MentorPrepNoteCard.jsx). */
+.pn-card {
+  border-radius: 20px;
+  border: 1px solid #2c2652;
+  background: #15112e;
+  padding: 24px;
+}
+.pn-card .pn-title { font-size: 18px; font-weight: 800; color: #ffffff; }
+.pn-card .pn-hint { margin-top: 6px; font-size: 13px; line-height: 1.55; color: #a9a3c4; }
+.pn-card .pn-input {
+  margin-top: 14px;
+  width: 100%;
+  resize: vertical;
+  border-radius: 14px;
+  border: 1px solid #3a3366;
+  background: #0d0a20;
+  color: #ffffff;
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.pn-card .pn-input:focus { outline: 2px solid #8037f4; outline-offset: 1px; border-color: #8037f4; }
+.pn-card .pn-footer { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.pn-card .pn-meta { font-size: 12px; color: #a9a3c4; }
+.pn-card .pn-btn {
+  border-radius: 12px;
+  background: #8037f4;
+  color: #ffffff;
+  padding: 10px 18px;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.pn-card .pn-btn:hover:not(:disabled) { background: #6d28d9; }
+.pn-card .pn-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+:root[data-workspace-theme="light"] .pn-card { background: #ffffff; border-color: #e4def5; }
+:root[data-workspace-theme="light"] .pn-card .pn-title { color: #1f1c2e; }
+:root[data-workspace-theme="light"] .pn-card .pn-hint,
+:root[data-workspace-theme="light"] .pn-card .pn-meta { color: #5f5a75; }
+:root[data-workspace-theme="light"] .pn-card .pn-input { background: #faf8ff; border-color: #d6cdee; color: #1f1c2e; }
+:root[data-workspace-theme="light"] .pn-card .pn-btn,
+:root[data-workspace-theme="light"] .pn-card .pn-btn:hover:not(:disabled) { color: #ffffff; }

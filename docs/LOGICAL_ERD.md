@@ -122,6 +122,8 @@ erDiagram
         enum mentorCancelResolution
         enum rebookCreditStatus "available|consumed"
         ObjectId creditSourceBookingId FK "→ BOOKING"
+        string mentorPrepNote "lời dặn trước buổi, ≤ 2000"
+        date mentorPrepNoteUpdatedAt
         ObjectId reviewId FK "→ REVIEW"
         date earningsClearAt
         number earningsNetAmount

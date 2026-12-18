@@ -9,7 +9,7 @@ const { Schema } = mongoose;
  * `ai_improvement_`) trong `components/layout/NotificationCenter.jsx`.
  */
 export const NOTIFICATION_TYPE_GROUPS = {
-  booking: ["booking_confirmed", "booking_cancelled", "booking_reminder", "booking_completed", "new_booking_request"],
+  booking: ["booking_confirmed", "booking_cancelled", "booking_reminder", "booking_completed", "new_booking_request", "booking_prep_note"],
   payment: ["payment_success", "payment_failed"],
   plan: ["plan_upgraded", "plan_expiring"],
   course: ["course_enrolled", "course_completed", "certificate_ready"],

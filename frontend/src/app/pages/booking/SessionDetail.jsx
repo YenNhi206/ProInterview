@@ -1305,7 +1305,23 @@ export function SessionDetail() {
           <div className="grid min-w-0 gap-6 lg:grid-cols-3 lg:items-start">
             <div className="min-w-0 lg:col-span-2">
               <section className="sd-card">
-                <h2 className="sd-card-title">Chuẩn bị cho buổi phỏng vấn</h2>
+                <h2 className="sd-card-title">Lời dặn từ mentor</h2>
+                {sessionData.mentorPrepNote ? (
+                  <div className="sd-prep-note">
+                    <p className="sd-prep-note-text">{sessionData.mentorPrepNote}</p>
+                    {sessionData.mentorPrepNoteUpdatedAt ? (
+                      <p className="sd-muted mt-3 text-xs">
+                        {sessionData.mentorName || "Mentor"} gửi lúc{" "}
+                        {new Date(sessionData.mentorPrepNoteUpdatedAt).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" })}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : (
+                  <p className="sd-muted text-sm leading-relaxed">
+                    Mentor chưa gửi lời dặn cho buổi này. Khi mentor gửi, lời dặn hiện ở đây và bạn nhận được thông báo.
+                  </p>
+                )}
+                <h3 className="sd-card-subtitle">Gợi ý chuẩn bị chung</h3>
                 <ol className="sd-tips">
                   {MENTOR_INTERVIEW_TIPS.map(({ tip }) => (
                     <li key={tip}>{tip}</li>
