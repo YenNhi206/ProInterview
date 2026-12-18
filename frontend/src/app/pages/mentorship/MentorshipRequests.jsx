@@ -525,7 +525,7 @@ export function MentorshipRequests() {
         /* Create Request View (Candidate only) */
         <form className="mr-form mr-panel" onSubmit={submitNew} key={jobPost?.id || "no-job"}>
           <fieldset className="mr-kind-picker">
-            <legend>Bạn cần gì từ mentor?</legend>
+            <legend>Bạn cần gì từ mentor? <small>Chọn một</small></legend>
             <input type="hidden" name="requestKind" value={requestKind} />
             <div className="mr-kind-options" role="radiogroup" aria-label="Loại nhu cầu">
               {Object.entries(REQUEST_KINDS).map(([key, kind]) => (
@@ -538,8 +538,11 @@ export function MentorshipRequests() {
                   className="mr-kind-option"
                   onClick={() => setRequestKind(key)}
                 >
-                  <strong>{kind.label}</strong>
-                  <span>{kind.hint}</span>
+                  <span className="mr-kind-radio" aria-hidden />
+                  <span className="mr-kind-text">
+                    <strong>{kind.label}</strong>
+                    <span>{kind.hint}</span>
+                  </span>
                 </button>
               ))}
             </div>
