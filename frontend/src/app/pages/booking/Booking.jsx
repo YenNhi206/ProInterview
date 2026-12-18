@@ -499,7 +499,17 @@ export function Booking() {
         </nav>
 
         <div className="mb-8">
-          {matchedRequest && <div className="mb-5 rounded-xl border border-[#93f72b]/30 bg-[#211a36] p-4 text-sm text-white"><p className="font-semibold text-[#93f72b]">Đặt lịch từ nhu cầu: {matchedRequest.title}</p><p className="mt-1 text-xs text-white/65">CV/JD đã được đính kèm riêng tư. Một đề nghị tương ứng một buổi 60 phút; phí và ưu đãi được xác nhận tại checkout.</p><Link className="mt-2 inline-block text-xs text-[#93f72b]" to={`/mentor-requests/${matchedRequest.id}`}>Xem yêu cầu và tài liệu →</Link></div>}
+          {matchedRequest && (
+            <div className="mb-5 rounded-2xl px-5 py-4" style={{ background: "#8037f4", color: "#ffffff" }}>
+              <p className="text-[15px] font-bold" style={{ color: "#ffffff" }}>Đặt lịch từ nhu cầu: {matchedRequest.position || matchedRequest.title}</p>
+              <p className="mt-1 text-sm" style={{ color: "#ece4ff" }}>
+                {Number(matchedRequest.budget) > 0
+                  ? `Buổi 60 phút, phí ${Number(matchedRequest.budget).toLocaleString("vi-VN")}đ theo ngân sách bạn đặt. CV/JD đã được đính kèm riêng tư.`
+                  : "Buổi 60 phút theo giá của mentor. CV/JD đã được đính kèm riêng tư."}
+              </p>
+              <Link className="mt-2 inline-block text-sm font-bold underline underline-offset-4" style={{ color: "#93f72b" }} to={`/mentor-requests/${matchedRequest.id}`}>Xem nhu cầu và tài liệu →</Link>
+            </div>
+          )}
           <BookingStepBar current={step} onStepClick={setStep} />
         </div>
 
