@@ -28,6 +28,8 @@ export function HomeSectionHeader({
   const wrapClass =
     align === "center" ? ty.sectionCopyCenter : ty.sectionCopy;
   const revealRef = useRevealOnce({ amount: 0.4 });
+  // Gạch chân vẽ tay dưới dòng có màu (dòng màu cuối cùng nếu có nhiều dòng màu).
+  const markIndex = lines.map((line) => line.tone && line.tone !== "dark").lastIndexOf(true);
 
   return (
     <div ref={revealRef} data-reveal="title" className={`${wrapClass} ${className}`.trim()}>
@@ -47,7 +49,7 @@ export function HomeSectionHeader({
               key={line.text}
               className={LINE_TONE[line.tone] ?? ty.sectionTitleLineDark}
             >
-              {i === lines.length - 1 && line.tone && line.tone !== "dark" ? (
+              {i === markIndex ? (
                 <span className="home-title-mark">
                   {line.text}
                   <svg className="home-title-underline" viewBox="0 0 200 18" preserveAspectRatio="none" aria-hidden="true" focusable="false">
