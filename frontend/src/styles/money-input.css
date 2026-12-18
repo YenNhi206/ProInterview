@@ -1,0 +1,26 @@
+/* Ô nhập tiền VND (components/shared/MoneyInput.jsx): chữ "đ" nằm trong ô, bên phải. */
+.money-input {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+
+.money-input > input:not([type="hidden"]) {
+  width: 100%;
+  padding-right: 2.25rem !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.money-input-suffix {
+  position: absolute;
+  top: 50%;
+  right: 0.9rem;
+  transform: translateY(-50%);
+  font-weight: 700;
+  color: #a7a3bd;
+  pointer-events: none;
+}
+
+:root[data-workspace-theme="light"] .money-input-suffix {
+  color: #5f5a78;
+}

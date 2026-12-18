@@ -59,6 +59,7 @@ import { mentorRequestStats } from "../../utils/mentor/mentorRequestStats.js";
 import "../../../styles/mentorship-requests.css";
 import "../../../styles/mentorship-request-new-color.css";
 import "../../../styles/mentorship-request-detail.css";
+import MoneyInput from "../../components/shared/MoneyInput.jsx";
 
 const TYPES = {
   mock_interview: "Phỏng vấn thử",
@@ -651,16 +652,8 @@ export function MentorshipRequests() {
           </label>
           {requestKind === "session" ? (
             <label>
-              <span>Ngân sách cho buổi (VND)</span>
-              <input
-                name="budget"
-                type="number"
-                required
-                min={1000}
-                max={100000000}
-                step={1000}
-                placeholder="Ví dụ: 300000"
-              />
+              <span>Ngân sách cho buổi</span>
+              <MoneyInput name="budget" required min={1000} max={100000000} placeholder="Ví dụ: 300.000" />
               <small className="mr-field-hint">
                 Đây là số tiền bạn trả cho buổi 60 phút. Mentor thấy hợp lý sẽ gửi đề nghị; bạn chọn mentor, thanh toán rồi đặt giờ.
               </small>
@@ -677,15 +670,8 @@ export function MentorshipRequests() {
               </label>
               {requestKind !== "session" ? (
               <label>
-                <span>Ngân sách dự kiến cho lộ trình (VND)</span>
-                <input
-                  name="budget"
-                  type="number"
-                  min={0}
-                  max={100000000}
-                  step={1000}
-                  placeholder="Để trống nếu chưa xác định"
-                />
+                <span>Ngân sách dự kiến cho lộ trình</span>
+                <MoneyInput name="budget" min={0} max={100000000} placeholder="Để trống nếu chưa xác định" />
                 <small className="mr-field-hint">Mentor báo giá trọn gói sau buổi đánh giá 0đ. Bạn đồng ý thì mới thanh toán.</small>
               </label>
               ) : null}

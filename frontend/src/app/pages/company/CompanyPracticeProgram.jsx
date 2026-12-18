@@ -6,6 +6,7 @@ import { companyPracticeApi } from "../../api/companyPracticesApi.js";
 import { programFormError } from "../../utils/practice/practiceView.js";
 import { PageBreadcrumb } from "../../components/shared/PageBreadcrumb.jsx";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
+import MoneyInput from "../../components/shared/MoneyInput.jsx";
 
 const card = "rounded-2xl border border-slate-800 bg-[#120c22]/60 p-5 backdrop-blur-xl";
 const inputCls = "w-full rounded-lg border border-slate-800 bg-[#120c22] px-3 py-2 text-sm text-white focus:border-violet-500 focus:outline-none";
@@ -129,8 +130,8 @@ export function CompanyPracticeProgram() {
             )}
           </div>
         </div>
-        <label className={`${labelCls} mt-4`}>Giá trọn gói (VND)
-          <input type="number" min={0} step={1000} value={form.price} onChange={(e) => set({ price: e.target.value })} className={`${inputCls} mt-1.5 max-w-xs`} />
+        <label className={`${labelCls} mt-4`}>Giá trọn gói
+          <MoneyInput min={0} value={String(form.price ?? "")} onValueChange={(digits) => set({ price: digits })} className="mt-1.5 max-w-xs" inputClassName={inputCls} />
         </label>
         <p className="mt-1 text-xs text-slate-500">Hiện cho ứng viên: {formatVnd(Number(form.price) || 0)}. Nền tảng giữ phí theo từng vòng; phần còn lại vào số dư công ty sau khi vòng có kết quả.</p>
       </section>

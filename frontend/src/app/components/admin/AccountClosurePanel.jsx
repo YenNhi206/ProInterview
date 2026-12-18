@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { financeRequest } from "../../api/financeOperationsApi.js";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
+import MoneyInput from "../shared/MoneyInput.jsx";
 
 export function AccountClosurePanel({ userId }) {
   const [impact, setImpact] = useState(null); const [error, setError] = useState(""); const [message, setMessage] = useState("");
@@ -28,7 +29,7 @@ export function AccountClosurePanel({ userId }) {
       <p className="text-sm">{impact.asStudent.activeEnrollments} khóa đã mua · {impact.asStudent.unusedPaidBookings} buổi chưa kết thúc · {impact.asStudent.heldPayments} giao dịch còn vướng</p>
       {impact.mentor && <div className="space-y-3 rounded-xl bg-slate-50 p-4"><p>Đang giữ: <strong>{formatVnd(impact.mentor.finance.clearingBalance)}</strong> · Khả dụng: <strong>{formatVnd(impact.mentor.finance.availableBalance)}</strong> · Chờ rút: <strong>{formatVnd(impact.mentor.finance.pendingBalance)}</strong></p>
         <p className="text-sm">{impact.mentor.payoutAccount ? `${impact.mentor.payoutAccount.bankName} · ${impact.mentor.payoutAccount.maskedNumber} · ${impact.mentor.payoutAccount.accountName}` : "Mentor chưa lưu tài khoản nhận tiền."}</p>
-        {impact.mentor.finance.availableBalance > 0 && <div className="flex flex-wrap gap-3"><input aria-label="Số tiền giải ngân" type="number" min="1" max={impact.mentor.finance.availableBalance} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Số tiền giải ngân" className="rounded-lg border p-2" />
+        {impact.mentor.finance.availableBalance > 0 && <div className="flex flex-wrap gap-3"><MoneyInput aria-label="Số tiền giải ngân" min={1} max={impact.mentor.finance.availableBalance} value={amount} onValueChange={setAmount} placeholder="Số tiền giải ngân" className="max-w-xs" inputClassName="rounded-lg border p-2" />
           <button disabled={busy || reason.trim().length < 3 || !Number(amount)} onClick={() => act("payout")} className="rounded-lg bg-violet-600 px-4 py-2 text-white disabled:opacity-40">Tạo yêu cầu giải ngân</button></div>}
         <Link className="inline-block text-sm text-violet-700" to="/admin/payouts">Xem yêu cầu rút tiền →</Link></div>}
       {impact.blockers.length > 0 && <ul className="list-inside list-disc space-y-1 text-sm text-violet-800">{impact.blockers.map((b) => <li key={b.code}>{b.message}</li>)}</ul>}
