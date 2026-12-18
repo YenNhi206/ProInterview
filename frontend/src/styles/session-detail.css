@@ -245,3 +245,5 @@
 }
 :root[data-workspace-theme="light"] .sd-card .sd-card-subtitle { color: #5f5a75; }
 :root[data-workspace-theme="light"] .sd-card .sd-prep-note .sd-muted { color: #2d4a00; }
+.sd-doc .sd-doc-btn { font-size: 13px; font-weight: 800; color: #93f72b; flex-shrink: 0; cursor: pointer; background: none; }
+:root[data-workspace-theme="light"] .sd-doc .sd-doc-btn { color: #5b21b6; }

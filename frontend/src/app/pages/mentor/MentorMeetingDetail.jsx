@@ -21,12 +21,14 @@ import {
   X,
   ChevronDown,
   ExternalLink,
+  Download,
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { getUser } from "../../utils/auth/auth.js";
 import { MentorPageShell } from "../../components/mentor/MentorPageShell";
 import { MentorPageHeader } from "../../components/mentor/MentorPageHeader.jsx";
 import { toastApiError, toastApiSuccess } from "../../utils/shared/apiToast.js";
+import { downloadMentorshipFile } from "../../api/mentorshipRequestsApi.js";
 import { AppSelect } from "../../components/ui/AppSelect";
 import {
   fetchMentorBookingById,
@@ -699,7 +701,7 @@ export function MentorMeetingDetail() {
 
                 {(() => {
                   const att = getBookingAttachments(meeting);
-                  const DocRow = ({ label, name, url }) => (
+                  const DocRow = ({ label, name, url, kind }) => (
                     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-3">
                       <div className="min-w-0 flex-1">
                         <p className="text-[10px] font-normal uppercase tracking-wide text-slate-500">{label}</p>
@@ -716,6 +718,14 @@ export function MentorMeetingDetail() {
                         >
                           Mở file <ExternalLink size={14} />
                         </a>
+                      ) : name && att.mentorshipRequestId ? (
+                        <button
+                          type="button"
+                          onClick={() => downloadMentorshipFile(att.mentorshipRequestId, kind, name).catch((err) => toastApiError(err.message))}
+                          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#93f72b] border border-[#7fd925] px-3.5 py-2 text-xs font-semibold text-[#131f00] hover:bg-[#a8ff4e] cursor-pointer"
+                        >
+                          Tải file <Download size={14} />
+                        </button>
                       ) : name ? (
                         <span className="text-xs text-amber-700">Chưa có file trên hệ thống</span>
                       ) : null}
@@ -735,10 +745,10 @@ export function MentorMeetingDetail() {
                             <span className="font-semibold text-slate-800">Ghi chú:</span> {att.note}
                           </p>
                         ) : null}
-                        {att.mentorshipRequestId && <Link to={`/mentor/requests/${att.mentorshipRequestId}`} className="mb-3 inline-block text-sm font-semibold text-[#93f72b]">Mở nhu cầu và tải CV/JD riêng tư →</Link>}
-                        <DocRow label="CV học viên" name={att.cvFileName} url={att.cvFileUrl} />
+                        {att.mentorshipRequestId && <Link to={`/mentor/requests/${att.mentorshipRequestId}`} className="mb-3 inline-block text-sm font-semibold text-[#93f72b]">Xem nhu cầu của mentee →</Link>}
+                        <DocRow label="CV học viên" name={att.cvFileName} url={att.cvFileUrl} kind="cv" />
                         {att.jdFileName ? (
-                          <DocRow label="JD" name={att.jdFileName} url={att.jdFileUrl} />
+                          <DocRow label="JD" name={att.jdFileName} url={att.jdFileUrl} kind="jd" />
                         ) : (
                           <p className="text-xs text-slate-500">Không có JD kèm theo.</p>
                         )}

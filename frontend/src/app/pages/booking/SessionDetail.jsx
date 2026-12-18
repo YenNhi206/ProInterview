@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { toastApiError, toastApiSuccess } from "../../utils/shared/apiToast.js";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
+import { downloadMentorshipFile } from "../../api/mentorshipRequestsApi.js";
 import "../../../styles/session-detail.css";
 import { isLoggedIn } from "../../utils/auth/auth.js";
 import { buildLoginPath } from "../../utils/auth/authGate.js";
@@ -1362,6 +1363,14 @@ export function SessionDetail() {
                       </div>
                       {doc.url ? (
                         <a href={doc.url} target="_blank" rel="noopener noreferrer">Mở</a>
+                      ) : apiBooking?.mentorshipRequestId ? (
+                        <button
+                          type="button"
+                          className="sd-doc-btn"
+                          onClick={() => downloadMentorshipFile(apiBooking.mentorshipRequestId, doc.key, doc.name).catch((err) => toastApiError(err.message))}
+                        >
+                          Tải
+                        </button>
                       ) : null}
                     </div>
                   ))}
