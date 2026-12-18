@@ -169,7 +169,7 @@ export function AdminTransactions() {
         <StatCard
           label="Đã nhận"
           value={formatVnd(s?.received.amount ?? 0)}
-          hint={`${s?.received.count ?? 0} khoản`}
+          hint={`Thực thu ${formatVnd(s?.received.net ?? s?.received.amount ?? 0)}`}
           icon={ArrowDownLeft}
           iconTone="text-[#93f72b]"
           active={kind === "" && stage === "done"}
@@ -187,7 +187,7 @@ export function AdminTransactions() {
         <StatCard
           label="Hoàn tiền"
           value={String(s?.refunds.count ?? 0)}
-          hint={s?.refunds.pending ? `${s.refunds.pending} chờ chuyển trả` : formatVnd(s?.refunds.amount ?? 0)}
+          hint={s?.refunds.pending ? `${s.refunds.pending} chờ chuyển trả` : `Đã hoàn ${formatVnd(s?.refunds.amount ?? 0)}`}
           icon={RotateCcw}
           iconTone="text-violet-300"
           active={kind === "" && stage === "refund"}

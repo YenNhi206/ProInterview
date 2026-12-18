@@ -266,35 +266,49 @@ export async function listAdminTransactions(query = {}) {
 
   // Thẻ tổng tính bằng aggregate trên toàn bộ (không bị cắt ở MAX_ROWS), chỉ theo thời gian + tìm kiếm:
   // bấm thẻ để lọc loại / trạng thái thì các thẻ không đổi.
-  const summary = await buildSummary(and(basePayment), and(basePayout), now);
+  const summary = await buildSummary({ paymentMatch: and(basePayment), payoutMatch: and(basePayout), searchPayment, range: hasRange ? dateRange : null, now });
   return { transactions: all.slice(0, limit), total: all.length, truncated: all.length > limit, summary };
 }
 
-async function buildSummary(paymentMatch, payoutMatch, now) {
-  const [payGroups, payoutGroups] = await Promise.all([
+/** Trạng thái của khoản tiền đã thực sự về tài khoản (kể cả khoản sau này hoàn lại). */
+const MONEY_IN_STATUSES = ["success", "refund_pending", "refunded", "partial_refund"];
+
+async function buildSummary({ paymentMatch, payoutMatch, searchPayment, range, now }) {
+  const withSearch = (clause) => (searchPayment ? { $and: [clause, searchPayment] } : clause);
+  const sumOne = async (match, field) => {
+    const [row] = await Payment.aggregate([{ $match: match }, { $group: { _id: null, count: { $sum: 1 }, total: { $sum: field } } }]);
+    return { count: row?.count || 0, total: row?.total || 0 };
+  };
+  // Bản ghi "đã hoàn" cũ không ghi `refundAmount` thì coi như hoàn đủ.
+  const refundedMoney = { $cond: [{ $gt: [{ $ifNull: ["$refundAmount", 0] }, 0] }, "$refundAmount", { $cond: [{ $eq: ["$status", "refunded"] }, "$amount", 0] }] };
+  const refundDone = { status: { $in: ["refunded", "partial_refund"] }, ...(range && { refundedAt: range }) };
+  const [gross, refundedAll, refundedOfReceived, payGroups, payoutGroups] = await Promise.all([
+    // Đã nhận: theo ngày tiền về (`paidAt`), kể cả khoản sau này hoàn — khớp dòng tiền vào trên sao kê.
+    sumOne(withSearch({ status: { $in: MONEY_IN_STATUSES }, paidAt: range || { $ne: null } }), "$amount"),
+    // Hoàn tiền: theo ngày chuyển trả (`refundedAt`), khớp dòng tiền ra trên sao kê.
+    sumOne(withSearch(refundDone), refundedMoney),
+    // Thực thu chỉ trừ khoản hoàn của tiền đã tính vào "Đã nhận" (khoản tạm giữ hoàn lại không có `paidAt`).
+    sumOne(withSearch({ ...refundDone, paidAt: { $ne: null } }), refundedMoney),
     Payment.aggregate([
       { $match: paymentMatch },
       { $group: {
         _id: { status: "$status", expired: { $and: [{ $eq: ["$status", "pending"] }, { $ne: [{ $ifNull: ["$paymentExpiresAt", null] }, null] }, { $lte: ["$paymentExpiresAt", now] }] } },
-        count: { $sum: 1 }, amount: { $sum: "$amount" }, // Bản ghi "đã hoàn" cũ không ghi `refundAmount` thì coi như hoàn đủ.
-        refundAmount: { $sum: { $cond: [{ $gt: [{ $ifNull: ["$refundAmount", 0] }, 0] }, "$refundAmount", { $cond: [{ $eq: ["$status", "refunded"] }, "$amount", 0] }] } },
+        count: { $sum: 1 }, amount: { $sum: "$amount" },
       } },
     ]),
     PayoutRequest.aggregate([{ $match: payoutMatch }, { $group: { _id: "$status", count: { $sum: 1 }, amount: { $sum: "$amount" } } }]),
   ]);
-  const pick = (rows, test) => rows.filter(test).reduce((a, r) => ({ count: a.count + r.count, amount: a.amount + r.amount, refundAmount: a.refundAmount + (r.refundAmount || 0) }), { count: 0, amount: 0, refundAmount: 0 });
+  const pick = (rows, test) => rows.filter(test).reduce((a, r) => ({ count: a.count + r.count, amount: a.amount + r.amount }), { count: 0, amount: 0 });
   const inStage = (st) => (r) => !r._id.expired && PAYMENT_STAGE[r._id.status] === st;
-  const received = pick(payGroups, inStage("done"));
   const waiting = pick(payGroups, inStage("waiting"));
   const refund = pick(payGroups, inStage("refund"));
   const held = pick(payGroups, inStage("held"));
   const paidOut = pick(payoutGroups, (r) => PAYOUT_STAGE[r._id] === "done");
   const payoutWaiting = pick(payoutGroups, (r) => PAYOUT_STAGE[r._id] === "waiting");
   return {
-    received: { count: received.count, amount: received.amount },
+    received: { count: gross.count, amount: gross.total, net: gross.total - refundedOfReceived.total },
     awaitingTransfer: { count: waiting.count, amount: waiting.amount },
-    // `refundAmount` có từ lúc chờ hoàn (số dự kiến chuyển trả).
-    refunds: { count: refund.count, pending: pick(payGroups, (r) => r._id.status === "refund_pending").count, amount: refund.refundAmount },
+    refunds: { count: refund.count, pending: pick(payGroups, (r) => r._id.status === "refund_pending").count, amount: refundedAll.total },
     held: { count: held.count, amount: held.amount },
     paidOut: { count: paidOut.count, amount: paidOut.amount },
     payoutWaiting: { count: payoutWaiting.count, amount: payoutWaiting.amount },
