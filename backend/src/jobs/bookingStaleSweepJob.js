@@ -11,6 +11,7 @@ import { expireUnansweredProposals } from "../services/companyPracticeRoundsServ
 import { markAbandonedInterviewSessions } from "../services/interviewSessionCleanupService.js";
 import { sweepExpiredCourseTransfers } from "../services/transferPaymentExpiryService.js";
 import { finalizePendingMentorLocks } from "../services/mentorLockService.js";
+import { expireUnbookedSessionRequests } from "../services/mentorshipRequestsService.js";
 
 export const STALE_GRACE_MS = 60 * 60 * 1000;
 const INTERVAL_MS = 20 * 60 * 1000;
@@ -99,6 +100,13 @@ export function startBookingStaleSweepJob() {
         if (abandoned || refunded) console.log(`[bookingStaleSweepJob] Đã đánh dấu ${abandoned} buổi phỏng vấn AI bỏ dở, hoàn ${refunded} lượt (buổi chưa có câu trả lời).`);
       }
     } catch (error) { console.error("[bookingStaleSweepJob] interview sessions:", error.message); }
+    // Cùng nhịp, đóng nhu cầu một buổi đã chọn mentor mà qua giờ đề xuất cuối cùng vẫn chưa đặt buổi.
+    try {
+      if (mongoose.connection.readyState === 1) {
+        const { closed } = await expireUnbookedSessionRequests();
+        if (closed) console.log(`[bookingStaleSweepJob] Đã đóng ${closed} nhu cầu một buổi quá giờ đề xuất mà chưa đặt buổi.`);
+      }
+    } catch (error) { console.error("[bookingStaleSweepJob] mentorship requests:", error.message); }
     // Cùng nhịp, hủy đơn khóa học CK quá hạn (ghi danh lẻ + đơn giỏ hàng) để không treo "Chờ thanh toán".
     try {
       if (mongoose.connection.readyState === 1) {

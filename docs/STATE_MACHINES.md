@@ -323,6 +323,7 @@ stateDiagram-v2
     open --> selected : Ứng viên chọn một offer
     open --> closed : Ứng viên đóng yêu cầu
     selected --> closed : Ứng viên đóng (V4 C-07, trước khi trả tiền lộ trình)
+    selected --> closed : Job stale sweep<br/>[một buổi, qua giờ đề xuất cuối, chưa đặt buổi]
     assessing --> closed : Ứng viên đóng (hủy buổi 0đ chưa diễn ra)
     path_proposed --> closed : Ứng viên đóng (hủy lộ trình chưa thanh toán)
     selected --> assessing : Nhu cầu lộ trình: Mentor được chọn<br/>tạo buổi đánh giá 0đ (accept-assessment, LP-05)
@@ -337,7 +338,8 @@ Offer: `pending → withdrawn` (mentor rút) `→ pending` (mentor gửi lại k
 | Chuyển | Hàm / endpoint |
 |:-------|:---------------|
 | `open → selected` | `selectOffer` — `POST /:id/offers/:offerId/select` |
-| `open / selected / assessing / path_proposed → closed` | `closeRequest` — `POST /:id/close` (chỉ chủ yêu cầu). Từ `selected` trở đi: lộ trình `draft / proposed / revision_requested / pending_payment` → `cancelled` (Payment CK `pending` → `cancelled`, `failureReason: candidate_closed_request`); buổi 0đ `pending / confirmed` → `cancelled`, `cancelledBy: user` (quyết định 13 tính là đã dùng); báo mentor. 409 khi lộ trình `active / completed` (hủy + hoàn qua Admin, LP-15), khi đã bấm "Tôi đã chuyển khoản" (`providerResponse.submittedAt`), khi mã CK lộ trình còn hạn (đề xuất ar: `/checkout` không có nút báo chuyển, chờ mã hết hạn mới đóng được), hoặc buổi 0đ `in_progress` |
+| `open / selected / assessing / path_proposed → closed` | `closeRequest` — `POST /:id/close` (chỉ chủ yêu cầu). Từ `selected` trở đi: lộ trình `draft / proposed / revision_requested / pending_payment` → `cancelled` (Payment CK `pending` → `cancelled`, `failureReason: candidate_closed_request`); buổi 0đ `pending / confirmed` → `cancelled`, `cancelledBy: user` (quyết định 13 tính là đã dùng); báo mentor. 409 khi lộ trình `active / completed` (hủy + hoàn qua Admin, LP-15), khi đã bấm "Tôi đã chuyển khoản" (`providerResponse.submittedAt`), khi mã CK lộ trình còn hạn (đề xuất ar: `/checkout` không có nút báo chuyển, chờ mã hết hạn mới đóng được), hoặc buổi 0đ `in_progress` ; nhu cầu một buổi: 409 khi đã có buổi đã trả tiền hoặc giờ giữ chờ chuyển khoản còn hạn |
+| `selected → closed` (job, nhu cầu một buổi) | `expireUnbookedSessionRequests` trong nhịp 20 phút của `jobs/bookingStaleSweepJob.js`: giờ đề xuất cuối cùng của đề nghị đã chọn đã qua mà chưa có buổi còn hiệu lực (giờ giữ CK quá hạn không tính). Cập nhật có điều kiện theo `status`; báo mentee và mentor |
 | `selected / assessing → assessing` | `acceptAssessment` — `POST /:id/accept-assessment`: tạo Booking `assessment`, ghi `assessmentBookingId` (cập nhật có điều kiện, lỗi thì xóa booking vừa tạo). Chặn khi buổi 0đ hiện tại còn `pending/confirmed/in_progress` hoặc đã `completed` |
 | `assessing → path_proposed` | LP-07 |
 

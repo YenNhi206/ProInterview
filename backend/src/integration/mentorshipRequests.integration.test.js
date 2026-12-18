@@ -357,6 +357,33 @@ describe("Compact mentorship request", () => {
     await Booking.updateOne({ _id: again.booking.id }, { $set: { paymentStatus: "paid", status: "confirmed" } });
     await assert.rejects(async () => service.closeRequest(await actor(owner), String(request._id)), /đã thanh toán/);
   });
+  it("one-session request: tự đóng khi qua giờ đề xuất cuối cùng mà chưa đặt buổi; đã có buổi thì giữ nguyên", async () => {
+    const { Notification } = await import("../models/Notification.js");
+    const { parseBookingStartMs } = await import("../utils/bookingSchedule.js");
+    const make = async (email) => {
+      const owner = await User.create({ name: "Expiry owner", email, role: "customer" });
+      const request = await service.createRequest(await actor(owner), { ...fields, requestKind: "session", budget: 200000 }, files);
+      const offered = await service.sendOffer(await actor(mentors[0].user), String(request._id), await sessionOfferBody(request));
+      await service.selectOffer(await actor(owner), String(request._id), String(offered.offers[0]._id));
+      const slot = offered.offers[0].proposedSlots.at(-1);
+      return { owner, request, lastMs: parseBookingStartMs(slot.date, slot.timeSlot) };
+    };
+    const idle = await make("expiry-idle@test.local");
+    const booked = await make("expiry-booked@test.local");
+    await Booking.create({ userId: booked.owner._id, mentorId: mentors[0].mentor._id, mentorshipRequestId: booked.request._id, date: "01/01/2031", timeSlot: "09:00", sessionType: "mock_interview", status: "confirmed", paymentStatus: "paid", durationMinutes: 60, price: 200000, vat: 0, platformFee: 0, totalAmount: 200000 });
+
+    // Chưa tới giờ đề xuất cuối: không đóng.
+    await service.expireUnbookedSessionRequests(new Date(idle.lastMs - 60000));
+    assert.equal((await Request.findById(idle.request._id).lean()).status, "selected");
+
+    const after = new Date(Math.max(idle.lastMs, booked.lastMs) + 60000);
+    await service.expireUnbookedSessionRequests(after);
+    assert.equal((await Request.findById(idle.request._id).lean()).status, "closed");
+    assert.equal((await Request.findById(booked.request._id).lean()).status, "selected", "Đã có buổi thì không đóng");
+    await new Promise(r => setTimeout(r, 50));
+    assert.ok(await Notification.findOne({ userId: idle.owner._id, title: "Nhu cầu đã đóng" }).lean(), "Báo mentee");
+    assert.ok(await Notification.findOne({ userId: mentors[0].user._id, title: "Nhu cầu đã đóng" }).lean(), "Báo mentor");
+  });
   it("one-session request: the mentee's budget is the session fee, whatever the mentor's listed price", async () => {
     const owner = await User.create({ name: "Budget owner", email: "budget-owner@test.local", role: "customer" });
     const request = await service.createRequest(await actor(owner), { ...fields, requestKind: "session", budget: 180000 }, files);

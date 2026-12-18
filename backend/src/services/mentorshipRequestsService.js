@@ -8,7 +8,7 @@ import { Booking } from "../models/Booking.js";
 import { httpError } from "../utils/apiErrors.js";
 import { assessmentBookingMoney } from "../utils/learningPathBookingMoney.js";
 import { checkAssessmentLimit, ASSESSMENT_WINDOW_DAYS, ASSESSMENT_MAX_PER_WINDOW } from "../utils/assessmentLimits.js";
-import { isBookingSlotInFuture } from "../utils/bookingSchedule.js";
+import { isBookingSlotInFuture, parseBookingStartMs } from "../utils/bookingSchedule.js";
 import { getScheduleSlotsForDate, hasExplicitSchedule } from "../utils/availability.js";
 import { getMentorBookedSlots } from "./bookingsService.js";
 import { MENTEE_BUSY_MESSAGE, findCandidateBookingConflict } from "./bookingConflictService.js";
@@ -293,6 +293,50 @@ const UNPAID_PATH_STATUSES = ["draft", "proposed", "revision_requested", "pendin
  * Chặn (409): lộ trình đã trả tiền (hủy + hoàn qua Admin, LP-15), đã bấm "Tôi đã chuyển khoản" (chờ Admin đối soát),
  * buổi 0đ đang diễn ra.
  */
+/** Booking của nhu cầu một buổi còn hiệu lực (bỏ buổi đã hủy / vắng và giờ giữ chờ chuyển khoản đã hết hạn). */
+async function liveSessionBookings(requestId, now = new Date()) {
+  return (await Booking.find({ mentorshipRequestId: requestId, sessionType: { $ne: "assessment" }, status: { $nin: ["cancelled", "no_show"] } })
+    .select("status paymentStatus paymentExpiresAt createdAt").lean())
+    .filter(b => !(b.status === "pending" && b.paymentStatus === "pending" && isTransferPaymentExpired(b, now)));
+}
+
+/**
+ * Nhu cầu một buổi đã chọn mentor mà tới giờ đề xuất cuối cùng của mentor vẫn chưa đặt buổi: tự đóng,
+ * báo mentee (đăng nhu cầu mới) và mentor (không phải chờ). Trước mốc đó mentee đặt giờ nào trong lịch mentor cũng được.
+ * Đang giữ giờ chờ chuyển khoản thì chưa đóng; lần quét sau xét lại khi giờ giữ hết hạn. Chạy trong `bookingStaleSweepJob`.
+ */
+export async function expireUnbookedSessionRequests(now = new Date()) {
+  const rows = await MentorshipRequest.find({ requestKind: "session", status: "selected" })
+    .select("userId title position selectedOfferId selectedMentorId offers").lean();
+  let closed = 0;
+  for (const request of rows) {
+    const offer = request.offers.find(o => String(o._id) === String(request.selectedOfferId));
+    const starts = (offer?.proposedSlots || []).map(sl => parseBookingStartMs(sl.date, sl.timeSlot)).filter(Number.isFinite);
+    if (!starts.length || Math.max(...starts) > now.getTime()) continue;
+    if ((await liveSessionBookings(request._id, now)).length) continue;
+    const row = await MentorshipRequest.findOneAndUpdate({ _id: request._id, status: "selected" }, { $set: { status: "closed" } }).lean();
+    if (!row) continue;
+    closed++;
+    const name = request.title || request.position || "nhu cầu mentor";
+    await deliverNotification(request.userId, {
+      type: "system",
+      title: "Nhu cầu đã đóng",
+      body: `Các giờ mentor đề xuất cho "${name}" đã qua mà bạn chưa đặt buổi, nên nhu cầu đã đóng. Bạn có thể đăng nhu cầu mới.`,
+      metadata: { actionUrl: `/mentor-requests/${request._id}` },
+    }).catch(() => {});
+    const mentor = request.selectedMentorId ? await Mentor.findById(request.selectedMentorId).select("userId").lean() : null;
+    if (mentor?.userId) {
+      await deliverNotification(mentor.userId, {
+        type: "system",
+        title: "Nhu cầu đã đóng",
+        body: `Mentee không đặt buổi trước giờ bạn đề xuất cuối cùng cho "${name}", nên nhu cầu đã đóng. Bạn không cần chờ thêm.`,
+        metadata: { mentorId: request.selectedMentorId, actionUrl: `/mentor/requests/${request._id}` },
+      }).catch(() => {});
+    }
+  }
+  return { closed };
+}
+
 export async function closeRequest(actor, requestId) {
   requireMentee(actor);
   const request = await MentorshipRequest.findOne({ _id: id(requestId), userId: actor.userId }).lean();
@@ -318,9 +362,7 @@ export async function closeRequest(actor, requestId) {
   }
   // Nhu cầu một buổi: đã giữ giờ / đã trả tiền thì xử lý ở buổi hẹn, không đóng nhu cầu (đóng thì buổi vẫn còn mà nhu cầu báo đã đóng).
   if (requestKindOf(request) === "session") {
-    const live = (await Booking.find({ mentorshipRequestId: request._id, sessionType: { $ne: "assessment" }, status: { $nin: ["cancelled", "no_show"] } })
-      .select("status paymentStatus paymentExpiresAt createdAt").lean())
-      .filter(b => !(b.status === "pending" && b.paymentStatus === "pending" && isTransferPaymentExpired(b)));
+    const live = await liveSessionBookings(request._id);
     if (live.some(b => b.paymentStatus !== "pending")) {
       throw httpError(409, "Buổi của nhu cầu này đã thanh toán. Muốn hủy, hủy buổi ở mục Lịch hẹn của tôi.");
     }
