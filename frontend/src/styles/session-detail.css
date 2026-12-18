@@ -1,0 +1,223 @@
+/* Trang chi tiết buổi hẹn (pages/booking/SessionDetail.jsx), trạng thái sắp diễn ra.
+   Màu đặc, không gradient. Giao diện sáng có luật riêng ở cuối file. */
+
+.sd-hero {
+  background: #8037f4;
+  color: #ffffff;
+  border-radius: 24px;
+  padding: 24px;
+}
+@media (min-width: 640px) {
+  .sd-hero { padding: 32px; }
+}
+.sd-hero-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+.sd-hero .sd-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  background: #93f72b;
+  color: #142000;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 5px 12px;
+}
+.sd-hero .sd-hero-date {
+  margin-top: 14px;
+  font-size: 28px;
+  line-height: 1.15;
+  font-weight: 900;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+}
+@media (min-width: 640px) {
+  .sd-hero .sd-hero-date { font-size: 34px; }
+}
+.sd-hero .sd-hero-sub {
+  margin-top: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #ffffff;
+}
+.sd-hero .sd-hero-sub strong { font-weight: 800; }
+.sd-hero .sd-countdown {
+  border-radius: 18px;
+  background: #ffffff;
+  color: #1f1c2e;
+  padding: 14px 18px;
+  min-width: 180px;
+}
+.sd-hero .sd-countdown-label {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #5b21b6;
+}
+.sd-hero .sd-countdown-value {
+  margin-top: 2px;
+  font-size: 22px;
+  font-weight: 900;
+  color: #1f1c2e;
+  font-variant-numeric: tabular-nums;
+}
+.sd-hero .sd-countdown-code {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #4a4560;
+}
+.sd-hero-actions {
+  margin-top: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.sd-hero .sd-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 14px;
+  padding: 12px 18px;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+.sd-hero .sd-btn:active { transform: scale(0.97); }
+.sd-hero .sd-btn--primary { background: #93f72b; color: #142000; }
+.sd-hero .sd-btn--primary:hover { background: #a6fa4f; color: #142000; }
+.sd-hero .sd-btn--outline {
+  background: transparent;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+}
+.sd-hero .sd-btn--outline:hover { background: #ffffff; color: #5b21b6; }
+.sd-hero .sd-btn svg { color: currentColor; }
+.sd-hero .sd-link-row {
+  margin-top: 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffffff;
+  word-break: break-all;
+}
+.sd-hero .sd-link-row code {
+  font-family: Monaco, Menlo, monospace;
+  font-size: 12px;
+}
+
+/* Thẻ nội dung */
+.sd-card {
+  border-radius: 20px;
+  border: 1px solid #2c2652;
+  background: #15112e;
+  padding: 22px;
+  color: #e7e3f5;
+}
+.sd-card .sd-card-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: #ffffff;
+  margin-bottom: 14px;
+}
+.sd-card .sd-muted { color: #a9a3c4; }
+.sd-card .sd-strong { color: #ffffff; }
+
+.sd-tips { counter-reset: sdtip; display: grid; gap: 4px; }
+.sd-tips li {
+  counter-increment: sdtip;
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 10px 0;
+  border-top: 1px solid #2c2652;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #e7e3f5;
+}
+.sd-tips li:first-child { border-top: 0; padding-top: 0; }
+.sd-tips li::before {
+  content: counter(sdtip);
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: #8037f4;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.sd-mentor { display: flex; align-items: center; gap: 14px; }
+.sd-mentor img { width: 56px; height: 56px; border-radius: 16px; object-fit: cover; flex-shrink: 0; }
+.sd-mentor-name { font-size: 16px; font-weight: 800; color: #ffffff; }
+.sd-mentor-company { font-size: 13px; font-weight: 700; color: #c4b5fd; }
+
+.sd-doc {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid #2c2652;
+}
+.sd-doc + .sd-doc { margin-top: 8px; }
+.sd-doc svg { color: #c4b5fd; flex-shrink: 0; }
+.sd-doc a { font-size: 13px; font-weight: 800; color: #93f72b; flex-shrink: 0; }
+
+.sd-btn-plain {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 12px;
+  border: 1px solid #3a3366;
+  background: transparent;
+  padding: 11px 14px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #ffffff;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.sd-btn-plain:hover { background: #221c45; }
+.sd-btn-plain--danger:hover { background: #dc2626; border-color: #dc2626; color: #ffffff; }
+
+.sd-price-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.sd-price { font-size: 22px; font-weight: 900; color: #ffffff; font-variant-numeric: tabular-nums; }
+
+/* Giao diện sáng */
+:root[data-workspace-theme="light"] .sd-card {
+  background: #ffffff;
+  border-color: #e4def5;
+  color: #1f1c2e;
+}
+:root[data-workspace-theme="light"] .sd-card .sd-card-title,
+:root[data-workspace-theme="light"] .sd-card .sd-strong,
+:root[data-workspace-theme="light"] .sd-mentor-name,
+:root[data-workspace-theme="light"] .sd-price { color: #1f1c2e; }
+:root[data-workspace-theme="light"] .sd-card .sd-muted { color: #5f5a75; }
+:root[data-workspace-theme="light"] .sd-mentor-company { color: #6d28d9; }
+:root[data-workspace-theme="light"] .sd-tips li { color: #1f1c2e; border-top-color: #ece7f8; }
+:root[data-workspace-theme="light"] .sd-doc { border-color: #e4def5; }
+:root[data-workspace-theme="light"] .sd-doc svg { color: #6d28d9; }
+:root[data-workspace-theme="light"] .sd-doc a { color: #5b21b6; }
+:root[data-workspace-theme="light"] .sd-btn-plain { border-color: #d6cdee; color: #1f1c2e; }
+:root[data-workspace-theme="light"] .sd-btn-plain:hover { background: #f3effc; }
+:root[data-workspace-theme="light"] .sd-btn-plain.sd-btn-plain--danger:hover { background: #dc2626; border-color: #dc2626; color: #ffffff; }
+
+@media (max-width: 639px) {
+  .sd-hero .sd-btn { flex: 1 1 100%; }
+  .sd-hero .sd-countdown { width: 100%; }
+}
