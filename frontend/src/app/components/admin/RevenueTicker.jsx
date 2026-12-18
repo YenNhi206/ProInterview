@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { motion, useReducedMotion } from "motion/react";
-import { Area, AreaChart, CartesianGrid, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ArrowRight, Minus, TrendingDown, TrendingUp } from "lucide-react";
 import { adminApi } from "../../api/adminApi.js";
 import { tryApi } from "../../utils/shared/apiToast.js";
@@ -51,7 +51,9 @@ export function DeltaChip({ cur, prev, size = "sm" }) {
   const tone =
     dir === "up"
       ? `border-[#93f72b]/30 bg-[#93f72b]/10 text-[#93f72b] ${LIGHT}:border-[#bef264] ${LIGHT}:bg-[#f7fee7] ${LIGHT}:text-[#3f6212]`
-      : `border-white/10 bg-white/[0.05] text-slate-300 ${LIGHT}:border-slate-200 ${LIGHT}:bg-slate-100 ${LIGHT}:text-slate-600`;
+      : dir === "down"
+        ? "border-rose-400/30 bg-rose-500/10 text-rose-400 [html[data-workspace-theme=light]_&]:border-rose-200 [html[data-workspace-theme=light]_&]:bg-rose-50 [html[data-workspace-theme=light]_&]:text-rose-600"
+        : `border-white/10 bg-white/[0.05] text-slate-300 ${LIGHT}:border-slate-200 ${LIGHT}:bg-slate-100 ${LIGHT}:text-slate-600`;
   const pad = size === "lg" ? "px-2.5 py-1 text-sm" : "px-2 py-0.5 text-[11px]";
   return (
     <span className={`inline-flex shrink-0 items-center gap-1 rounded-full border font-bold tabular-nums ${pad} ${tone}`}>
@@ -320,7 +322,7 @@ export function RevenueTicker({ CountUp }) {
           </div>
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+              <ComposedChart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
                 <defs>
                   <linearGradient id="rev-hero-fill" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="var(--rev-line)" stopOpacity={0.32} />
@@ -345,7 +347,7 @@ export function RevenueTicker({ CountUp }) {
                   activeDot={{ r: 5, stroke: "var(--rev-surface)", strokeWidth: 2, fill: "var(--rev-line)" }}
                   animationDuration={1100}
                 />
-              </AreaChart>
+              </ComposedChart>
             </ResponsiveContainer>
           </div>
         </div>
