@@ -38,7 +38,7 @@ const TILES = [
     icon: BookOpen,
     desc: "Mua khóa CK — SePay mở khóa",
   },
-  { to: "/admin/payouts", label: "Rút tiền cố vấn", icon: Banknote, desc: "Duyệt và chi trả mentor" },
+  { to: "/admin/payouts", label: "Rút tiền", icon: Banknote, desc: "Duyệt và chi trả cố vấn, công ty" },
   { to: "/admin/users", label: "Người dùng", icon: Users, desc: "Danh sách và chi tiết user" },
   { to: "/admin/mentors", label: "Cố vấn", icon: GraduationCap, desc: "Danh sách cố vấn" },
   // Duyệt khóa học đã chuyển sang /moderator/courses — admin không còn quyền kiểm duyệt.

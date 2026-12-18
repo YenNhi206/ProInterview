@@ -2,7 +2,7 @@
  * Số đếm việc cần admin xử lý, hiện cạnh mục menu admin.
  * Điều kiện lọc dùng chung với trang tương ứng để menu và trang luôn khớp nhau:
  * - "Duyệt cố vấn" (`/admin/mentors/pending`): hồ sơ mentor đang chờ duyệt.
- * - "Rút tiền cố vấn" (`/admin/payouts`): yêu cầu rút tiền chờ duyệt hoặc đã duyệt nhưng chưa chi.
+ * - "Rút tiền" (`/admin/payouts`, cố vấn và công ty): yêu cầu rút tiền chờ duyệt hoặc đã duyệt nhưng chưa chi.
  * - "Hỗ trợ": báo cáo chưa xử lý xong (`counts.open`: pending + reviewing).
  * Trang đối soát chuyển khoản không có số đếm: SePay tự khớp trong vài phút, số chỉ hiện rồi tự mất.
  */
