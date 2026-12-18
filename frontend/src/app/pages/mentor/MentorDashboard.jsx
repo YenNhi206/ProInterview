@@ -640,41 +640,29 @@ export function MentorDashboard() {
                 </button>
               </div>
 
-              {/* Filter Pills */}
-              <div className="flex items-center gap-2 mt-4 flex-wrap">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("all")}
-                  className={`rounded-full px-3.5 py-1 text-xs font-bold transition-all ${
-                    activeTab === "all"
-                      ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-sm shadow-violet-600/30 [html[data-workspace-theme=dark]_&]:bg-[#93f72b] [html[data-workspace-theme=dark]_&]:text-slate-950"
-                      : "bg-white/5 text-slate-400 hover:text-white [html[data-workspace-theme=light]_&]:bg-slate-100 [html[data-workspace-theme=light]_&]:text-slate-600 [html[data-workspace-theme=light]_&]:hover:bg-violet-50 [html[data-workspace-theme=light]_&]:hover:text-violet-700"
-                  }`}
-                >
-                  Tất cả
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("upcoming")}
-                  className={`rounded-full px-3.5 py-1 text-xs font-bold transition-all ${
-                    activeTab === "upcoming"
-                      ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-sm shadow-violet-600/30 [html[data-workspace-theme=dark]_&]:bg-[#93f72b] [html[data-workspace-theme=dark]_&]:text-slate-950"
-                      : "bg-white/5 text-slate-400 hover:text-white [html[data-workspace-theme=light]_&]:bg-slate-100 [html[data-workspace-theme=light]_&]:text-slate-600 [html[data-workspace-theme=light]_&]:hover:bg-violet-50 [html[data-workspace-theme=light]_&]:hover:text-violet-700"
-                  }`}
-                >
-                  Lịch sắp tới ({upcomingCount})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("completed")}
-                  className={`rounded-full px-3.5 py-1 text-xs font-bold transition-all ${
-                    activeTab === "completed"
-                      ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-sm shadow-violet-600/30 [html[data-workspace-theme=dark]_&]:bg-[#93f72b] [html[data-workspace-theme=dark]_&]:text-slate-950"
-                      : "bg-white/5 text-slate-400 hover:text-white [html[data-workspace-theme=light]_&]:bg-slate-100 [html[data-workspace-theme=light]_&]:text-slate-600 [html[data-workspace-theme=light]_&]:hover:bg-violet-50 [html[data-workspace-theme=light]_&]:hover:text-violet-700"
-                  }`}
-                >
-                  Đã hoàn thành ({recentCompleted.length})
-                </button>
+              {/* Filter Pills: màu ở `.mentor-filter-pill` (mentor-workspace-light.css). Không dùng class màu Tailwind:
+                  luật chung của khu mentor ở nền sáng đổi chúng thành nền trắng có bóng khi rê chuột. */}
+              <div className="flex items-center gap-2 mt-4 flex-wrap" role="tablist" aria-label="Lọc hoạt động">
+                {[
+                  { key: "all", label: "Tất cả" },
+                  { key: "upcoming", label: `Lịch sắp tới (${upcomingCount})` },
+                  { key: "completed", label: `Đã hoàn thành (${recentCompleted.length})` },
+                ].map((tab) => {
+                  const active = activeTab === tab.key;
+                  return (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      data-button-surface="none"
+                      onClick={() => setActiveTab(tab.key)}
+                      className="mentor-filter-pill"
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
               </div>
 
               {/* Items List */}
