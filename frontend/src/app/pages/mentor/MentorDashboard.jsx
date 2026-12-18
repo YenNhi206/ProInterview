@@ -40,6 +40,7 @@ import { formatVnd } from "../../utils/shared/formatVnd.js";
 import { avatarSrc, DEFAULT_AVATAR } from "../../utils/shared/mediaUrl.js";
 import { parseBookingNotes } from "../../utils/booking/bookingMappers.js";
 import { parseMentorNotesSections, sessionTypeLabel } from "../../utils/booking/sessionTypeLabels.js";
+import "../../../styles/mentor-dashboard-color.css";
 
 function parseBookingDateTime(dateStr, timeStr = "00:00") {
   const raw = String(dateStr || "").trim();
@@ -521,7 +522,7 @@ export function MentorDashboard() {
       <div className="pointer-events-none absolute top-40 right-10 h-[400px] w-[500px] rounded-full bg-[#93f72b]/05 blur-[150px]" />
 
       {/* 1. Subheader Banner: Chào mừng (phong cách cổng thông tin tối giản chuẩn mẫu) */}
-      <div className="w-full border-b border-violet-100 bg-gradient-to-r from-violet-50/70 via-white to-violet-50/40 px-4 py-2.5 [html[data-workspace-theme=dark]_&]:border-violet-500/20 [html[data-workspace-theme=dark]_&]:bg-[#120a22]/90 sm:px-6">
+      <div className="md-welcome w-full px-4 py-2.5 sm:px-6">
         <div className="mx-auto flex max-w-7xl items-center">
           <div className="flex items-center gap-2">
             <span className="size-2 rounded-full bg-[#93f72b] shadow-[0_0_8px_rgba(147,247,43,0.6)]" />
@@ -541,64 +542,64 @@ export function MentorDashboard() {
           className="mb-6 grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-12"
         >
           {/* Card 1: Highlighted Profile Card */}
-          <div className="lg:col-span-4 rounded-2xl p-4 sm:p-5 flex items-center gap-4 bg-gradient-to-r from-[#5b21b6] via-[#6d28d9] to-[#7c3aed] text-white shadow-md border border-violet-400/30 [html[data-workspace-theme=dark]_&]:from-[#240e44] [html[data-workspace-theme=dark]_&]:via-[#2f1357] [html[data-workspace-theme=dark]_&]:to-[#190a30] [html[data-workspace-theme=dark]_&]:border-violet-500/30">
-            <div className="size-13 sm:size-14 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center shrink-0 border border-white/25 shadow-inner">
-              <GraduationCap size={26} className="text-[#93f72b] [html[data-workspace-theme=light]_&]:text-white" />
+          <div className="md-hero lg:col-span-4 rounded-2xl p-4 sm:p-5 flex items-center gap-4">
+            <div className="md-hero-icon size-13 sm:size-14 rounded-2xl flex items-center justify-center shrink-0">
+              <GraduationCap size={26} />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-[10px] font-black uppercase tracking-wider text-[#93f72b]">
+              <p className="md-hero-label text-[10px] font-black uppercase tracking-wider">
                 THÔNG TIN CỐ VẤN
               </p>
-              <h2 className="text-base sm:text-lg font-bold text-white truncate mt-0.5 font-headline">
+              <h2 className="md-hero-name text-base sm:text-lg font-bold truncate mt-0.5 font-headline">
                 {displayName}
               </h2>
-              <p className="text-xs text-violet-100/90 truncate mt-0.5 font-mono">
+              <p className="md-hero-sub text-xs truncate mt-0.5 font-mono">
                 {user?.email || "Mentor ProInterview"}
               </p>
             </div>
           </div>
 
           {/* Card 2: Trạng thái */}
-          <div className="lg:col-span-2 rounded-2xl border border-white/10 bg-[#160f26]/80 [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:border-[#e5dfef] [html[data-workspace-theme=light]_&]:shadow-sm p-4 flex flex-col justify-between">
-            <div className="flex items-center gap-1.5 text-slate-400 [html[data-workspace-theme=light]_&]:text-slate-500 text-[11px] font-bold uppercase tracking-wider">
-              <ShieldCheck size={14} className="text-emerald-500" />
+          <div className="md-stat md-stat--lime lg:col-span-2 rounded-2xl p-4 flex flex-col justify-between">
+            <div className="md-stat-label flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider">
+              <ShieldCheck size={14} />
               <span>Trạng thái</span>
             </div>
-            <p className="text-sm font-black text-white [html[data-workspace-theme=light]_&]:text-slate-900 mt-2 flex items-center gap-1.5">
-              <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
+            <p className="md-stat-value text-sm font-black mt-2 flex items-center gap-1.5">
+              <span className="size-2 rounded-full bg-current" />
               <span>Sẵn sàng nhận lịch</span>
             </p>
           </div>
 
           {/* Card 3: Lĩnh vực / Chuyên môn */}
-          <div className="lg:col-span-2 rounded-2xl border border-white/10 bg-[#160f26]/80 [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:border-violet-100 [html[data-workspace-theme=light]_&]:shadow-sm p-4 flex flex-col justify-between">
-            <div className="flex items-center gap-1.5 text-slate-400 [html[data-workspace-theme=light]_&]:text-slate-500 text-[11px] font-bold uppercase tracking-wider">
-              <Code size={14} className="text-violet-500" />
+          <div className="md-stat md-stat--violet lg:col-span-2 rounded-2xl p-4 flex flex-col justify-between">
+            <div className="md-stat-label flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider">
+              <Code size={14} />
               <span>Lĩnh vực</span>
             </div>
-            <p className="text-sm font-bold text-violet-400 [html[data-workspace-theme=light]_&]:text-violet-700 truncate mt-2">
+            <p className="md-stat-value text-sm font-bold truncate mt-2">
               IT &amp; Phỏng vấn AI
             </p>
           </div>
 
           {/* Card 4: Tổng buổi mentor */}
-          <div className="lg:col-span-2 rounded-2xl border border-white/10 bg-[#160f26]/80 [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:border-[#e5dfef] [html[data-workspace-theme=light]_&]:shadow-sm p-4 flex flex-col justify-between">
-            <div className="flex items-center gap-1.5 text-slate-400 [html[data-workspace-theme=light]_&]:text-slate-500 text-[11px] font-bold uppercase tracking-wider">
-              <CalendarClock size={14} className="text-amber-500" />
+          <div className="md-stat md-stat--violet lg:col-span-2 rounded-2xl p-4 flex flex-col justify-between">
+            <div className="md-stat-label flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider">
+              <CalendarClock size={14} />
               <span>Buổi đã mentor</span>
             </div>
-            <p className="text-sm font-black text-white [html[data-workspace-theme=light]_&]:text-slate-900 mt-2">
-              {stats.totalSessions} <span className="text-xs font-normal text-slate-400">buổi</span>
+            <p className="md-stat-value text-xl font-black mt-2 leading-none">
+              {stats.totalSessions} <span className="text-xs font-semibold">buổi</span>
             </p>
           </div>
 
           {/* Card 5: Số dư khả dụng */}
-          <div className="lg:col-span-2 rounded-2xl border border-white/10 bg-[#160f26]/80 [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:border-[#e5dfef] [html[data-workspace-theme=light]_&]:shadow-sm p-4 flex flex-col justify-between">
-            <div className="flex items-center gap-1.5 text-slate-400 [html[data-workspace-theme=light]_&]:text-slate-500 text-[11px] font-bold uppercase tracking-wider">
-              <Wallet size={14} className="text-emerald-500" />
+          <div className="md-stat md-stat--lime-solid lg:col-span-2 rounded-2xl p-4 flex flex-col justify-between">
+            <div className="md-stat-label flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider">
+              <Wallet size={14} />
               <span>Khả dụng rút</span>
             </div>
-            <p className="text-sm font-black text-[#93f72b] [html[data-workspace-theme=light]_&]:text-emerald-700 mt-2 truncate">
+            <p className="md-stat-value text-lg font-black mt-2 truncate leading-none">
               {formatVnd(stats.availableBalance)}
             </p>
           </div>
@@ -620,7 +621,7 @@ export function MentorDashboard() {
               {/* Header */}
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-white/10 [html[data-workspace-theme=light]_&]:border-slate-100 pb-4">
                 <div className="flex items-center gap-2.5">
-                  <div className="size-8 rounded-lg bg-violet-500/15 [html[data-workspace-theme=light]_&]:bg-violet-50 text-violet-600 [html[data-workspace-theme=dark]_&]:text-violet-400 flex items-center justify-center">
+                  <div className="md-chip--violet size-8 rounded-lg flex items-center justify-center">
                     <CalendarClock size={16} />
                   </div>
                   <div>
@@ -687,7 +688,9 @@ export function MentorDashboard() {
                       className="group flex cursor-pointer items-center justify-between gap-3 py-3 px-2 rounded-xl transition hover:bg-white/5 [html[data-workspace-theme=light]_&]:hover:bg-slate-50"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="size-9 rounded-xl bg-violet-500/15 text-violet-400 [html[data-workspace-theme=light]_&]:bg-violet-50 [html[data-workspace-theme=light]_&]:text-violet-600 flex items-center justify-center shrink-0">
+                        <div className={`size-9 rounded-xl flex items-center justify-center shrink-0 ${
+                          String(meeting.status).toLowerCase() === "completed" ? "md-chip--lime" : "md-chip--violet-solid"
+                        }`}>
                           <BookOpen size={16} />
                         </div>
                         <div className="min-w-0">
@@ -707,9 +710,7 @@ export function MentorDashboard() {
 
                       <div className="flex items-center gap-2 shrink-0">
                         <span className={`text-[10px] font-bold rounded-full px-2.5 py-0.5 ${
-                          String(meeting.status).toLowerCase() === "completed"
-                            ? "bg-emerald-500/15 text-emerald-400 [html[data-workspace-theme=light]_&]:bg-emerald-50 [html[data-workspace-theme=light]_&]:text-emerald-700"
-                            : "bg-violet-500/15 text-violet-400 [html[data-workspace-theme=light]_&]:bg-violet-50 [html[data-workspace-theme=light]_&]:text-violet-700"
+                          String(meeting.status).toLowerCase() === "completed" ? "md-badge--lime" : "md-badge--violet"
                         }`}>
                           {String(meeting.status).toLowerCase() === "completed" ? "Hoàn thành" : "Đã xác nhận"}
                         </span>
@@ -730,7 +731,7 @@ export function MentorDashboard() {
             >
               <div className="flex items-center justify-between border-b border-white/10 [html[data-workspace-theme=light]_&]:border-slate-100 pb-4 mb-4">
                 <div className="flex items-center gap-2">
-                  <div className="size-8 rounded-lg bg-emerald-500/15 [html[data-workspace-theme=light]_&]:bg-emerald-50 text-emerald-500 flex items-center justify-center">
+                  <div className="md-chip--lime size-8 rounded-lg flex items-center justify-center">
                     <CalendarBlank size={16} />
                   </div>
                   <h3 className="text-sm sm:text-base font-bold text-white [html[data-workspace-theme=light]_&]:text-slate-900 font-headline">
@@ -862,7 +863,7 @@ export function MentorDashboard() {
                         className="group flex w-full items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-left text-xs font-semibold text-slate-300 [html[data-workspace-theme=light]_&]:text-slate-700 hover:bg-white/5 [html[data-workspace-theme=light]_&]:hover:bg-violet-50/70 [html[data-workspace-theme=light]_&]:hover:text-violet-700 transition-all"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="size-7 rounded-lg bg-white/5 [html[data-workspace-theme=light]_&]:bg-slate-100 flex items-center justify-center text-slate-400 [html[data-workspace-theme=light]_&]:text-slate-600 group-hover:text-violet-600 [html[data-workspace-theme=dark]_&]:group-hover:text-[#93f72b] transition-colors">
+                          <div className="md-chip--violet size-7 rounded-lg flex items-center justify-center">
                             <Icon size={14} />
                           </div>
                           <span className="truncate">{item.label}</span>
@@ -877,7 +878,7 @@ export function MentorDashboard() {
               {/* Group 2: Tài chính & Uy tín */}
               <div className="mt-4 pt-3 border-t border-white/5 [html[data-workspace-theme=light]_&]:border-slate-100">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 [html[data-workspace-theme=light]_&]:text-slate-400 px-2 mb-1.5 flex items-center gap-1.5">
-                  <span className="size-1 rounded-full bg-emerald-500" />
+                  <span className="size-1 rounded-full bg-[#7fd925]" />
                   <span>TÀI CHÍNH &amp; UY TÍN</span>
                 </p>
                 <div className="space-y-0.5">
@@ -895,7 +896,7 @@ export function MentorDashboard() {
                         className="group flex w-full items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-left text-xs font-semibold text-slate-300 [html[data-workspace-theme=light]_&]:text-slate-700 hover:bg-white/5 [html[data-workspace-theme=light]_&]:hover:bg-violet-50/70 [html[data-workspace-theme=light]_&]:hover:text-violet-700 transition-all"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="size-7 rounded-lg bg-white/5 [html[data-workspace-theme=light]_&]:bg-slate-100 flex items-center justify-center text-slate-400 [html[data-workspace-theme=light]_&]:text-slate-600 group-hover:text-violet-600 [html[data-workspace-theme=dark]_&]:group-hover:text-[#93f72b] transition-colors">
+                          <div className="md-chip--lime size-7 rounded-lg flex items-center justify-center">
                             <Icon size={14} />
                           </div>
                           <span className="truncate">{item.label}</span>

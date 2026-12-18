@@ -1,0 +1,87 @@
+/* Bảng điều khiển mentor: màu thương hiệu tím #8037f4 + lime #93f72b cho các điểm neo (thẻ cố vấn, ô số liệu,
+   biểu tượng, nhãn trạng thái). Dùng class riêng `md-*` thay cho class màu Tailwind: khu mentor ở nền sáng có
+   luật chung (mentor-workspace-light.css) đổi màu Tailwind thành thẻ trắng, nên màu đặt bằng Tailwind không lên. */
+
+/* ── Dải chào ── */
+.md-welcome {
+  border-bottom: 1px solid rgba(128, 55, 244, 0.25);
+  background: linear-gradient(90deg, rgba(128, 55, 244, 0.22) 0%, rgba(18, 10, 34, 0.9) 55%, rgba(147, 247, 43, 0.1) 100%);
+}
+:root[data-workspace-theme="light"] .md-welcome {
+  border-bottom-color: #e4d8fb;
+  background: linear-gradient(90deg, #efe6ff 0%, #fbf9ff 55%, #f1fcdf 100%);
+}
+
+/* ── Thẻ thông tin cố vấn: khối tím đặc, điểm nhấn lime ── */
+.md-hero {
+  color: #ffffff;
+  background: linear-gradient(120deg, #2a1150 0%, #3b1673 55%, #1f0c3d 100%);
+  border: 1px solid rgba(147, 247, 43, 0.28);
+}
+:root[data-workspace-theme="light"] .md-hero {
+  background: linear-gradient(120deg, #8037f4 0%, #6d28d9 60%, #5b21b6 100%);
+  border-color: #6d28d9;
+  box-shadow: 0 10px 24px -12px rgba(91, 33, 182, 0.55);
+}
+.md-hero-icon {
+  background: #93f72b;
+  color: #131f00;
+}
+.md-hero-label { color: #93f72b; }
+.md-hero-name { color: #ffffff; }
+.md-hero-sub { color: rgba(237, 233, 254, 0.9); }
+:root[data-workspace-theme="light"] .md-hero-label { color: #c7ff7a; }
+
+/* ── Ô số liệu ── */
+.md-stat {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(22, 15, 38, 0.8);
+}
+.md-stat-label { color: #a09cc4; }
+.md-stat-value { color: #ffffff; }
+
+.md-stat--violet { border-color: rgba(128, 55, 244, 0.4); background: rgba(128, 55, 244, 0.16); }
+.md-stat--violet .md-stat-label svg { color: #c4b5fd; }
+.md-stat--violet .md-stat-value { color: #ddd0ff; }
+
+.md-stat--lime { border-color: rgba(147, 247, 43, 0.35); background: rgba(147, 247, 43, 0.1); }
+.md-stat--lime .md-stat-label svg { color: #93f72b; }
+.md-stat--lime .md-stat-value { color: #93f72b; }
+
+.md-stat--lime-solid { border-color: #93f72b; background: #93f72b; }
+.md-stat--lime-solid .md-stat-label,
+.md-stat--lime-solid .md-stat-label svg,
+.md-stat--lime-solid .md-stat-value { color: #131f00; }
+
+:root[data-workspace-theme="light"] .md-stat { border-color: #e5dfef; background: #ffffff; }
+:root[data-workspace-theme="light"] .md-stat-label { color: #5b5772; }
+:root[data-workspace-theme="light"] .md-stat-value { color: #1a1b23; }
+:root[data-workspace-theme="light"] .md-stat--violet { border-color: #d9c8fb; background: #f3edff; }
+:root[data-workspace-theme="light"] .md-stat--violet .md-stat-label svg { color: #8037f4; }
+:root[data-workspace-theme="light"] .md-stat--violet .md-stat-value { color: #6d28d9; }
+:root[data-workspace-theme="light"] .md-stat--lime { border-color: #c5ef8a; background: #f1fcdf; }
+:root[data-workspace-theme="light"] .md-stat--lime .md-stat-label svg { color: #4d7c0f; }
+:root[data-workspace-theme="light"] .md-stat--lime .md-stat-value { color: #365314; }
+:root[data-workspace-theme="light"] .md-stat--lime-solid { border-color: #7fd925; background: #93f72b; }
+:root[data-workspace-theme="light"] .md-stat--lime-solid .md-stat-label,
+:root[data-workspace-theme="light"] .md-stat--lime-solid .md-stat-label svg,
+:root[data-workspace-theme="light"] .md-stat--lime-solid .md-stat-value { color: #131f00; }
+
+/* ── Ô biểu tượng ── */
+.md-chip--violet { background: rgba(128, 55, 244, 0.22); color: #c4b5fd; }
+.md-chip--lime { background: rgba(147, 247, 43, 0.16); color: #93f72b; }
+.md-chip--violet-solid { background: #8037f4; color: #ffffff; }
+:root[data-workspace-theme="light"] .md-chip--violet { background: #efe6ff; color: #7c3aed; }
+:root[data-workspace-theme="light"] .md-chip--lime { background: #e6f9c8; color: #3f6212; }
+:root[data-workspace-theme="light"] .md-chip--violet-solid { background: #8037f4; color: #ffffff; }
+
+/* ── Nhãn trạng thái buổi ── */
+.md-badge--violet { background: #8037f4; color: #ffffff; }
+.md-badge--lime { background: #93f72b; color: #131f00; }
+:root[data-workspace-theme="light"] .md-badge--violet { background: #8037f4; color: #ffffff; }
+:root[data-workspace-theme="light"] .md-badge--lime { background: #93f72b; color: #131f00; }
+
+/* Khu mentor ở nền sáng ép màu chữ tiêu đề/đoạn bằng !important; chữ trên khối tím phải giữ trắng. */
+:root[data-workspace-theme="light"] .md-hero .md-hero-name.md-hero-name { color: #ffffff !important; }
+:root[data-workspace-theme="light"] .md-hero .md-hero-sub.md-hero-sub { color: rgba(237, 233, 254, 0.9) !important; }
+:root[data-workspace-theme="light"] .md-hero .md-hero-label.md-hero-label { color: #c7ff7a !important; }
