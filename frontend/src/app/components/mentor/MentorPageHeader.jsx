@@ -1,5 +1,6 @@
 import React from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
+import { recordTrail, trailBefore } from "../../utils/mentor/navTrail.js";
 import { motion } from "motion/react";
 import { ArrowLeft, ChevronRight, Sparkles } from "lucide-react";
 
@@ -26,6 +27,18 @@ export function MentorPageHeader({
   className = "",
   children,
 }) {
+  const location = useLocation();
+  // Đường dẫn theo nơi mentor vào trang này (vết trong tab); mở thẳng thì dùng đường dẫn mặc định của trang.
+  const trail = React.useMemo(() => trailBefore(location.pathname), [location.pathname]);
+  React.useEffect(() => {
+    recordTrail(location.pathname, location.search);
+  }, [location.pathname, location.search]);
+  const crumbs =
+    Array.isArray(breadcrumbs) && breadcrumbs.length > 0
+      ? trail.length > 0
+        ? [...trail, breadcrumbs[breadcrumbs.length - 1]]
+        : breadcrumbs
+      : null;
   return (
     <motion.header
       initial={{ opacity: 0, y: -12 }}
@@ -35,11 +48,11 @@ export function MentorPageHeader({
     >
       <div className="min-w-0 max-w-3xl flex-1">
         {/* Back navigation link if provided */}
-        {Array.isArray(breadcrumbs) && breadcrumbs.length > 0 ? (
+        {crumbs ? (
           <nav aria-label="Đường dẫn" className="mb-3">
             <ol className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-slate-400">
-              {breadcrumbs.map((crumb, i) => {
-                const last = i === breadcrumbs.length - 1;
+              {crumbs.map((crumb, i) => {
+                const last = i === crumbs.length - 1;
                 return (
                   <li key={`${crumb.label}-${i}`} className="inline-flex items-center gap-1">
                     {crumb.to && !last ? (
