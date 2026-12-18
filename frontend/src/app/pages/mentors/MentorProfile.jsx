@@ -3,6 +3,8 @@ import { useNavigate, useParams, useSearchParams, Link } from "react-router";
 import { AnimatePresence } from "motion/react";
 import { fetchMentor, fetchMentorPublicReviews } from "../../api/mentorApi.js";
 import { ReportMentorModal } from "../../components/modals/ReportMentorModal";
+import { fetchMentorReportEligibility } from "../../api/reportsApi.js";
+import { isLoggedIn } from "../../utils/auth/auth.js";
 import { MentorProfileHeader } from "../../components/mentor/profile/MentorProfileHeader";
 import { MentorProfileAside } from "../../components/mentor/profile/MentorProfileAside";
 import {
@@ -76,6 +78,8 @@ export function MentorProfile() {
   const [mentor, setMentor] = React.useState(null);
   const [loadingMentor, setLoadingMentor] = React.useState(true);
   const [showReportModal, setShowReportModal] = React.useState(false);
+  // null = không hiện nút báo cáo (chưa đăng nhập, không có quan hệ với mentor, hoặc lỗi).
+  const [reportEligibility, setReportEligibility] = React.useState(null);
   const [realReviews, setRealReviews] = React.useState([]);
   const [activeTab, setActiveTab] = React.useState("intro");
 
@@ -94,6 +98,18 @@ export function MentorProfile() {
       })
       .catch(() => toastApiError("Lỗi kết nối khi tải hồ sơ mentor."))
       .finally(() => setLoadingMentor(false));
+  }, [id]);
+
+  React.useEffect(() => {
+    setReportEligibility(null);
+    if (!id || !isLoggedIn()) return;
+    let cancelled = false;
+    fetchMentorReportEligibility(id).then((e) => {
+      if (!cancelled) setReportEligibility(e);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
   React.useEffect(() => {
@@ -202,7 +218,8 @@ export function MentorProfile() {
               mentor={mentor}
               bookingHref={bookingHref}
               onBook={goBook}
-              onReport={() => setShowReportModal(true)}
+              onReport={reportEligibility?.canReport ? () => setShowReportModal(true) : null}
+              reportPending={reportEligibility?.reason === "open_report"}
               scheduleRows={scheduleRows}
             />
           </div>
@@ -215,6 +232,7 @@ export function MentorProfile() {
             mentorId={mentor.id}
             mentorName={mentor.name}
             onClose={() => setShowReportModal(false)}
+            onSubmitted={() => setReportEligibility({ canReport: false, reason: "open_report" })}
           />
         ) : null}
       </AnimatePresence>

@@ -20,6 +20,7 @@ export function ReportMentorModal({
   mentorName,
   relatedMeetingId,
   onClose,
+  onSubmitted,
 }) {
   const navigate = useNavigate();
   const [category, setCategory] = useState("");
@@ -78,6 +79,7 @@ export function ReportMentorModal({
     setCategory("");
     setTitle("");
     setDescription("");
+    onSubmitted?.();
     onClose();
   };
 
