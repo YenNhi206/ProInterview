@@ -929,7 +929,7 @@ export function CVAnalysis() {
           <span
             className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold sm:text-[11px] ${
               cvRemaining === 0
-                ? "bg-amber-100 text-amber-800 ring-1 ring-amber-200/80"
+                ? "bg-[#8037f4] text-white"
                 : "bg-[#40305d] text-[#e2d5ff] ring-1 ring-white/10"
             }`}
           >
@@ -1088,7 +1088,7 @@ export function CVAnalysis() {
               )}
 
               {cvRemaining === 0 && (
-                <div className="mx-4 mb-0 mt-3 flex items-center justify-between gap-3 rounded-xl bg-[#fbbf24] px-4 py-2.5 text-sm font-semibold text-[#1f1400] sm:mx-5">
+                <div className="mx-4 mb-0 mt-3 flex items-center justify-between gap-3 rounded-xl bg-[#8037f4] px-4 py-2.5 text-sm font-semibold text-white sm:mx-5">
                   {plans.elitePro ? (
                     // Elite là gói cao nhất — "nâng cấp" không giúp được gì, chỉ có thể chờ reset hàng tháng.
                     <span>
@@ -1104,7 +1104,7 @@ export function CVAnalysis() {
                         type="button"
                         data-button-surface="none"
                         onClick={() => navigate("/pricing")}
-                        className="cv-quota-cta shrink-0 rounded-lg bg-[#1f1400] px-3.5 py-1.5 text-xs font-bold text-[#fbbf24] transition-opacity hover:opacity-85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f1400]"
+                        className="cv-quota-cta shrink-0 rounded-lg bg-[#93f72b] px-3.5 py-1.5 text-xs font-bold text-[#142000] transition-[filter] hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#93f72b]"
                       >
                         Xem gói
                       </button>

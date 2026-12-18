@@ -373,13 +373,13 @@ export function CVAnalysisResultContent({
 
       {historySaveWarning && (
         <div
-          className="flex items-start gap-3 rounded-2xl border border-amber-500/30 bg-amber-950/20 p-4 text-amber-200 shadow-xs animate-in fade-in slide-in-from-top-2 duration-300"
+          className="flex items-start gap-3 rounded-2xl border border-[#dc2626]/60 p-4 text-white shadow-xs animate-in fade-in slide-in-from-top-2 duration-300"
           role="status"
         >
-          <Warning className="mt-0.5 h-5 w-5 shrink-0 text-amber-400 animate-bounce" />
+          <Warning className="mt-0.5 h-5 w-5 shrink-0 text-[#ff8a8a]" />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-bold">Chưa lưu vào lịch sử</p>
-            <p className="mt-0.5 text-xs text-amber-300/90 leading-relaxed">{historySaveWarning}</p>
+            <p className="mt-0.5 text-xs text-[#ff8a8a] leading-relaxed">{historySaveWarning}</p>
           </div>
         </div>
       )}
@@ -389,10 +389,10 @@ export function CVAnalysisResultContent({
           <div className="lg:border-r lg:border-white/10 lg:pr-8">
             <p className="text-sm font-medium text-[#c6bbd7]">Mức độ phù hợp với {derivedMode === "field" ? "ngành nghề" : "công việc"}</p>
             <p className="mt-4 flex items-baseline gap-2 tabular-nums">
-              <span className={`text-7xl font-bold leading-none tracking-tight sm:text-8xl ${scoreTier === "high" ? "text-[#93f72b]" : scoreTier === "mid" ? "text-[#c8a5ff]" : "text-[#ffb087]"}`}>{displayScore}</span>
+              <span className={`text-7xl font-bold leading-none tracking-tight sm:text-8xl ${scoreTier === "high" ? "text-[#93f72b]" : scoreTier === "mid" ? "text-[#c8a5ff]" : "text-[#ff8a8a]"}`}>{displayScore}</span>
               <span className="text-xl font-medium text-[#d1c5e0]">/100</span>
             </p>
-            <p className={`cv-result-tier mt-4 inline-flex rounded-lg px-3 py-1.5 text-sm font-bold ${scoreTier === "high" ? "bg-[#93f72b] text-[#142000]" : scoreTier === "mid" ? "bg-[#8037f4] text-white" : "bg-[#fbbf24] text-[#1f1400]"}`}>{scoreTier === "high" ? "Phù hợp cao" : scoreTier === "mid" ? "Phù hợp một phần" : "Mức phù hợp còn thấp"}</p>
+            <p className={`cv-result-tier mt-4 inline-flex rounded-lg px-3 py-1.5 text-sm font-bold ${scoreTier === "high" ? "bg-[#93f72b] text-[#142000]" : scoreTier === "mid" ? "bg-[#8037f4] text-white" : "bg-[#dc2626] text-white"}`}>{scoreTier === "high" ? "Phù hợp cao" : scoreTier === "mid" ? "Phù hợp một phần" : "Mức phù hợp còn thấp"}</p>
             <p className="mt-4 text-xs leading-relaxed text-[#b4a7c9]">Điểm thể hiện độ khớp với yêu cầu đã chọn, không đánh giá toàn bộ năng lực của bạn.</p>
           </div>
           <div className="min-w-0">
@@ -1164,7 +1164,7 @@ export function CVAnalysisResultContent({
           <button
             data-button-surface="none" type="button"
             onClick={() => setReportOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-white/15 bg-white/[0.05] hover:border-orange-400/50 hover:bg-orange-500/15 hover:text-orange-300 text-xs font-bold text-slate-300 transition active:scale-95"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-white/15 bg-white/[0.05] hover:border-[#8037f4]/60 hover:bg-[#8037f4]/15 hover:text-white text-xs font-bold text-slate-300 transition active:scale-95"
           >
             <Flag className="w-3.5 h-3.5" /> Báo sai kết quả
           </button>

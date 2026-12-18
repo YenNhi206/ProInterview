@@ -2992,8 +2992,8 @@
 :root[data-workspace-theme="light"] .cv-result-page :is([class*="text-[#cdb8f1]"], [class*="text-[#c5aff0]"], [class*="text-[#c8a5ff]"]) {
   color: #6d28d9;
 }
-:root[data-workspace-theme="light"] .cv-result-page [class*="text-[#ffb087]"] {
-  color: #c2410c;
+:root[data-workspace-theme="light"] .cv-result-page [class*="text-[#ff8a8a]"] {
+  color: #dc2626;
 }
 :root[data-workspace-theme="light"] .cv-result-page .cv-result-tier[class~="bg-[#93f72b]"] {
   color: #142000;
@@ -3002,9 +3002,13 @@
   border-color: #c4b0f5;
 }
 
-/* Dải "Đã hết lượt" trang phân tích CV: nút "Xem gói" nền đen chữ vàng ở cả hai chế độ. */
+/* Dải "Đã hết lượt" trang phân tích CV: nút "Xem gói" lime chữ tối ở cả hai chế độ. */
 :root[data-workspace-theme="light"] .cv-quota-cta {
-  background-color: #1f1400;
-  color: #fbbf24;
+  background-color: #93f72b;
+  color: #142000;
+}
+/* Nhãn "Mức phù hợp còn thấp": nền đỏ đặc, giữ chữ trắng ở chế độ sáng. */
+:root[data-workspace-theme="light"] .cv-result-page .cv-result-tier[class~="bg-[#dc2626]"] {
+  color: #fff;
 }
 
