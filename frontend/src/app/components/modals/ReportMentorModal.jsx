@@ -92,23 +92,23 @@ export function ReportMentorModal({
     >
       <div className="flex min-h-full items-center justify-center p-4 sm:p-6" onClick={onClose}>
       <div
-        className="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden"
+        className="bg-white rounded-3xl shadow-2xl w-full max-w-3xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div
           className="px-6 py-5 flex items-center justify-between"
-          style={{ background: "linear-gradient(135deg, #EF4444, #FF8C42)" }}
+          style={{ background: "#dc2626" }}
         >
           <div className="flex items-center gap-3">
             <div
               className="w-10 h-10 rounded-xl flex items-center justify-center"
               style={{ background: "rgba(255,255,255,0.25)" }}
             >
-              <ShieldWarning className="w-5 h-5 text-white" />
+              <ShieldWarning className="w-5 h-5" style={{ color: "#ffffff" }} />
             </div>
             <div>
-              <h3 className="text-xl font-bold text-white">Báo cáo Mentor</h3>
-              <p className="text-xs mt-0.5 text-white/90">Gửi báo cáo về {mentorName}</p>
+              <h3 className="text-xl font-bold" style={{ color: "#ffffff" }}>Báo cáo Mentor</h3>
+              <p className="text-sm mt-0.5" style={{ color: "#ffe4e4" }}>Gửi báo cáo về {mentorName}</p>
             </div>
           </div>
           <button
@@ -116,7 +116,7 @@ export function ReportMentorModal({
             onClick={onClose}
             className="w-8 h-8 rounded-lg flex items-center justify-center transition-all hover:bg-white/20"
           >
-            <X className="w-5 h-5 text-white" />
+            <X className="w-5 h-5" style={{ color: "#ffffff" }} />
           </button>
         </div>
 
@@ -143,30 +143,34 @@ export function ReportMentorModal({
             <label className="text-sm font-semibold mb-2 block" style={{ color: "#1F1F1F" }}>
               Loại báo cáo <span style={{ color: "#EF4444" }}>*</span>
             </label>
-            <div className="grid grid-cols-1 gap-2">
-              {Object.entries(REPORT_CATEGORIES).map(([key, { label, color }]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setCategory(key)}
-                  className="p-3 rounded-xl text-left text-sm font-semibold transition-all"
-                  style={
-                    category === key
-                      ? {
-                          background: `${color}15`,
-                          border: `2px solid ${color}`,
-                          color: color,
-                        }
-                      : {
-                          background: "#F9FAFB",
-                          border: "1px solid #E5E7EB",
-                          color: "#6B7280",
-                        }
-                  }
-                >
-                  {label}
-                </button>
-              ))}
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2" role="radiogroup" aria-label="Loại báo cáo">
+              {Object.entries(REPORT_CATEGORIES).map(([key, { label }]) => {
+                const on = category === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => setCategory(key)}
+                    className="flex items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold transition-colors"
+                    style={
+                      on
+                        ? { background: "#dc2626", border: "2px solid #dc2626", color: "#ffffff" }
+                        : { background: "#ffffff", border: "2px solid #e5e7eb", color: "#1f1f1f" }
+                    }
+                  >
+                    <span
+                      aria-hidden
+                      className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full"
+                      style={{ border: on ? "2px solid #ffffff" : "2px solid #9ca3af", background: on ? "#ffffff" : "transparent" }}
+                    >
+                      {on ? <span className="h-2 w-2 rounded-full" style={{ background: "#dc2626" }} /> : null}
+                    </span>
+                    {label}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -221,9 +225,8 @@ export function ReportMentorModal({
               disabled={submitting}
               className="flex-1 py-3 rounded-xl font-semibold text-sm transition-all hover:brightness-110 flex items-center justify-center gap-2 disabled:opacity-60"
               style={{
-                background: "linear-gradient(135deg, #EF4444, #FF8C42)",
+                background: "#dc2626",
                 color: "#fff",
-                boxShadow: "0 4px 16px rgba(239,68,68,0.3)",
               }}
             >
               {submitting ? (
