@@ -1277,9 +1277,11 @@
    color: var(--mw-text);
  }
 
- :root[data-workspace-theme="light"] .notification-trigger-count {
-   border: 2px solid var(--mw-border);
-   box-shadow: 0 0 10px rgba(30, 27, 46, 0.12);
+ :root[data-workspace-theme="light"] .notification-trigger .notification-trigger-count {
+   border: 2px solid #ffffff;
+   box-shadow: none;
+   background: #dc2626;
+   color: #ffffff;
  }
 
  :root[data-workspace-theme="light"] .notification-center[data-slot="popover-content"] {
@@ -2972,4 +2974,10 @@
 :root[data-workspace-theme="light"] .mentor-filter-pill[aria-selected="true"] {
   background: #8037f4;
   color: #ffffff;
+}
+
+/* Số thông báo chưa đọc nằm trong header.sticky: luật `header.sticky span` ở trên đổi chữ thành xám bằng !important nên phải đè bằng !important. */
+:root[data-workspace-theme="light"] header.sticky .notification-trigger .notification-trigger-count,
+:root[data-workspace-theme="light"] .notification-trigger .notification-trigger-count.notification-trigger-count {
+  color: #ffffff !important;
 }
