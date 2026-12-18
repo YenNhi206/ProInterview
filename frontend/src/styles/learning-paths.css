@@ -302,3 +302,25 @@
 :root[data-workspace-theme="light"] .lp-assess-add > span { color: #4d2489; }
 :root[data-workspace-theme="light"] .lp-assess-error { color: #b4233a; }
 :root[data-workspace-theme="light"] .lp-assess-notice { color: #3f7a0f; }
+
+/* Tài liệu mentee trên trang soạn lộ trình: bấm là tải, không phải sang trang nhu cầu. */
+.lp-docs { margin-top: 14px; display: grid; gap: 8px; }
+.lp-docs .lp-docs-label { font-size: 13px; font-weight: 600; color: #a9a3c4; }
+.lp-docs .lp-doc {
+  display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+  border-radius: 12px; border: 1px solid #3a3366; background: transparent; color: #ffffff;
+  padding: 10px 12px; cursor: pointer; transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.lp-docs .lp-doc:hover:not(:disabled) { background: #221c45; border-color: #8037f4; }
+.lp-docs .lp-doc:disabled { opacity: 0.5; cursor: not-allowed; }
+.lp-docs .lp-doc svg { flex-shrink: 0; }
+.lp-docs .lp-doc-name { min-width: 0; flex: 1; font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
+.lp-docs .lp-doc-name small { display: block; font-size: 11px; font-weight: 700; color: #a9a3c4; }
+.lp-docs .lp-doc-action { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; font-size: 12px; font-weight: 800; color: #93f72b; }
+.lp-docs .lp-docs-empty { font-size: 13px; color: #a9a3c4; }
+:root[data-workspace-theme="light"] .lp-docs .lp-docs-label,
+:root[data-workspace-theme="light"] .lp-docs .lp-doc-name small,
+:root[data-workspace-theme="light"] .lp-docs .lp-docs-empty { color: #5f5a75; }
+:root[data-workspace-theme="light"] .lp-docs .lp-doc { border-color: #d6cdee; color: #1f1c2e; }
+:root[data-workspace-theme="light"] .lp-docs .lp-doc:hover:not(:disabled) { background: #f3effc; border-color: #8037f4; }
+:root[data-workspace-theme="light"] .lp-docs .lp-doc-action { color: #5b21b6; }

@@ -2,11 +2,12 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import {
   AlertTriangle, ArrowDown, ArrowLeft, ArrowUp, Briefcase, CheckCircle2, Circle, ClipboardCheck,
-  FileText, Layers, Lightbulb, MessageSquareWarning, Plus, Send, Trash2, UserRound,
+  Download, FileText, Layers, Lightbulb, MessageSquareWarning, Plus, Send, Trash2, UserRound,
 } from "lucide-react";
 import { createLearningPath, getLearningPath, getLearningPathCompetencyHints, proposeLearningPath, updateLearningPath } from "../../api/learningPathsApi.js";
 import { addHintSession, hintSourceLabel, hintStatusLabel, sessionsCoverKey } from "../../utils/learningPath/competencyHints.js";
-import { getMentorshipRequest } from "../../api/mentorshipRequestsApi.js";
+import { downloadMentorshipFile, getMentorshipRequest } from "../../api/mentorshipRequestsApi.js";
+import { toastApiError } from "../../utils/shared/apiToast.js";
 import { competenciesApi } from "../../api/competenciesApi.js";
 import {
   MAX_SESSIONS, PATH_STATUS, competencyOptions, formatPriceInput, emptySession, fromDTO, isEditable, moveSession,
@@ -422,13 +423,33 @@ export function MentorLearningPathEditor() {
               <dl className="mr-detail-dl">
                 <div><dt>Hình thức ban đầu</dt><dd>{TYPES[context.request?.sessionType] || "—"}</dd></div>
                 <div><dt>Buổi đánh giá 0đ</dt><dd>{context.assessment ? `${ASSESSMENT_STATUS[context.assessment.status] || context.assessment.status} · ${context.assessment.timeSlot} ${context.assessment.date}` : editable ? "Chưa hẹn" : "Không có"}</dd></div>
-                <div><dt>Tài liệu</dt><dd><FileText size={12} style={{ display: "inline", marginRight: 6 }} />{[context.request?.cvName, context.request?.jdName].filter(Boolean).join(" · ") || "—"}</dd></div>
               </dl>
+              <div className="lp-docs">
+                <p className="lp-docs-label">Tài liệu</p>
+                {[
+                  { kind: "cv", label: "CV", name: context.request?.cvName },
+                  { kind: "jd", label: "JD", name: context.request?.jdName },
+                ].filter((doc) => doc.name).map((doc) => (
+                  <button
+                    key={doc.kind}
+                    type="button"
+                    className="lp-doc"
+                    title={`Tải ${doc.name}`}
+                    disabled={!context.mentorshipRequestId}
+                    onClick={() => downloadMentorshipFile(context.mentorshipRequestId, doc.kind, doc.name).catch((err) => toastApiError(err.message))}
+                  >
+                    <FileText size={16} />
+                    <span className="lp-doc-name"><small>{doc.label}</small>{doc.name}</span>
+                    <span className="lp-doc-action"><Download size={15} /> Tải</span>
+                  </button>
+                ))}
+                {!context.request?.cvName && !context.request?.jdName && <p className="lp-docs-empty">Mentee không gửi tài liệu.</p>}
+              </div>
               {/* Chỉ hẹn buổi 0đ khi lộ trình còn soạn được; lộ trình đã gửi / đang học thì không hẹn nữa. */}
               {editable && context.mentorshipRequestId && (!context.assessment || ["cancelled", "no_show"].includes(context.assessment.status)) && (
                 <Link className="mr-primary lp-profile-link" to={`${requestLink}#buoi-danh-gia`}>Hẹn buổi đánh giá 0đ →</Link>
               )}
-              <Link className="mr-text-button lp-profile-link" to={requestLink}>Xem yêu cầu và tải CV/JD →</Link>
+              <Link className="mr-text-button lp-profile-link" to={requestLink}>Xem nhu cầu của mentee →</Link>
             </section>
 
             <section className="mr-panel lp-send" aria-labelledby="lp-send-title">
