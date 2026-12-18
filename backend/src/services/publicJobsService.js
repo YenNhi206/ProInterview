@@ -10,6 +10,7 @@ import mongoose from "mongoose";
 import Joi from "joi";
 import { JobPost, JOB_POST_EMPLOYMENT_TYPES, JOB_POST_LEVELS, JOB_POST_WORK_MODES } from "../models/JobPost.js";
 import { Company } from "../models/Company.js";
+import { User } from "../models/User.js";
 import { httpError } from "../utils/apiErrors.js";
 import { resolveStoredUploadUrl } from "../utils/resolveStoredUploadUrl.js";
 import { isValidRoleCategory, roleCategoryName } from "./roleCategories.js";
@@ -78,9 +79,10 @@ function publicCompanyDTO(company) {
  * CP-05: gói luyện quy trình phỏng vấn (CM-05 "ứng viên thấy trên trang job"). Không trả lịch hay rubric.
  * Danh sách chỉ cần giá và số vòng; trang chi tiết có thêm các vòng.
  */
-function publicPracticeDTO(job, full) {
+function publicPracticeDTO(job, full, staffed = true) {
   const p = job.practiceProgram;
-  const onSale = Boolean(p?.enabled && Array.isArray(p.rounds) && p.rounds.length > 0 && Number(p.price) > 0);
+  // Công ty không có HR đang hoạt động thì không ai xếp lịch vòng luyện: ngừng bán (đề xuất A-02).
+  const onSale = staffed && Boolean(p?.enabled && Array.isArray(p.rounds) && p.rounds.length > 0 && Number(p.price) > 0);
   if (!onSale) return { enabled: false };
   const rounds = [...p.rounds]
     .sort((a, b) => a.order - b.order)
@@ -92,7 +94,7 @@ function publicPracticeDTO(job, full) {
  * DTO công khai: không lộ người tạo, nội dung rubric hay mốc nội bộ.
  * `hasRubric` cho FE biết buổi luyện theo job có chấm thêm theo rubric công ty (JB-07).
  */
-export function publicJobDTO(job, company, { full = false } = {}) {
+export function publicJobDTO(job, company, { full = false, staffed = true } = {}) {
   return {
     id: String(job._id),
     title: job.title,
@@ -108,11 +110,27 @@ export function publicJobDTO(job, company, { full = false } = {}) {
     requiredCompetencies: requiredCompetencyRows(job),
     requiredSkills: job.requiredSkills || [],
     hasRubric: Boolean(job.rubricId),
-    practice: publicPracticeDTO(job, full),
+    practice: publicPracticeDTO(job, full, staffed),
     closesAt: job.closesAt ?? null,
     publishedAt: job.publishedAt ?? null,
     company: publicCompanyDTO(company),
   };
+}
+
+/**
+ * Công ty (trong `ids`) có Company Moderator đang hoạt động. Không có HR (chưa nhận lời mời, HR bị khóa
+ * để đổi người) thì không ai xếp lịch vòng luyện, nên gói luyện của công ty đó ngừng bán.
+ * @returns {Promise<Set<string>>}
+ */
+export async function staffedCompanyIds(ids) {
+  if (!ids?.length) return new Set();
+  const rows = await User.distinct("companyId", {
+    companyId: { $in: ids },
+    role: "company_moderator",
+    isActive: { $ne: false },
+    accountClosedAt: null,
+  });
+  return new Set(rows.map(String));
 }
 
 /** Danh sách job đang mở, mới đăng trước. Công ty không tồn tại / bị khóa trong bộ lọc `company` → danh sách rỗng. */
@@ -151,8 +169,11 @@ export async function listPublicJobs(query, now = new Date()) {
     .select(COMPANY_PUBLIC_FIELDS)
     .lean();
   const companyById = new Map(companies.map((c) => [String(c._id), c]));
+  const staffed = await staffedCompanyIds(companies.map((c) => c._id));
   return {
-    jobs: rows.map((row) => publicJobDTO(row, companyById.get(String(row.companyId)))),
+    jobs: rows.map((row) =>
+      publicJobDTO(row, companyById.get(String(row.companyId)), { staffed: staffed.has(String(row.companyId)) }),
+    ),
     pagination: { page: input.page, limit: input.limit, total, totalPages: Math.max(1, Math.ceil(total / input.limit)) },
   };
 }
@@ -174,7 +195,8 @@ export async function getPublicJob(jobId, now = new Date()) {
   if (!mongoose.isValidObjectId(jobId)) throw httpError(400, "Mã tin tuyển dụng không hợp lệ.");
   const found = await findPublicJob(jobId, now);
   if (!found) throw httpError(404, "Tin tuyển dụng không tồn tại hoặc đã đóng.");
-  return publicJobDTO(found.job, found.company, { full: true });
+  const staffed = await staffedCompanyIds([found.job.companyId]);
+  return publicJobDTO(found.job, found.company, { full: true, staffed: staffed.has(String(found.job.companyId)) });
 }
 
 /**

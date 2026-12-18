@@ -32,13 +32,16 @@ export const adminApi = {
     authedFetch(`/api/admin/mentors/${id}/reject-price`, {
       method: "POST",
     }),
-  getUsers: () => authedFetch("/api/admin/users"),
+  getUsers: () => authedFetch("/api/admin/users?limit=1000"),
   getUserById: (id) => authedFetch(`/api/admin/users/${encodeURIComponent(id)}`),
-  updateUserStatus: (id, isActive) =>
+  /** Khóa (`isActive: false`) bắt buộc `reason`; không tự khóa mình, không khóa admin, cố vấn đang hoạt động → 409 kèm `mentorId`. */
+  updateUserStatus: (id, isActive, reason = "") =>
     authedFetch(`/api/admin/users/${id}/status`, {
       method: "PATCH",
-      body: JSON.stringify({ isActive }),
+      body: JSON.stringify(isActive ? { isActive } : { isActive, reason }),
     }),
+  /** Ràng buộc của tài khoản (buổi đã trả, gói còn hạn, …), chỉ đọc. */
+  getUserImpact: (id) => authedFetch(`/api/admin/users/${encodeURIComponent(id)}/impact`),
   /** Cấp / thu hồi Platform Moderator (`customer` ↔ `moderator`). Route nằm ở /api/users, không phải /api/admin. */
   setUserRole: (id, role) =>
     authedFetch(`/api/users/${encodeURIComponent(id)}/role`, {
@@ -118,6 +121,11 @@ export const adminApi = {
       method: "PATCH",
       body: JSON.stringify({ transferRef }),
     }),
+  /** Sổ giao dịch (A-01): `kind`, `stage` (open|waiting|done|refund|held|closed|all), `q`, `from`, `to` (YYYY-MM-DD). */
+  getTransactions: (params = {}) => {
+    const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== "" && v != null)).toString();
+    return authedFetch(`/api/admin/transactions${qs ? `?${qs}` : ""}`);
+  },
   getPayouts: () => authedFetch("/api/admin/payouts"),
   approvePayout: (id, note = "") =>
     authedFetch(`/api/admin/payouts/${id}/approve`, {

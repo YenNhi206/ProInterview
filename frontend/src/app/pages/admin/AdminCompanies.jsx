@@ -1,577 +1,421 @@
-import { useState, useEffect, useCallback } from "react";
-import { Link } from "react-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useParams } from "react-router";
+import { motion } from "motion/react";
 import {
   Building2,
+  CheckCircle,
+  Globe,
+  Lock,
+  Mail,
+  Pencil,
   Plus,
-  Search,
-  ExternalLink,
   ShieldCheck,
   ShieldAlert,
-  Mail,
-  Check,
-  Copy,
-  Clock,
-  Briefcase,
-  Globe,
-  MapPin,
-  } from "lucide-react";
+  UserX,
+} from "lucide-react";
 import { companyApi } from "../../api/companyApi.js";
-import { toastApiError, toastApiSuccess } from "../../utils/shared/apiToast.js";
+import { toastApiSuccess, tryApi } from "../../utils/shared/apiToast.js";
 import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
-import { ACTION_BTN } from "../../utils/shared/actionButtons.js";
-import { RefreshIconButton } from "../../components/shared/RefreshIconButton.jsx";
+import { AdminFilterSelect, AdminListFilterBar } from "../../components/admin/AdminListFilters.jsx";
+import { StatusPill } from "../../components/admin/AdminStatusPill.jsx";
+import { CompanyFormDialog } from "../../components/admin/CompanyFormDialog.jsx";
+import { CompanyInviteDialog } from "../../components/admin/CompanyInviteDialog.jsx";
+import {
+  AdminPageToolbar,
+  adminGlassTable,
+  adminHeaderRow,
+  adminPageWrap,
+  adminStatGrid4,
+  adminTdCell,
+  adminThCell,
+} from "../../components/admin/AdminPageShell.jsx";
+import {
+  companyLockConsequences,
+  formatCompanySize,
+  websiteHref,
+  websiteLabel,
+} from "../../utils/admin/companyDisplay.js";
+
+const STATUS_OPTIONS = [
+  { id: "", label: "Mọi trạng thái" },
+  { id: "active", label: "Đang hoạt động" },
+  { id: "suspended", label: "Tạm khóa" },
+];
+const HR_OPTIONS = [
+  { id: "", label: "Mọi công ty" },
+  { id: "has", label: "Đã có HR" },
+  { id: "invited", label: "Chờ HR nhận lời mời" },
+  { id: "none", label: "Chưa có HR" },
+];
+
+const LIGHT = "[html[data-workspace-theme=light]_&]";
+const LIGHT_TEXT = `${LIGHT}:text-slate-900`;
+const ACTIVE_TONE = `border-[#93f72b]/40 bg-[#93f72b]/12 text-[#93f72b] ${LIGHT}:border-[#7fd925] ${LIGHT}:bg-[#93f72b]/25 ${LIGHT}:text-[#131f00]`;
+const LOCKED_TONE = `border-rose-500/30 bg-rose-500/10 text-rose-400 ${LIGHT}:border-rose-300 ${LIGHT}:bg-rose-50 ${LIGHT}:text-rose-700`;
+const ICON_BTN = "inline-flex size-8 items-center justify-center rounded-lg border transition disabled:opacity-40";
+const BTN_NEUTRAL = `${ICON_BTN} border-white/15 text-slate-300 hover:bg-white/10 hover:text-white ${LIGHT}:border-[#ddd3f5] ${LIGHT}:text-[#6d28d9] ${LIGHT}:hover:bg-[#efe9fc]`;
+const BTN_DANGER = `${ICON_BTN} border-rose-400/40 text-rose-300 hover:bg-rose-500/10 ${LIGHT}:border-rose-200 ${LIGHT}:text-rose-600 ${LIGHT}:hover:bg-rose-50`;
+const BTN_OK = `${ICON_BTN} border-[#93f72b]/40 text-[#93f72b] hover:bg-[#93f72b]/10 ${LIGHT}:border-[#7fd925] ${LIGHT}:text-[#4d7c0f]`;
+
+function StatCard({ label, value, icon: Icon, iconTone, hint }) {
+  return (
+    <div
+      title={hint}
+      className="glass-card flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-6 shadow-xl backdrop-blur-md transition-all hover:border-violet-500/30"
+    >
+      <div className="min-w-0">
+        <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</p>
+        <h3 className={`text-3xl font-extrabold tracking-tight text-white sm:text-4xl ${LIGHT_TEXT}`}>{value}</h3>
+      </div>
+      <div className={`flex size-12 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] sm:size-14 ${iconTone}`}>
+        <Icon size={24} strokeWidth={2.2} aria-hidden />
+      </div>
+    </div>
+  );
+}
+
+function CompanyLogo({ company }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <span className={`flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-violet-500/20 text-sm font-black text-violet-200 ${LIGHT}:bg-[#efe9fc] ${LIGHT}:text-[#6d28d9]`}>
+      {company.logo && !failed ? (
+        <img src={company.logo} alt="" className="size-full object-cover" onError={() => setFailed(true)} />
+      ) : (
+        (company.name || "?").trim().charAt(0).toUpperCase()
+      )}
+    </span>
+  );
+}
+
+/** Không có HR thì gói luyện ngừng bán; gói đã bán thì không ai xếp lịch, admin cần mời HR hoặc hủy và hoàn. */
+function UnstaffedWarning({ company }) {
+  if (company.moderator) return null;
+  const running = Number(company.runningPractices) || 0;
+  const jobs = Number(company.openJobs) || 0;
+  if (!running && !jobs) return null;
+  return (
+    <p
+      className={`mt-1 text-[11px] font-semibold text-amber-300 ${LIGHT}:text-amber-700`}
+      title="Công ty không có HR đang hoạt động nên ứng viên không mua được gói luyện mới. Gói đã bán không có ai xếp lịch: mời HR, hoặc hủy và hoàn ở trang Gói luyện công ty."
+    >
+      {running ? `${running} gói luyện chờ HR xếp lịch` : "Gói luyện tạm ngừng bán"}
+    </p>
+  );
+}
+
+function HrCell({ company }) {
+  return (
+    <>
+      <HrInfo company={company} />
+      <UnstaffedWarning company={company} />
+    </>
+  );
+}
+
+function HrInfo({ company }) {
+  if (company.moderator) {
+    return (
+      <div className="min-w-0">
+        <p className={`truncate font-semibold text-white ${LIGHT_TEXT}`}>{company.moderator.name || company.moderator.email}</p>
+        <p className="truncate text-xs text-slate-400">{company.moderator.email}</p>
+      </div>
+    );
+  }
+  if (company.pendingInvite) {
+    return (
+      <div className="min-w-0">
+        <p className={`text-xs font-bold text-amber-300 ${LIGHT}:text-amber-700`}>Chờ nhận lời mời</p>
+        <p className="truncate text-xs text-slate-400" title={`Hết hạn ${new Date(company.pendingInvite.expiresAt).toLocaleDateString("vi-VN")}`}>
+          {company.pendingInvite.email}
+        </p>
+      </div>
+    );
+  }
+  return <span className="text-xs italic text-slate-400">Chưa có HR</span>;
+}
+
+/** Lọc HR làm ở trình duyệt: danh sách đối tác nhỏ (một trang tối đa 100). */
+function matchHr(company, hr) {
+  if (hr === "has") return Boolean(company.moderator);
+  if (hr === "invited") return !company.moderator && Boolean(company.pendingInvite);
+  if (hr === "none") return !company.moderator && !company.pendingInvite;
+  return true;
+}
 
 export function AdminCompanies() {
+  const { id: focusId } = useParams();
   const [companies, setCompanies] = useState([]);
+  const [summary, setSummary] = useState(null);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
+  const [error, setError] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
-  const [showCreateModal, setShowCreateModal] = useState(false);
-  const [showInviteModal, setShowInviteModal] = useState(false);
-  const [selectedCompany, setSelectedCompany] = useState(null);
+  const [hrFilter, setHrFilter] = useState("");
+  const [editing, setEditing] = useState(undefined); // undefined: đóng · null: thêm mới · object: sửa
+  const [inviting, setInviting] = useState(null);
+  const [busyId, setBusyId] = useState("");
+  const focusRow = useRef(null);
 
-  // Form states
-  const [createForm, setCreateForm] = useState({
-    name: "",
-    website: "",
-    industry: "",
-    size: "50-200",
-    description: "",
-    address: "",
-  });
-  const [creating, setCreating] = useState(false);
+  // Tìm trên server, đợi người dùng gõ xong.
+  useEffect(() => {
+    const t = window.setTimeout(() => setQuery(searchTerm.trim()), 300);
+    return () => window.clearTimeout(t);
+  }, [searchTerm]);
 
-  // Invite states
-  const [inviteEmail, setInviteEmail] = useState("");
-  const [inviting, setInviting] = useState(false);
-  const [inviteResult, setInviteResult] = useState(null);
-  const [copied, setCopied] = useState(false);
-  // Quyết định 7 (CO-01): HR đang giữ và lời mời chờ nhận của công ty, để Admin biết vì sao không mời thêm được.
-  const [inviteContext, setInviteContext] = useState({ loading: false, moderators: [], pending: [] });
-  const [revokingId, setRevokingId] = useState("");
-
-  const loadInviteContext = useCallback(async (companyId) => {
-    setInviteContext((s) => ({ ...s, loading: true }));
-    try {
-      const res = await companyApi.getCompany(companyId);
-      if (!res.success) throw new Error(res.error);
-      const now = Date.now();
-      setInviteContext({
-        loading: false,
-        moderators: (res.moderators || []).filter((m) => m.isActive !== false),
-        pending: (res.invites || []).filter((i) => i.status === "pending" && new Date(i.expiresAt).getTime() > now),
-      });
-    } catch (err) {
-      setInviteContext({ loading: false, moderators: [], pending: [] });
-      toastApiError(err?.message, "Không tải được HR hiện tại của công ty.");
-    }
-  }, []);
-
-  const handleRevokeInvite = async (invite) => {
-    if (!selectedCompany) return;
-    if (!(await confirmDialog({
-      title: "Thu hồi lời mời?",
-      message: `Liên kết mời gửi tới ${invite.email} sẽ không dùng được nữa.`,
-      confirmLabel: "Thu hồi",
-      tone: "danger",
-    }))) return;
-    setRevokingId(invite._id);
-    try {
-      const res = await companyApi.revokeInvite(selectedCompany._id, invite._id);
-      if (res.success) toastApiSuccess(res.message || "Đã thu hồi lời mời.");
-      else toastApiError(res.error, "Không thu hồi được lời mời.");
-      await loadInviteContext(selectedCompany._id);
-    } catch (err) {
-      toastApiError(err?.message, "Không thu hồi được lời mời.");
-    } finally {
-      setRevokingId("");
-    }
-  };
-
-  const fetchCompanies = useCallback(async () => {
+  const load = useCallback(async () => {
     setLoading(true);
-    try {
-      const res = await companyApi.listCompanies({
-        search,
-        status: statusFilter,
-      });
-      if (res.success) {
-        setCompanies(res.items || []);
-      }
-    } catch (err) {
-      toastApiError(err, "Không thể tải danh sách công ty.");
-    } finally {
-      setLoading(false);
+    const res = await tryApi(() => companyApi.listCompanies({ search: query, status: statusFilter, limit: 100 }), {
+      fallback: "Không tải được danh sách công ty.",
+      silent: true,
+    });
+    if (res.success) {
+      setCompanies(res.items || []);
+      setSummary(res.summary || null);
+      setTotal(res.pagination?.total ?? (res.items || []).length);
+      setError("");
+    } else {
+      setError(res.error || "Không tải được danh sách công ty.");
     }
-  }, [search, statusFilter]);
+    setLoading(false);
+  }, [query, statusFilter]);
 
   useEffect(() => {
-    fetchCompanies();
-  }, [fetchCompanies]);
+    void load();
+  }, [load]);
 
-  const handleCreateCompany = async (e) => {
-    e.preventDefault();
-    if (!createForm.name.trim()) return;
-    setCreating(true);
-    try {
-      const res = await companyApi.createCompany(createForm);
-      if (res.success) {
-        toastApiSuccess("Tạo công ty thành công!");
-        setShowCreateModal(false);
-        setCreateForm({
-          name: "",
-          website: "",
-          industry: "",
-          size: "50-200",
-          description: "",
-          address: "",
-        });
-        fetchCompanies();
-      }
-    } catch (err) {
-      toastApiError(err, "Không thể tạo công ty.");
-    } finally {
-      setCreating(false);
+  // /admin/companies/:id (link từ Nhật ký thao tác): cuộn tới công ty đó.
+  useEffect(() => {
+    if (focusId && focusRow.current) focusRow.current.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [focusId, companies]);
+
+  const toggleStatus = async (company) => {
+    const locking = company.status === "active";
+    const ok = await confirmDialog({
+      title: locking ? `Tạm khóa ${company.name}?` : `Mở khóa ${company.name}?`,
+      message: locking
+        ? companyLockConsequences(company).join(" ")
+        : "HR vào lại được khu vực công ty, tin tuyển dụng còn hạn hiện lại. Gói luyện đã hủy khi khóa không tự khôi phục.",
+      confirmLabel: locking ? "Tạm khóa" : "Mở khóa",
+      tone: locking ? "danger" : "primary",
+    });
+    if (!ok) return;
+    setBusyId(company._id);
+    const res = await tryApi(() => companyApi.toggleCompanyStatus(company._id, locking ? "suspended" : "active"), {
+      fallback: locking ? "Không khóa được công ty." : "Không mở khóa được công ty.",
+    });
+    setBusyId("");
+    if (res.success) {
+      // Thông báo của server nêu số gói luyện đã hủy.
+      toastApiSuccess(res.message || "Đã cập nhật trạng thái công ty.");
+      void load();
     }
   };
 
-  const handleToggleStatus = async (company) => {
-    const nextStatus = company.status === "active" ? "suspended" : "active";
-    const label = nextStatus === "suspended" ? "tạm khóa" : "mở khóa";
-    if (!(await confirmDialog({
-      title: nextStatus === "suspended" ? "Tạm khóa công ty?" : "Mở khóa công ty?",
-      message: `Bạn có chắc muốn ${label} công ty "${company.name}"?`,
-      confirmLabel: nextStatus === "suspended" ? "Tạm khóa" : "Mở khóa",
-      tone: nextStatus === "suspended" ? "danger" : "primary",
-    }))) return;
-
-    try {
-      const res = await companyApi.toggleCompanyStatus(company._id, nextStatus);
-      if (res.success) {
-        toastApiSuccess(`Đã ${label} công ty thành công.`);
-        fetchCompanies();
-      }
-    } catch (err) {
-      toastApiError(err, `Không thể ${label} công ty.`);
-    }
-  };
-
-  const handleOpenInvite = (company) => {
-    setSelectedCompany(company);
-    setInviteEmail("");
-    setInviteResult(null);
-    setCopied(false);
-    setShowInviteModal(true);
-    loadInviteContext(company._id);
-  };
-
-  const handleSendInvite = async (e) => {
-    e.preventDefault();
-    if (!inviteEmail.trim() || !selectedCompany) return;
-    setInviting(true);
-    try {
-      const res = await companyApi.inviteModerator(selectedCompany._id, inviteEmail);
-      if (res.success) {
-        toastApiSuccess(`Đã tạo lời mời cho ${inviteEmail}`);
-        setInviteResult(res);
-      } else {
-        // 409 khi công ty đã có HR hoặc lời mời chờ nhận cho người khác (quyết định 7).
-        toastApiError(res.error, "Không thể gửi lời mời.");
-        loadInviteContext(selectedCompany._id);
-      }
-    } catch (err) {
-      toastApiError(err?.message, "Không thể gửi lời mời.");
-    } finally {
-      setInviting(false);
-    }
-  };
-
-  const handleCopyInviteUrl = () => {
-    if (!inviteResult?.inviteUrl) return;
-    navigator.clipboard.writeText(inviteResult.inviteUrl);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
+  const visible = companies.filter((c) => matchHr(c, hrFilter));
+  const hasFilter = Boolean(statusFilter || hrFilter);
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-black tracking-tight text-white [html[data-workspace-theme=light]_&]:text-slate-900">
-            Quản lý <span className="admin-title-accent text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">Đối tác Doanh nghiệp</span>
-          </h1>
-          <p className="mt-1 text-sm text-slate-400 [html[data-workspace-theme=light]_&]:text-slate-500">
-            Quản trị danh sách công ty, thiết lập tài khoản đại diện Company Moderator và theo dõi hoạt động tuyển dụng.
-          </p>
+    <div className={adminPageWrap}>
+      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={adminHeaderRow}>
+        <div className="min-w-0 flex-1">
+          <h2 className={`font-headline text-3xl font-black uppercase tracking-tighter text-white ${LIGHT_TEXT}`}>
+            <span className="admin-title-accent text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">Đối tác doanh nghiệp</span>
+          </h2>
         </div>
-
-        <button
-          type="button"
-          onClick={() => setShowCreateModal(true)}
-          className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-sm hover:bg-violet-700 transition"
-        >
-          <Plus size={16} />
-          <span>Thêm công ty mới</span>
-        </button>
-      </div>
-
-      {/* Filter bar */}
-      <div className="flex flex-col sm:flex-row gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-4 shadow-sm backdrop-blur-xl">
-        <div className="relative flex-1">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
-          <input
-            type="text"
-            placeholder="Tìm theo tên công ty hoặc lĩnh vực..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-xl border border-white/10 bg-white/[0.05] py-2 pl-10 pr-4 text-xs font-medium text-white placeholder:text-slate-500 focus:border-violet-500/50 focus:bg-white/[0.08] focus:outline-none"
+        <div className="flex flex-wrap items-center gap-2">
+          <AdminPageToolbar
+            loading={loading}
+            onRefresh={() => void load()}
+            searchTerm={searchTerm}
+            onSearchChange={setSearchTerm}
+            searchPlaceholder="Tìm tên, lĩnh vực, website…"
           />
+          <button
+            type="button"
+            onClick={() => setEditing(null)}
+            className={`inline-flex h-11 shrink-0 items-center gap-2 rounded-2xl border border-[#93f72b]/40 bg-[#93f72b]/12 px-4 text-xs font-black uppercase tracking-wider text-[#93f72b] transition hover:bg-[#93f72b] hover:text-[#131f00] ${LIGHT}:border-[#7fd925] ${LIGHT}:bg-[#93f72b] ${LIGHT}:text-[#131f00]`}
+          >
+            <Plus size={16} aria-hidden /> Thêm công ty
+          </button>
         </div>
+      </motion.div>
 
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-xl border border-white/10 bg-[#0d061a] px-3 py-2 text-xs font-semibold text-white focus:border-violet-500/50 focus:outline-none"
-        >
-          <option value="" className="bg-[#0d061a] text-white">Tất cả trạng thái</option>
-          <option value="active" className="bg-[#0d061a] text-white">Đang hoạt động</option>
-          <option value="suspended" className="bg-[#0d061a] text-white">Tạm khóa</option>
-        </select>
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className={adminStatGrid4}>
+        <StatCard label="Tổng đối tác" value={summary?.total ?? "—"} icon={Building2} iconTone="text-violet-400" />
+        <StatCard label="Đang hoạt động" value={summary?.active ?? "—"} icon={CheckCircle} iconTone={`text-[#93f72b] ${LIGHT}:text-[#6d28d9]`} />
+        <StatCard label="Tạm khóa" value={summary?.suspended ?? "—"} icon={Lock} iconTone="text-rose-400" />
+        <StatCard
+          label="Chưa có HR"
+          value={summary?.withoutModerator ?? "—"}
+          icon={UserX}
+          iconTone="text-amber-400"
+          hint="Công ty chưa có Company Moderator đang hoạt động: chưa soạn câu hỏi, rubric hay đăng tin được"
+        />
+      </motion.div>
 
-        <RefreshIconButton onClick={fetchCompanies} loading={loading} />
-      </div>
+      <AdminListFilterBar
+        countText={`${visible.length} / ${summary?.total ?? total} công ty`}
+        showReset={hasFilter}
+        onReset={() => {
+          setStatusFilter("");
+          setHrFilter("");
+        }}
+      >
+        <AdminFilterSelect id="company-status-filter" label="Trạng thái" value={statusFilter} onChange={setStatusFilter} options={STATUS_OPTIONS} />
+        <AdminFilterSelect id="company-hr-filter" label="HR" value={hrFilter} onChange={setHrFilter} options={HR_OPTIONS} />
+      </AdminListFilterBar>
 
-      {/* Table list */}
-      <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02] shadow-sm backdrop-blur-xl">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-white/10 bg-white/[0.04] text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              <tr>
-                <th className="px-5 py-3.5">Công ty</th>
-                <th className="px-5 py-3.5">Lĩnh vực & Quy mô</th>
-                <th className="px-5 py-3.5">Trạng thái</th>
-                <th className="px-5 py-3.5">Ngày tạo</th>
-                <th className="px-5 py-3.5 text-right">Thao tác</th>
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className={adminGlassTable}>
+        <div className="max-w-full overflow-x-auto overscroll-x-contain">
+          <table className="w-full min-w-[900px] border-collapse text-left text-sm">
+            <thead>
+              <tr className="border-b border-slate-200 bg-slate-50/90">
+                <th className={adminThCell}>Công ty</th>
+                <th className={`${adminThCell} whitespace-nowrap`}>Lĩnh vực &amp; quy mô</th>
+                <th className={`${adminThCell} whitespace-nowrap`}>HR phụ trách</th>
+                <th className={`${adminThCell} whitespace-nowrap text-center`} title="Tin đã đăng, chưa hết hạn">Tin tuyển</th>
+                <th className={`${adminThCell} whitespace-nowrap text-center`} title="Gói luyện chờ thanh toán hoặc đang học">Gói luyện</th>
+                <th className={adminThCell}>Trạng thái</th>
+                <th className={`${adminThCell} text-right`}>Thao tác</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-              {loading ? (
+            <tbody>
+              {loading && companies.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-12 text-center text-slate-400">
-                    Đang tải danh sách công ty...
+                  <td colSpan={7} className={`${adminTdCell} py-16 text-center text-slate-400`}>
+                    <div className="flex flex-col items-center justify-center gap-3">
+                      <div className="admin-orbital-loader" />
+                      <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Đang tải danh sách công ty…</span>
+                    </div>
                   </td>
                 </tr>
-              ) : companies.length === 0 ? (
+              ) : error ? (
                 <tr>
-                  <td colSpan={5} className="py-12 text-center text-slate-400">
-                    Chưa có công ty nào phù hợp với bộ lọc.
+                  <td colSpan={7} className={`${adminTdCell} py-16 text-center`}>
+                    <p role="alert" className={`font-semibold text-rose-400 ${LIGHT}:text-rose-700`}>{error}</p>
+                    <button
+                      type="button"
+                      onClick={() => void load()}
+                      className={`mt-3 text-xs font-bold uppercase tracking-wider text-[#93f72b] hover:underline ${LIGHT}:text-[#6d28d9]`}
+                    >
+                      Thử lại
+                    </button>
+                  </td>
+                </tr>
+              ) : visible.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className={`${adminTdCell} py-16 text-center italic text-slate-400`}>
+                    {hasFilter || query ? "Không có công ty nào khớp bộ lọc." : "Chưa có đối tác doanh nghiệp nào."}
                   </td>
                 </tr>
               ) : (
-                companies.map((company) => (
-                  <tr key={company._id} className="hover:bg-slate-50/60 transition-colors">
-                    <td className="px-5 py-4">
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-700 font-bold border border-violet-200">
-                          {company.logo ? (
-                            <img src={company.logo} alt="" className="h-full w-full rounded-xl object-cover" />
-                          ) : (
-                            company.name.charAt(0).toUpperCase()
-                          )}
+                visible.map((c) => {
+                  const active = c.status === "active";
+                  const busy = busyId === c._id;
+                  const size = formatCompanySize(c.size);
+                  const focused = focusId && String(focusId) === String(c._id);
+                  return (
+                    <tr
+                      key={c._id}
+                      ref={focused ? focusRow : undefined}
+                      className={`border-b border-white/[0.06] transition-colors ${active ? "" : "opacity-75"} ${focused ? "bg-violet-500/10" : ""}`}
+                    >
+                      <td className={`${adminTdCell} max-w-[15rem]`}>
+                        <div className="flex items-center gap-3">
+                          <CompanyLogo company={c} />
+                          <div className="min-w-0">
+                            <p className={`line-clamp-2 font-semibold text-white ${LIGHT_TEXT}`}>{c.name}</p>
+                            {c.website ? (
+                              <a
+                                href={websiteHref(c.website)}
+                                target="_blank"
+                                rel="noreferrer noopener"
+                                className={`inline-flex items-center gap-1 text-xs text-violet-300 hover:underline ${LIGHT}:text-[#6d28d9]`}
+                              >
+                                <Globe size={11} aria-hidden /> {websiteLabel(c.website)}
+                              </a>
+                            ) : (
+                              <p className="whitespace-nowrap text-xs text-slate-400">Thêm ngày {new Date(c.createdAt).toLocaleDateString("vi-VN")}</p>
+                            )}
+                          </div>
                         </div>
-                        <div>
-                          <p className="font-bold text-slate-900 text-sm">{company.name}</p>
-                          {company.website && (
-                            <a
-                              href={company.website}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1 text-[11px] text-violet-600 hover:underline"
-                            >
-                              <Globe size={11} />
-                              {company.website.replace(/^https?:\/\//, "")}
-                            </a>
-                          )}
+                      </td>
+                      <td className={`${adminTdCell} min-w-[11rem] max-w-[14rem]`}>
+                        <p className={`line-clamp-2 font-medium text-slate-200 ${LIGHT_TEXT}`}>
+                          {c.industry || <span className="italic text-slate-400">Chưa cập nhật</span>}
+                        </p>
+                        {size ? <p className="text-xs text-slate-400">{size}</p> : null}
+                      </td>
+                      <td className={`${adminTdCell} min-w-[10rem] max-w-[13rem]`}>
+                        <HrCell company={c} />
+                      </td>
+                      <td className={`${adminTdCell} text-center font-bold tabular-nums text-white ${LIGHT_TEXT}`}>{c.openJobs || 0}</td>
+                      <td className={`${adminTdCell} text-center font-bold tabular-nums text-white ${LIGHT_TEXT}`}>{c.runningPractices || 0}</td>
+                      <td className={adminTdCell}>
+                        <StatusPill
+                          icon={active ? CheckCircle : Lock}
+                          label={active ? "Hoạt động" : "Tạm khóa"}
+                          toneClass={active ? ACTIVE_TONE : LOCKED_TONE}
+                        />
+                      </td>
+                      <td className={adminTdCell}>
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            data-button-surface="none"
+                            onClick={() => setEditing(c)}
+                            title="Sửa thông tin"
+                            aria-label={`Sửa thông tin ${c.name}`}
+                            className={BTN_NEUTRAL}
+                          >
+                            <Pencil size={15} />
+                          </button>
+                          <button
+                            type="button"
+                            data-button-surface="none"
+                            disabled={!active}
+                            onClick={() => setInviting(c)}
+                            title={active ? (c.moderator ? "Xem HR / mời lại" : "Mời HR") : "Mở khóa công ty trước khi mời HR"}
+                            aria-label={`Mời HR cho ${c.name}`}
+                            className={BTN_NEUTRAL}
+                          >
+                            <Mail size={15} />
+                          </button>
+                          <button
+                            type="button"
+                            data-button-surface="none"
+                            disabled={busy}
+                            onClick={() => void toggleStatus(c)}
+                            title={active ? "Tạm khóa công ty" : "Mở khóa công ty"}
+                            aria-label={`${active ? "Tạm khóa" : "Mở khóa"} ${c.name}`}
+                            className={active ? BTN_DANGER : BTN_OK}
+                          >
+                            {active ? <ShieldAlert size={15} /> : <ShieldCheck size={15} />}
+                          </button>
                         </div>
-                      </div>
-                    </td>
-
-                    <td className="px-5 py-4">
-                      <p className="text-slate-800">{company.industry || "Chưa cập nhật"}</p>
-                      <p className="text-[11px] text-slate-400 mt-0.5">{company.size ? `${company.size} nhân sự` : "—"}</p>
-                    </td>
-
-                    <td className="px-5 py-4">
-                      {company.status === "active" ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-lime-200 bg-lime-50 px-2.5 py-0.5 text-[11px] font-bold text-lime-700">
-                          <span className="h-1.5 w-1.5 rounded-full bg-lime-500" />
-                          Hoạt động
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-[11px] font-bold text-rose-700">
-                          <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
-                          Tạm khóa
-                        </span>
-                      )}
-                    </td>
-
-                    <td className="px-5 py-4 text-slate-400 text-[11px]">
-                      {new Date(company.createdAt).toLocaleDateString("vi-VN")}
-                    </td>
-
-                    <td className="px-5 py-4 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleOpenInvite(company)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-violet-200 bg-violet-50 px-2.5 py-1.5 text-xs font-bold text-violet-700 hover:bg-violet-100 transition"
-                          title="Mời Company Moderator"
-                        >
-                          <Mail size={13} />
-                          <span>Mời HR</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => handleToggleStatus(company)}
-                          className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition ${
-                            company.status === "active"
-                              ? "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
-                              : "border-lime-200 bg-lime-50 text-lime-700 hover:bg-lime-100"
-                          }`}
-                        >
-                          {company.status === "active" ? (
-                            <>
-                              <ShieldAlert size={13} />
-                              <span>Khóa</span>
-                            </>
-                          ) : (
-                            <>
-                              <ShieldCheck size={13} />
-                              <span>Mở</span>
-                            </>
-                          )}
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
         </div>
-      </div>
+      </motion.div>
 
-      {/* Modal tạo công ty mới */}
-      {showCreateModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
-          <div className="w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl">
-            <h2 className="text-lg font-black text-slate-900 mb-1">Thêm đối tác doanh nghiệp mới</h2>
-            <p className="text-xs text-slate-500 mb-5">
-              Nhập thông tin công ty để tích hợp bộ câu hỏi và khung đánh giá riêng.
-            </p>
-
-            <form onSubmit={handleCreateCompany} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Tên công ty *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Ví dụ: VNG Corporation"
-                  value={createForm.name}
-                  onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-medium focus:border-violet-500 focus:outline-none"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Lĩnh vực hoạt động</label>
-                  <input
-                    type="text"
-                    placeholder="CNTT, Tài chính, Bán lẻ..."
-                    value={createForm.industry}
-                    onChange={(e) => setCreateForm({ ...createForm, industry: e.target.value })}
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-medium focus:border-violet-500 focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Quy mô nhân sự</label>
-                  <select
-                    value={createForm.size}
-                    onChange={(e) => setCreateForm({ ...createForm, size: e.target.value })}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium focus:border-violet-500 focus:outline-none"
-                  >
-                    <option value="10-50">10 - 50</option>
-                    <option value="50-200">50 - 200</option>
-                    <option value="200-500">200 - 500</option>
-                    <option value="500-1000">500 - 1.000</option>
-                    <option value="1000+">Trên 1.000</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Website công ty</label>
-                <input
-                  type="url"
-                  placeholder="https://company.com"
-                  value={createForm.website}
-                  onChange={(e) => setCreateForm({ ...createForm, website: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-medium focus:border-violet-500 focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Địa chỉ trụ sở</label>
-                <input
-                  type="text"
-                  placeholder="Quận 1, TP. Hồ Chí Minh"
-                  value={createForm.address}
-                  onChange={(e) => setCreateForm({ ...createForm, address: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-medium focus:border-violet-500 focus:outline-none"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-3">
-                <button
-                  type="button"
-                  onClick={() => setShowCreateModal(false)}
-                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-                >
-                  Hủy
-                </button>
-                <button
-                  type="submit"
-                  disabled={creating}
-                  className="rounded-xl bg-violet-600 px-5 py-2 text-xs font-bold text-white hover:bg-violet-700 disabled:opacity-50"
-                >
-                  {creating ? "Đang tạo..." : "Xác nhận tạo"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Modal mời Company Moderator (CO-02 & CO-10) */}
-      {showInviteModal && selectedCompany && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl">
-            <h2 className="text-lg font-black text-slate-900 mb-1">Mời đại diện doanh nghiệp (HR)</h2>
-            <p className="text-xs text-slate-500 mb-4">
-              Gửi lời mời tham gia quản lý bộ câu hỏi và khung năng lực cho{" "}
-              <strong className="text-violet-700">{selectedCompany.name}</strong>.
-            </p>
-
-            {!inviteResult && (inviteContext.moderators.length > 0 || inviteContext.pending.length > 0) && (
-              <div className="mb-4 space-y-2 rounded-2xl border border-violet-200 bg-violet-50/70 p-3 text-[11px] text-violet-800">
-                <p className="font-bold">Mỗi công ty chỉ có 1 Company Moderator.</p>
-                {inviteContext.moderators.map((m) => (
-                  <p key={m._id}>
-                    Đang giữ: <strong>{m.name || m.email}</strong> ({m.email}). Chỉ mời lại được đúng email này; muốn đổi người thì khóa tài khoản này ở trang Người dùng trước.
-                  </p>
-                ))}
-                {inviteContext.pending.map((i) => (
-                  <div key={i._id} className="flex items-center justify-between gap-2">
-                    <span>
-                      Lời mời chờ nhận: <strong>{i.email}</strong> (hết hạn {new Date(i.expiresAt).toLocaleDateString("vi-VN")})
-                    </span>
-                    <button
-                      type="button"
-                      disabled={revokingId === i._id}
-                      onClick={() => handleRevokeInvite(i)}
-                      className="shrink-0 rounded-lg border border-rose-300 px-2 py-1 font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
-                    >
-                      {revokingId === i._id ? "Đang thu hồi..." : "Thu hồi"}
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {!inviteResult ? (
-              <form onSubmit={handleSendInvite} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Email đại diện HR *</label>
-                  <input
-                    type="email"
-                    required
-                    placeholder="hr@company.com"
-                    value={inviteEmail}
-                    onChange={(e) => setInviteEmail(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-medium focus:border-violet-500 focus:outline-none"
-                  />
-                  <p className="mt-1 text-[11px] text-slate-400">
-                    * Email chưa từng đăng ký tài khoản học viên hoặc cố vấn trong hệ thống.
-                  </p>
-                </div>
-
-                <div className="flex items-center justify-end gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowInviteModal(false)}
-                    className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-                  >
-                    Đóng
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={inviting}
-                    className="rounded-xl bg-violet-600 px-5 py-2 text-xs font-bold text-white hover:bg-violet-700 disabled:opacity-50"
-                  >
-                    {inviting ? "Đang gửi..." : "Tạo liên kết mời"}
-                  </button>
-                </div>
-              </form>
-            ) : (
-              <div className="space-y-4">
-                <div className="rounded-2xl border border-lime-200 bg-lime-50/70 p-4">
-                  <div className="flex items-center gap-2 text-lime-800 font-bold text-xs mb-1">
-                    <Check size={16} className="text-lime-600" />
-                    Đã tạo lời mời thành công!
-                  </div>
-                  <p className="text-[11px] text-lime-700">
-                    Liên kết có hiệu lực trong vòng 7 ngày. Hãy sao chép liên kết này và gửi cho đại diện doanh nghiệp:
-                  </p>
-
-                  <div className="mt-3 flex items-center gap-2 rounded-xl border border-lime-300/80 bg-white p-2">
-                    <input
-                      type="text"
-                      readOnly
-                      value={inviteResult.inviteUrl}
-                      className="flex-1 bg-transparent text-[11px] font-mono text-slate-700 focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleCopyInviteUrl}
-                      data-button-surface="none" className={`${ACTION_BTN.sm} ${ACTION_BTN.secondary}`}
-                    >
-                      {copied ? <Check size={12} /> : <Copy size={12} />}
-                      <span>{copied ? "Đã chép" : "Sao chép"}</span>
-                    </button>
-                  </div>
-                </div>
-
-                <div className="flex justify-end pt-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowInviteModal(false);
-                      setInviteResult(null);
-                    }}
-                    className="rounded-xl bg-slate-900 px-5 py-2 text-xs font-bold text-white hover:bg-slate-800"
-                  >
-                    Hoàn tất
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      {editing !== undefined ? (
+        <CompanyFormDialog
+          company={editing}
+          onClose={() => setEditing(undefined)}
+          onSaved={() => {
+            setEditing(undefined);
+            void load();
+          }}
+        />
+      ) : null}
+      {inviting ? <CompanyInviteDialog company={inviting} onClose={() => setInviting(null)} onChanged={() => void load()} /> : null}
     </div>
   );
 }

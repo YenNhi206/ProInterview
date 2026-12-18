@@ -4,6 +4,8 @@ import mongoose from "mongoose";
 import { Company } from "../models/Company.js";
 import { CompanyInvite } from "../models/CompanyInvite.js";
 import { User } from "../models/User.js";
+import { JobPost } from "../models/JobPost.js";
+import { CompanyPractice } from "../models/CompanyPractice.js";
 import { RUBRIC_SHARING_TERMS } from "../config/rubricSharingTerms.js";
 import { passwordLengthError } from "../utils/passwordRules.js";
 
@@ -21,34 +23,103 @@ function slugify(text) {
     .replace(/^-+|-+$/g, "");
 }
 
+const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Website nhập thiếu `https://` thì link trên trang admin thành đường dẫn tương đối. */
+export function normalizeWebsite(value) {
+  const v = String(value || "").trim();
+  if (!v) return "";
+  return /^https?:\/\//i.test(v) ? v : `https://${v}`;
+}
+
+/** Gói luyện còn ràng buộc tiền với ứng viên: khóa công ty sẽ hủy và hoàn phần chưa học (CP-09b). */
+const RUNNING_PRACTICE_STATUSES = ["pending_payment", "active"];
+
+/**
+ * Tình hình từng công ty cho trang admin: HR đang giữ, lời mời chờ nhận, tin đang tuyển, gói luyện đang chạy.
+ * @param {import("mongoose").Types.ObjectId[]} ids
+ */
+async function companyActivity(ids) {
+  const now = new Date();
+  const [moderators, invites, jobs, practices] = await Promise.all([
+    User.find({ companyId: { $in: ids }, role: "company_moderator", isActive: { $ne: false } })
+      .select("companyId name email")
+      .lean(),
+    CompanyInvite.find({ companyId: { $in: ids }, status: "pending", expiresAt: { $gt: now } })
+      .select("companyId email expiresAt")
+      .sort({ createdAt: -1 })
+      .lean(),
+    JobPost.aggregate([
+      { $match: { companyId: { $in: ids }, status: "published", $or: [{ closesAt: null }, { closesAt: { $gt: now } }] } },
+      { $group: { _id: "$companyId", n: { $sum: 1 } } },
+    ]),
+    CompanyPractice.aggregate([
+      { $match: { companyId: { $in: ids }, status: { $in: RUNNING_PRACTICE_STATUSES } } },
+      { $group: { _id: "$companyId", n: { $sum: 1 } } },
+    ]),
+  ]);
+  const byCompany = (rows) => new Map(rows.map((r) => [String(r.companyId ?? r._id), r]));
+  const mod = byCompany(moderators);
+  const inv = new Map();
+  for (const i of invites) if (!inv.has(String(i.companyId))) inv.set(String(i.companyId), i);
+  const job = byCompany(jobs);
+  const prac = byCompany(practices);
+  return (id) => {
+    const k = String(id);
+    const m = mod.get(k);
+    const i = inv.get(k);
+    return {
+      moderator: m ? { _id: m._id, name: m.name || "", email: m.email } : null,
+      pendingInvite: i ? { _id: i._id, email: i.email, expiresAt: i.expiresAt } : null,
+      openJobs: job.get(k)?.n || 0,
+      runningPractices: prac.get(k)?.n || 0,
+    };
+  };
+}
+
 export async function listCompanies({ page = 1, limit = 20, search = "", status = "" } = {}) {
   const p = Math.max(1, Number(page) || 1);
   const l = Math.min(100, Math.max(1, Number(limit) || 20));
   const filter = {};
 
-  if (status) {
+  if (status === "active" || status === "suspended") {
     filter.status = status;
   }
 
-  if (search && search.trim()) {
-    const s = search.trim();
+  if (search && String(search).trim()) {
+    const s = escapeRegExp(String(search).trim().slice(0, 100));
     filter.$or = [
       { name: { $regex: s, $options: "i" } },
       { industry: { $regex: s, $options: "i" } },
+      { website: { $regex: s, $options: "i" } },
     ];
   }
 
-  const [items, total] = await Promise.all([
+  const [rows, total, statusCounts, moderatedIds] = await Promise.all([
     Company.find(filter)
+      .select("name slug logo website industry size description address taxCode status createdAt")
       .sort({ createdAt: -1 })
       .skip((p - 1) * l)
       .limit(l)
       .lean(),
     Company.countDocuments(filter),
+    Company.aggregate([{ $group: { _id: "$status", n: { $sum: 1 } } }]),
+    User.distinct("companyId", { role: "company_moderator", isActive: { $ne: false }, companyId: { $ne: null } }),
   ]);
+  const activity = await companyActivity(rows.map((c) => c._id));
+  const items = rows.map((c) => ({ ...c, ...activity(c._id) }));
+  const count = (st) => statusCounts.find((r) => r._id === st)?.n || 0;
+  const withModerator = await Company.countDocuments({ _id: { $in: moderatedIds } });
+  const all = statusCounts.reduce((sum, r) => sum + r.n, 0);
 
   return {
     items,
+    summary: {
+      total: all,
+      active: count("active"),
+      suspended: count("suspended"),
+      withoutModerator: all - withModerator,
+    },
     pagination: {
       page: p,
       limit: l,
@@ -80,7 +151,7 @@ export async function createCompany(data) {
     name,
     slug,
     logo: data.logo || "",
-    website: (data.website || "").trim(),
+    website: normalizeWebsite(data.website),
     industry: (data.industry || "").trim(),
     size: (data.size || "").trim(),
     description: (data.description || "").trim(),
@@ -112,11 +183,11 @@ export async function updateCompany(id, updates) {
 
   if (updates.name && updates.name.trim()) company.name = updates.name.trim();
   if (updates.logo !== undefined) company.logo = updates.logo;
-  if (updates.website !== undefined) company.website = (updates.website || "").trim();
+  if (updates.website !== undefined) company.website = normalizeWebsite(updates.website);
   if (updates.industry !== undefined) company.industry = (updates.industry || "").trim();
   if (updates.size !== undefined) company.size = (updates.size || "").trim();
-  if (updates.description !== undefined) company.description = updates.description;
-  if (updates.address !== undefined) company.address = updates.address;
+  if (updates.description !== undefined) company.description = String(updates.description || "").trim();
+  if (updates.address !== undefined) company.address = String(updates.address || "").trim();
   if (updates.taxCode !== undefined) company.taxCode = (updates.taxCode || "").trim();
 
   await company.save();
@@ -331,11 +402,20 @@ export async function acceptInvite({ rawToken, name, password, acceptRubricTerms
   }
 
   // Quyết định 14: kiểm tra lại email
-  const existingUser = await User.findOne({ email: invite.email });
+  // `+authSessions`: field ẩn mặc định; không chọn thì gán rỗng bên dưới không được lưu, phiên cũ vẫn còn.
+  const existingUser = await User.findOne({ email: invite.email }).select("+authSessions");
   if (existingUser && existingUser.role !== "company_moderator") {
     const err = new Error("Email này đã được dùng cho tài khoản vai trò khác.");
     err.status = 400;
     throw err;
+  }
+  // Lúc mời có kiểm công ty, nhưng email chưa có tài khoản lúc đó có thể đã nhận lời mời của công ty khác
+  // trước khi nhận lời mời này: không cho chuyển HR sang công ty khác (công ty cũ mất HR mà không ai biết).
+  if (existingUser?.companyId && String(existingUser.companyId) !== String(invite.companyId._id)) {
+    throw httpError(409, "Email này đang là HR của một công ty khác trên ProInterview. Liên hệ quản trị viên nếu cần chuyển công ty.");
+  }
+  if (existingUser?.accountClosedAt) {
+    throw httpError(409, "Tài khoản dùng email này đã đóng vĩnh viễn. Liên hệ quản trị viên để dùng email khác.");
   }
 
   // Quyết định 7 (BR-36): lời mời tạo trước khi có luật này, hoặc HR khác vừa nhận xong.
@@ -406,9 +486,14 @@ async function upsertCompanyModerator({ user, invite, cleanName, passwordHash })
     user.passwordHash = passwordHash;
     user.companyId = invite.companyId._id;
     user.role = "company_moderator";
-    // Đặt lại mật khẩu như đổi mật khẩu: thu hồi mọi phiên cũ (access token theo `tv`, refresh session).
-    user.tokenVersion = (user.tokenVersion ?? 0) + 1;
+    // Admin mời lại chính HR này: mở lại tài khoản (đã khóa để chờ mời lại) và, giống đổi mật khẩu,
+    // đăng xuất mọi phiên cũ vì mật khẩu vừa được đặt mới.
+    user.isActive = true;
+    user.isEmailVerified = true;
     user.authSessions = [];
+    user.tokenVersion = (Number(user.tokenVersion) || 0) + 1;
+    user.lockUntil = null;
+    user.failedLoginAttempts = 0;
     await user.save();
   }
   return user;

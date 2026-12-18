@@ -2,6 +2,7 @@ import * as companyService from "../services/companyService.js";
 import { cancelPracticesOfSuspendedCompany } from "../services/companyPracticeAdminService.js";
 import { CompanyInvite } from "../models/CompanyInvite.js";
 import { User } from "../models/User.js";
+import { sendCompanyInviteEmail } from "../services/emailService.js";
 
 export const AdminCompanyController = {
   async list(req, res) {
@@ -57,15 +58,23 @@ export const AdminCompanyController = {
   async inviteModerator(req, res) {
     const { email } = req.body;
     const result = await companyService.inviteCompanyModerator(req.params.id, email, req.userId);
-    const baseUrl = process.env.FRONTEND_URL || "http://localhost:5173";
+    const baseUrl = (process.env.FRONTEND_URL || "http://localhost:5173").replace(/\/$/, "");
     const inviteUrl = `${baseUrl}/company-invite/${result.rawToken}`;
+    const to = result.invite.email;
+
+    // Gửi email tự động; lỗi mail không làm hỏng lời mời: admin vẫn có liên kết để gửi tay.
+    const company = await companyService.getCompanyById(req.params.id);
+    const mail = await sendCompanyInviteEmail(to, { companyName: company.name, inviteUrl, expiresAt: result.expiresAt });
+    res.locals.auditSummary = `Mời HR ${to} cho ${company.name}${mail.ok ? " (đã gửi email)" : " (gửi email lỗi)"}`;
 
     return res.status(201).json({
       success: true,
-      message: `Đã tạo lời mời cho ${email}.`,
+      message: mail.ok ? `Đã gửi lời mời tới ${to}.` : `Đã tạo lời mời cho ${to}, nhưng gửi email lỗi. Sao chép liên kết để gửi tay.`,
       invite: result.invite,
       inviteUrl,
       expiresAt: result.expiresAt,
+      emailSent: mail.ok,
+      emailError: mail.ok ? null : mail.error || "Gửi email lỗi.",
     });
   },
 

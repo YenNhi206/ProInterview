@@ -51,6 +51,20 @@ export async function setRoleByAdmin(adminId, targetUserId, newRole) {
     };
   }
 
+  // Cố vấn đang dạy: đổi role sẽ tắt hồ sơ cố vấn mà không hủy lịch, hoàn tiền hay xử lý lộ trình.
+  // Khóa ở trang Cố vấn trước (giống khóa tài khoản ở trang Người dùng).
+  if (target.role === "mentor" && r !== "mentor") {
+    const m = await Mentor.findOne({ userId: target._id }).select("_id isVerified isActive status").lean();
+    if (m && m.isVerified && m.isActive !== false && (m.status ?? "active") === "active") {
+      return {
+        ok: false,
+        status: 409,
+        error: "Tài khoản này là cố vấn đang hoạt động. Khóa ở trang Cố vấn trước để xử lý lịch hẹn, hoàn tiền và lộ trình đang học.",
+        mentorId: String(m._id),
+      };
+    }
+  }
+
   // Hệ thống chỉ có đúng 1 Platform Moderator (DECISIONS.md #15). Chặn ở đây (đường cấp role
   // duy nhất qua API); không dùng unique index vì seed/test vẫn tạo nhiều moderator trực tiếp.
   if (r === "moderator" && target.role !== "moderator") {

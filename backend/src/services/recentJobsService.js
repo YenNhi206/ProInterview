@@ -10,7 +10,7 @@ import { CandidateProfile } from "../models/CandidateProfile.js";
 import { User } from "../models/User.js";
 import { JobPost } from "../models/JobPost.js";
 import { Company } from "../models/Company.js";
-import { openJobFilter, publicJobDTO } from "./publicJobsService.js";
+import { openJobFilter, publicJobDTO, staffedCompanyIds } from "./publicJobsService.js";
 import { eligibleCompanyQuestionsByJob } from "./companyInterviewQuestionService.js";
 
 export const RECENT_JOB_VIEWS_MAX = 5;
@@ -53,13 +53,14 @@ export async function listRecentJobs(userId, now = new Date()) {
   const openJobs = jobs.filter((j) => companyById.has(String(j.companyId)));
   const eligible = await eligibleCompanyQuestionsByJob(openJobs, { select: "_id orgId jobPostId" });
   const jobById = new Map(openJobs.map((j) => [String(j._id), j]));
+  const staffed = await staffedCompanyIds(companies.map((c) => c._id));
 
   return views
     .filter((v) => eligible.has(String(v.jobPostId)))
     .map((v) => {
       const job = jobById.get(String(v.jobPostId));
       return {
-        ...publicJobDTO(job, companyById.get(String(job.companyId))),
+        ...publicJobDTO(job, companyById.get(String(job.companyId)), { staffed: staffed.has(String(job.companyId)) }),
         viewedAt: v.viewedAt,
         companyQuestionCount: eligible.get(String(job._id)).length,
       };

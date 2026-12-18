@@ -37,6 +37,8 @@ export function authedFetch(path, options = {}) {
         const out = { success: false, error: normalizeApiError(body, res.status) };
         // Lỗi theo từng dòng (ví dụ tải câu hỏi hàng loạt, CO-05) để UI chỉ ra dòng sai.
         if (Array.isArray(body?.errors)) out.errors = body.errors;
+        // Khóa người dùng là cố vấn đang hoạt động (409): UI mở trang Cố vấn của người này.
+        if (body?.mentorId) out.mentorId = String(body.mentorId);
         return out;
       }
       return { success: true, ...body };
