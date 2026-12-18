@@ -18,6 +18,7 @@ import coursesFeaturePreview from "../../../assets/images/feature-courses-v1.web
 import interviewFeaturePreview from "../../../assets/images/feature-interview-ai.jpg?url";
 import cvFeaturePreview from "../../../assets/images/feature-cv-preview-v1.webp?url";
 import { HomeHero } from "../../components/home/HomeHero";
+import { CountUp } from "../../components/home/landing/CountUp";
 import { FeatureShowcaseStack } from "../../components/home/FeatureShowcaseStack";
 import { CvAnalysisFeatureShowcase } from "../../components/home/CvAnalysisFeatureShowcase";
 import { InterviewFeatureShowcase } from "../../components/home/InterviewFeatureShowcase";
@@ -55,10 +56,19 @@ const TESTIMONIALS = HOME_SECTION_COPY.testimonials.items.map((t, i) => ({
   stars: 5,
 }));
 
-const formatStatNumber = (num) => {
-  if (!num || num < 5) return num || "0";
-  return Math.floor(num / 5) * 5 + "+";
-};
+// Số lớn làm tròn xuống bội 5 kèm "+", như trước; số nhỏ hiện đúng. Số chạy từ 0 khi khối số liệu vào màn hình.
+function StatCount({ num, stagger = 0 }) {
+  const n = Number(num) || 0;
+  const rounded = n >= 5;
+  return (
+    <CountUp
+      value={rounded ? Math.floor(n / 5) * 5 : n}
+      suffix={rounded ? "+" : ""}
+      duration={1.6}
+      delay={stagger}
+    />
+  );
+}
 
 export function Home() {
   const navigate = useNavigate();
@@ -285,7 +295,7 @@ export function Home() {
                   </div>
                   <div className="min-w-0">
                     <div className="text-2xl md:text-3xl font-black text-white mb-0.5">
-                      {formatStatNumber(homeData.stats?.totalSessions)}
+                      <StatCount num={homeData.stats?.totalSessions} />
                     </div>
                     <div className="text-xs sm:text-sm text-white/80 font-bold truncate">Lượt luyện tập với AI</div>
                   </div>
@@ -298,7 +308,7 @@ export function Home() {
                   </div>
                   <div className="min-w-0">
                     <div className="text-2xl md:text-3xl font-black text-white mb-0.5">
-                      {formatStatNumber(homeData.stats?.totalMentors)}
+                      <StatCount num={homeData.stats?.totalMentors} stagger={0.1} />
                     </div>
                     <div className="text-xs sm:text-sm text-white/80 font-bold truncate">Mentor</div>
                   </div>
@@ -311,7 +321,13 @@ export function Home() {
                   </div>
                   <div className="min-w-0">
                     <div className="text-2xl md:text-3xl font-black text-white mb-0.5">
-                      {homeData.stats?.averageRating ? homeData.stats.averageRating + "/5" : "0/5"}
+                      <CountUp
+                        value={Number(homeData.stats?.averageRating) || 0}
+                        decimals={Number.isInteger(Number(homeData.stats?.averageRating) || 0) ? 0 : 1}
+                        suffix="/5"
+                        duration={1.6}
+                        delay={0.2}
+                      />
                     </div>
                     <div className="text-xs sm:text-sm text-white/80 font-bold truncate">Mức hài lòng</div>
                   </div>
@@ -326,7 +342,7 @@ export function Home() {
                   </div>
                   <div className="min-w-0">
                     <div className="text-2xl md:text-3xl font-black text-white mb-0.5">
-                      {formatStatNumber(homeData.stats?.totalUsers)}
+                      <StatCount num={homeData.stats?.totalUsers} stagger={0.3} />
                     </div>
                     <div className="text-xs sm:text-sm text-white/80 font-bold truncate">Người dùng</div>
                   </div>

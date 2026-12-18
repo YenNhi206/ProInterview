@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { motion, AnimatePresence } from "motion/react";
 import { CheckCircle2, ShieldCheck, ChevronDown, Sparkles } from "lucide-react";
 import { toast } from "sonner";
+import { CountUp } from "../../components/home/landing/CountUp.jsx";
 import { SparkleGlyph } from "../../components/decor/SparkleGlyph.jsx";
 import { MentorPageShell } from "../../components/mentor/MentorPageShell";
 import { requireLoginNavigate } from "../../utils/auth/authGate.js";
@@ -32,7 +33,21 @@ const NUMBER_ACCENT_BY_VARIANT = {
   elite: "text-violet-300 [html[data-workspace-theme=light]_&]:text-[#8037f4] font-extrabold",
 };
 
-function FeatureLabel({ text, variant = "lime" }) {
+// Con số đầu dòng chạy từ 0 khi thẻ vào màn hình, giữ số 0 đứng đầu ("03"); trình đọc màn hình chỉ đọc số cuối.
+function AccentNumber({ raw, suffix = "", delay = 0, className }) {
+  return (
+    <CountUp
+      value={Number(raw)}
+      pad={raw.length}
+      suffix={suffix}
+      duration={1.1}
+      delay={delay}
+      className={className}
+    />
+  );
+}
+
+function FeatureLabel({ text, variant = "lime", delay = 0 }) {
   const accentClass = `text-[1.05em] font-extrabold ${NUMBER_ACCENT_BY_VARIANT[variant] || NUMBER_ACCENT_BY_VARIANT.lime}`;
   const percentMatch = text.match(PERCENT_PREFIX);
   if (percentMatch) {
@@ -40,7 +55,7 @@ function FeatureLabel({ text, variant = "lime" }) {
     return (
       <span className="leading-snug">
         {prefix}
-        <span className={accentClass}>{pct}</span>
+        <AccentNumber raw={pct.replace("%", "")} suffix="%" delay={delay} className={accentClass} />
         {rest}
       </span>
     );
@@ -50,7 +65,7 @@ function FeatureLabel({ text, variant = "lime" }) {
     const [, num, rest] = leadingNumMatch;
     return (
       <span className="leading-snug">
-        <span className={accentClass}>{num}</span>
+        <AccentNumber raw={num} delay={delay} className={accentClass} />
         {rest}
       </span>
     );
@@ -68,6 +83,11 @@ function FeatureLabel({ text, variant = "lime" }) {
     </span>
   );
 }
+
+// Thẻ nhấc lên khi rê vào ô bọc (ô bọc đứng yên), nên vùng hover không trượt khỏi con trỏ.
+const CARD_LIFT = {
+  lift: { y: -12, scale: 1.03, transition: { type: "spring", stiffness: 350, damping: 22 } },
+};
 
 function normalizePlanKey(plan) {
   const k = String(plan ?? "").trim();
@@ -268,15 +288,19 @@ export function Pricing() {
                   : "pricing-card--elite";
 
               return (
-                <motion.article
+                <motion.div
                   key={plan.id}
+                  className={`pricing-card-slot h-full ${isPopular ? "z-10" : ""}`}
                   initial={{ opacity: 0, y: 48 }}
                   whileInView={{ opacity: 1, y: 0 }}
-                  whileHover={{ y: -12, scale: 1.03, transition: { type: "spring", stiffness: 350, damping: 22 } }}
+                  whileHover="lift"
                   viewport={{ once: true, amount: 0.15 }}
-                  transition={{ duration: 0.5, delay: cardIndex * 0.12, ease: [0.16, 1, 0.3, 1] }}
+                  transition={{ duration: 0.7, delay: cardIndex * 0.12, ease: [0.16, 1, 0.3, 1] }}
+                >
+                <motion.article
+                  variants={CARD_LIFT}
                   className={`pricing-plan-card ${tierClass} relative flex h-full w-full min-w-0 flex-col rounded-[24px] p-6 pt-5 sm:p-7 sm:pt-6 cursor-pointer ${
-                    isPopular ? "is-popular z-10" : ""
+                    isPopular ? "is-popular" : ""
                   }`}
                 >
                   {/* The animated rotating border beam wrapper from user snippet */}
@@ -349,7 +373,7 @@ export function Pricing() {
                           ) : (
                             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-violet-400 [html[data-workspace-theme=light]_&]:text-[#8037f4]" />
                           )}
-                          <span className="min-w-0 flex-1"><FeatureLabel text={f} variant={variant} /></span>
+                          <span className="min-w-0 flex-1"><FeatureLabel text={f} variant={variant} delay={cardIndex * 0.12 + fi * 0.05 + 0.3} /></span>
                         </motion.li>
                       ))}
                     </ul>
@@ -379,6 +403,7 @@ export function Pricing() {
                     </div>
                   </div>
                 </motion.article>
+                </motion.div>
               );
             })}
           </div>
