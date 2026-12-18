@@ -508,10 +508,10 @@ export function MentorshipRequests() {
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className="mb-6 flex items-center gap-2.5 rounded-[16px] border border-[#93f72b]/30 bg-[#93f72b]/10 px-5 py-3.5 text-xs font-semibold text-[#b8ff78] backdrop-blur-xl [html[data-workspace-theme=light]_&]:border-[#7fd925]/45 [html[data-workspace-theme=light]_&]:bg-[#ecfccb] [html[data-workspace-theme=light]_&]:text-[#365314]"
+            className="mb-6 flex items-center gap-2.5 rounded-[16px] bg-[#93f72b] px-5 py-3.5 text-sm font-semibold text-[#142000]"
             role="status"
           >
-            <CheckCircle2 size={16} strokeWidth={1.85} className="text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#4d7c0f]" />
+            <CheckCircle2 size={16} strokeWidth={2} className="text-[#142000]" />
             <span>{notice}</span>
           </motion.div>
         )}
@@ -1427,7 +1427,7 @@ export function MentorshipRequests() {
                     onClick={() => setSessionFilter(key)}
                     className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
                       active
-                        ? "border border-[#93f72b]/50 bg-[#93f72b]/15 text-[#93f72b]"
+                        ? "border border-[#93f72b] bg-[#93f72b] text-[#142000]"
                         : "border border-white/10 bg-transparent text-slate-400 hover:border-white/20 hover:text-slate-200"
                     }`}
                   >
@@ -1465,10 +1465,10 @@ export function MentorshipRequests() {
                         <span
                           className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${
                             isMock
-                              ? "border border-[#93f72b]/30 bg-[#93f72b]/15 text-[#93f72b]"
+                              ? "bg-[#93f72b] text-[#142000]"
                               : isCv
-                              ? "border border-violet-500/30 bg-violet-500/15 text-violet-300"
-                              : "border border-cyan-500/30 bg-cyan-500/15 text-cyan-300"
+                              ? "bg-[#8037f4] text-white"
+                              : "bg-white text-[#1e1b2e] [html[data-workspace-theme=light]_&]:bg-[#1e1b2e] [html[data-workspace-theme=light]_&]:text-white"
                           }`}
                         >
                           {isMock ? (
@@ -1541,10 +1541,9 @@ export function MentorshipRequests() {
             /* Luxury Empty State */
             <div className="relative flex flex-col items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-[#140c24]/85 px-6 py-16 text-center shadow-[0_16px_40px_rgba(0,0,0,0.4)] backdrop-blur-xl">
               {/* Radial background glow */}
-              <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_center,rgba(147,247,43,0.08)_0%,transparent_70%)]" />
 
-              <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-2xl border border-[#93f72b]/30 bg-[#93f72b]/10 shadow-[0_0_24px_rgba(147,247,43,0.2)]">
-                <MessageSquare size={28} className="text-[#93f72b]" />
+              <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-[#93f72b]">
+                <MessageSquare size={28} className="text-[#142000]" />
               </div>
 
               <h2 className="font-headline text-xl font-bold text-white">

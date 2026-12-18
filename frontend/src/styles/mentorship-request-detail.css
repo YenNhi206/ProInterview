@@ -66,3 +66,66 @@
 :root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-detail-goal h3 { color: #1e1b2e; }
 :root[data-workspace-theme="light"] .mr-detail-session-type { color: #4d7c0f; }
 :root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-detail-dl dd:not(.mr-detail-amount) { color: #1e1b2e; }
+
+/* ---------- Màu đặc thay cho nền nhạt (cả hai giao diện) ---------- */
+/* Trạng thái: đang mở = lime đặc; đã chọn mentor = tím đặc; đã đóng = xám đậm */
+.mr-page-detail.mr-page-detail .mr-detail-overview .mr-status.mr-status { border: 0; }
+.mr-page-detail.mr-page-detail .mr-detail-overview .mr-status.open { background: #93f72b; color: #142000; }
+.mr-page-detail.mr-page-detail .mr-detail-overview .mr-status.selected,
+.mr-page-detail.mr-page-detail .mr-detail-overview .mr-status.assessing,
+.mr-page-detail.mr-page-detail .mr-detail-overview .mr-status.path_proposed { background: #8037f4; color: #ffffff; }
+.mr-page-detail.mr-page-detail .mr-detail-overview .mr-status.closed { background: #4a4660; color: #ffffff; }
+
+/* Biểu tượng mục: tím */
+.mr-page-detail.mr-page-detail .mr-detail-section-label > svg { color: #a46bff; }
+
+/* Ô CV / JD: CV tím đặc, JD lime đặc */
+.mr-page-detail.mr-page-detail .mr-file-kind { border: 0; background: #8037f4; color: #ffffff; }
+.mr-page-detail.mr-page-detail .mr-detail-file-list > button:nth-child(2) .mr-file-kind { background: #93f72b; color: #142000; }
+
+/* Trống đề nghị: vòng tím đặc, biểu tượng trắng */
+.mr-page-detail.mr-page-detail .mr-detail-offers .mr-empty > svg {
+  box-sizing: content-box;
+  width: 28px;
+  height: 28px;
+  padding: 14px;
+  border: 0;
+  border-radius: 9999px;
+  background: #8037f4;
+  color: #ffffff;
+}
+
+:root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-detail-section-label > svg { color: #8037f4; }
+:root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-file-kind { color: #ffffff; }
+:root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-detail-file-list > button:nth-child(2) .mr-file-kind { color: #142000; }
+:root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-detail-offers .mr-empty > svg { color: #ffffff; }
+:root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-detail-offers .mr-empty .mr-text-button { color: #8037f4; }
+
+/* Ngừng nhận đề nghị / Đóng yêu cầu: nút đỏ */
+.mr-page-detail.mr-page-detail .mr-close-request {
+  align-self: stretch;
+  margin: 0;
+  padding: 11px 16px;
+  border: 2px solid #ef4444;
+  border-radius: 12px;
+  background: transparent;
+  color: #f87171;
+  font-weight: 700;
+  text-align: center;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+.mr-page-detail.mr-page-detail .mr-close-request:hover { background: #ef4444; color: #ffffff; }
+.mr-page-detail.mr-page-detail .mr-close-request:focus-visible { outline: 2px solid #ef4444; outline-offset: 2px; }
+:root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-close-request { border-color: #dc2626; color: #dc2626; background: #ffffff; }
+:root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-close-request:hover { background: #dc2626; color: #ffffff; }
+
+/* Giao diện sáng: chữ trạng thái theo nền đặc (quy tắc cũ ép chữ xanh lá) */
+:root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-detail-overview .mr-status.open { background: #93f72b; color: #142000; }
+:root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-detail-overview .mr-status.selected,
+:root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-detail-overview .mr-status.assessing,
+:root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-detail-overview .mr-status.path_proposed { background: #8037f4; color: #ffffff; }
+:root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-detail-overview .mr-status.closed { background: #4a4660; color: #ffffff; }
+
+/* Chữ cái đầu tên mentor: tím đặc */
+.mr-page-detail.mr-page-detail .mr-avatar { border: 0; background: #8037f4; color: #ffffff; font-weight: 700; }
+:root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-avatar { background: #8037f4; color: #ffffff; }
