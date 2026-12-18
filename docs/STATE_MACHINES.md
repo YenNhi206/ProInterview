@@ -304,11 +304,12 @@ stateDiagram-v2
     pending --> approved : Admin duyệt
     pending --> rejected : Admin từ chối (lý do)
     approved --> paid : Admin xác nhận đã chuyển<br/>[transferRef ≥ 3 ký tự]
+    approved --> rejected : Admin từ chối khi chưa chi<br/>(chuyển khoản lỗi, tài khoản sai)
     rejected --> [*]
     paid --> [*]
 ```
 
-Số dư mentor đi theo chiều: buổi/khóa đã thanh toán → `finance.clearingBalance` → job `earningsClearanceJob` khi tới `earningsClearAt` và không có Report mở → `finance.availableBalance` (guard `clearingBalance >= net`, `mentorEarningsService.js`). Tạo payout: `availableBalance → pendingBalance`; `rejected` trả lại `availableBalance`; `paid` trừ hẳn `pendingBalance` (`payoutService.js`). `processing` có trong enum nhưng `payoutService` chỉ dùng `approve / reject / paid`.
+Số dư mentor đi theo chiều: buổi/khóa đã thanh toán → `finance.clearingBalance` → job `earningsClearanceJob` khi tới `earningsClearAt` và không có Report mở → `finance.availableBalance` (guard `clearingBalance >= net`, `mentorEarningsService.js`). Tạo payout: `availableBalance → pendingBalance`; `rejected` trả lại `availableBalance`; `paid` trừ hẳn `pendingBalance` (`payoutService.js`). `paid` từ chối mã giao dịch đã dùng cho khoản rút khác (409). Mỗi lần duyệt / chi / từ chối báo cố vấn (`payout_update`) hoặc công ty. `processing` có trong enum nhưng `payoutService` chỉ dùng `approve / reject / paid`.
 
 **Học viên hủy muộn (A-04):** khi `cancelMyBooking` giữ lại tiền (`cancelRetainedAmountVnd > 0`, hủy < 24h), `tryCreditMentorForLateCancel` ghi có mentor phần `floor(giữ lại × net / totalAmount)` (cùng tỷ lệ phí nền tảng với buổi thường) vào `clearingBalance`, snapshot `earningsNetAmount`, `earningsClearAt = cancelledAt + 7 ngày`; idempotent qua `mentorEarningsCreditedAt`. Job giải ngân nhận cả booking `cancelled` + `cancelledBy: user` + `paymentStatus ∈ {paid, refund_pending, partial_refund}`. Booking lộ trình, mentor hủy, hủy ≥ 24h: không ghi có.
 

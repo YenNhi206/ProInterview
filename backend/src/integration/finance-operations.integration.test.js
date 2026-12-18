@@ -298,3 +298,26 @@ it("release button also releases company practice income, and reconciliation cov
   const off = report.payoutMismatches.find((m) => m.companyId === String(company._id));
   assert.ok(off); assert.equal(off.ownerType, "company"); assert.equal(off.diff, 3000);
 });
+
+it("notifies the mentor, rejects an approved payout back to available, blocks a reused bank reference and summarises all payouts", async () => {
+  const f = await fixture(); await models.Mentor.updateOne({ _id: f.mentor._id }, { $set: { "finance.availableBalance": 600000 } });
+  const create = (amount) => request(admin, `/api/admin/mentors/${f.mentor._id}/payouts`, "POST", { amount, reason: "Kiểm tra rút tiền" });
+  const a = (await create(200000)).payout, b = (await create(300000)).payout;
+  assert.equal((await request(admin, `/api/admin/payouts/${a._id}/approve`, "PATCH", {})).status, 200);
+  assert.equal((await request(admin, `/api/admin/payouts/${a._id}/mark-paid`, "PATCH", { transferRef: "FT-UNIQUE-1" })).status, 200);
+  assert.equal((await request(admin, `/api/admin/payouts/${b._id}/approve`, "PATCH", {})).status, 200);
+  const dup = await request(admin, `/api/admin/payouts/${b._id}/mark-paid`, "PATCH", { transferRef: "ft-unique-1" });
+  assert.equal(dup.status, 409, "mã giao dịch đã dùng cho khoản khác");
+  const rejected = await request(admin, `/api/admin/payouts/${b._id}/reject`, "PATCH", { reason: "Tài khoản nhận báo lỗi" });
+  assert.equal(rejected.status, 200, "từ chối được khi đã duyệt mà chưa chi");
+  const mentor = await models.Mentor.findById(f.mentor._id);
+  assert.equal(mentor.finance.availableBalance, 400000); assert.equal(mentor.finance.pendingBalance, 0);
+  const titles = (await models.Notification.find({ userId: f.owner._id }).lean()).map((n) => n.title);
+  assert.ok(titles.includes("Yêu cầu rút tiền đã được duyệt"));
+  assert.ok(titles.includes("Đã chuyển tiền rút về tài khoản"));
+  assert.ok(titles.includes("Yêu cầu rút tiền bị từ chối"));
+  const list = await request(admin, "/api/admin/payouts");
+  assert.equal(list.status, 200);
+  assert.ok(list.summary.paid.amount >= 200000); assert.ok(list.summary.rejected.count >= 1);
+  assert.ok(list.payouts.some((p) => String(p._id) === String(a._id) && p.createdByAdmin?.name === "Finance admin"));
+});

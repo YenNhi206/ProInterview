@@ -5,11 +5,9 @@ import * as paymentsService from "../services/paymentsService.js";
 import { tryCreditMentorForPaidEnrollment, tryCreditMentorForCompletedBooking } from "../services/mentorEarningsService.js";
 import { normalizeTransferRefs } from "../services/normalizeTransferRefsService.js";
 
-import { PayoutRequest } from "../models/PayoutRequest.js";
 import { Enrollment } from "../models/Enrollment.js";
 import { InterviewSession, EXCLUDE_ABANDONED_SESSIONS } from "../models/InterviewSession.js";
 import { Notification } from "../models/index.js";
-import { deliverNotification } from "../services/notificationDeliveryService.js";
 import { activateMentorCommissionPolicy } from "../services/mentorCommissionService.js";
 import { serializeCourseForApi, resolveStoredUploadUrl } from "../utils/resolveStoredUploadUrl.js";
 import {
@@ -1642,135 +1640,11 @@ export const AdminController = {
 
   getPayoutRequests: async (_req, res, next) => {
     try {
-      const payouts = await PayoutRequest.find()
-        .populate({
-          path: "mentorId",
-          select: "name userId",
-          populate: { path: "userId", select: "name email" },
-        })
-        .populate({ path: "companyId", select: "name slug" })
-        .sort({ createdAt: -1 })
-        .limit(200)
-        .lean();
+      const { listPayoutsForAdmin } = await import("../services/payoutService.js");
+      const { payouts, summary } = await listPayoutsForAdmin();
       // CP-09a: `recipientType` để FE phân biệt rút tiền của mentor và của công ty (gói luyện).
-      res.json({ success: true, payouts: payouts.map((p) => ({ ...p, recipientType: p.companyId ? "company" : "mentor" })) });
-    } catch (error) {
-      next(error);
-    }
-  },
-
-  approvePayoutRequest: async (req, res, next) => {
-    try {
-      const { id } = req.params;
-      const payout = await PayoutRequest.findById(id);
-      if (!payout) return res.status(404).json({ success: false, error: "Không tìm thấy yêu cầu rút tiền." });
-      if (payout.status !== "pending") {
-        return res.status(400).json({ success: false, error: "Yêu cầu đã được xử lý trước đó." });
-      }
-
-      payout.status = "approved";
-      payout.reviewedAt = new Date();
-      payout.reviewedBy = req.userId || null;
-      payout.note = String(req.body?.note || "").trim();
-      await payout.save();
-
-      const mentorApproved = await Mentor.findById(payout.mentorId).select("userId").lean();
-      if (mentorApproved?.userId) {
-        await deliverNotification(mentorApproved.userId, {
-          mentorPrefKey: "payout_update",
-          type: "payment_success",
-          title: "Yêu cầu rút tiền đã được duyệt",
-          body: `Admin đã duyệt rút ${Math.round(Number(payout.amount || 0)).toLocaleString("vi-VN")}₫ — chờ chuyển khoản.`,
-          metadata: { actionUrl: "/mentor/finance" },
-        });
-      }
-
-      res.json({ success: true, payout });
-    } catch (error) {
-      next(error);
-    }
-  },
-
-  /** Sau khi admin chuyển khoản thủ công cho mentor — chỉ từ trạng thái `approved`. */
-  markPayoutPaid: async (req, res, next) => {
-    try {
-      const { id } = req.params;
-      const transferRef = String(req.body?.transferRef || "").trim().slice(0, 500);
-      const noteExtra = String(req.body?.note || "").trim().slice(0, 2000);
-
-      const existing = await PayoutRequest.findById(id).select("note").lean();
-      if (!existing) return res.status(404).json({ success: false, error: "Không tìm thấy yêu cầu rút tiền." });
-      const prevNote = String(existing.note || "").trim();
-      const nextNote = noteExtra ? (prevNote ? `${prevNote}\n${noteExtra}` : noteExtra) : existing.note;
-
-      // Chuyển trạng thái + điều kiện lọc "approved" trong CÙNG một update nguyên tử — nếu 2 request
-      // đến gần như đồng thời (double-click, 2 tab admin), chỉ đúng 1 lệnh khớp filter và được phép
-      // trừ pendingBalance; lệnh còn lại nhận về null và không đụng tới số dư mentor.
-      const payout = await PayoutRequest.findOneAndUpdate(
-        { _id: id, status: "approved" },
-        { $set: { status: "paid", paidAt: new Date(), transferRef, note: nextNote } },
-        { new: true },
-      );
-      if (!payout) {
-        return res.status(400).json({
-          success: false,
-          error: "Chỉ xác nhận đã chuyển khoản khi yêu cầu đã được duyệt (chưa ghi nhận chi).",
-        });
-      }
-
-      await Mentor.updateOne(
-        { _id: payout.mentorId },
-        { $inc: { "finance.pendingBalance": -Number(payout.amount || 0) } },
-      );
-
-      const mentorPaid = await Mentor.findById(payout.mentorId).select("userId").lean();
-      if (mentorPaid?.userId) {
-        await deliverNotification(mentorPaid.userId, {
-          mentorPrefKey: "payout_update",
-          type: "payment_success",
-          title: "Đã chuyển tiền rút về tài khoản",
-          body: `Số tiền ${Math.round(Number(payout.amount || 0)).toLocaleString("vi-VN")}₫ đã được ghi nhận chi.`,
-          metadata: { actionUrl: "/mentor/finance" },
-        });
-      }
-
-      res.json({ success: true, payout });
-    } catch (error) {
-      next(error);
-    }
-  },
-
-  rejectPayoutRequest: async (req, res, next) => {
-    try {
-      const { id } = req.params;
-      const reason = String(req.body?.reason || "").trim();
-
-      // Cùng lý do atomic như markPayoutPaid — tránh 2 lệnh reject đồng thời cùng hoàn lại
-      // availableBalance cho mentor (cộng khống số dư có thể rút).
-      const payout = await PayoutRequest.findOneAndUpdate(
-        { _id: id, status: "pending" },
-        { $set: { status: "rejected", reviewedAt: new Date(), reviewedBy: req.userId || null, rejectReason: reason } },
-        { new: true },
-      );
-      if (!payout) {
-        const exists = await PayoutRequest.exists({ _id: id });
-        return res.status(exists ? 400 : 404).json({
-          success: false,
-          error: exists ? "Yêu cầu đã được xử lý trước đó." : "Không tìm thấy yêu cầu rút tiền.",
-        });
-      }
-
-      await Mentor.updateOne(
-        { _id: payout.mentorId },
-        {
-          $inc: {
-            "finance.availableBalance": Number(payout.amount || 0),
-            "finance.pendingBalance": -Number(payout.amount || 0),
-          },
-        },
-      );
-
-      res.json({ success: true, payout });
+      // Duyệt / chi / từ chối đi qua `transitionPayout` (AdminAccountController), không xử lý ở đây.
+      res.json({ success: true, payouts, summary });
     } catch (error) {
       next(error);
     }
