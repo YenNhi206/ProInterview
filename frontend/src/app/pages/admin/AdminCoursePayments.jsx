@@ -202,9 +202,8 @@ export function AdminCoursePayments() {
     <div className={adminPageWrap}>
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={adminHeaderRow}>
         <AdminPageHeader
-          kicker="Xác nhận chuyển khoản"
           title="Khóa học"
-          subtitle="SePay tự mở khóa khi khớp mã và số tiền. Đơn giỏ hàng chung một mã, xác nhận một lần cho cả đơn."
+          subtitle="Xác nhận tay khi sao kê có tiền mà SePay không tự khớp."
         />
         <AdminPageToolbar
           loading={loading}

@@ -183,9 +183,8 @@ export function AdminSubscriptionPayments() {
     <div className={adminPageWrap}>
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={adminHeaderRow}>
         <AdminPageHeader
-          kicker="Xác nhận chuyển khoản"
           title="Gói Pro/Elite"
-          subtitle="SePay tự kích hoạt khi khớp mã và số tiền. Xác nhận tay ở đây khi sao kê có tiền mà SePay không khớp."
+          subtitle="Xác nhận tay khi sao kê có tiền mà SePay không tự khớp."
         />
         <AdminPageToolbar
           loading={loading}
