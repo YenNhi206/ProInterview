@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router";
 import {
   AlertTriangle as Warning,
@@ -80,12 +81,16 @@ export function ReportMentorModal({
     onClose();
   };
 
-  return (
+  // Gắn vào body, nằm trên thanh điều hướng (z-[99]); hộp dài hơn màn hình thì cuộn cả lớp phủ, không bị cắt mất phần đầu.
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-[120] overflow-y-auto overscroll-contain"
       style={{ background: "rgba(0,0,0,0.5)", backdropFilter: "blur(6px)" }}
-      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Báo cáo ${mentorName || "mentor"}`}
     >
+      <div className="flex min-h-full items-center justify-center p-4 sm:p-6" onClick={onClose}>
       <div
         className="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden"
         onClick={(e) => e.stopPropagation()}
@@ -236,6 +241,8 @@ export function ReportMentorModal({
           </div>
         </form>
       </div>
-    </div>
+      </div>
+    </div>,
+    document.body,
   );
 }
