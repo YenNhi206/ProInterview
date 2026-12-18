@@ -183,7 +183,6 @@
 }
 .notification-row--unread {
   background: rgba(124, 58, 237, 0.08) !important;
-  box-shadow: inset 3px 0 0 #a855f7 !important;
 }
 .notification-row:hover, .notification-row:focus-within { background: rgba(255, 255, 255, 0.06); }
 .notification-row-main {
