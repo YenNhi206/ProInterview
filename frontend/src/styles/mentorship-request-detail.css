@@ -153,3 +153,88 @@
 :root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-offer { border-color: #e4dcf7; background: #ffffff; box-shadow: none; }
 :root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-offer.selected { border-color: #8037f4; }
 :root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-offer-bottom { border-top-color: #eee8fa; }
+
+/* Hộp rút đề nghị: chọn lý do + nút đỏ */
+.mr-page .mr-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 19px;
+  border: 0;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background-color 0.18s ease;
+}
+.mr-page .mr-danger:hover:not(:disabled) { background: #b91c1c; }
+.mr-page .mr-danger:disabled { cursor: not-allowed; opacity: 0.45; }
+.mr-page .mr-danger:focus-visible { outline: 2px solid #ef4444; outline-offset: 2px; }
+
+.mr-withdraw-reasons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+}
+.mr-withdraw-reasons legend {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffffff;
+}
+.mr-page .mr-withdraw-reasons label {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-start;
+  text-align: left;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #e1d6ed;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+.mr-page .mr-withdraw-reasons label:hover { border-color: #a46bff; }
+.mr-page .mr-withdraw-reasons label.is-checked { border-color: #8037f4; background: #8037f4; color: #ffffff; }
+.mr-page .mr-withdraw-reasons input[type="radio"] {
+  flex: none;
+  width: 16px;
+  min-width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  accent-color: #93f72b;
+}
+.mr-page .mr-withdraw-reasons label > span { flex: 1; min-width: 0; }
+.mr-page .mr-withdraw-reasons textarea {
+  width: 100%;
+  margin-top: 4px;
+  padding: 10px 12px;
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: transparent;
+  font-size: 14px;
+  color: inherit;
+  resize: vertical;
+}
+.mr-page .mr-withdraw-reasons textarea:focus { outline: none; border-color: #8037f4; }
+
+:root[data-workspace-theme="light"] .mr-withdraw-reasons legend { color: #1e1b2e; }
+:root[data-workspace-theme="light"] .mr-page .mr-withdraw-reasons label { border-color: #e4dcf7; background: #ffffff; color: #2f2a45; }
+:root[data-workspace-theme="light"] .mr-page .mr-withdraw-reasons label:hover { border-color: #8037f4; }
+:root[data-workspace-theme="light"] .mr-page .mr-withdraw-reasons label.is-checked { border-color: #8037f4; background: #8037f4; color: #ffffff; }
+:root[data-workspace-theme="light"] .mr-page .mr-withdraw-reasons textarea { border-color: #e4dcf7; background: #ffffff; color: #1e1b2e; }
+:root[data-workspace-theme="light"] .mr-page .mr-danger { background: #dc2626; color: #ffffff; }

@@ -158,6 +158,8 @@ erDiagram
         number priceEstimate
         enum status "pending|withdrawn"
         date resentAt "null = chưa gửi lại"
+        enum withdrawReason "schedule|expertise|edit|other|null"
+        string withdrawNote "≤ 300, chỉ khi other"
     }
     MENTOR_KNOWLEDGE {
         ObjectId _id PK

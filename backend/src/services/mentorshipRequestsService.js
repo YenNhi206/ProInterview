@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import { readOwnedDocument } from "./mentorshipDocumentsService.js";
 import Joi from "joi";
-import { MentorshipRequest, REQUEST_MENTOR_CHOSEN_STATUSES, REQUEST_KINDS, requestKindOf } from "../models/MentorshipRequest.js";
+import { MentorshipRequest, REQUEST_MENTOR_CHOSEN_STATUSES, REQUEST_KINDS, OFFER_WITHDRAW_REASONS, requestKindOf } from "../models/MentorshipRequest.js";
 import { Mentor } from "../models/Mentor.js";
 import { User } from "../models/User.js";
 import { Booking } from "../models/Booking.js";
@@ -28,6 +28,11 @@ const assessmentInput = Joi.object({
 /** Booking buổi 0đ còn hiệu lực: chưa cho tạo buổi mới trên cùng yêu cầu. */
 const ACTIVE_ASSESSMENT_STATUSES = ["pending", "confirmed", "in_progress", "rescheduled"];
 const offerInput = Joi.object({ message: text(3000).min(20), availability: text(500) });
+/** Rút đề nghị: bắt buộc chọn lý do; "Lý do khác" phải ghi ngắn (kiểm trong `withdrawOffer`). */
+const withdrawInput = Joi.object({
+  reason: Joi.string().valid(...OFFER_WITHDRAW_REASONS).required(),
+  note: Joi.string().trim().max(300).allow("").default(""),
+});
 function validate(schema, value) {
   const result = schema.validate(value, { abortEarly: true });
   if (result.error) throw httpError(400, "Thông tin chưa hợp lệ. Kiểm tra độ dài nội dung, loại buổi và ngân sách.");
@@ -87,7 +92,7 @@ export async function requestDTO(request, actor) {
     /** LP-20: lộ trình chưa hủy của yêu cầu (Mentor mở trình soạn; ứng viên chỉ dùng khi không còn là bản nháp). */
     learningPath: learningPath ? { id: String(learningPath._id), status: learningPath.status } : null,
     assessment: assessment ? { bookingId: String(assessment._id), status: assessment.status, date: assessment.date, timeSlot: assessment.timeSlot, durationMinutes: assessment.durationMinutes, cancelledBy: assessment.cancelledBy || "" } : null,
-    offers: offers.map(o => { const m = byId.get(String(o.mentorId)); return { id: String(o._id), mentorId: String(o.mentorId), mentorPublicId: m?.publicId || String(o.mentorId), mentorName: m?.name || "Mentor", mentorTitle: m?.title || "", message: o.message, availability: o.availability, priceEstimate: o.priceEstimate, status: o.status, createdAt: o.createdAt, resentAt: o.resentAt || null }; }),
+    offers: offers.map(o => { const m = byId.get(String(o.mentorId)); return { id: String(o._id), mentorId: String(o.mentorId), mentorPublicId: m?.publicId || String(o.mentorId), mentorName: m?.name || "Mentor", mentorTitle: m?.title || "", message: o.message, availability: o.availability, priceEstimate: o.priceEstimate, status: o.status, createdAt: o.createdAt, resentAt: o.resentAt || null, withdrawReason: o.status === "withdrawn" ? o.withdrawReason || null : null, withdrawNote: o.status === "withdrawn" ? o.withdrawNote || "" : "" }; }),
   };
 }
 export async function listRequests(actor, scope) {
@@ -133,7 +138,7 @@ export async function sendOffer(actor, requestId, body) {
   const updated = resent
     ? await MentorshipRequest.findOneAndUpdate(
       { _id: request._id, status: "open", offers: { $elemMatch: { _id: existing._id, mentorId: actor.mentor._id, status: "withdrawn", resentAt: null } } },
-      { $set: { "offers.$.status": "pending", "offers.$.message": input.message, "offers.$.availability": input.availability, "offers.$.priceEstimate": priceEstimate, "offers.$.resentAt": new Date() } },
+      { $set: { "offers.$.status": "pending", "offers.$.message": input.message, "offers.$.availability": input.availability, "offers.$.priceEstimate": priceEstimate, "offers.$.resentAt": new Date(), "offers.$.withdrawReason": null, "offers.$.withdrawNote": "" } },
       { returnDocument: "after", runValidators: true },
     ).lean()
     : await MentorshipRequest.findOneAndUpdate({ _id: request._id, status: "open", "offers.mentorId": { $ne: actor.mentor._id }, "offers.49": { $exists: false } }, { $push: { offers: { mentorId: actor.mentor._id, ...input, priceEstimate } } }, { returnDocument: "after", runValidators: true }).lean();
@@ -143,8 +148,9 @@ export async function sendOffer(actor, requestId, body) {
   const price = Number(priceEstimate) > 0 ? ` · phí tham khảo ${Number(priceEstimate).toLocaleString("vi-VN")}đ` : "";
   await deliverNotification(request.userId, {
     type: "system",
-    title: resent ? "Mentor đã gửi lại đề nghị" : "Có mentor gửi đề nghị cho bạn",
-    body: `${actor.mentor.name || "Một mentor"} đã ${resent ? "gửi lại" : "gửi"} đề nghị cho nhu cầu "${updated.position || updated.title || "của bạn"}"${price}. Vào xem và chọn mentor phù hợp.`,
+    // Gửi lại sau khi rút cũng báo như đề nghị mới: mentee không cần biết đề nghị từng bị rút.
+    title: "Có mentor gửi đề nghị cho bạn",
+    body: `${actor.mentor.name || "Một mentor"} đã gửi đề nghị cho nhu cầu "${updated.position || updated.title || "của bạn"}"${price}. Vào xem và chọn mentor phù hợp.`,
     metadata: { mentorId: actor.mentor._id, actionUrl: `/mentor-requests/${updated._id}` },
   }).catch(() => {});
 
@@ -269,9 +275,13 @@ export async function closeRequest(actor, requestId) {
   }
   return row;
 }
-export async function withdrawOffer(actor, requestId, offerId) {
+export async function withdrawOffer(actor, requestId, offerId, body = {}) {
   requireMentor(actor); id(offerId);
-  const row = await MentorshipRequest.findOneAndUpdate({ _id: id(requestId), status: "open", offers: { $elemMatch: { _id: offerId, mentorId: actor.mentor._id, status: "pending" } } }, { $set: { "offers.$.status": "withdrawn" } }, { returnDocument: "after" }).lean();
+  const { error, value } = withdrawInput.validate(body || {});
+  if (error) throw httpError(400, "Vui lòng chọn lý do rút đề nghị.");
+  const { reason, note } = value;
+  if (reason === "other" && note.length < 3) throw httpError(400, "Vui lòng ghi lý do rút đề nghị.");
+  const row = await MentorshipRequest.findOneAndUpdate({ _id: id(requestId), status: "open", offers: { $elemMatch: { _id: offerId, mentorId: actor.mentor._id, status: "pending" } } }, { $set: { "offers.$.status": "withdrawn", "offers.$.withdrawReason": reason, "offers.$.withdrawNote": reason === "other" ? note : "" } }, { returnDocument: "after" }).lean();
   if (!row) throw httpError(409, "Không thể rút đề nghị đã được chọn hoặc không thuộc về bạn.");
   return row;
 }

@@ -14,6 +14,8 @@ export const REQUEST_KINDS = ["session", "learning_path"];
 export function requestKindOf(request) {
   return request?.requestKind === "session" ? "session" : "learning_path";
 }
+/** Lý do mentor rút đề nghị (bắt buộc chọn khi rút); `other` kèm ghi chú. Nhãn hiển thị ở FE. */
+export const OFFER_WITHDRAW_REASONS = ["schedule", "expertise", "edit", "other"];
 const offerSchema = new Schema({
   mentorId: { type: Schema.Types.ObjectId, ref: "Mentor", required: true },
   message: { type: String, required: true, maxlength: 3000 },
@@ -22,6 +24,9 @@ const offerSchema = new Schema({
   status: { type: String, enum: ["pending", "withdrawn"], default: "pending" },
   /** Lúc mentor gửi lại đề nghị đã rút (chỉ 1 lần mỗi nhu cầu); null = chưa gửi lại. */
   resentAt: { type: Date, default: null },
+  /** Lý do rút gần nhất; xóa khi gửi lại. */
+  withdrawReason: { type: String, enum: [...OFFER_WITHDRAW_REASONS, null], default: null },
+  withdrawNote: { type: String, maxlength: 300, default: "" },
 }, { timestamps: true });
 const requestSchema = new Schema({
   userId: { type: Schema.Types.ObjectId, ref: "User", required: true },

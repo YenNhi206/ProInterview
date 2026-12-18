@@ -89,6 +89,17 @@ const REQUEST_KINDS = {
     hint: "Buổi đầu 0đ để mentor đánh giá, sau đó mentor gửi lộ trình nhiều buổi, bạn trả trọn gói.",
   },
 };
+/** Lý do rút đề nghị (backend `OFFER_WITHDRAW_REASONS`). */
+const WITHDRAW_REASONS = {
+  schedule: "Lịch của tôi không còn phù hợp",
+  expertise: "Nhu cầu không đúng chuyên môn của tôi",
+  edit: "Tôi muốn sửa nội dung đề nghị",
+  other: "Lý do khác",
+};
+function withdrawReasonText(offer) {
+  if (!offer?.withdrawReason) return "";
+  return offer.withdrawReason === "other" && offer.withdrawNote ? offer.withdrawNote : WITHDRAW_REASONS[offer.withdrawReason] || "";
+}
 const kindOf = (row) => (row?.requestKind === "session" ? "session" : "learning_path");
 
 function RequestKindBadge({ kind }) {
@@ -155,6 +166,9 @@ export function MentorshipRequests() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [confirmation, setConfirmation] = useState(null);
+  /** Hộp rút đề nghị: lý do đã chọn + ghi chú khi chọn "Lý do khác". */
+  const [withdrawReason, setWithdrawReason] = useState("");
+  const [withdrawNote, setWithdrawNote] = useState("");
   const confirmationRef = useRef(null);
 
   // Search & Filter state
@@ -941,15 +955,19 @@ export function MentorshipRequests() {
                         <div className="mr-offer-bottom">
                           <span className="text-xs text-slate-400">
                             {offer.status === "withdrawn"
-                              ? mentor && offer.resentAt
-                                ? "Đã rút đề nghị · đã dùng lượt gửi lại"
-                                : "Đã rút đề nghị"
+                              ? [
+                                  mentor ? "Đã rút đề nghị" : "Mentor đã rút đề nghị",
+                                  withdrawReasonText(offer),
+                                  mentor && offer.resentAt ? "đã dùng lượt gửi lại" : "",
+                                ].filter(Boolean).join(" · ")
                               : request.selectedOfferId === offer.id
                               ? "✓ Đề nghị đã được chọn"
                               : request.selectedOfferId
                               ? "Mentee đã chọn đề nghị khác"
                               : offer.resentAt
-                              ? `Gửi lại ngày ${date(offer.resentAt)}`
+                              ? mentor
+                                ? `Gửi lại ngày ${date(offer.resentAt)}`
+                                : date(offer.resentAt)
                               : date(offer.createdAt)}
                           </span>
                           {!mentor && request.status === "open" && offer.status === "pending" && (
@@ -966,14 +984,11 @@ export function MentorshipRequests() {
                             <button
                               data-button-surface="none"
                               className="mr-secondary"
-                              onClick={() =>
-                                action(
-                                  () => withdrawMentorshipOffer(request.id, offer.id),
-                                  offer.resentAt
-                                    ? "Đã rút đề nghị. Bạn đã dùng lượt gửi lại nên không gửi lại được nữa."
-                                    : "Đã rút đề nghị. Bạn còn 1 lần gửi lại nếu đổi ý."
-                                )
-                              }
+                              onClick={() => {
+                                setWithdrawReason("");
+                                setWithdrawNote("");
+                                setConfirmation({ withdraw: offer });
+                              }}
                               disabled={busy}
                             >
                               Rút đề nghị
@@ -1306,7 +1321,48 @@ export function MentorshipRequests() {
                 else setConfirmation(null);
               }}
             >
-              <h3>{confirmation.close ? "Đóng yêu cầu này?" : `Chọn ${confirmation.offer.mentorName}?`}</h3>
+              <h3>
+                {confirmation.withdraw
+                  ? "Rút đề nghị?"
+                  : confirmation.close
+                  ? "Đóng yêu cầu này?"
+                  : `Chọn ${confirmation.offer.mentorName}?`}
+              </h3>
+              {confirmation.withdraw ? (
+                <>
+                  <p>
+                    {confirmation.withdraw.resentAt
+                      ? "Bạn đã dùng lượt gửi lại cho nhu cầu này. Rút lần này thì không gửi đề nghị lại được nữa."
+                      : "Sau khi rút, bạn còn gửi lại được 1 lần nếu nhu cầu vẫn mở. Mentee sẽ thấy lý do bạn chọn."}
+                  </p>
+                  <fieldset className="mr-withdraw-reasons">
+                    <legend>Lý do rút</legend>
+                    {Object.entries(WITHDRAW_REASONS).map(([key, label]) => (
+                      <label key={key} className={withdrawReason === key ? "is-checked" : ""}>
+                        <input
+                          type="radio"
+                          name="withdrawReason"
+                          value={key}
+                          checked={withdrawReason === key}
+                          onChange={() => setWithdrawReason(key)}
+                        />
+                        <span>{label}</span>
+                      </label>
+                    ))}
+                    {withdrawReason === "other" ? (
+                      <textarea
+                        value={withdrawNote}
+                        onChange={(e) => setWithdrawNote(e.target.value)}
+                        maxLength={300}
+                        rows={3}
+                        placeholder="Ghi ngắn lý do, ví dụ: Tháng này tôi đi công tác"
+                        aria-label="Lý do khác"
+                        autoFocus
+                      />
+                    ) : null}
+                  </fieldset>
+                </>
+              ) : (
               <p>
                 {confirmation.close
                   ? request.status === "open"
@@ -1314,6 +1370,7 @@ export function MentorshipRequests() {
                     : "Yêu cầu sẽ đóng, buổi đánh giá 0đ chưa diễn ra và lộ trình chưa thanh toán (nếu có) sẽ bị hủy, Mentor nhận thông báo. Buổi 0đ đã hẹn vẫn tính vào lượt 0đ của bạn."
                   : "Yêu cầu sẽ ngừng nhận đề nghị mới và chia sẻ CV/JD với Mentor này. Bạn sẽ chọn giờ và thanh toán ở bước tiếp theo."}
               </p>
+              )}
               <div>
                 <button
                   data-button-surface="none"
@@ -1323,6 +1380,27 @@ export function MentorshipRequests() {
                 >
                   Quay lại
                 </button>
+                {confirmation.withdraw ? (
+                  <button
+                    data-button-surface="none"
+                    className="mr-danger"
+                    disabled={busy || !withdrawReason || (withdrawReason === "other" && withdrawNote.trim().length < 3)}
+                    onClick={() =>
+                      action(
+                        () =>
+                          withdrawMentorshipOffer(request.id, confirmation.withdraw.id, {
+                            reason: withdrawReason,
+                            note: withdrawReason === "other" ? withdrawNote.trim() : "",
+                          }),
+                        confirmation.withdraw.resentAt
+                          ? "Đã rút đề nghị. Bạn đã dùng lượt gửi lại nên không gửi lại được nữa."
+                          : "Đã rút đề nghị. Bạn còn 1 lần gửi lại nếu đổi ý."
+                      )
+                    }
+                  >
+                    {busy ? "Đang xử lý…" : "Rút đề nghị"}
+                  </button>
+                ) : (
                 <button
                   data-button-surface="none"
                   className="mr-primary"
@@ -1341,6 +1419,7 @@ export function MentorshipRequests() {
                 >
                   {busy ? "Đang xử lý…" : "Xác nhận"}
                 </button>
+                )}
               </div>
             </dialog>
           )}

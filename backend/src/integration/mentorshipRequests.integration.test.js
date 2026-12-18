@@ -41,22 +41,35 @@ before(async () => {
 after(async () => { if (server) await stopHttpServer(server); if (harness) await stopMongoHarness(harness); });
 const headers = user => ({ Authorization: `Bearer ${mintAccessToken(user._id)}` });
 describe("Mentorship requests: ownership, privacy and selection", () => {
+  it("rút đề nghị bắt buộc chọn lý do, lý do khác phải ghi; mentee thấy lý do", async () => {
+    const request = await freshRequest();
+    const mentor = await actor(mentors[1].user);
+    const offerId = String((await service.sendOffer(mentor, String(request._id), offerBody)).offers[0]._id);
+    await assert.rejects(async () => service.withdrawOffer(mentor, String(request._id), offerId, {}), { status: 400 });
+    await assert.rejects(async () => service.withdrawOffer(mentor, String(request._id), offerId, { reason: "khong-co" }), { status: 400 });
+    await assert.rejects(async () => service.withdrawOffer(mentor, String(request._id), offerId, { reason: "other", note: "" }), { status: 400 });
+    await service.withdrawOffer(mentor, String(request._id), offerId, { reason: "other", note: "Tháng này tôi đi công tác" });
+    const dto = await service.requestDTO(await service.loadRequest(String(request._id)), await actor(mentee));
+    assert.equal(dto.offers[0].withdrawReason, "other");
+    assert.equal(dto.offers[0].withdrawNote, "Tháng này tôi đi công tác");
+  });
   it("mentor rút đề nghị được gửi lại đúng 1 lần, ghi đè đề nghị cũ và báo mentee", async () => {
     const { Notification } = await import("../models/Notification.js");
     const request = await freshRequest();
     const mentor = await actor(mentors[0].user);
     const first = await service.sendOffer(mentor, String(request._id), offerBody);
     const offerId = String(first.offers[0]._id);
-    await service.withdrawOffer(mentor, String(request._id), offerId);
+    await service.withdrawOffer(mentor, String(request._id), offerId, { reason: "schedule" });
     const resent = await service.sendOffer(mentor, String(request._id), { ...offerBody, availability: "Tối thứ 6, 20:00" });
     assert.equal(resent.offers.length, 1, "Gửi lại không thêm thẻ thứ hai");
     assert.equal(String(resent.offers[0]._id), offerId);
     assert.equal(resent.offers[0].status, "pending");
     assert.equal(resent.offers[0].availability, "Tối thứ 6, 20:00");
     assert.ok(resent.offers[0].resentAt);
-    assert.ok(await Notification.findOne({ userId: mentee._id, title: "Mentor đã gửi lại đề nghị", "metadata.actionUrl": `/mentor-requests/${request._id}` }).lean());
+    assert.equal(resent.offers[0].withdrawReason, null, "Gửi lại thì xóa lý do rút cũ");
+    assert.equal(await Notification.countDocuments({ userId: mentee._id, title: "Có mentor gửi đề nghị cho bạn", "metadata.actionUrl": `/mentor-requests/${request._id}` }), 2, "Gửi lại báo như đề nghị mới, không nói là gửi lại");
     await assert.rejects(async () => service.sendOffer(mentor, String(request._id), offerBody), { status: 409 }, "Đang chờ thì không gửi chồng");
-    await service.withdrawOffer(mentor, String(request._id), offerId);
+    await service.withdrawOffer(mentor, String(request._id), offerId, { reason: "schedule" });
     await assert.rejects(async () => service.sendOffer(mentor, String(request._id), offerBody), { status: 409 }, "Đã dùng lượt gửi lại");
   });
   it("báo mentee khi có mentor gửi đề nghị, kèm phí tham khảo và đường dẫn tới nhu cầu", async () => {
@@ -94,7 +107,7 @@ describe("Mentorship requests: ownership, privacy and selection", () => {
     const withdrawn = await freshRequest();
     const a = await service.sendOffer(await actor(mentors[0].user), String(withdrawn._id), offerBody);
     const b = await service.sendOffer(await actor(mentors[1].user), String(withdrawn._id), offerBody);
-    await service.withdrawOffer(await actor(mentors[1].user), String(withdrawn._id), String(b.offers[1]._id));
+    await service.withdrawOffer(await actor(mentors[1].user), String(withdrawn._id), String(b.offers[1]._id), { reason: "expertise" });
     await service.selectOffer(await actor(mentee), String(withdrawn._id), String(a.offers[0]._id));
     assert.equal(await loserNote(withdrawn), null);
   });
@@ -165,7 +178,7 @@ describe("Mentorship requests: ownership, privacy and selection", () => {
     assert.equal(downloaded.headers.get("cache-control"), "private, no-store");
     assert.equal(await downloaded.text(), "private cv");
     await assert.rejects(async () => service.getRequestFile(await actor(loser.user), String(row._id), "cv"), { status: 403 });
-    await assert.rejects(async () => service.withdrawOffer(await actor(winner.user), String(row._id), String(selected.selectedOfferId)), { status: 409 });
+    await assert.rejects(async () => service.withdrawOffer(await actor(winner.user), String(row._id), String(selected.selectedOfferId), { reason: "schedule" }), { status: 409 });
     await assert.rejects(async () => service.sendOffer(await actor(loser.user), String(row._id), offerBody), { status: 409 });
   });
   it("only the owner may select or close a request", async () => {
@@ -180,7 +193,7 @@ describe("Mentorship requests: ownership, privacy and selection", () => {
   it("withdrawn offers cannot be selected", async () => {
     const request = await freshRequest(); const mentor = await actor(mentors[0].user);
     const offered = await service.sendOffer(mentor, String(request._id), offerBody); const offerId = String(offered.offers[0]._id);
-    await service.withdrawOffer(mentor, String(request._id), offerId);
+    await service.withdrawOffer(mentor, String(request._id), offerId, { reason: "schedule" });
     await assert.rejects(async () => service.selectOffer(await actor(mentee), String(request._id), offerId), { status: 409 });
   });
   it("binds booking to the selected owner and mentor, snapshots files and blocks duplicate sessions", async () => {
