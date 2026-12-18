@@ -90,7 +90,13 @@ adminRouter.patch(
   asyncHandler(AdminController.confirmEnrollmentTransferPayment),
 );
 adminRouter.post("/payments/normalize-transfer-refs", asyncHandler(AdminController.normalizeTransferReferences));
-adminRouter.get("/payments/subscription-pending", asyncHandler(AdminController.getPendingSubscriptionPayments));
+// A-04: chuyển khoản gói Pro/Elite — ?status=pending | expired | paid (`subscription-pending` giữ cho client cũ, luôn là pending).
+const listSubscriptionTransfers = (forced) => asyncHandler(async (req, res) => {
+  const { listSubscriptionTransfersForAdmin } = await import("../services/adminSubscriptionTransfersService.js");
+  res.json({ success: true, ...(await listSubscriptionTransfersForAdmin({ status: forced || req.query.status })) });
+});
+adminRouter.get("/payments/subscription-transfers", listSubscriptionTransfers());
+adminRouter.get("/payments/subscription-pending", listSubscriptionTransfers("pending"));
 adminRouter.patch(
   "/payments/:id/confirm-subscription-transfer",
   asyncHandler(AdminController.confirmSubscriptionTransferPayment),

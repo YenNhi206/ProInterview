@@ -1,0 +1,123 @@
+/**
+ * A-04: trang admin xác nhận chuyển khoản gói Pro/Elite — danh sách chờ / hết hạn / đã nhận,
+ * và xác nhận tiền tới muộn (đơn hết hạn) chỉ khi admin ghi lý do.
+ */
+import { describe, it, before, after } from "node:test";
+import assert from "node:assert/strict";
+import {
+  applyTestEnv,
+  startMongoHarness,
+  stopMongoHarness,
+  mintAccessToken,
+  startHttpServer,
+  stopHttpServer,
+} from "../test_helpers/mongoTestHarness.js";
+
+applyTestEnv();
+
+let harness;
+let http;
+let User;
+let Payment;
+
+before(async () => {
+  harness = await startMongoHarness();
+  ({ User } = await import("../models/User.js"));
+  ({ Payment } = await import("../models/Payment.js"));
+  const { createApp } = await import("../app.js");
+  http = await startHttpServer(createApp());
+});
+
+after(async () => {
+  if (http?.server) await stopHttpServer(http.server);
+  if (harness) await stopMongoHarness(harness);
+});
+
+const headers = (userId) => ({
+  Authorization: `Bearer ${mintAccessToken(userId)}`,
+  Accept: "application/json",
+  "Content-Type": "application/json",
+});
+
+let seq = 0;
+async function makeUser(role = "customer") {
+  seq += 1;
+  return User.create({ name: `Sub ${role} ${seq}`, email: `sub-${role}-${seq}-${Date.now()}@test.local`, role, plan: "free" });
+}
+
+async function startTransfer(user, planKey = "starter_pro", billing = "monthly") {
+  const res = await fetch(`${http.baseUrl}/api/payments/subscription/transfer-pending`, {
+    method: "POST",
+    headers: headers(user._id),
+    body: JSON.stringify({ planKey, billing, orderNum: `PI-SUB-${Date.now()}-${seq}` }),
+  });
+  const body = await res.json();
+  assert.ok(res.ok, JSON.stringify(body));
+  return body.paymentId;
+}
+
+async function list(admin, status) {
+  const res = await fetch(`${http.baseUrl}/api/admin/payments/subscription-transfers?status=${status}`, { headers: headers(admin._id) });
+  assert.equal(res.status, 200);
+  return res.json();
+}
+
+async function confirm(admin, paymentId, body) {
+  return fetch(`${http.baseUrl}/api/admin/payments/${paymentId}/confirm-subscription-transfer`, {
+    method: "PATCH",
+    headers: headers(admin._id),
+    body: JSON.stringify(body),
+  });
+}
+
+describe("A-04: admin xác nhận chuyển khoản gói Pro/Elite", () => {
+  it("tách chờ / hết hạn / đã nhận; đơn hết hạn cần lý do; đã mua gói sau đó thì không còn trong hết hạn", async () => {
+    const admin = await makeUser("admin");
+    const live = await makeUser();
+    const late = await makeUser();
+    const timedOut = await makeUser();
+    const superseded = await makeUser();
+
+    const livePay = await startTransfer(live, "elite_pro", "yearly");
+    const latePay = await startTransfer(late);
+    const timedOutPay = await startTransfer(timedOut);
+    const oldPay = await startTransfer(superseded);
+
+    const past = new Date(Date.now() - 60 * 60 * 1000);
+    await Payment.updateOne({ _id: latePay }, { $set: { paymentExpiresAt: past } });
+    await Payment.updateOne({ _id: timedOutPay }, { $set: { paymentExpiresAt: past, status: "cancelled", failureReason: "payment_timeout" } });
+    await Payment.updateOne({ _id: oldPay }, { $set: { paymentExpiresAt: past, status: "cancelled", failureReason: "payment_timeout" } });
+    // Ứng viên này đã mua lại và trả xong → đơn cũ hết hạn không còn gì để đối soát.
+    const newPay = await startTransfer(superseded);
+    assert.equal((await confirm(admin, newPay, { force: true, forceNote: "đã đối chiếu sao kê" })).status, 200);
+
+    const pending = await list(admin, "pending");
+    assert.deepEqual(pending.payments.map((p) => p.id), [livePay]);
+    assert.equal(pending.payments[0].plan, "elite_pro");
+    assert.equal(pending.payments[0].billing, "yearly");
+    assert.equal(pending.stats.pending.count, 1);
+    assert.equal(pending.stats.expired.count, 2);
+
+    const expired = await list(admin, "expired");
+    assert.deepEqual(expired.payments.map((p) => p.id).sort(), [latePay, timedOutPay].sort());
+
+    // Hết hạn: không lý do → 400, có lý do → kích hoạt gói.
+    assert.equal((await confirm(admin, latePay, {})).status, 400);
+    assert.equal((await confirm(admin, latePay, { force: true, forceNote: "tiền tới muộn 10 phút" })).status, 200);
+    assert.equal((await confirm(admin, timedOutPay, { force: true, forceNote: "tiền tới sau khi đơn bị hủy" })).status, 200);
+    assert.equal((await User.findById(late._id).lean()).plan, "starter_pro");
+    assert.equal((await User.findById(timedOut._id).lean()).plan, "starter_pro");
+    assert.equal((await Payment.findById(timedOutPay).lean()).status, "success");
+
+    const paid = await list(admin, "paid");
+    const lateRow = paid.payments.find((p) => p.id === latePay);
+    assert.equal(lateRow.confirmedVia, "admin");
+    assert.equal(lateRow.forceNote, "tiền tới muộn 10 phút");
+    assert.equal(paid.stats.paid.count, 3);
+    assert.equal(paid.stats.expired.count, 0);
+
+    // Đường cũ vẫn trả danh sách chờ.
+    const legacy = await fetch(`${http.baseUrl}/api/admin/payments/subscription-pending`, { headers: headers(admin._id) });
+    assert.deepEqual((await legacy.json()).payments.map((p) => p.id), [livePay]);
+  });
+});

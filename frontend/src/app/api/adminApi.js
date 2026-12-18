@@ -97,7 +97,9 @@ export const adminApi = {
       method: "POST",
       body: JSON.stringify(body ?? {}),
     }),
-  getPendingSubscriptionPayments: () => authedFetch("/api/admin/payments/subscription-pending"),
+  /** A-04: chuyển khoản gói Pro/Elite — status: pending | expired | paid. */
+  getSubscriptionTransfers: (status = "pending") =>
+    authedFetch(`/api/admin/payments/subscription-transfers?status=${encodeURIComponent(status)}`),
   confirmSubscriptionTransferPayment: (paymentId, body = {}) =>
     authedFetch(`/api/admin/payments/${paymentId}/confirm-subscription-transfer`, {
       method: "PATCH",

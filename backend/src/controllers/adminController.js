@@ -1114,22 +1114,6 @@ export const AdminController = {
     }
   },
 
-  getPendingSubscriptionPayments: async (_req, res) => {
-    try {
-      const result = await paymentsService.listPendingSubscriptionTransfers();
-      if (!result.ok) {
-        return res.status(result.status || 500).json({ success: false, error: result.error });
-      }
-      res.json({
-        success: true,
-        payments: result.payments,
-        stats: result.stats || { paidCount: 0, paidTotalAmount: 0 },
-      });
-    } catch (error) {
-      next(error);
-    }
-  },
-
   confirmSubscriptionTransferPayment: async (req, res, next) => {
     try {
       const { id } = req.params;

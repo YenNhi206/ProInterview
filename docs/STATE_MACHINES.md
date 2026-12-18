@@ -107,7 +107,7 @@ stateDiagram-v2
 |:-------|:-----|
 | `pending → held_inactive_account` | `services/heldPaymentService.js`; webhook log ghi `SepayWebhookEvent.status = held_inactive_account` |
 | `pending → cancelled` | `mentorshipRequestsService.closeRequest` (lộ trình, ứng viên đóng yêu cầu trước khi báo chuyển khoản), `jobs/bookingStaleSweepJob.js`, `services/cartService.js` (`expireCartOrder`), `transferPaymentExpiryService.expireLearningPathTransferIfNeeded` (LP-10, gọi khi checkout, poll `transfer-status`, xem lịch sử thanh toán) |
-| `cancelled → success` (`learning_path` LP-11, `company_practice` CP-06) | Admin xác nhận ngoại lệ (`force` + lý do) giao dịch đã hết hạn (`failureReason: payment_timeout`) khi tiền đến muộn mà lộ trình / gói vẫn `pending_payment` (`confirmLearningPathTransfer`, `confirmCompanyPracticeTransfer`) |
+| `cancelled → success` (`learning_path` LP-11, `company_practice` CP-06, `subscription` A-04) | Admin xác nhận ngoại lệ (`force` + lý do) giao dịch đã hết hạn (`failureReason: payment_timeout`) khi tiền đến muộn mà lộ trình / gói vẫn `pending_payment` (`confirmLearningPathTransfer`, `confirmCompanyPracticeTransfer`, `confirmSubscriptionTransferByAdmin`) |
 | `cancelled → pending` (`learning_path`, `company_practice`) | `POST /api/learning-paths/:id/checkout`, `POST /api/company-practices/:id/checkout` mở lại bản ghi với mã `PI…` mới (unique `{provider, type, referenceId}` không cho tạo bản ghi thứ hai) |
 | Idempotent | `SepayWebhookEvent.sepayId` unique, `upsertSepayLog` upsert theo `sepayId`. Webhook gửi lại khi bản ghi đã `processed` / `held_inactive_account` (hoặc `received` không phải giỏ hàng) → trả 200 `idempotent: true`, **không ghi gì**; bản ghi `unmatched` / `failed` được xử lý lại từ đầu (xem mục 24) |
 
