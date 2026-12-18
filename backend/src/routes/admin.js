@@ -38,6 +38,11 @@ adminRouter.post("/cart-orders/:id/confirm-transfer", asyncHandler(async (req, r
 }));
 
 adminRouter.get("/stats", asyncHandler(AdminController.getStats));
+// Trang tổng quan admin: việc đang chờ xử lý + quy mô nền tảng.
+adminRouter.get("/overview", asyncHandler(async (_req, res) => {
+  const { getAdminOverview } = await import("../services/adminOverviewService.js");
+  res.json({ success: true, overview: await getAdminOverview() });
+}));
 adminRouter.get("/cost-dashboard", asyncHandler(AdminCostDashboardController.getCostDashboard));
 adminRouter.get("/cost-dashboard/cache-metrics", asyncHandler(AdminCostDashboardController.getCacheMetrics));
 adminRouter.get("/reports", asyncHandler(AdminController.getReports));

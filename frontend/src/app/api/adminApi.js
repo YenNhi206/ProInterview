@@ -3,6 +3,8 @@ import { authedFetch, ERROR_MESSAGES, normalizeApiError } from "./authedJson.js"
 
 export const adminApi = {
   getStats: () => authedFetch("/api/admin/stats"),
+  /** Trang tổng quan: việc đang chờ admin (`todo`) + quy mô nền tảng (`platform`). */
+  getOverview: () => authedFetch("/api/admin/overview"),
   getMentors: () => authedFetch("/api/admin/mentors"),
   getMentorById: (id) => authedFetch(`/api/admin/mentors/${encodeURIComponent(id)}`),
   /**
