@@ -1280,13 +1280,14 @@ export function MentorshipRequests() {
                         </label>
                       </div>
                       <label>
-                        Ghi chú cho mentee
+                        Lời dặn cho mentee trước buổi
                         <textarea
                           name="note"
                           rows={2}
                           maxLength={1000}
                           placeholder="Ví dụ: Chuẩn bị 1 dự án muốn trình bày"
                         />
+                        <span className="mr-field-hint">Mentee thấy lời dặn này ở trang buổi hẹn. Bạn sửa được sau ở trang chi tiết buổi hẹn.</span>
                       </label>
                       <button data-button-surface="none" className="mr-primary" disabled={busy}>
                         {busy ? "Đang tạo…" : "Tạo buổi đánh giá 0đ"}

@@ -447,6 +447,8 @@ export async function acceptAssessment(actor, requestId, body) {
       timeSlot: input.timeSlot,
       durationMinutes: input.durationMinutes,
       notes: [`Buổi đánh giá đầu vào 0đ · ${request.position}`, `Nhu cầu: ${request.title}`, input.note, `Tài liệu riêng tư: /mentor/requests/${request._id}`].filter(Boolean).join("\n"),
+      // Ghi chú cho mentee lúc hẹn chính là lời dặn trước buổi (hiện ở trang buổi hẹn của mentee).
+      ...(input.note ? { mentorPrepNote: String(input.note).slice(0, 2000), mentorPrepNoteUpdatedAt: new Date() } : {}),
       cvFileName: request.cvName,
       jdFileName: request.jdName,
       ...assessmentBookingMoney(),

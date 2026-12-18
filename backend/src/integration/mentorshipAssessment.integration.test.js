@@ -99,6 +99,7 @@ describe("POST /api/mentorship-requests/:id/accept-assessment (LP-05)", () => {
     assert.equal(booking.paymentStatus, "paid");
     for (const k of ["price", "totalAmount", "platformFee", "vat"]) assert.equal(booking[k], 0, k);
     assert.ok(booking.notes.includes("Chuẩn bị 1 dự án"));
+    assert.equal(booking.mentorPrepNote, "Chuẩn bị 1 dự án");
 
     const row = await models.MentorshipRequest.findById(request._id).lean();
     assert.equal(String(row.assessmentBookingId), String(booking._id));
