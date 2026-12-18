@@ -45,7 +45,7 @@ export function txStatusView(tx, now = Date.now()) {
   }
   switch (tx.status) {
     case "pending": {
-      if (tx.expiresAt && new Date(tx.expiresAt).getTime() < now) return { label: "Chờ chuyển khoản", tone: "wait", sub: "Quá hạn" };
+      if (tx.stage === "closed" || (tx.expiresAt && new Date(tx.expiresAt).getTime() < now)) return { label: "Hết hạn", tone: "muted" };
       return { label: "Chờ chuyển khoản", tone: "wait" };
     }
     case "success":

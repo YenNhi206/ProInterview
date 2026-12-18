@@ -13,8 +13,8 @@ describe("txStatusView", () => {
 
   it("chờ chuyển khoản báo quá hạn", () => {
     const late = txStatusView({ direction: "in", status: "pending", expiresAt: "2026-12-01T00:00:00Z" }, NOW);
-    assert.equal(late.label, "Chờ chuyển khoản");
-    assert.equal(late.sub, "Quá hạn");
+    assert.equal(late.label, "Hết hạn");
+    assert.equal(late.tone, "muted");
     assert.equal(txStatusView({ direction: "in", status: "pending", expiresAt: "2026-12-20T00:00:00Z" }, NOW).sub, undefined);
   });
 
