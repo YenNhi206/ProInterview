@@ -1641,8 +1641,8 @@
    border-bottom: 1px solid rgba(241, 245, 249, 0.9) !important;
  }
  :root[data-workspace-theme="light"] .admin-shell [data-admin-content] table tbody tr:hover {
-   background: rgba(243, 232, 255, 0.45) !important;
-   box-shadow: inset 4px 0 0 #7c3aed !important;
+   background: rgba(237, 225, 255, 0.7) !important;
+   box-shadow: none !important;
  }
  :root[data-workspace-theme="light"] .admin-shell [data-admin-content] table tbody tr:hover td,
  :root[data-workspace-theme="light"] .admin-shell [data-admin-content] table tbody tr:hover td :is(.text-slate-900, .text-slate-800, .text-slate-700) {
