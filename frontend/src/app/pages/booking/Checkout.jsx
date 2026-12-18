@@ -59,7 +59,7 @@ function formatAmountParts(amount) {
 function PaymentAmountBlock({ payAmount, className = "" }) {
   const { value, suffix } = formatAmountParts(payAmount);
   const amountClass =
-    "mt-1.5 text-[2rem] font-black leading-none tabular-nums tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-300 sm:text-[2.25rem]";
+    "mt-1.5 text-[2rem] font-black leading-none tabular-nums tracking-tight checkout-amount sm:text-[2.25rem]";
   return (
     <div
       className={`rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-xl px-4 py-3 text-left ${className}`}
@@ -668,7 +668,7 @@ function DiscountedPrice({ baseTotal, discountedTotal, fmt, size = "text-lg" }) 
       {hasDiscount && (
         <p className="text-xs font-medium text-slate-400 line-through">{fmt(baseTotal)}</p>
       )}
-      <p className={`${size} font-black text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-300`}>
+      <p className={`${size} font-black checkout-amount`}>
         {fmt(hasDiscount ? discountedTotal : baseTotal)}
       </p>
     </div>
@@ -971,7 +971,7 @@ function VietQrModal({
                 <CopyBtn text={BANK_TRANSFER.accountNumber} />
               ) : null}
             </div>
-            <VietQrModalDetailRow label="Số tiền" valueClassName="text-lg font-black text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-300 tabular-nums">
+            <VietQrModalDetailRow label="Số tiền" valueClassName="text-lg font-black checkout-amount tabular-nums">
               {fmt(payAmount)}
             </VietQrModalDetailRow>
             {BANK_TRANSFER.accountOwner ? (
@@ -2348,7 +2348,7 @@ export function Checkout() {
                 <div className="mt-4 flex items-center justify-between gap-4 border-t border-white/10 pt-3.5 sm:pt-4">
                   <div>
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Tổng cộng cần thanh toán</p>
-                    <p data-checkout-total className="mt-0.5 text-xl font-black tabular-nums tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-300 sm:text-2xl">{fmt(payAmount)}</p>
+                    <p data-checkout-total className="mt-0.5 text-xl font-black tabular-nums tracking-tight checkout-amount sm:text-2xl">{fmt(payAmount)}</p>
                   </div>
                   <button
                     type="button"
@@ -2664,7 +2664,7 @@ export function Checkout() {
                       </div>
                     )}
                     <p className={labelMuted}>Tổng cộng</p>
-                    <p data-checkout-total className="mt-1 text-3xl font-black tabular-nums tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-300">{fmt(grandTotal)}</p>
+                    <p data-checkout-total className="mt-1 text-3xl font-black tabular-nums tracking-tight checkout-amount">{fmt(grandTotal)}</p>
                   </div>
 
                   <div className="border-t border-white/10 p-5 sm:p-6">

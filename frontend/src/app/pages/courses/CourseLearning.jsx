@@ -660,18 +660,9 @@ function CertificateModal({
           ) : certData ? (
             <>
               <div
-                className="rounded-2xl p-6 mb-5 text-center relative overflow-hidden"
-                style={{
-                  background: "linear-gradient(135deg, #f9f4ff, #fff8e1)",
-                  border: "2px solid rgba(128, 55, 244,0.15)",
-                }}
+                className="rounded-2xl p-6 mb-5 text-center relative overflow-hidden bg-white border-2 border-[#8037f4]"
               >
-                <div className="absolute top-3 left-3 w-6 h-6 border-l-2 border-t-2 border-[#8037f4]/30 rounded-tl-lg" />
-                <div className="absolute top-3 right-3 w-6 h-6 border-r-2 border-t-2 border-[#8037f4]/30 rounded-tr-lg" />
-                <div className="absolute bottom-3 left-3 w-6 h-6 border-l-2 border-b-2 border-[#8037f4]/30 rounded-bl-lg" />
-                <div className="absolute bottom-3 right-3 w-6 h-6 border-r-2 border-b-2 border-[#8037f4]/30 rounded-br-lg" />
-
-                <Certificate className="w-10 h-10 mx-auto mb-3" style={{ color: "#FFD600" }} />
+                <Certificate className="w-10 h-10 mx-auto mb-3 text-[#8037f4]" />
                 <p className="text-xs text-gray-400 uppercase tracking-widest mb-2">Chứng chỉ hoàn thành</p>
                 <h3 className="font-bold text-gray-900 text-lg mb-1 leading-tight">{certData.courseTitle || courseName}</h3>
                 <p className="text-sm text-gray-500 mb-3">Được chứng nhận cho <span className="font-semibold text-[#8037f4]">{certData.studentName}</span></p>

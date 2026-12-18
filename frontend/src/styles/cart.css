@@ -1920,3 +1920,12 @@ html[data-workspace-theme="light"] .cart-cancel-order-btn {
   color: #5b5772;
   box-shadow: none;
 }
+
+/* Số tiền ở Checkout: màu đặc, không chữ gradient. Nền tối lime, nền sáng tím đậm. */
+.checkout-amount {
+  color: #93f72b;
+}
+
+:root[data-workspace-theme="light"] .checkout-amount {
+  color: #5b21b6;
+}
