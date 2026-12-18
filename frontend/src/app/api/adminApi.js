@@ -121,6 +121,11 @@ export const adminApi = {
       method: "PATCH",
       body: JSON.stringify({ transferRef }),
     }),
+  /** Sổ giao dịch (A-01): `kind`, `stage` (open|waiting|done|refund|held|closed|all), `q`, `from`, `to` (YYYY-MM-DD). */
+  getTransactions: (params = {}) => {
+    const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== "" && v != null)).toString();
+    return authedFetch(`/api/admin/transactions${qs ? `?${qs}` : ""}`);
+  },
   getPayouts: () => authedFetch("/api/admin/payouts"),
   approvePayout: (id, note = "") =>
     authedFetch(`/api/admin/payouts/${id}/approve`, {
