@@ -97,6 +97,13 @@ const listSubscriptionTransfers = (forced) => asyncHandler(async (req, res) => {
 });
 adminRouter.get("/payments/subscription-transfers", listSubscriptionTransfers());
 adminRouter.get("/payments/subscription-pending", listSubscriptionTransfers("pending"));
+// A-04: sao kê SePay của một giao dịch (khớp vào giao dịch hoặc cùng mã PI mà không khớp được).
+adminRouter.get("/payments/:id/sepay-events", asyncHandler(async (req, res) => {
+  const { listSepayEventsForPayment } = await import("../services/adminSepayEventsService.js");
+  const result = await listSepayEventsForPayment(req.params.id);
+  if (!result.ok) return res.status(result.status).json({ success: false, error: result.error });
+  res.json({ success: true, payment: result.payment, events: result.events });
+}));
 adminRouter.patch(
   "/payments/:id/confirm-subscription-transfer",
   asyncHandler(AdminController.confirmSubscriptionTransferPayment),

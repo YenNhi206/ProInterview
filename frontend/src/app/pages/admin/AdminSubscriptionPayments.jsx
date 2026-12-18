@@ -2,12 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { motion } from "motion/react";
 import { toast } from "sonner";
-import { CheckCircle2, Clock, Copy, Crown, Hourglass, ShieldCheck, Tag } from "lucide-react";
+import { CheckCircle2, Clock, Copy, Crown, Hourglass, Landmark, ShieldCheck, Tag } from "lucide-react";
 import { adminApi } from "../../api/adminApi.js";
 import { tryApi } from "../../utils/shared/apiToast.js";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
 import { getInitials } from "../../utils/auth/auth.js";
 import { StatusPill } from "../../components/admin/AdminStatusPill.jsx";
+import { SepayStatementDialog } from "../../components/admin/SepayStatementDialog.jsx";
 import { AdminFilterSelect, AdminListFilterBar } from "../../components/admin/AdminListFilters.jsx";
 import {
   AdminPageHeader,
@@ -129,6 +130,7 @@ export function AdminSubscriptionPayments() {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [statementId, setStatementId] = useState("");
 
   const load = useCallback(async (status) => {
     setLoading(true);
@@ -242,7 +244,7 @@ export function AdminSubscriptionPayments() {
                 <th className={adminThCell}>Mã chuyển khoản</th>
                 <th className={adminThCell}>Trạng thái</th>
                 <th className={`${adminThCell} text-right`}>Số tiền</th>
-                {tab !== "paid" && <th className={`${adminThCell} text-right`}>Thao tác</th>}
+                <th className={`${adminThCell} text-right`}>Thao tác</th>
               </tr>
             </thead>
             <tbody>
@@ -282,14 +284,16 @@ export function AdminSubscriptionPayments() {
                       </div>
                     </td>
                     <td className={adminTdCell}>
-                      <p className={`flex items-center gap-1.5 font-semibold ${row.plan === "elite_pro" ? LIME_TEXT : VIOLET_TEXT}`}>
+                      <p className={`flex items-center gap-1.5 whitespace-nowrap font-semibold ${row.plan === "elite_pro" ? LIME_TEXT : VIOLET_TEXT}`}>
                         <Crown size={14} aria-hidden /> {PLAN_LABEL[row.plan]} · {row.billing === "yearly" ? "12 tháng" : "1 tháng"}
                       </p>
-                      <p className={`mt-0.5 text-xs ${TEXT_MUTED}`}>
-                        {row.couponCode ? (
-                          <span className="inline-flex items-center gap-1"><Tag size={11} aria-hidden />{row.couponCode} −{formatVnd(row.couponDiscountAmount)}</span>
-                        ) : row.status === "paid" ? "Không dùng mã giảm giá" : currentPlanText(row)}
-                      </p>
+                      {row.couponCode || row.status !== "paid" ? (
+                        <p className={`mt-0.5 whitespace-nowrap text-xs ${TEXT_MUTED}`}>
+                          {row.couponCode ? (
+                            <span className="inline-flex items-center gap-1"><Tag size={11} aria-hidden />{row.couponCode} −{formatVnd(row.couponDiscountAmount)}</span>
+                          ) : currentPlanText(row)}
+                        </p>
+                      ) : null}
                     </td>
                     <td className={adminTdCell}>
                       {row.providerRef ? (
@@ -308,23 +312,35 @@ export function AdminSubscriptionPayments() {
                     </td>
                     <td className={adminTdCell}>
                       <StatusPill icon={st.pill.icon} label={st.pill.label} toneClass={st.pill.tone} />
-                      <p className={`mt-1 max-w-[16rem] truncate text-xs ${TEXT_MUTED}`} title={st.sub}>{st.sub}</p>
+                      <p className={`mt-1 max-w-[14rem] truncate text-xs ${TEXT_MUTED}`} title={st.sub}>{st.sub}</p>
                     </td>
                     <td className={`${adminTdCell} whitespace-nowrap text-right font-extrabold tabular-nums ${row.status === "expired" ? TEXT_MUTED : TEXT_STRONG}`}>
                       {formatVnd(row.amount)}
                     </td>
-                    {tab !== "paid" && (
-                      <td className={`${adminTdCell} text-right`}>
+                    <td className={`${adminTdCell} text-right`}>
+                      <div className="inline-flex items-center gap-2">
+                        {tab !== "paid" && (
+                          <button
+                            type="button"
+                            data-button-surface="none"
+                            onClick={() => openConfirm(row)}
+                            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-bold"
+                          >
+                            <ShieldCheck size={14} aria-hidden /> Đã nhận tiền
+                          </button>
+                        )}
                         <button
                           type="button"
                           data-button-surface="none"
-                          onClick={() => openConfirm(row)}
-                          className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-bold"
+                          title="Xem sao kê SePay"
+                          aria-label="Xem sao kê SePay"
+                          onClick={() => setStatementId(row.id)}
+                          className={`inline-flex size-8 items-center justify-center rounded-xl border border-white/10 ${TEXT_MUTED} transition hover:bg-white/5 ${LIGHT}:border-slate-300`}
                         >
-                          <ShieldCheck size={14} aria-hidden /> Đã nhận tiền
+                          <Landmark size={15} aria-hidden />
                         </button>
-                      </td>
-                    )}
+                      </div>
+                    </td>
                   </tr>
                 );
               })}
@@ -332,6 +348,8 @@ export function AdminSubscriptionPayments() {
           </table>
         </div>
       </div>
+
+      <SepayStatementDialog paymentId={statementId} onClose={() => setStatementId("")} />
 
       <Dialog open={Boolean(dialog)} onOpenChange={(open) => !open && !busy && setDialog(null)}>
         <DialogContent className={DIALOG}>

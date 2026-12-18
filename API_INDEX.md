@@ -405,6 +405,7 @@ Routers mount: `/api/auth`, `/api/mentors`, `/api/bookings`, `/api/plans`, `/api
 | GET | `/api/admin/enrollments/course-payments` | Thanh toán khóa học |
 | PATCH | `/api/admin/enrollments/:id/confirm-transfer-payment` | Xác nhận CK ghi danh |
 | GET | `/api/admin/payments/subscription-transfers` | **A-04:** CK gói Pro/Elite — `?status=pending` (còn hạn) \| `expired` (hết hạn trong 7 ngày, ứng viên chưa mua gói sau đó) \| `paid` (200 mới nhất) → `{ payments[], stats: { pending: { count, amount, submitted }, expired: { count, amount, windowDays }, paid: { count, amount } } }`; mỗi dòng có `plan`, `billing`, `couponCode`, `couponDiscountAmount`, `paymentExpiresAt`, `submittedAt`, `confirmedVia` (sepay \| admin), `forceNote`, `user` (kèm gói đang dùng). Bỏ Payment demo `UIMOCK-` |
+| GET | `/api/admin/payments/:id/sepay-events` | **A-04:** sao kê SePay của một Payment: webhook đã khớp vào giao dịch (`entityId`) và webhook cùng mã PI không khớp được (`orderRef`, không phân biệt hoa thường) → `{ payment: { id, providerRef, amount, status, confirmedVia, forceNote, confirmedAt }, events[]: { sepayId, status, resultMessage, gateway, accountNumber (chỉ 4 số cuối), transactionDate, content, description, referenceCode, transferType, transferAmount, receivedAt, processedAt, processingMs } }`; không trả số dư `accumulated`. Dùng ở trang Gói Pro/Elite |
 | GET | `/api/admin/payments/subscription-pending` | Giữ cho client cũ: như `subscription-transfers?status=pending` |
 | PATCH | `/api/admin/payments/:id/confirm-subscription-transfer` | Xác nhận CK gói. **A-04:** giao dịch hết hạn (còn `pending` quá hạn hoặc đã hủy `payment_timeout`) chỉ xác nhận được với `force` + `forceNote` ≥ 3 ký tự (tiền tới muộn) |
 | GET | `/api/admin/payments/learning-path-transfers?status=` | **LP-11.** CK lộ trình: `pending` (mặc định, mã còn hạn), `expired` (mã hết hạn mà lộ trình vẫn `pending_payment`, có thể tiền đến muộn), `paid`. Trả `{ success, payments[] { paymentId, learningPathId, orderRef, amount, status (pending \| submitted \| expired \| paid), createdAt, paymentExpiresAt, submittedAt, paidAt, confirmedVia (sepay \| admin), forceConfirm, forceNote, candidate { id, name, email }, mentor { name, publicId }, learningPath { status, totalAmount, version, paymentRef } }, stats { paidCount, paidTotalAmount, pendingCount, submittedCount } }`. FE `/admin/learning-path-payments` |
@@ -1126,6 +1127,7 @@ Danh sách phẳng method/path (C.1–C.17) để tra cứu nhanh. **Đã có ro
 | GET | `/api/admin/enrollments/course-payments` |
 | PATCH | `/api/admin/enrollments/:id/confirm-transfer-payment` |
 | GET | `/api/admin/payments/subscription-transfers` |
+| GET | `/api/admin/payments/:id/sepay-events` |
 | GET | `/api/admin/payments/subscription-pending` |
 | PATCH | `/api/admin/payments/:id/confirm-subscription-transfer` |
 | POST | `/api/admin/payments/normalize-transfer-refs` |

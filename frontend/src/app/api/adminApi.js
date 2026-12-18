@@ -97,6 +97,8 @@ export const adminApi = {
       method: "POST",
       body: JSON.stringify(body ?? {}),
     }),
+  /** A-04: sao kê SePay của một Payment (đã khớp hoặc cùng mã PI). */
+  getPaymentSepayEvents: (paymentId) => authedFetch(`/api/admin/payments/${encodeURIComponent(paymentId)}/sepay-events`),
   /** A-04: chuyển khoản gói Pro/Elite — status: pending | expired | paid. */
   getSubscriptionTransfers: (status = "pending") =>
     authedFetch(`/api/admin/payments/subscription-transfers?status=${encodeURIComponent(status)}`),

@@ -120,4 +120,40 @@ describe("A-04: admin xác nhận chuyển khoản gói Pro/Elite", () => {
     const legacy = await fetch(`${http.baseUrl}/api/admin/payments/subscription-pending`, { headers: headers(admin._id) });
     assert.deepEqual((await legacy.json()).payments.map((p) => p.id), [livePay]);
   });
+  it("sao kê SePay: lấy webhook đã khớp và webhook cùng mã PI không khớp, che số tài khoản, không trả số dư", async () => {
+    const { SepayWebhookEvent } = await import("../models/SepayWebhookEvent.js");
+    const admin = await makeUser("admin");
+    const buyer = await makeUser();
+    const paymentId = await startTransfer(buyer);
+    const pay = await Payment.findById(paymentId).lean();
+    const raw = (amount, extra = {}) => ({
+      gateway: "TPBank",
+      transactionDate: "2026-12-18 19:22:55",
+      accountNumber: "0123456789",
+      content: pay.providerRef,
+      transferType: "in",
+      transferAmount: amount,
+      referenceCode: "FT123",
+      accumulated: 5_000_000,
+      ...extra,
+    });
+    await SepayWebhookEvent.create([
+      { sepayId: `w-${seq}-1`, status: "unmatched", orderRef: pay.providerRef.toLowerCase(), transferAmount: 1000, rawPayload: raw(1000) },
+      { sepayId: `w-${seq}-2`, status: "processed", orderRef: pay.providerRef, entityType: "subscription", entityId: String(paymentId), transferAmount: pay.amount, rawPayload: raw(pay.amount) },
+      { sepayId: `w-${seq}-3`, status: "unmatched", orderRef: "PI000000", transferAmount: 5, rawPayload: raw(5, { content: "PI000000" }) },
+    ]);
+
+    const res = await fetch(`${http.baseUrl}/api/admin/payments/${paymentId}/sepay-events`, { headers: headers(admin._id) });
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.deepEqual(body.events.map((e) => e.status), ["unmatched", "processed"]);
+    assert.equal(body.events[1].transferAmount, pay.amount);
+    assert.equal(body.events[1].gateway, "TPBank");
+    assert.equal(body.events[1].accountNumber, "•••6789");
+    assert.equal(body.events[1].referenceCode, "FT123");
+    assert.ok(!JSON.stringify(body).includes("5000000"), "không lộ số dư tài khoản");
+
+    const forbidden = await fetch(`${http.baseUrl}/api/admin/payments/${paymentId}/sepay-events`, { headers: headers(buyer._id) });
+    assert.equal(forbidden.status, 403);
+  });
 });
