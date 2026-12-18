@@ -231,12 +231,17 @@ function useCountdown(targetDate, targetTime) {
     }
   }, [targetDate, targetTime]);
 
-  const [diff, setDiff] = useState(target - Date.now());
+  // Tính lại theo `target` ngay trong lần render: trước đây `diff` giữ giá trị của ngày giữ chỗ (đã qua)
+  // tới nhịp đếm kế tiếp, nên trong ~1 giây sau khi tải buổi hẹn trang tưởng buổi đã xong và hiện phần đánh giá.
+  const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
-    const iv = setInterval(() => setDiff(target - Date.now()), 1000);
+    setNow(Date.now());
+    const iv = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(iv);
   }, [target]);
+
+  const diff = target - now;
 
   const totalSec = Math.max(0, Math.floor(diff / 1000));
   const elapsedSinceStartSec = diff < 0 ? Math.floor(-diff / 1000) : 0;
