@@ -1,0 +1,68 @@
+/* Chi tiết nhu cầu: chữ to hơn, bỏ nhãn chữ hoa nhỏ. Nạp sau mentorship-requests.css
+   và mentor-workspace-light.css; lặp class (.x.x) để thắng các quy tắc cũ cùng phạm vi. */
+
+.mr-page-detail.mr-page-detail { max-width: 1240px; }
+.mr-page-detail.mr-page-detail .mr-heading p { font-size: 15px; margin-top: 8px; }
+.mr-page-detail.mr-page-detail .mr-heading h1 { font-size: 34px; font-weight: 700; }
+
+.mr-page-detail.mr-page-detail .mr-detail-layout { grid-template-columns: minmax(0, 1fr) 340px; }
+.mr-page-detail.mr-page-detail .mr-panel { padding: 28px; }
+
+/* Khối tổng quan */
+.mr-page-detail.mr-page-detail .mr-detail-overview .mr-meta { font-size: 14px; margin-bottom: 18px; }
+.mr-page-detail.mr-page-detail .mr-detail-overview .mr-meta > span:not(.mr-status) { font-size: 14px; }
+.mr-page-detail.mr-page-detail .mr-detail-overview .mr-status { padding: 5px 12px; font-size: 13px; font-weight: 600; }
+.mr-page-detail.mr-page-detail .mr-status-dot { width: 7px; height: 7px; }
+.mr-page-detail.mr-page-detail .mr-detail-overview > h2 { font-size: 30px; font-weight: 700; line-height: 1.25; }
+.mr-page-detail.mr-page-detail .mr-detail-type { margin-top: 14px; gap: 10px; font-size: 15px; }
+.mr-page-detail.mr-page-detail .mr-detail-type .mr-kind-badge { padding: 4px 12px; font-size: 13px; }
+.mr-detail-session-type { font-weight: 600; color: #93f72b; }
+.mr-page-detail.mr-page-detail .mr-detail-overview > p { margin-top: 12px; font-size: 15px; }
+
+.mr-page-detail.mr-page-detail .mr-detail-goal { margin-top: 24px; padding-top: 22px; }
+.mr-page-detail.mr-page-detail .mr-detail-goal h3 {
+  margin-bottom: 10px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #ffffff;
+}
+.mr-page-detail.mr-page-detail .mr-detail-goal .mr-description { font-size: 16px; line-height: 1.7; }
+
+/* Đề nghị */
+.mr-page-detail.mr-page-detail .mr-detail-offers h2 { font-size: 22px; font-weight: 700; }
+.mr-page-detail.mr-page-detail .mr-detail-offers .mr-empty { padding: 40px 16px; gap: 14px; }
+.mr-page-detail.mr-page-detail .mr-detail-offers .mr-empty > svg { width: 30px; height: 30px; }
+.mr-page-detail.mr-page-detail .mr-detail-offers .mr-empty h3 { font-size: 19px; font-weight: 700; }
+.mr-page-detail.mr-page-detail .mr-detail-offers .mr-empty p { max-width: 440px; font-size: 15px; line-height: 1.65; }
+.mr-page-detail.mr-page-detail .mr-detail-offers .mr-empty .mr-text-button { font-size: 15px !important; }
+
+/* Cột phải */
+.mr-page-detail.mr-page-detail .mr-detail-section-label { gap: 10px; }
+.mr-page-detail.mr-page-detail .mr-detail-section-label > svg { width: 20px; height: 20px; }
+.mr-page-detail.mr-page-detail .mr-detail-section-label h2 { font-size: 17px; font-weight: 700; }
+.mr-page-detail.mr-page-detail .mr-detail-dl { gap: 20px; }
+.mr-page-detail.mr-page-detail .mr-detail-dl dt { font-size: 13px; }
+.mr-page-detail.mr-page-detail .mr-detail-dl dd { margin-top: 4px; font-size: 16px; font-weight: 600; line-height: 1.5; }
+.mr-page-detail.mr-page-detail .mr-detail-dl dd.mr-detail-amount { font-size: 26px; font-weight: 700; }
+.mr-page-detail.mr-page-detail .mr-file-kind { width: 38px; height: 38px; border-radius: 10px; font-size: 12px; font-weight: 700; }
+.mr-page-detail.mr-page-detail .mr-file-name { font-size: 14px; font-weight: 600; }
+.mr-page-detail.mr-page-detail .mr-detail-file-list > button { gap: 12px; padding: 10px 12px; }
+.mr-page-detail.mr-page-detail .mr-detail-private { font-size: 13px; line-height: 1.6; }
+.mr-page-detail.mr-page-detail .mr-detail-tip p { font-size: 14px; line-height: 1.65; }
+.mr-page-detail.mr-page-detail .mr-close-request { font-size: 14px !important; }
+
+@media (max-width: 1024px) {
+  .mr-page-detail.mr-page-detail .mr-detail-layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .mr-page-detail.mr-page-detail .mr-heading h1 { font-size: 28px; }
+  .mr-page-detail.mr-page-detail .mr-detail-overview > h2 { font-size: 24px; }
+  .mr-page-detail.mr-page-detail .mr-panel { padding: 20px; }
+}
+
+/* ---------- Giao diện sáng ---------- */
+:root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-detail-goal h3 { color: #1e1b2e; }
+:root[data-workspace-theme="light"] .mr-detail-session-type { color: #4d7c0f; }
+:root[data-workspace-theme="light"] .mr-page-detail.mr-page-detail .mr-detail-dl dd:not(.mr-detail-amount) { color: #1e1b2e; }

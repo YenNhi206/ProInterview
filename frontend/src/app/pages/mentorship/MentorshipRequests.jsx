@@ -58,6 +58,7 @@ import { MentorStatPanel, MentorStatFrame } from "../../components/mentor/Mentor
 import { mentorRequestStats } from "../../utils/mentor/mentorRequestStats.js";
 import "../../../styles/mentorship-requests.css";
 import "../../../styles/mentorship-request-new-color.css";
+import "../../../styles/mentorship-request-detail.css";
 
 const TYPES = {
   mock_interview: "Phỏng vấn thử",
@@ -850,19 +851,15 @@ export function MentorshipRequests() {
                   </span>
                   <span className="text-xs text-slate-400">Đăng ngày {date(request.createdAt)}</span>
                 </div>
+                {/* Tiêu đề là vị trí ứng tuyển: tiêu đề tự sinh cũ ghép sẵn "Phỏng vấn thử ·" kể cả nhu cầu lộ trình. */}
                 <h2 id="request-detail-title" className="text-2xl font-black text-white">
-                  {request.title}
+                  {request.position || request.title}
                 </h2>
                 <div className="mr-detail-type">
-                  <Briefcase size={15} className="text-[#93f72b]" />
-                  <span className="font-semibold text-slate-200">{request.position}</span>
-                  {kindOf(request) === "session" ? (
-                    <>
-                      <span aria-hidden className="text-slate-600">·</span>
-                      <span className="text-[#93f72b] font-medium">{TYPES[request.sessionType]}</span>
-                    </>
-                  ) : null}
                   <RequestKindBadge kind={kindOf(request)} />
+                  {kindOf(request) === "session" ? (
+                    <span className="mr-detail-session-type">{TYPES[request.sessionType]}</span>
+                  ) : null}
                 </div>
                 {request.jobPost ? (
                   <p className="mt-2 text-sm text-slate-300">
@@ -878,7 +875,7 @@ export function MentorshipRequests() {
                   </p>
                 ) : null}
                 <div className="mr-detail-goal">
-                  <h3>{mentor ? "Mentee cần hỗ trợ gì" : "MỤC TIÊU CỦA BẠN"}</h3>
+                  <h3>{mentor ? "Mentee cần hỗ trợ gì" : "Mục tiêu của bạn"}</h3>
                   <p className="mr-description">{request.description}</p>
                 </div>
               </section>
@@ -887,9 +884,6 @@ export function MentorshipRequests() {
               <section className="mr-panel mr-detail-offers">
                 <div className="mr-section-heading">
                   <div>
-                    <span className="mr-eyebrow">
-                      {mentor ? "Gửi cho mentee" : "CHỌN NGƯỜI PHÙ HỢP NHẤT VỚI MỤC TIÊU"}
-                    </span>
                     <h2 className="text-xl font-bold text-white">
                       {mentor
                         ? "Đề nghị của bạn"
@@ -1175,7 +1169,7 @@ export function MentorshipRequests() {
               <section className="mr-panel mr-detail-information">
                 <div className="mr-detail-section-label">
                   <Clock size={17} className="text-[#93f72b]" />
-                  <h2 className="text-sm font-bold text-white">Thông tin buổi gặp</h2>
+                  <h2 className="text-sm font-bold text-white">Thông tin nhu cầu</h2>
                 </div>
                 <dl className="mr-detail-dl">
                   <div>

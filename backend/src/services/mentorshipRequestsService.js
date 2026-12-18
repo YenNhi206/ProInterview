@@ -101,7 +101,9 @@ export async function createRequest(actor, body, files) {
   requireMentee(actor);
   const { cvSource, jdSource, ...input } = validate(requestInput, body);
   if (!input.title) {
-    const label = { mock_interview: "Phỏng vấn thử", cv_review: "Review CV", career_consulting: "Tư vấn nghề nghiệp" }[input.sessionType];
+    const label = input.requestKind === "session"
+      ? { mock_interview: "Phỏng vấn thử", cv_review: "Review CV", career_consulting: "Tư vấn nghề nghiệp" }[input.sessionType]
+      : "Lộ trình";
     input.title = `${label} · ${input.position}`.slice(0, 160);
   }
   if ((cvSource && files?.cv?.[0]) || (jdSource && files?.jd?.[0])) throw httpError(400, "Mỗi tài liệu chỉ chọn một nguồn: tệp cũ hoặc tải mới.");

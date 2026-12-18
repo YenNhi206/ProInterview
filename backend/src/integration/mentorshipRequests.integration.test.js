@@ -236,6 +236,7 @@ describe("Compact mentorship request", () => {
     const form = new FormData();
     form.append("position", "Frontend Developer");
     form.append("sessionType", "mock_interview");
+    form.append("requestKind", "session");
     form.append("description", "Cần luyện React và trình bày kinh nghiệm dự án trong CV.");
     form.append("cv", new Blob(["cv"]), "cv.pdf");
     form.append("jd", new Blob(["jd"]), "jd.pdf");
@@ -246,7 +247,7 @@ describe("Compact mentorship request", () => {
     assert.equal(request.budget, null);
     assert.equal(request.availability, "");
     const created = await service.createRequest(ownerActor, { position: "Backend Developer", sessionType: "cv_review", description: "Cần góp ý cách trình bày dự án và kinh nghiệm trong CV.", budget: "", availability: "" }, files);
-    assert.equal(created.title, "Review CV · Backend Developer");
+    assert.equal(created.title, "Lộ trình · Backend Developer", "Nhu cầu lộ trình không lấy tên hình thức hỗ trợ làm tiêu đề");
     assert.equal(created.budget, null);
     const free = await service.createRequest(ownerActor, { ...fields, budget: 0 }, files);
     assert.equal(free.budget, 0, "An explicit zero budget must stay distinct from an unspecified budget");
