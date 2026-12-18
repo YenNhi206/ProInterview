@@ -299,18 +299,17 @@ describe("Compact mentorship request", () => {
     const free = await service.createRequest(ownerActor, { ...fields, budget: 0 }, files);
     assert.equal(free.budget, 0, "An explicit zero budget must stay distinct from an unspecified budget");
   });
-  it("one-session request: mentor priced above the budget cannot offer and sees it beforehand", async () => {
+  it("one-session request: the mentee's budget is the session fee, whatever the mentor's listed price", async () => {
     const owner = await User.create({ name: "Budget owner", email: "budget-owner@test.local", role: "customer" });
-    const request = await service.createRequest(await actor(owner), { ...fields, requestKind: "session", budget: 200000 }, files);
-    const mentorActor = await actor(mentors[0].user);
-    const dto = await service.requestDTO(await service.loadRequest(String(request._id)), mentorActor);
-    assert.equal(dto.myPrice, 250000);
-    assert.equal(dto.overBudget, true);
-    await assert.rejects(service.sendOffer(mentorActor, String(request._id), offerBody), { status: 400, message: /cao hơn ngân sách/ });
-    const fits = await service.createRequest(await actor(owner), { ...fields, requestKind: "session", budget: 250000 }, files);
-    const offered = await service.sendOffer(mentorActor, String(fits._id), offerBody);
-    assert.equal(offered.offers[0].priceEstimate, 250000);
-    const ownerDto = await service.requestDTO(await service.loadRequest(String(fits._id)), await actor(owner));
-    assert.equal(ownerDto.myPrice, undefined, "Mentee không nhận giá riêng của mentor qua trường này");
+    const request = await service.createRequest(await actor(owner), { ...fields, requestKind: "session", budget: 180000 }, files);
+    const offered = await service.sendOffer(await actor(mentors[0].user), String(request._id), offerBody);
+    assert.equal(offered.offers[0].priceEstimate, 180000, "Phí trong đề nghị là ngân sách mentee, không phải giá 250.000đ của mentor");
+    await service.selectOffer(await actor(owner), String(request._id), String(offered.offers[0]._id));
+    const d = new Date(Date.now() + 15 * 86400000);
+    const created = await createBooking(String(owner._id), { mentorshipRequestId: String(request._id), mentorId: mentors[0].mentor.publicId, date: `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`, timeSlot: "15:00", paymentMethod: "transfer" });
+    assert.equal(created.ok, true, created.error);
+    const booking = await Booking.findById(created.booking.id).lean();
+    assert.equal(booking.price, 180000);
+    assert.equal(booking.totalAmount, 180000);
   });
 });

@@ -173,8 +173,10 @@ export function Booking() {
 
   const sessionPrice = useMemo(() => {
     if (!mentor) return 0;
+    // Nhu cầu một buổi: giá là ngân sách mentee đặt, mentor đã đồng ý khi gửi đề nghị (backend tính tiền cùng cách).
+    if (matchedRequest?.requestKind === "session" && Number(matchedRequest.budget) > 0) return Number(matchedRequest.budget);
     return resolveSessionTypePrice(mentor, sessionType);
-  }, [mentor, sessionType]);
+  }, [mentor, sessionType, matchedRequest]);
 
   useEffect(() => {
     if (!sessionTypeOptions.length) return;

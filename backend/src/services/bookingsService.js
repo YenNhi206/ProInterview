@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { resolveRequestBooking } from "./mentorshipRequestsService.js";
+import { resolveRequestBooking, requestSessionPrice } from "./mentorshipRequestsService.js";
 import {
   sendMentorFeedbackEmail,
   sendBookingConfirmedEmailToMentee,
@@ -673,6 +673,8 @@ export async function createBooking(userId, body) {
     ? mentor.sessionTypes.find((x) => x && x.type === sessionType)
     : null;
   if (st && typeof st.price === "number" && st.price > 0) basePrice = st.price;
+  // Nhu cầu một buổi: giá là ngân sách mentee đặt và mentor đã đồng ý khi gửi đề nghị (nhu cầu cũ không có ngân sách → giá mentor).
+  if (mentorshipRequest) basePrice = requestSessionPrice(mentorshipRequest, mentor);
 
   // Giá là giá một buổi của loại buổi đó, nên thời lượng cũng lấy theo loại buổi mentor đã khai (mặc định 60 phút),
   // không lấy từ client: trước đây client gửi `durationMinutes` tới 480 phút mà vẫn trả giá một buổi.

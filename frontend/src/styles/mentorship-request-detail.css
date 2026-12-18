@@ -239,7 +239,7 @@
 :root[data-workspace-theme="light"] .mr-page .mr-withdraw-reasons textarea { border-color: #e4dcf7; background: #ffffff; color: #1e1b2e; }
 :root[data-workspace-theme="light"] .mr-page .mr-danger { background: #dc2626; color: #ffffff; }
 
-/* Form gửi đề nghị (một buổi): so giá buổi của mentor với ngân sách mentee. Màu đặc. */
+/* Form gửi đề nghị (một buổi): số tiền mentee trả cho buổi. Màu đặc. */
 .mr-page .mr-price-check {
   display: flex;
   flex-wrap: wrap;
@@ -259,11 +259,7 @@
   font-size: 14px;
   font-weight: 500;
 }
-.mr-page .mr-price-check--ok {
+.mr-page .mr-price-check {
   background: #93f72b;
   color: #142000;
-}
-.mr-page .mr-price-check--over {
-  background: #dc2626;
-  color: #ffffff;
 }

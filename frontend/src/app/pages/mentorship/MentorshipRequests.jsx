@@ -662,7 +662,7 @@ export function MentorshipRequests() {
                 placeholder="Ví dụ: 300000"
               />
               <small className="mr-field-hint">
-                Chỉ mentor có giá buổi không cao hơn số này mới gửi được đề nghị. Bạn trả theo giá của mentor bạn chọn, thanh toán trước rồi mới đặt giờ.
+                Đây là số tiền bạn trả cho buổi 60 phút. Mentor thấy hợp lý sẽ gửi đề nghị; bạn chọn mentor, thanh toán rồi đặt giờ.
               </small>
             </label>
           ) : null}
@@ -1044,15 +1044,10 @@ export function MentorshipRequests() {
                       <Send size={16} className="text-[#93f72b]" />
                       <h3 className="text-base font-bold text-white">{canResendOffer ? "Gửi lại đề nghị" : "Gửi đề nghị"}</h3>
                     </div>
-                    {kindOf(request) === "session" && request.myPrice != null ? (
-                      <div className={`mr-price-check ${request.overBudget ? "mr-price-check--over" : "mr-price-check--ok"}`}>
-                        <span>Ngân sách mentee: <strong>{request.budget == null ? "Chưa nhập" : money(request.budget)}</strong></span>
-                        <span>Giá buổi của bạn: <strong>{money(request.myPrice)}</strong></span>
-                        <p>
-                          {request.overBudget
-                            ? "Giá buổi của bạn cao hơn ngân sách mentee nên không gửi được đề nghị cho nhu cầu này."
-                            : "Giá của bạn nằm trong ngân sách. Mentee chọn bạn thì trả đúng giá này."}
-                        </p>
+                    {kindOf(request) === "session" && Number(request.budget) > 0 ? (
+                      <div className="mr-price-check">
+                        <span>Mentee trả cho buổi 60 phút: <strong>{money(request.budget)}</strong></span>
+                        <p>Gửi đề nghị là bạn đồng ý nhận buổi với mức này.</p>
                       </div>
                     ) : null}
                     {canResendOffer ? (
@@ -1087,7 +1082,7 @@ export function MentorshipRequests() {
                         ? "Mỗi đề nghị là 1 buổi 60 phút. Nếu mentee chọn bạn, họ thanh toán trước rồi đặt giờ theo lịch trống của bạn."
                         : "Mentee cần lộ trình. Nếu được chọn, bạn hẹn buổi đánh giá 0đ rồi soạn lộ trình và đặt giá trọn gói. Giá trong đề nghị là giá một buổi trong hồ sơ của bạn, để mentee tham khảo."}
                     </p>
-                    <button data-button-surface="none" className="mr-primary" disabled={busy || request.overBudget === true}>
+                    <button data-button-surface="none" className="mr-primary" disabled={busy}>
                       {busy ? "Đang gửi…" : canResendOffer ? "Gửi lại đề nghị" : "Gửi đề nghị"}
                       <ArrowRight size={16} />
                     </button>
