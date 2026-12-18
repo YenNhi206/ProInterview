@@ -15,6 +15,8 @@ import {
   RefreshCw,
   Upload,
   Users,
+  Route,
+  Video,
   Search,
   Award,
   Calendar,
@@ -55,6 +57,7 @@ import { jdFileName, jobToJdText, readJobPostId } from "../../utils/jobs/jobDeta
 import { MentorStatPanel, MentorStatFrame } from "../../components/mentor/MentorStatFrames.jsx";
 import { mentorRequestStats } from "../../utils/mentor/mentorRequestStats.js";
 import "../../../styles/mentorship-requests.css";
+import "../../../styles/mentorship-request-new-color.css";
 
 const TYPES = {
   mock_interview: "Phỏng vấn thử",
@@ -523,9 +526,12 @@ export function MentorshipRequests() {
         </div>
       ) : isNew ? (
         /* Create Request View (Candidate only) */
-        <form className="mr-form mr-panel" onSubmit={submitNew} key={jobPost?.id || "no-job"}>
+        <form className="mr-form mr-panel mr-new-form" onSubmit={submitNew} key={jobPost?.id || "no-job"}>
           <fieldset className="mr-kind-picker">
-            <legend>Bạn cần gì từ mentor? <small>Chọn một</small></legend>
+            <legend>
+              <span className="mr-step mr-step--lime" aria-hidden>1</span>
+              Bạn cần gì từ mentor? <small>Chọn một</small>
+            </legend>
             <input type="hidden" name="requestKind" value={requestKind} />
             <div className="mr-kind-options" role="radiogroup" aria-label="Loại nhu cầu">
               {Object.entries(REQUEST_KINDS).map(([key, kind]) => (
@@ -535,14 +541,17 @@ export function MentorshipRequests() {
                   role="radio"
                   aria-checked={requestKind === key}
                   data-button-surface="none"
-                  className="mr-kind-option"
+                  className={`mr-kind-option mr-kind-option--${key === "session" ? "session" : "path"}`}
                   onClick={() => setRequestKind(key)}
                 >
-                  <span className="mr-kind-radio" aria-hidden />
+                  <span className="mr-kind-icon" aria-hidden>
+                    {key === "session" ? <Video size={20} strokeWidth={2} /> : <Route size={20} strokeWidth={2} />}
+                  </span>
                   <span className="mr-kind-text">
                     <strong>{kind.label}</strong>
                     <span>{kind.hint}</span>
                   </span>
+                  <span className="mr-kind-radio" aria-hidden />
                 </button>
               ))}
             </div>
@@ -566,6 +575,10 @@ export function MentorshipRequests() {
               {jobPostError} Yêu cầu sẽ được gửi không kèm job.
             </p>
           ) : null}
+          <p className="mr-step-heading">
+            <span className="mr-step mr-step--violet" aria-hidden>2</span>
+            Thông tin nhu cầu
+          </p>
           <div className={requestKind === "session" ? "mr-form-grid" : "mr-form-single"}>
             <label>
               <span>Vị trí ứng tuyển</span>
@@ -624,7 +637,8 @@ export function MentorshipRequests() {
           </details>
 
           <div className="mr-document-section-heading">
-            <h2 className="text-base font-bold text-white sm:text-lg [html[data-workspace-theme=light]_&]:text-[#1e1b2e]">
+            <h2 className="mr-step-heading text-base font-bold text-white sm:text-lg [html[data-workspace-theme=light]_&]:text-[#1e1b2e]">
+              <span className="mr-step mr-step--lime" aria-hidden>3</span>
               CV & JD mục tiêu
             </h2>
             <span className="inline-flex items-center gap-1.5 text-xs text-slate-400 [html[data-workspace-theme=light]_&]:text-[#5b5772]">
@@ -642,9 +656,11 @@ export function MentorshipRequests() {
                 ...(kind === "jd" && jobPost ? [{ key: "job", label: "Lấy từ job" }] : []),
               ];
               return (
-                <div className="mr-upload" key={kind}>
+                <div className={`mr-upload mr-upload--${kind}`} key={kind}>
                   <div className="mr-document-heading">
-                    <FileText size={17} strokeWidth={1.85} className="text-[#c4b5fd] [html[data-workspace-theme=light]_&]:text-[#8037f4]" />
+                    <span className="mr-doc-tile" aria-hidden>
+                      <FileText size={16} strokeWidth={2} />
+                    </span>
                     <strong className="text-white [html[data-workspace-theme=light]_&]:text-[#1e1b2e]">{kind.toUpperCase()}</strong>
                   </div>
                   <div

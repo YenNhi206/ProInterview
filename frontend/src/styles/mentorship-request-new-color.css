@@ -1,0 +1,144 @@
+/* Trang Đăng nhu cầu tìm Mentor: thêm màu lime / tím cho form.
+   Nạp sau mentorship-requests.css nên cùng độ ưu tiên thì file này thắng. */
+
+/* Dải màu trên đầu form */
+.mr-page-new .mr-new-form {
+  position: relative;
+  border-color: rgba(128, 55, 244, 0.35);
+  background:
+    radial-gradient(120% 60% at 0% 0%, rgba(147, 247, 43, 0.08), transparent 55%),
+    radial-gradient(120% 60% at 100% 0%, rgba(128, 55, 244, 0.22), transparent 55%),
+    rgba(20, 12, 36, 0.9);
+}
+.mr-page-new .mr-new-form::before {
+  content: "";
+  position: absolute;
+  inset: -1px 28px auto;
+  height: 5px;
+  border-radius: 0 0 8px 8px;
+  background: linear-gradient(90deg, #93f72b 0%, #b5f56a 30%, #a46bff 65%, #8037f4 100%);
+  pointer-events: none;
+}
+
+/* Số bước 1 / 2 / 3 */
+.mr-step {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin-right: 10px;
+  border-radius: 9999px;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+  vertical-align: middle;
+}
+.mr-step--lime { background: #93f72b; color: #142000; box-shadow: 0 0 0 4px rgba(147, 247, 43, 0.18); }
+.mr-step--violet { background: #8037f4; color: #ffffff; box-shadow: 0 0 0 4px rgba(128, 55, 244, 0.22); }
+
+.mr-page-new .mr-kind-picker legend {
+  display: flex;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.mr-step-heading {
+  display: flex;
+  align-items: center;
+  margin: 4px 0 -4px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+}
+h2.mr-step-heading { margin: 0; }
+
+/* Hai thẻ chọn loại nhu cầu */
+.mr-page-new .mr-kind-option {
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border-width: 2px;
+  transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+.mr-page-new .mr-kind-option .mr-kind-text { flex: 1; }
+.mr-page-new .mr-kind-option strong { font-size: 15px; }
+.mr-kind-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+}
+.mr-kind-option--session .mr-kind-icon { background: #93f72b; color: #142000; }
+.mr-kind-option--path .mr-kind-icon { background: #8037f4; color: #ffffff; }
+
+.mr-page-new .mr-kind-option--session { border-color: rgba(147, 247, 43, 0.28); background: rgba(147, 247, 43, 0.05); }
+.mr-page-new .mr-kind-option--path { border-color: rgba(164, 107, 255, 0.35); background: rgba(128, 55, 244, 0.08); }
+.mr-page-new .mr-kind-option--session:hover { border-color: rgba(147, 247, 43, 0.6); transform: translateY(-2px); }
+.mr-page-new .mr-kind-option--path:hover { border-color: rgba(164, 107, 255, 0.7); transform: translateY(-2px); }
+
+.mr-page-new .mr-kind-option--session[aria-checked="true"] {
+  border-color: #93f72b;
+  background: linear-gradient(135deg, rgba(147, 247, 43, 0.22), rgba(147, 247, 43, 0.06));
+  box-shadow: 0 10px 28px rgba(147, 247, 43, 0.16);
+}
+.mr-page-new .mr-kind-option--path[aria-checked="true"] {
+  border-color: #a46bff;
+  background: linear-gradient(135deg, rgba(128, 55, 244, 0.38), rgba(128, 55, 244, 0.1));
+  box-shadow: 0 10px 28px rgba(128, 55, 244, 0.3);
+}
+.mr-page-new .mr-kind-option--path .mr-kind-radio::after { background: #a46bff; }
+.mr-page-new .mr-kind-option--path[aria-checked="true"] .mr-kind-radio,
+.mr-page-new .mr-kind-option--path:hover .mr-kind-radio { border-color: #a46bff; }
+
+/* CV tím, JD lime */
+.mr-doc-tile {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+}
+.mr-upload--cv .mr-doc-tile { background: #8037f4; color: #ffffff; }
+.mr-upload--jd .mr-doc-tile { background: #93f72b; color: #142000; }
+.mr-page-new .mr-upload--cv { border-color: rgba(164, 107, 255, 0.35); background: rgba(128, 55, 244, 0.1); }
+.mr-page-new .mr-upload--jd { border-color: rgba(147, 247, 43, 0.28); background: rgba(147, 247, 43, 0.05); }
+
+@media (prefers-reduced-motion: reduce) {
+  .mr-page-new .mr-kind-option:hover { transform: none; }
+}
+
+/* ---------- Giao diện sáng ---------- */
+:root[data-workspace-theme="light"] .mr-page-new .mr-new-form {
+  border-color: #d9c8fb;
+  background:
+    radial-gradient(110% 55% at 0% 0%, rgba(147, 247, 43, 0.16), transparent 55%),
+    radial-gradient(110% 55% at 100% 0%, rgba(128, 55, 244, 0.12), transparent 55%),
+    #ffffff;
+  box-shadow: 0 18px 44px rgba(128, 55, 244, 0.14);
+}
+:root[data-workspace-theme="light"] .mr-step--lime { background: #93f72b; color: #142000; box-shadow: 0 0 0 4px rgba(147, 247, 43, 0.3); }
+:root[data-workspace-theme="light"] .mr-step-heading { color: #1e1b2e; }
+
+:root[data-workspace-theme="light"] .mr-page-new .mr-kind-option--session { border-color: #c6ec9a; background: #f7fdec; }
+:root[data-workspace-theme="light"] .mr-page-new .mr-kind-option--path { border-color: #dccbfb; background: #f7f2ff; }
+:root[data-workspace-theme="light"] .mr-page-new .mr-kind-option--session:hover { border-color: #7fd925; }
+:root[data-workspace-theme="light"] .mr-page-new .mr-kind-option--path:hover { border-color: #8037f4; }
+:root[data-workspace-theme="light"] .mr-page-new .mr-kind-option--session[aria-checked="true"] {
+  border-color: #6bc41a;
+  background: linear-gradient(135deg, #e4fbc8, #f7fdec);
+  box-shadow: 0 10px 26px rgba(107, 196, 26, 0.22);
+}
+:root[data-workspace-theme="light"] .mr-page-new .mr-kind-option--path[aria-checked="true"] {
+  border-color: #8037f4;
+  background: linear-gradient(135deg, #e7dafe, #f7f2ff);
+  box-shadow: 0 10px 26px rgba(128, 55, 244, 0.22);
+}
+:root[data-workspace-theme="light"] .mr-page-new .mr-kind-option--session .mr-kind-radio::after { background: #4d8a0f; }
+:root[data-workspace-theme="light"] .mr-page-new .mr-kind-option--session[aria-checked="true"] .mr-kind-radio,
+:root[data-workspace-theme="light"] .mr-page-new .mr-kind-option--session:hover .mr-kind-radio { border-color: #4d8a0f; }
+:root[data-workspace-theme="light"] .mr-page-new .mr-kind-option--path .mr-kind-radio::after { background: #8037f4; }
+
+:root[data-workspace-theme="light"] .mr-page-new .mr-upload--cv { border-color: #dccbfb; background: #f7f2ff; }
+:root[data-workspace-theme="light"] .mr-page-new .mr-upload--jd { border-color: #c6ec9a; background: #f7fdec; }
