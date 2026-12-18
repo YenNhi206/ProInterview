@@ -11,5 +11,5 @@
 .mmd-hero .mmd-hero-sub { margin-top: 8px; font-size: 16px; font-weight: 600; color: #ffffff; }
 .mmd-hero .mmd-hero-sub strong { font-weight: 800; }
 .mmd-hero .mmd-hero-desc { margin-top: 16px; font-size: 14px; line-height: 1.55; color: #ffffff; max-width: 640px; }
-.mmd-hero .mmd-hero-link { margin-top: 14px; display: inline-flex; border-radius: 12px; background: #ffffff; color: #5b21b6; padding: 9px 16px; font-size: 14px; font-weight: 800; }
+.mmd-hero .mmd-hero-link { margin-top: 18px; display: inline-flex; border-radius: 12px; background: #ffffff; color: #5b21b6; padding: 9px 16px; font-size: 14px; font-weight: 800; }
 .mmd-hero .mmd-hero-link:hover { background: #f3effc; color: #5b21b6; }

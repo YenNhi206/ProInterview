@@ -294,12 +294,12 @@ export function MentorMeetingDetail() {
     return `${String(Math.floor(total / 60) % 24).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
   })();
   const bookingKind = meeting.learningPathId
-    ? { label: "Buổi trong lộ trình", desc: "Buổi thuộc lộ trình học mentee đã thanh toán trọn gói. Sau buổi, bạn chấm đạt / chưa đạt.", to: `/mentor/learning-paths/${meeting.learningPathId}/edit`, linkLabel: "Mở lộ trình" }
+    ? { label: "Buổi trong lộ trình", to: `/mentor/learning-paths/${meeting.learningPathId}/edit`, linkLabel: "Mở lộ trình" }
     : meeting.meetingType === "assessment"
-      ? { label: "Buổi đánh giá 0đ", desc: "Buổi miễn phí để hiểu năng lực mentee trước khi bạn soạn lộ trình.", to: meeting.mentorshipRequestId ? `/mentor/requests/${meeting.mentorshipRequestId}` : "", linkLabel: "Mở nhu cầu lộ trình" }
+      ? { label: "Buổi đánh giá 0đ", to: meeting.mentorshipRequestId ? `/mentor/requests/${meeting.mentorshipRequestId}` : "", linkLabel: "Mở nhu cầu lộ trình" }
       : meeting.mentorshipRequestId
-        ? { label: "Nhu cầu một buổi", desc: "Mentee đăng nhu cầu, chọn giờ bạn đề xuất và đã thanh toán buổi này.", to: `/mentor/requests/${meeting.mentorshipRequestId}`, linkLabel: "Mở nhu cầu" }
-        : { label: "Đặt lịch trực tiếp", desc: "Mentee đặt buổi này từ hồ sơ của bạn." };
+        ? { label: "Nhu cầu một buổi", to: `/mentor/requests/${meeting.mentorshipRequestId}`, linkLabel: "Mở nhu cầu" }
+        : { label: "Đặt lịch trực tiếp" };
   const showCompleteReminder =
     !isCompleted &&
     ["confirmed", "in_progress"].includes(String(meeting.status || "")) &&
@@ -593,7 +593,6 @@ export function MentorMeetingDetail() {
                 <p className="mmd-hero-sub">
                   {meeting.scheduledTime} – {meetingEndTime} · {meeting.duration} phút · với <strong>{meeting.mentee.name}</strong>
                 </p>
-                <p className="mmd-hero-desc">{bookingKind.desc}</p>
                 {bookingKind.to ? (
                   <Link to={bookingKind.to} className="mmd-hero-link">{bookingKind.linkLabel}</Link>
                 ) : null}
