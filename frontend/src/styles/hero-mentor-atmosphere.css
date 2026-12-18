@@ -106,10 +106,12 @@
   position: absolute;
   top: 48%;
   left: 50%;
+  /* Vòng là hình tròn trong khung vuông, ép dẹt bằng scaleY: xoay không đổi hình (chỉ nét đứt trượt),
+     nên vòng luôn nằm ngang. Trước đây là elip 1200×600 tự xoay trong mặt phẳng nghiêng 3D:
+     cứ mỗi 1/4 vòng elip dựng đứng lên, cắt chéo tiêu đề và ô tìm kiếm. */
   width: 1200px;
-  height: 600px;
-  transform: translate(-50%, -50%) perspective(900px) rotateX(68deg);
-  transform-style: preserve-3d;
+  height: 1200px;
+  transform: translate(-50%, -50%) scaleY(0.34);
   pointer-events: none;
 }
 
@@ -121,29 +123,31 @@
   border: 1.5px dashed rgba(168, 85, 247, 0.35);
   box-shadow: 0 0 25px rgba(128, 55, 244, 0.2), inset 0 0 25px rgba(128, 55, 244, 0.15);
   animation: mentorOrbitSpin 70s linear infinite;
-  mask-image: radial-gradient(ellipse 480px 240px at 50% 50%, transparent 20%, black 70%);
-  -webkit-mask-image: radial-gradient(ellipse 480px 240px at 50% 50%, transparent 20%, black 70%);
+  mask-image: radial-gradient(circle at 50% 50%, transparent 40%, black 62%);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 40%, black 62%);
 }
 
 /* Orbit 2 — Middle Lime/Cyan Glow Ring */
 .mentor-atmo-ring-2 {
   position: absolute;
-  inset: 80px;
+  inset: 150px;
   border-radius: 50%;
   border: 1.2px solid rgba(147, 247, 43, 0.28);
   box-shadow: 0 0 20px rgba(147, 247, 43, 0.18);
   animation: mentorOrbitSpinReverse 55s linear infinite;
-  mask-image: radial-gradient(ellipse 380px 180px at 50% 50%, transparent 25%, black 75%);
-  -webkit-mask-image: radial-gradient(ellipse 380px 180px at 50% 50%, transparent 25%, black 75%);
+  mask-image: radial-gradient(circle at 50% 50%, transparent 40%, black 64%);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 40%, black 64%);
 }
 
 /* Orbit 3 — Inner Subtle Harmonic Ring */
 .mentor-atmo-ring-3 {
   position: absolute;
-  inset: 160px;
+  inset: 290px;
   border-radius: 50%;
   border: 1px dotted rgba(192, 132, 252, 0.25);
   animation: mentorOrbitSpin 40s linear infinite;
+  mask-image: radial-gradient(circle at 50% 50%, transparent 52%, black 70%);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 52%, black 70%);
 }
 
 @keyframes mentorOrbitSpin {
