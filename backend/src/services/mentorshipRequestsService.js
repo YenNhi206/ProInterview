@@ -127,6 +127,16 @@ export async function sendOffer(actor, requestId, body) {
   const priceEstimate = session?.price > 0 ? session.price : actor.mentor.pricePerHour;
   const updated = await MentorshipRequest.findOneAndUpdate({ _id: request._id, status: "open", "offers.mentorId": { $ne: actor.mentor._id }, "offers.49": { $exists: false } }, { $push: { offers: { mentorId: actor.mentor._id, ...input, priceEstimate } } }, { returnDocument: "after", runValidators: true }).lean();
   if (!updated) throw httpError(409, "Yêu cầu đã đóng, đã đủ đề nghị hoặc bạn đã gửi đề nghị trước đó.");
+
+  // Báo mentee có đề nghị mới để vào xem và chọn mentor (trước đây mentee không biết, phải tự mở lại trang).
+  const price = Number(priceEstimate) > 0 ? ` · phí tham khảo ${Number(priceEstimate).toLocaleString("vi-VN")}đ` : "";
+  await deliverNotification(request.userId, {
+    type: "system",
+    title: "Có mentor gửi đề nghị cho bạn",
+    body: `${actor.mentor.name || "Một mentor"} đã gửi đề nghị cho nhu cầu "${updated.position || updated.title || "của bạn"}"${price}. Vào xem và chọn mentor phù hợp.`,
+    metadata: { mentorId: actor.mentor._id, actionUrl: `/mentor-requests/${updated._id}` },
+  }).catch(() => {});
+
   return updated;
 }
 export async function selectOffer(actor, requestId, offerId) {

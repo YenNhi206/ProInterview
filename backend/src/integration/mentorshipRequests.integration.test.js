@@ -41,6 +41,15 @@ before(async () => {
 after(async () => { if (server) await stopHttpServer(server); if (harness) await stopMongoHarness(harness); });
 const headers = user => ({ Authorization: `Bearer ${mintAccessToken(user._id)}` });
 describe("Mentorship requests: ownership, privacy and selection", () => {
+  it("báo mentee khi có mentor gửi đề nghị, kèm phí tham khảo và đường dẫn tới nhu cầu", async () => {
+    const { Notification } = await import("../models/Notification.js");
+    const request = await freshRequest();
+    await service.sendOffer(await actor(mentors[1].user), String(request._id), offerBody);
+    const note = await Notification.findOne({ userId: mentee._id, title: "Có mentor gửi đề nghị cho bạn", "metadata.actionUrl": `/mentor-requests/${request._id}` }).lean();
+    assert.ok(note, "Mentee phải nhận thông báo đề nghị mới");
+    assert.match(note.body, /Mentor 1/);
+    assert.match(note.body, /250\.000đ/);
+  });
   it("báo mentor được chọn để hẹn buổi đánh giá 0đ", async () => {
     const { Notification } = await import("../models/Notification.js");
     const request = await selectedRequest();
