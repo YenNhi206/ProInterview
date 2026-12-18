@@ -1318,7 +1318,7 @@ export function MentorshipRequests() {
                         Mở lộ trình <ArrowRight size={15} />
                       </Link>
                     ) : (
-                      ["selected", "assessing"].includes(request.status) && (
+                      kindOf(request) === "learning_path" && ["selected", "assessing"].includes(request.status) && (
                         <Link
                           className={`${
                             request.assessment?.status === "completed" ? "mr-primary" : "mr-secondary"

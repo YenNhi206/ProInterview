@@ -173,6 +173,8 @@ export function previewShares(totalAmount, count) {
 export function draftableRequests(requests) {
   return (requests || []).filter((r) => {
     const mine = r.offers?.some((o) => o.id === r.selectedOfferId);
+    // Nhu cầu một buổi không có lộ trình hay buổi đánh giá 0đ: mentee tự đặt giờ và thanh toán.
+    if (r.requestKind === "session") return false;
     return mine && ["selected", "assessing"].includes(r.status) && !r.learningPath;
   });
 }
