@@ -352,6 +352,10 @@ describe("Compact mentorship request", () => {
     const again = await createBooking(String(owner._id), { mentorshipRequestId: String(request._id), mentorId: mentors[0].mentor.publicId, date: day(16), timeSlot: "17:00", paymentMethod: "transfer" });
     assert.equal(again.ok, true, again.error);
     assert.equal((await Booking.findById(first.booking.id).lean()).status, "cancelled");
+    // Đang giữ giờ chờ chuyển khoản hoặc đã trả tiền: không đóng nhu cầu (buổi vẫn còn).
+    await assert.rejects(async () => service.closeRequest(await actor(owner), String(request._id)), { status: 409 });
+    await Booking.updateOne({ _id: again.booking.id }, { $set: { paymentStatus: "paid", status: "confirmed" } });
+    await assert.rejects(async () => service.closeRequest(await actor(owner), String(request._id)), /đã thanh toán/);
   });
   it("one-session request: the mentee's budget is the session fee, whatever the mentor's listed price", async () => {
     const owner = await User.create({ name: "Budget owner", email: "budget-owner@test.local", role: "customer" });

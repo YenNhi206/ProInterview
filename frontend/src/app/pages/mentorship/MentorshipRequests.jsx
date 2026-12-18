@@ -75,6 +75,14 @@ const STATUS = {
   closed: "Đã đóng",
 };
 
+/** Nhu cầu một buổi giữ status `selected` sau khi đặt lịch: hiện theo booking cho rõ. */
+function requestStatusLabel(request) {
+  if (request?.requestKind === "session" && request?.status === "selected" && request?.bookingId) {
+    return request.bookingPaid ? "Đã đặt lịch" : "Chờ thanh toán";
+  }
+  return STATUS[request?.status];
+}
+
 /** Trạng thái sau khi đã chọn Mentor (LP-05): vẫn hiện khung Mentor đã chọn và cho đặt lịch thường. */
 const CHOSEN_STATUSES = ["selected", "assessing", "path_proposed"];
 /** Mentee chọn khi đăng (backend `requestKind`). Nhu cầu cũ không có trường này là lộ trình. */
@@ -179,6 +187,8 @@ const date = (value) => new Date(value).toLocaleDateString("vi-VN");
 const CLOSABLE_REQUEST_STATUSES = ["open", "selected", "assessing", "path_proposed"];
 function canCandidateCloseRequest(request) {
   if (!CLOSABLE_REQUEST_STATUSES.includes(request?.status)) return false;
+  // Một buổi đã giữ giờ / đã trả tiền: hủy buổi ở Lịch hẹn, không đóng nhu cầu.
+  if (request?.requestKind === "session" && request?.bookingId) return false;
   return !["active", "completed"].includes(request?.learningPath?.status);
 }
 
@@ -945,7 +955,7 @@ export function MentorshipRequests() {
                 <div className="mr-meta">
                   <span className={`mr-status ${request.status}`}>
                     <span className="mr-status-dot" />
-                    {STATUS[request.status]}
+                    {requestStatusLabel(request)}
                   </span>
                   <span className="text-xs text-slate-400">Đăng ngày {date(request.createdAt)}</span>
                 </div>
@@ -1507,7 +1517,9 @@ export function MentorshipRequests() {
                   className="mr-close-request"
                   onClick={() => setConfirmation({ close: true })}
                 >
-                  {request.status === "open" ? "Ngừng nhận đề nghị" : "Đóng yêu cầu (trước khi thanh toán)"}
+                  {request.status === "open"
+                    ? "Ngừng nhận đề nghị"
+                    : request.requestKind === "session" ? "Đóng yêu cầu" : "Đóng yêu cầu (trước khi thanh toán)"}
                 </button>
               )}
             </aside>
@@ -1805,7 +1817,7 @@ export function MentorshipRequests() {
 
                         <div className="flex items-center gap-2 text-[11px] text-slate-400">
                           <span className="h-1.5 w-1.5 rounded-full bg-[#93f72b]" />
-                          <span>{STATUS[row.status]}</span>
+                          <span>{requestStatusLabel(row)}</span>
                           <span className="text-slate-600">·</span>
                           <span>{date(row.createdAt)}</span>
                         </div>

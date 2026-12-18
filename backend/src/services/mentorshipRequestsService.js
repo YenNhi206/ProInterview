@@ -316,6 +316,18 @@ export async function closeRequest(actor, requestId) {
     const until = resolvePaymentExpiresAt(pendingPayment)?.toLocaleTimeString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit" });
     throw httpError(409, `Mã chuyển khoản ${pendingPayment.providerRef} còn hạn${until ? ` tới ${until}` : ""}. Nếu bạn đã chuyển tiền, chờ hệ thống xác nhận; nếu chưa, đóng yêu cầu sau khi mã hết hạn.`);
   }
+  // Nhu cầu một buổi: đã giữ giờ / đã trả tiền thì xử lý ở buổi hẹn, không đóng nhu cầu (đóng thì buổi vẫn còn mà nhu cầu báo đã đóng).
+  if (requestKindOf(request) === "session") {
+    const live = (await Booking.find({ mentorshipRequestId: request._id, sessionType: { $ne: "assessment" }, status: { $nin: ["cancelled", "no_show"] } })
+      .select("status paymentStatus paymentExpiresAt createdAt").lean())
+      .filter(b => !(b.status === "pending" && b.paymentStatus === "pending" && isTransferPaymentExpired(b)));
+    if (live.some(b => b.paymentStatus !== "pending")) {
+      throw httpError(409, "Buổi của nhu cầu này đã thanh toán. Muốn hủy, hủy buổi ở mục Lịch hẹn của tôi.");
+    }
+    if (live.length) {
+      throw httpError(409, "Bạn đang giữ một giờ chờ chuyển khoản. Nếu đã chuyển tiền, chờ hệ thống xác nhận; nếu chưa, đóng yêu cầu sau khi hết hạn thanh toán (15 phút).");
+    }
+  }
   const assessment = request.assessmentBookingId
     ? await Booking.findById(request.assessmentBookingId).select("status").lean()
     : null;
@@ -329,7 +341,7 @@ export async function closeRequest(actor, requestId) {
   if (!row) throw httpError(409, "Yêu cầu vừa đổi trạng thái. Vui lòng tải lại trang.");
 
   const now = new Date();
-  const reason = "Ứng viên đóng yêu cầu mentor trước khi thanh toán lộ trình.";
+  const reason = requestKindOf(request) === "session" ? "Ứng viên đóng yêu cầu mentor trước khi đặt buổi." : "Ứng viên đóng yêu cầu mentor trước khi thanh toán lộ trình.";
   if (path) {
     await LearningPath.updateOne(
       { _id: path._id, status: { $in: UNPAID_PATH_STATUSES } },
