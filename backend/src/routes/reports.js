@@ -6,3 +6,4 @@ import { ReportsController } from "../controllers/reportsController.js";
 export const reportsRouter = Router();
 
 reportsRouter.post("/", authJwt, asyncHandler(ReportsController.create));
+reportsRouter.get("/mentor-eligibility/:mentorId", authJwt, asyncHandler(ReportsController.mentorEligibility));

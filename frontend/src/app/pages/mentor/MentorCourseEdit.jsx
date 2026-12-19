@@ -82,6 +82,7 @@ import { toastApiError, toastApiSuccess } from "../../utils/shared/apiToast.js";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
 import { mediaSrc, DEFAULT_COURSE_THUMB, avatarSrc, normalizeStoredUploadUrl } from "../../utils/shared/mediaUrl.js";
 import { getVideoDurationMinutes } from "../../utils/shared/videoDuration.js";
+import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 
 const COURSE_STATUS_META = {
    published: { label: "Đã xuất bản", className: "border-emerald-500/30 bg-emerald-500/10 text-emerald-400" },
@@ -247,7 +248,15 @@ function LessonsTab({ lessons, onLessonsChange }) {
       setDraftTitle("");
    };
 
-   const removeLessonItem = (lessonId) => {
+   const removeLessonItem = async (lessonId) => {
+      const lesson = editList.find((l) => l.id === lessonId);
+      const ok = await confirmDialog({
+         title: `Xóa bài "${lesson?.title || "này"}"?`,
+         message: "Bài học và video gắn với bài sẽ bị gỡ khỏi khóa học.",
+         confirmLabel: "Xóa bài",
+         tone: "danger",
+      });
+      if (!ok) return;
       commit((prev) => prev.filter((lesson) => lesson.id !== lessonId));
       if (editingId === lessonId) {
          setEditingId(null);
@@ -805,7 +814,17 @@ function CreateCourseForm({ navigate }) {
          toast.dismiss(loadingToast);
       }
    };
-   const removeLesson = (chapterId, lessonId) =>
+   const removeLesson = async (chapterId, lessonId) => {
+      const lesson = chapters.find(ch => ch.id === chapterId)?.lessons.find(l => l.id === lessonId);
+      if (lesson?.title?.trim() || lesson?.videoUrl) {
+         const ok = await confirmDialog({
+            title: `Xóa bài "${lesson.title?.trim() || "chưa đặt tên"}"?`,
+            message: "Nội dung và video của bài sẽ bị xóa khỏi bản nháp.",
+            confirmLabel: "Xóa bài",
+            tone: "danger",
+         });
+         if (!ok) return;
+      }
       setChapters(prev =>
          prev.map(ch =>
             ch.id !== chapterId
@@ -816,7 +835,19 @@ function CreateCourseForm({ navigate }) {
                  },
          ),
       );
-   const removeChapter = (id) => setChapters(prev => prev.filter(ch => ch.id !== id));
+   };
+   const removeChapter = async (id) => {
+      const chapter = chapters.find(ch => ch.id === id);
+      const lessonCount = chapter?.lessons?.length || 0;
+      const ok = await confirmDialog({
+         title: `Xóa chương "${chapter?.title?.trim() || "chưa đặt tên"}"?`,
+         message: lessonCount ? `Cả ${lessonCount} bài học trong chương cũng bị xóa.` : "Chương sẽ bị xóa khỏi bản nháp.",
+         confirmLabel: "Xóa chương",
+         tone: "danger",
+      });
+      if (!ok) return;
+      setChapters(prev => prev.filter(ch => ch.id !== id));
+   };
 
    const totalLessons = chapters.reduce((acc, ch) => acc + ch.lessons.length, 0);
    const lessonsWithVideo = chapters.reduce(
@@ -830,8 +861,7 @@ function CreateCourseForm({ navigate }) {
          <style>{mentorValidationKeyframes}</style>
          <div className="relative z-10 mx-auto max-w-4xl px-4 pb-8 pt-8 sm:px-6 sm:pt-12">
             <MentorPageHeader
-               backTo="/mentor/courses"
-               backLabel="Quay lại danh sách khóa học"
+               breadcrumbs={[{ label: "Khóa học", to: "/mentor/courses" }, { label: "Soạn khóa học" }]}
                title="Tạo khóa học &"
                highlight="Tải video mới"
             />

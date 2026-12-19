@@ -21,12 +21,16 @@ import {
   X,
   ChevronDown,
   ExternalLink,
+  ClipboardList,
+  Download,
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { getUser } from "../../utils/auth/auth.js";
 import { MentorPageShell } from "../../components/mentor/MentorPageShell";
+import "../../../styles/mentor-meeting-detail.css";
 import { MentorPageHeader } from "../../components/mentor/MentorPageHeader.jsx";
 import { toastApiError, toastApiSuccess } from "../../utils/shared/apiToast.js";
+import { downloadMentorshipFile } from "../../api/mentorshipRequestsApi.js";
 import { AppSelect } from "../../components/ui/AppSelect";
 import {
   fetchMentorBookingById,
@@ -127,6 +131,14 @@ export function MentorMeetingDetail() {
     return raw;
   }
 
+  function longMeetingDate(dateStr) {
+    const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(dateStr || "").trim());
+    if (!m) return dateStr || "--/--/----";
+    const names = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
+    const d = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+    return `${names[d.getDay()]}, ${m[1].padStart(2, "0")}/${m[2].padStart(2, "0")}/${m[3]}`;
+  }
+
   function formatMeetingDate(dateStr, timeStr = "00:00") {
     const raw = String(dateStr || "").trim();
     const parts = raw.split("/").map((p) => Number(p));
@@ -177,6 +189,7 @@ export function MentorMeetingDetail() {
         rescheduleCount: Array.isArray(b.rescheduleHistory) ? b.rescheduleHistory.length : 0,
         notes: b.notes || "",
         mentorshipRequestId: b.mentorshipRequestId || "",
+        learningPathId: b.learningPathId || "",
         cvFileName: b.cvFileName || "",
         jdFileName: b.jdFileName || "",
         cvFileUrl: b.cvFileUrl || "",
@@ -274,6 +287,19 @@ export function MentorMeetingDetail() {
   const isCompleted = meeting.status === "completed" || meeting.overallScore > 0;
   const canReschedule = Number(meeting.rescheduleCount || 0) < 1;
   const meetingTypeLabel = sessionTypeLabel(meeting.meetingType);
+  const meetingEndTime = (() => {
+    const [h, m] = String(meeting.scheduledTime || "").split(":").map(Number);
+    if (!Number.isFinite(h) || !Number.isFinite(m)) return "--:--";
+    const total = h * 60 + m + Number(meeting.duration || 60);
+    return `${String(Math.floor(total / 60) % 24).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+  })();
+  const bookingKind = meeting.learningPathId
+    ? { label: "Buổi trong lộ trình", to: `/mentor/learning-paths/${meeting.learningPathId}/edit`, linkLabel: "Mở lộ trình" }
+    : meeting.meetingType === "assessment"
+      ? { label: "Buổi đánh giá 0đ", to: meeting.mentorshipRequestId ? `/mentor/requests/${meeting.mentorshipRequestId}` : "", linkLabel: "Mở nhu cầu lộ trình" }
+      : meeting.mentorshipRequestId
+        ? { label: "Nhu cầu một buổi", to: `/mentor/requests/${meeting.mentorshipRequestId}`, linkLabel: "Mở nhu cầu" }
+        : { label: "Đặt lịch trực tiếp" };
   const showCompleteReminder =
     !isCompleted &&
     ["confirmed", "in_progress"].includes(String(meeting.status || "")) &&
@@ -469,8 +495,7 @@ export function MentorMeetingDetail() {
       <div className="relative z-10 mx-auto max-w-7xl px-10 pb-10">
         {/* Unified Mentor Header */}
         <MentorPageHeader
-          backTo="/mentor/schedule"
-          backLabel="Quay lại Lịch làm việc"
+          breadcrumbs={[{ label: "Lịch làm việc", to: "/mentor/schedule" }, { label: "Chi tiết buổi hẹn" }]}
           title={isCompleted ? "Báo cáo chi tiết" : "Sẵn sàng phỏng vấn"}
           highlight={isCompleted ? "buổi Mentor" : "cùng Mentee"}
           actions={
@@ -557,46 +582,21 @@ export function MentorMeetingDetail() {
         <div className="grid lg:grid-cols-12 gap-10">
            {/* Main Session Content */}
            <div className="lg:col-span-8 space-y-10">
-              {/* Session Core Info Card */}
-              <div className="glass-card p-12 relative overflow-hidden group neon-border">
-                 <div className="absolute top-0 right-0 p-12 opacity-5 scale-150 rotate-12 group-hover:rotate-0 transition-all duration-1000">
-                    <Video size={180} className="text-violet-700" />
-                 </div>
-                 <div className="relative z-10">
-                    <div className="flex items-center gap-4 mb-8">
-                       <span className={`rounded-full px-4 py-1.5 text-xs font-semibold ${isCompleted ? "border border-violet-500/30 bg-violet-500/20 text-violet-300" : "border border-orange-500/30 bg-orange-500/20 text-orange-300"}`}>
-                          {isCompleted ? "Đã hoàn thành" : "Sắp diễn ra"}
-                       </span>
-                       <span className="flex items-center gap-2 text-xs font-medium text-slate-400">
-                         <Layout size={14} /> {meetingTypeLabel}
-                       </span>
-                    </div>
-                    <h2 className="mb-6 max-w-2xl font-headline text-2xl font-black leading-tight tracking-tight text-white sm:text-3xl">
-                       {isCompleted ? 'Báo cáo chi tiết buổi Mentor' : 'Sẵn sàng phỏng vấn cùng Mentee'}
-                    </h2>
-                    
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-10">
-                       <div className="space-y-2">
-                          <p className="text-xs font-medium text-slate-400">Thời gian bắt đầu</p>
-                          <p className="text-xl font-black text-white flex items-center gap-3">
-                             <Clock size={20} className="text-violet-400" /> {meeting.scheduledTime}
-                          </p>
-                       </div>
-                       <div className="space-y-2">
-                          <p className="text-xs font-medium text-slate-400">Ngày diễn ra</p>
-                          <p className="text-xl font-black text-white flex items-center gap-3">
-                            <Calendar size={20} className="text-violet-400" /> {formatMeetingDate(meeting.scheduledDate, meeting.scheduledTime)}
-                          </p>
-                       </div>
-                       <div className="space-y-2">
-                          <p className="text-xs font-medium text-slate-400">Thời lượng</p>
-                          <p className="text-xl font-black text-white flex items-center gap-3">
-                             <ShieldCheck size={20} className="text-violet-400" /> {meeting.duration} phút
-                          </p>
-                       </div>
-                    </div>
-                 </div>
-              </div>
+              {/* Thông tin buổi: ngày giờ + loại buổi (một buổi / lộ trình / đánh giá 0đ / đặt trực tiếp). */}
+              <section className="mmd-hero" data-on-brand>
+                <div className="mmd-hero-tags">
+                  <span className={`mmd-pill ${isCompleted ? "is-done" : ""}`}>{isCompleted ? "Đã hoàn thành" : "Sắp diễn ra"}</span>
+                  <span className="mmd-kind">{bookingKind.label}</span>
+                  <span className="mmd-type">{meetingTypeLabel}</span>
+                </div>
+                <p className="mmd-hero-date">{longMeetingDate(meeting.scheduledDate)}</p>
+                <p className="mmd-hero-sub">
+                  {meeting.scheduledTime} – {meetingEndTime} · {meeting.duration} phút · với <strong>{meeting.mentee.name}</strong>
+                </p>
+                {bookingKind.to ? (
+                  <Link to={bookingKind.to} className="mmd-hero-link">{bookingKind.linkLabel}</Link>
+                ) : null}
+              </section>
 
               {/* STAR Components Analysis (Visible if completed) */}
               {isCompleted && (
@@ -650,6 +650,7 @@ export function MentorMeetingDetail() {
 
               {/* Luxury Minimalist Feedback & Notes */}
               <div className="space-y-10">
+                {(isCompleted || meeting.feedback) && (
                 <div className="relative overflow-hidden bg-white rounded-[2.5rem] p-12 shadow-[0_20px_50px_rgba(0,0,0,0.04)] border border-slate-100">
                   {/* Subtle Gradient Accent */}
                   <div className="absolute top-0 right-0 w-64 h-64 bg-[#efe9fc]/60 blur-3xl -z-10" />
@@ -696,10 +697,11 @@ export function MentorMeetingDetail() {
                     })()}
                   </div>
                 </div>
+                )}
 
                 {(() => {
                   const att = getBookingAttachments(meeting);
-                  const DocRow = ({ label, name, url }) => (
+                  const DocRow = ({ label, name, url, kind }) => (
                     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-3">
                       <div className="min-w-0 flex-1">
                         <p className="text-[10px] font-normal uppercase tracking-wide text-slate-500">{label}</p>
@@ -716,6 +718,14 @@ export function MentorMeetingDetail() {
                         >
                           Mở file <ExternalLink size={14} />
                         </a>
+                      ) : name && att.mentorshipRequestId ? (
+                        <button
+                          type="button"
+                          onClick={() => downloadMentorshipFile(att.mentorshipRequestId, kind, name).catch((err) => toastApiError(err.message))}
+                          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#93f72b] border border-[#7fd925] px-3.5 py-2 text-xs font-semibold text-[#131f00] hover:bg-[#a8ff4e] cursor-pointer"
+                        >
+                          Tải file <Download size={14} />
+                        </button>
                       ) : name ? (
                         <span className="text-xs text-amber-700">Chưa có file trên hệ thống</span>
                       ) : null}
@@ -735,10 +745,10 @@ export function MentorMeetingDetail() {
                             <span className="font-semibold text-slate-800">Ghi chú:</span> {att.note}
                           </p>
                         ) : null}
-                        {att.mentorshipRequestId && <Link to={`/mentor/requests/${att.mentorshipRequestId}`} className="mb-3 inline-block text-sm font-semibold text-[#93f72b]">Mở nhu cầu và tải CV/JD riêng tư →</Link>}
-                        <DocRow label="CV học viên" name={att.cvFileName} url={att.cvFileUrl} />
+                        {att.mentorshipRequestId && <Link to={`/mentor/requests/${att.mentorshipRequestId}`} className="mb-3 group inline-flex items-center gap-1.5 text-sm font-semibold text-slate-400 transition hover:text-violet-300"><ClipboardList size={14} /><span>Xem nhu cầu của mentee</span></Link>}
+                        <DocRow label="CV học viên" name={att.cvFileName} url={att.cvFileUrl} kind="cv" />
                         {att.jdFileName ? (
-                          <DocRow label="JD" name={att.jdFileName} url={att.jdFileUrl} />
+                          <DocRow label="JD" name={att.jdFileName} url={att.jdFileUrl} kind="jd" />
                         ) : (
                           <p className="text-xs text-slate-500">Không có JD kèm theo.</p>
                         )}
@@ -757,7 +767,15 @@ export function MentorMeetingDetail() {
               <div className="glass-card p-10">
                  <p className="mb-10 text-xs font-normal text-zinc-500">Hồ sơ mentee</p>
                  <div className="flex flex-col items-center text-center mb-10">
-                    <img src={meeting.mentee.avatar} className="w-32 h-32 rounded-[40px] object-cover ring-8 ring-white/5 shadow-2xl mb-6" />
+                    <img
+                      src={meeting.mentee.avatar}
+                      alt={meeting.mentee.name}
+                      className="w-32 h-32 rounded-[40px] object-cover ring-8 ring-white/5 shadow-2xl mb-6"
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = avatarSrc("");
+                      }}
+                    />
                     <h3 className="text-xl font-black sm:text-2xl text-slate-900 tracking-tighter">{meeting.mentee.name}</h3>
                     <p className="mt-2 text-sm font-normal text-violet-700">{meeting.mentee.level}</p>
                  </div>
@@ -766,8 +784,8 @@ export function MentorMeetingDetail() {
                     <div className="flex items-center gap-4">
                        <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-zinc-500"><Briefcase size={18} /></div>
                        <div>
-                          <p className="text-xs font-normal text-zinc-600">Vị trí hiện tại</p>
-                          <p className="text-xs font-bold text-slate-900">{meeting.position} @ {meeting.company}</p>
+                          <p className="text-xs font-normal text-zinc-600">Loại buổi</p>
+                          <p className="text-xs font-bold text-slate-900">{bookingKind.label} · {meetingTypeLabel}</p>
                        </div>
                     </div>
                     <div className="flex items-center gap-4">

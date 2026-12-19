@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { Banknote, Loader2, Save, Wallet } from "lucide-react";
 import { companyPracticeApi } from "../../api/companyPracticesApi.js";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
+import MoneyInput from "../../components/shared/MoneyInput.jsx";
 
 const card = "rounded-2xl border border-slate-800 bg-[#120c22]/60 p-5 backdrop-blur-xl";
 const inputCls = "w-full rounded-lg border border-slate-800 bg-[#120c22] px-3 py-2 text-sm text-white focus:border-violet-500 focus:outline-none";
@@ -66,7 +67,7 @@ export function CompanyPracticeFinance() {
         <section className={card}>
           <h2 className="mb-3 font-bold text-white">Rút tiền</h2>
           <p className="mb-2 text-xs text-slate-400">Tối thiểu {formatVnd(fin.minPayout)}. Admin duyệt và chuyển khoản; bị từ chối thì tiền trả lại số dư khả dụng.</p>
-          <input type="number" min={fin.minPayout} step={1000} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Số tiền (VND)" className={inputCls} />
+          <MoneyInput min={fin.minPayout} max={b.availableBalance} value={amount} onValueChange={setAmount} placeholder="Số tiền muốn rút" aria-label="Số tiền muốn rút" inputClassName={inputCls} />
           <button type="button" className={`${primary} mt-3`} disabled={state.busy || !(Number(amount) >= fin.minPayout) || Number(amount) > b.availableBalance}
             onClick={async () => { if (await run(() => companyPracticeApi.requestPayout(Number(amount)), "Đã gửi yêu cầu rút tiền.")) setAmount(""); }}>
             <Banknote className="size-3" />Gửi yêu cầu rút

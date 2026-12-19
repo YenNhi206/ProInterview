@@ -123,6 +123,8 @@ erDiagram
         enum mentorCancelResolution
         enum rebookCreditStatus "available|consumed"
         ObjectId creditSourceBookingId FK "→ BOOKING"
+        string mentorPrepNote "lời dặn trước buổi, ≤ 2000"
+        date mentorPrepNoteUpdatedAt
         ObjectId reviewId FK "→ REVIEW"
         date earningsClearAt
         number earningsNetAmount
@@ -142,6 +144,7 @@ erDiagram
         string title
         string position
         enum sessionType
+        enum requestKind "session|learning_path (mặc định learning_path)"
         number budget
         enum status "open|selected|assessing|path_proposed|closed"
         ObjectId jobPostId FK "→ JOB_POST (tùy chọn, LP-05)"
@@ -157,6 +160,11 @@ erDiagram
         string message
         number priceEstimate
         enum status "pending|withdrawn"
+        date resentAt "null = chưa gửi lại"
+        array proposedSlots "nhu cầu một buổi: 1–3 {date DD/MM/YYYY, timeSlot HH:mm} từ lịch trống mentor"
+        string prepNote "lời dặn trước buổi, chép sang BOOKING.mentorPrepNote"
+        enum withdrawReason "schedule|expertise|edit|other|null"
+        string withdrawNote "≤ 300, chỉ khi other"
     }
     MENTOR_KNOWLEDGE {
         ObjectId _id PK
@@ -241,6 +249,7 @@ erDiagram
         date paidAt
         date completedAt
         date cancelledAt
+        date reminderSentAt "nhắc mentee 48 giờ, null khi gửi lại / chấp nhận"
     }
     LEARNING_PATH_SESSION {
         ObjectId _id PK

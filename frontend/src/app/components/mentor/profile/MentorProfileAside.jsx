@@ -18,6 +18,7 @@ export function MentorProfileAside({
   bookingHref,
   onBook,
   onReport,
+  reportPending = false,
   scheduleRows,
 }) {
   const mock =
@@ -83,18 +84,28 @@ export function MentorProfileAside({
           <ArrowRight size={18} className="text-[#131f00] transition-transform group-hover:translate-x-1" aria-hidden />
         </button>
 
-        {/* Nút phụ cỡ nhỏ (UI_STYLE_GUIDE 7.1, 7.2); data-button-surface để style nút toàn cục không chèn khung lạ. */}
-        <div className="mt-4 flex justify-center border-t border-white/10 pt-3">
-          <button
-            type="button"
-            data-button-surface="none"
-            onClick={onReport}
-            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 text-xs font-bold text-slate-300 transition-colors hover:border-red-400/40 hover:bg-red-500/10 hover:text-red-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#93f72b] cursor-pointer"
-          >
-            <AlertTriangle size={14} className="shrink-0" aria-hidden />
-            Báo cáo mentor
-          </button>
-        </div>
+        {/* Chỉ người đã có buổi hẹn, lộ trình hoặc khóa học với mentor mới thấy nút (BE kiểm lại khi gửi). */}
+        {onReport || reportPending ? (
+          <div className="mt-4 flex justify-center border-t border-white/10 pt-3">
+            {reportPending ? (
+              <p className="inline-flex h-8 items-center gap-1.5 text-xs font-semibold text-slate-400">
+                <AlertTriangle size={14} className="shrink-0" aria-hidden />
+                Đã gửi báo cáo, đang chờ xử lý
+              </p>
+            ) : (
+              // Nút phụ cỡ nhỏ (UI_STYLE_GUIDE 7.1, 7.2); data-button-surface để style nút toàn cục không chèn khung lạ.
+              <button
+                type="button"
+                data-button-surface="none"
+                onClick={onReport}
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 text-xs font-bold text-slate-300 transition-colors hover:border-red-400/40 hover:bg-red-500/10 hover:text-red-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#93f72b] cursor-pointer"
+              >
+                <AlertTriangle size={14} className="shrink-0" aria-hidden />
+                Báo cáo mentor
+              </button>
+            )}
+          </div>
+        ) : null}
       </div>
 
       {scheduleRows.length > 0 ? (

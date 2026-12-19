@@ -1,15 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import {
-  AlertTriangle, ArrowDown, ArrowLeft, ArrowUp, Briefcase, CheckCircle2, Circle, ClipboardCheck,
-  FileText, Layers, Lightbulb, MessageSquareWarning, Plus, Send, Trash2, UserRound,
+  AlertTriangle, ArrowDown, ClipboardList, ArrowUp, Briefcase, Check, CheckCircle2, Circle, ClipboardCheck,
+  Download, FileText, Layers, Lightbulb, MessageSquareWarning, Plus, Send, Trash2, UserRound,
 } from "lucide-react";
 import { createLearningPath, getLearningPath, getLearningPathCompetencyHints, proposeLearningPath, updateLearningPath } from "../../api/learningPathsApi.js";
 import { addHintSession, hintSourceLabel, hintStatusLabel, sessionsCoverKey } from "../../utils/learningPath/competencyHints.js";
-import { getMentorshipRequest } from "../../api/mentorshipRequestsApi.js";
+import { downloadMentorshipFile, getMentorshipRequest } from "../../api/mentorshipRequestsApi.js";
+import { toastApiError } from "../../utils/shared/apiToast.js";
 import { competenciesApi } from "../../api/competenciesApi.js";
 import {
-  MAX_SESSIONS, PATH_STATUS, competencyOptions, formatPriceInput, emptySession, fromDTO, isEditable, moveSession,
+  MAX_SESSIONS, MAX_SHRM_KEYS, PATH_STATUS, competencyOptions, formatPriceInput, emptySession, fromDTO, isEditable, moveSession,
   parsePrice, previewShares, proposeChecklist, saveErrors, shrmLabel, toPayload, toggleShrm, unselectableShrmKeys,
 } from "../../utils/learningPath/learningPathEditor.js";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
@@ -205,8 +206,10 @@ export function MentorLearningPathEditor() {
       <div className="relative z-10 mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8 py-5">
         <div className="mr-page mr-page-mentor mr-page-detail lp-page lp-editor !max-w-none !p-0">
           <MentorPageHeader
-            backTo="/mentor/learning-paths"
-            backLabel="Quay lại Lộ trình học"
+            breadcrumbs={[
+              { label: "Lộ trình học", to: "/mentor/learning-paths" },
+              { label: editable ? (isNew ? "Soạn lộ trình mới" : "Chỉnh sửa lộ trình") : "Chi tiết lộ trình" },
+            ]}
             title={editable ? (isNew ? "Soạn lộ trình mới" : "Chỉnh sửa lộ trình") : "Lộ trình học"}
           />
 
@@ -355,11 +358,12 @@ export function MentorLearningPathEditor() {
                             <textarea rows={3} value={s.objectivesText} onChange={(e) => patchSession(i, { objectivesText: e.target.value })} placeholder={"Trình bày 2 dự án bằng STAR\nTrả lời câu hỏi đào sâu"} />
                           </label>
                           <div className="lp-chip-group" role="group" aria-label={`Năng lực rèn ở buổi ${i + 1}`}>
-                            <span>Năng lực rèn luyện</span>
+                            <span>Năng lực rèn luyện <small className="lp-chip-count">{s.shrmKeys.length}/{MAX_SHRM_KEYS} đã chọn</small></span>
                             {frameworkError && <span className="lp-field-hint">{frameworkError}</span>}
                             <div className="lp-chips">
                               {options.map((c) => (
-                                <button key={c.key} type="button" data-button-surface="none" className="lp-chip" aria-pressed={s.shrmKeys.includes(c.key)} onClick={() => patchSession(i, { shrmKeys: toggleShrm(s.shrmKeys, c.key) })}>
+                                <button key={c.key} type="button" data-button-surface="none" className="lp-chip" aria-pressed={s.shrmKeys.includes(c.key)} disabled={!s.shrmKeys.includes(c.key) && s.shrmKeys.length >= MAX_SHRM_KEYS} onClick={() => patchSession(i, { shrmKeys: toggleShrm(s.shrmKeys, c.key) })}>
+                                  {s.shrmKeys.includes(c.key) && <Check size={14} aria-hidden="true" />}
                                   {c.label}
                                 </button>
                               ))}
@@ -422,13 +426,33 @@ export function MentorLearningPathEditor() {
               <dl className="mr-detail-dl">
                 <div><dt>Hình thức ban đầu</dt><dd>{TYPES[context.request?.sessionType] || "—"}</dd></div>
                 <div><dt>Buổi đánh giá 0đ</dt><dd>{context.assessment ? `${ASSESSMENT_STATUS[context.assessment.status] || context.assessment.status} · ${context.assessment.timeSlot} ${context.assessment.date}` : editable ? "Chưa hẹn" : "Không có"}</dd></div>
-                <div><dt>Tài liệu</dt><dd><FileText size={12} style={{ display: "inline", marginRight: 6 }} />{[context.request?.cvName, context.request?.jdName].filter(Boolean).join(" · ") || "—"}</dd></div>
               </dl>
+              <div className="lp-docs">
+                <p className="lp-docs-label">Tài liệu</p>
+                {[
+                  { kind: "cv", label: "CV", name: context.request?.cvName },
+                  { kind: "jd", label: "JD", name: context.request?.jdName },
+                ].filter((doc) => doc.name).map((doc) => (
+                  <button
+                    key={doc.kind}
+                    type="button"
+                    className="lp-doc"
+                    title={`Tải ${doc.name}`}
+                    disabled={!context.mentorshipRequestId}
+                    onClick={() => downloadMentorshipFile(context.mentorshipRequestId, doc.kind, doc.name).catch((err) => toastApiError(err.message))}
+                  >
+                    <FileText size={16} />
+                    <span className="lp-doc-name"><small>{doc.label}</small>{doc.name}</span>
+                    <span className="lp-doc-action"><Download size={15} /> Tải</span>
+                  </button>
+                ))}
+                {!context.request?.cvName && !context.request?.jdName && <p className="lp-docs-empty">Mentee không gửi tài liệu.</p>}
+              </div>
               {/* Chỉ hẹn buổi 0đ khi lộ trình còn soạn được; lộ trình đã gửi / đang học thì không hẹn nữa. */}
               {editable && context.mentorshipRequestId && (!context.assessment || ["cancelled", "no_show"].includes(context.assessment.status)) && (
                 <Link className="mr-primary lp-profile-link" to={`${requestLink}#buoi-danh-gia`}>Hẹn buổi đánh giá 0đ →</Link>
               )}
-              <Link className="mr-text-button lp-profile-link" to={requestLink}>Xem yêu cầu và tải CV/JD →</Link>
+              <Link className="lp-request-link" to={requestLink}><ClipboardList size={14} /><span>Xem nhu cầu của mentee</span></Link>
             </section>
 
             <section className="mr-panel lp-send" aria-labelledby="lp-send-title">
@@ -466,7 +490,6 @@ export function MentorLearningPathEditor() {
                 </>
               )}
             </section>
-            <Link className="mr-text-button" to={requestLink}><ArrowLeft size={13} /> Về yêu cầu của mentee</Link>
           </aside>
         </div>
       )}

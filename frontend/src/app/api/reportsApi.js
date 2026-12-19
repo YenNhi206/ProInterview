@@ -84,3 +84,19 @@ export async function submitReport(payload) {
     return { success: false, error: "Lỗi kết nối máy chủ" };
   }
 }
+
+/**
+ * GET /api/reports/mentor-eligibility/:mentorId — người xem có được báo cáo mentor này không.
+ * `reason`: `self` · `no_relationship` (chưa có buổi hẹn, lộ trình hay khóa học với mentor) · `open_report` (đã có báo cáo đang chờ).
+ * @returns {Promise<{ canReport: boolean, reason: string|null } | null>} null khi lỗi
+ */
+export async function fetchMentorReportEligibility(mentorId) {
+  try {
+    const res = await authFetch(`/api/reports/mentor-eligibility/${encodeURIComponent(mentorId)}`, { headers: { Accept: "application/json" } });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.eligibility) return null;
+    return data.eligibility;
+  } catch {
+    return null;
+  }
+}

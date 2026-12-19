@@ -107,6 +107,11 @@ const learningPathSchema = new Schema(
     completedAt: { type: Date },
     cancelledAt: { type: Date },
     cancelReason: { type: String, trim: true, default: "", maxlength: 1000 },
+    /**
+     * Lúc nhắc mentee lộ trình đang chờ (48 giờ sau `proposedAt` / `acceptedAt`, `learningPathExpiryService`).
+     * Xóa về null khi mentor gửi lại và khi mentee chấp nhận, để mỗi giai đoạn chờ nhắc đúng 1 lần.
+     */
+    reminderSentAt: { type: Date, default: null },
   },
   { collection: "learning_paths", timestamps: true },
 );

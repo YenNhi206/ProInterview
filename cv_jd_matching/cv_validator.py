@@ -137,7 +137,8 @@ def _hits(pattern: str, text: str) -> bool:
 
 def collect_signals(text: str) -> dict:
     """Đếm tín hiệu CV và tín hiệu giấy tờ khác trong văn bản (đã lowercase)."""
-    t = (text or "").lower()
+    # Gộp xuống dòng: chữ PDF giữ dòng (pdf_parser.clean_text) nên cụm như "thành phần tham dự" có thể bị ngắt.
+    t = re.sub(r"\s+", " ", (text or "").lower())
     sections = [key for key, (_, pat) in CORE_SECTIONS.items() if _hits(pat, t)]
     has_contact = bool(_EMAIL_RE.search(t) or _PHONE_RE.search(t) or _PROFILE_LINK_RE.search(t))
     if has_contact:

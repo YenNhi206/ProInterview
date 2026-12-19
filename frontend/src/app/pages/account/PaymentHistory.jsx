@@ -24,7 +24,7 @@ import {
   Clock,
   ExternalLink,
 } from "lucide-react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { motion } from "motion/react";
 import { CUSTOMER_SHELL_GUTTER, CUSTOMER_SHELL_MAX } from "../../components/layout/customerShellLayout";
 import { financeRequest, downloadInvoice } from "../../api/financeOperationsApi.js";
@@ -419,7 +419,9 @@ function PendingPaymentModal({ payment, onClose, onRefresh }) {
 export function PaymentHistory() {
   const navigate = useNavigate();
   const [type, setType] = useState("");
-  const [status, setStatus] = useState("");
+  const [searchParams] = useSearchParams();
+  // Link "Tiếp tục thanh toán" (nhu cầu mentor, Lịch hẹn của tôi) mở sẵn tab Chờ thanh toán.
+  const [status, setStatus] = useState(() => (searchParams.get("status") === "pending" ? "pending" : ""));
   const [page, setPage] = useState(1);
   const [data, setData] = useState(null);
   const [error, setError] = useState("");

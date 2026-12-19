@@ -13,6 +13,9 @@ import { Booking } from "../models/Booking.js";
 import { Review } from "../models/Review.js";
 import { Course } from "../models/Course.js";
 import { Notification } from "../models/Notification.js";
+import { Enrollment } from "../models/Enrollment.js";
+import { LearningPath } from "../models/LearningPath.js";
+import { notifyActiveAdmins } from "./notificationDeliveryService.js";
 import { visibleEvaluation } from "../utils/sessionEvaluation.js";
 
 const MONGO_ERR = "MongoDB chưa kết nối. Kiểm tra MONGO_URI trong .env.";
@@ -53,9 +56,14 @@ export async function createReport(userId, body) {
   }
   if (!mongoose.isValidObjectId(targetIdRaw)) return { ok: false, status: 400, error: "targetId không hợp lệ." };
 
+  let reportedMentor = null;
   if (targetType === "mentor") {
-    const m = await Mentor.findById(targetIdRaw).select("_id").lean();
-    if (!m) return { ok: false, status: 404, error: "Không tìm thấy mentor." };
+    const eligibility = await mentorReportEligibility(uid, targetIdRaw);
+    if (!eligibility.ok) return eligibility;
+    if (!eligibility.canReport) {
+      return { ok: false, status: eligibility.reason === "open_report" ? 409 : 403, error: MENTOR_REPORT_BLOCK_MESSAGES[eligibility.reason] };
+    }
+    reportedMentor = eligibility.mentor;
   } else if (targetType === "booking") {
     const b = await Booking.findById(targetIdRaw).select("userId mentorId").lean();
     if (!b) return { ok: false, status: 404, error: "Không tìm thấy booking." };
@@ -95,6 +103,8 @@ export async function createReport(userId, body) {
     ? body.evidenceUrls.map((u) => String(u).trim()).filter(Boolean).slice(0, 10)
     : [];
 
+  // Mỗi người 1 báo cáo đang mở cho mỗi mentor: chặn ở `mentorReportEligibility`, không dùng unique index vì
+  // khiếu nại buổi bổ sung lộ trình (`learningPathSupplementaryService`) cũng ghi Report `mentor`, mỗi buổi một bản.
   const doc = await Report.create({
     reportedBy: uid,
     targetType,
@@ -104,7 +114,82 @@ export async function createReport(userId, body) {
     evidenceUrls,
   });
 
+  if (reportedMentor) await notifyAdminsOfMentorReport(reportedMentor, reason);
   return { ok: true, reportId: String(doc._id) };
+}
+
+/** Booking cho thấy hai bên đã thật sự hẹn nhau: đã trả tiền (kể cả đã hoàn) hoặc mentor đã nhận / buổi đã diễn ra. */
+const MENTOR_RELATION_PAYMENT_STATUSES = ["paid", "refund_pending", "refunded", "partial_refund"];
+const MENTOR_RELATION_BOOKING_STATUSES = ["confirmed", "in_progress", "completed", "no_show"];
+const OPEN_REPORT_STATUSES = ["pending", "reviewing"];
+
+const MENTOR_REPORT_BLOCK_MESSAGES = {
+  self: "Không báo cáo chính mình.",
+  no_relationship: "Chỉ người đã có buổi hẹn, lộ trình hoặc khóa học với mentor này mới gửi được báo cáo.",
+  open_report: "Bạn đã có một báo cáo về mentor này đang chờ xử lý.",
+};
+
+/**
+ * Ai được báo cáo mentor: người từng có buổi hẹn thật, lộ trình đã gửi tới mình, hoặc đã ghi danh khóa của mentor;
+ * mỗi người chỉ 1 báo cáo đang mở cho mỗi mentor. `mentorIdRaw` nhận `_id` hoặc `publicId`.
+ * @returns {Promise<{ ok: true, canReport: boolean, reason: null|"self"|"no_relationship"|"open_report", mentor } | { ok: false, status: number, error: string }>}
+ */
+export async function mentorReportEligibility(userId, mentorIdRaw) {
+  if (!isMongoReady()) return { ok: false, status: 503, error: MONGO_ERR };
+  const uid = String(userId ?? "").trim();
+  if (!mongoose.isValidObjectId(uid)) return { ok: false, status: 401, error: "Phiên đăng nhập không hợp lệ." };
+  const raw = String(mentorIdRaw ?? "").trim();
+  if (!raw) return { ok: false, status: 400, error: "Thiếu mentor." };
+  const mentor = await Mentor.findOne(mongoose.isValidObjectId(raw) ? { _id: raw } : { publicId: raw })
+    .select("_id userId name").lean();
+  if (!mentor) return { ok: false, status: 404, error: "Không tìm thấy mentor." };
+  const result = (reason) => ({ ok: true, canReport: reason === null, reason, mentor });
+
+  if (String(mentor.userId) === uid) return result("self");
+  const mentorId = mentor._id;
+
+  const [booking, path, courseIds] = await Promise.all([
+    Booking.exists({
+      userId: uid,
+      mentorId,
+      $or: [
+        { paymentStatus: { $in: MENTOR_RELATION_PAYMENT_STATUSES } },
+        { status: { $in: MENTOR_RELATION_BOOKING_STATUSES } },
+      ],
+    }),
+    LearningPath.exists({ candidateId: uid, mentorId, status: { $ne: "draft" } }),
+    Course.find({ mentorId }).distinct("_id"),
+  ]);
+  let related = Boolean(booking || path);
+  if (!related && courseIds.length) {
+    // Ghi danh cũ không có `paymentStatus` được coi như đã trả (xem model Enrollment).
+    related = Boolean(await Enrollment.exists({ userId: uid, courseId: { $in: courseIds }, paymentStatus: { $ne: "pending" } }));
+  }
+  if (!related) return result("no_relationship");
+
+  const open = await Report.exists({ reportedBy: uid, targetType: "mentor", targetId: mentorId, status: { $in: OPEN_REPORT_STATUSES } });
+  return result(open ? "open_report" : null);
+}
+
+const MENTOR_REPORT_REASON_LABELS = {
+  late: "Đến muộn",
+  unprofessional: "Thiếu chuyên nghiệp",
+  inappropriate: "Hành vi không phù hợp",
+  no_show: "Vắng mặt",
+  fraud: "Gian lận",
+  other: "Khác",
+};
+
+async function notifyAdminsOfMentorReport(mentor, reason) {
+  const label = MENTOR_REPORT_REASON_LABELS[reason] ?? "Khác";
+  const who = mentor.name ? `mentor ${mentor.name}` : "một mentor";
+  await notifyActiveAdmins({
+    type: "system",
+    adminPrefKey: "mentor_report_submitted",
+    title: "Báo cáo mentor mới",
+    body: `Có báo cáo mới về ${who} (${label}). Vui lòng xem xét ở trang Hỗ trợ.`,
+    metadata: { mentorId: mentor._id, actionUrl: "/admin/support" },
+  });
 }
 
 /**

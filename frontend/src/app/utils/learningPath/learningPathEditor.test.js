@@ -122,6 +122,8 @@ test("isEditable và draftableRequests", () => {
     { id: "2", status: "assessing", selectedOfferId: "o9", offers: [{ id: "o1" }], learningPath: null },
     { id: "3", status: "path_proposed", selectedOfferId: "o1", offers: [{ id: "o1" }], learningPath: { id: "p" } },
     { id: "4", status: "selected", selectedOfferId: "o1", offers: [{ id: "o1" }], learningPath: { id: "p2" } },
+    { id: "5", requestKind: "session", status: "selected", selectedOfferId: "o1", offers: [{ id: "o1" }], learningPath: null },
+    { id: "6", requestKind: "learning_path", status: "selected", selectedOfferId: "o1", offers: [{ id: "o1" }], learningPath: null },
   ];
-  assert.deepEqual(draftableRequests(rows).map((r) => r.id), ["1"]);
+  assert.deepEqual(draftableRequests(rows).map((r) => r.id), ["1", "6"], "Nhu cầu một buổi không vào danh sách soạn lộ trình");
 });

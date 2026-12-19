@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { resolveRequestBooking } from "./mentorshipRequestsService.js";
+import { resolveRequestBooking, requestSessionPrice } from "./mentorshipRequestsService.js";
 import {
   sendMentorFeedbackEmail,
   sendBookingConfirmedEmailToMentee,
@@ -141,6 +141,14 @@ function parseBookingDateTime(dateRaw, timeRaw) {
   const [hour, minute] = String(timeRaw || "00:00").split(":").map((p) => Number(p));
   if (!Number.isFinite(hour) || !Number.isFinite(minute)) return null;
   return new Date(year, month - 1, day, hour, minute, 0, 0);
+}
+
+/** Lời dặn mentor gửi kèm đề nghị đã được chọn → lời dặn trước buổi của booking. */
+function prepNoteFromRequest(request) {
+  if (!request) return {};
+  const offer = (request.offers || []).find((o) => String(o._id) === String(request.selectedOfferId || ""));
+  const note = String(offer?.prepNote || "").trim();
+  return note ? { mentorPrepNote: note.slice(0, 2000), mentorPrepNoteUpdatedAt: offer.updatedAt || new Date() } : {};
 }
 
 async function notifyBookingOwner(userId, payload) {
@@ -632,6 +640,11 @@ export async function createBooking(userId, body) {
     } catch (error) {
       return { ok: false, status: error.status || 400, error: error.message };
     }
+    // Booking cũ của nhu cầu đã quá hạn chuyển khoản thì hủy trước, để mentee đặt lại giờ khác
+    // (không thì index một-booking-mỗi-nhu-cầu báo "Yêu cầu này đã có lịch hẹn").
+    for (const stale of await Booking.find({ mentorshipRequestId: mentorshipRequest._id, status: "pending", paymentStatus: "pending" })) {
+      await expireBookingTransferIfNeeded(stale);
+    }
     body = { ...body, sessionType: mentorshipRequest.sessionType, durationMinutes: 60,
       position: mentorshipRequest.position,
       notes: `Vị trí ứng tuyển: ${mentorshipRequest.position}\nNhu cầu: ${mentorshipRequest.title}\n${mentorshipRequest.description}\nTài liệu riêng tư: /mentor/requests/${mentorshipRequest._id}`,
@@ -673,6 +686,8 @@ export async function createBooking(userId, body) {
     ? mentor.sessionTypes.find((x) => x && x.type === sessionType)
     : null;
   if (st && typeof st.price === "number" && st.price > 0) basePrice = st.price;
+  // Nhu cầu một buổi: giá là ngân sách mentee đặt và mentor đã đồng ý khi gửi đề nghị (nhu cầu cũ không có ngân sách → giá mentor).
+  if (mentorshipRequest) basePrice = requestSessionPrice(mentorshipRequest, mentor);
 
   // Giá là giá một buổi của loại buổi đó, nên thời lượng cũng lấy theo loại buổi mentor đã khai (mặc định 60 phút),
   // không lấy từ client: trước đây client gửi `durationMinutes` tới 480 phút mà vẫn trả giá một buổi.
@@ -942,6 +957,7 @@ export async function createBooking(userId, body) {
       userId: uid,
       mentorId: mentor._id,
       mentorshipRequestId: mentorshipRequest?._id,
+      ...prepNoteFromRequest(mentorshipRequest),
       date: dateNormalized,
       timeSlot: timeNormalized,
       durationMinutes,
@@ -1178,6 +1194,8 @@ export function toPublicBooking(doc, mentorLean) {
     cvFileUrl: resolveStoredUploadUrl(b.cvFileUrl ?? ""),
     jdFileUrl: resolveStoredUploadUrl(b.jdFileUrl ?? ""),
     mentorNotes: b.mentorNotes ?? "",
+    mentorPrepNote: b.mentorPrepNote ?? "",
+    mentorPrepNoteUpdatedAt: b.mentorPrepNoteUpdatedAt || null,
     reviewId: b.reviewId ? String(b.reviewId) : "",
     meetingLink: b.meetingLink ?? "",
     status: b.status,

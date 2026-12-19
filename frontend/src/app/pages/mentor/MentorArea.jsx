@@ -1,5 +1,6 @@
 import React from "react";
-import { Outlet, useNavigate } from "react-router";
+import { Outlet, useLocation, useNavigate } from "react-router";
+import { recordTrail } from "../../utils/mentor/navTrail.js";
 import { getUser, hasAuthCredentials } from "../../utils/auth/auth.js";
 
 /**
@@ -7,6 +8,11 @@ import { getUser, hasAuthCredentials } from "../../utils/auth/auth.js";
  * Ứng viên đang chờ duyệt vẫn là customer → chuyển về /profile.
  */
 export function MentorArea() {
+  const location = useLocation();
+  // Ghi vết trang đã đi qua sau khi trang con render xong (đầu trang con đọc vết trước đó để hiện đường dẫn "vào từ đâu").
+  React.useEffect(() => {
+    recordTrail(location.pathname, location.search);
+  }, [location.pathname, location.search]);
   const navigate = useNavigate();
   const user = getUser();
 

@@ -59,6 +59,10 @@ async def add_prompt_version_header(request, call_next):
     return response
 
 
+# v2: clean_text giữ xuống dòng và ký hiệu bullet; kết quả đọc PDF cũ (một dòng) không dùng lại.
+PDF_PARSE_CACHE = "pdf_parse_v2"
+
+
 # ── Helper ────────────────────────────────────────────────────────────────────
 
 async def _process_upload(label: str, upload: UploadFile) -> dict:
@@ -71,7 +75,7 @@ async def _process_upload(label: str, upload: UploadFile) -> dict:
 
     # Cache by MD5 — cùng file không parse lại
     file_hash = md5_of_bytes(file_bytes)
-    cached = cv_cache.get("pdf_parse", file_hash)
+    cached = cv_cache.get(PDF_PARSE_CACHE, file_hash)
     if cached:
         return cached
 
@@ -93,7 +97,7 @@ async def _process_upload(label: str, upload: UploadFile) -> dict:
         "page_count": parsed["page_count"],
         "skills":     skills,
     }
-    cv_cache.set(result, "pdf_parse", file_hash)
+    cv_cache.set(result, PDF_PARSE_CACHE, file_hash)
     return result
 
 
@@ -364,7 +368,7 @@ def _file_text(upload_name: str, data: bytes) -> str:
     name = (upload_name or "").lower()
     if name.endswith(".pdf"):
         file_hash = md5_of_bytes(data)
-        cached = cv_cache.get("pdf_parse", file_hash)
+        cached = cv_cache.get(PDF_PARSE_CACHE, file_hash)
         if cached:
             return cached["text"]
         with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as tmp:
@@ -377,7 +381,7 @@ def _file_text(upload_name: str, data: bytes) -> str:
         if parsed["error"]:
             raise ValueError(f"Không đọc được PDF: {parsed['error']}")
         cv_cache.set({"text": parsed["text"], "page_count": parsed["page_count"], "skills": extract_skills(parsed["text"])},
-                     "pdf_parse", file_hash)
+                     PDF_PARSE_CACHE, file_hash)
         return parsed["text"]
     if name.endswith(".docx"):
         try:

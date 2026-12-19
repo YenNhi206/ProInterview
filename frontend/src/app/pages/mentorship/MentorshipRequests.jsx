@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import {
   ListFilter,
-  ArrowLeft,
   ArrowRight,
   Briefcase,
   CheckCircle2,
@@ -16,6 +15,8 @@ import {
   RefreshCw,
   Upload,
   Users,
+  Route,
+  Video,
   Search,
   Award,
   Calendar,
@@ -56,6 +57,9 @@ import { jdFileName, jobToJdText, readJobPostId } from "../../utils/jobs/jobDeta
 import { MentorStatPanel, MentorStatFrame } from "../../components/mentor/MentorStatFrames.jsx";
 import { mentorRequestStats } from "../../utils/mentor/mentorRequestStats.js";
 import "../../../styles/mentorship-requests.css";
+import "../../../styles/mentorship-request-new-color.css";
+import "../../../styles/mentorship-request-detail.css";
+import MoneyInput from "../../components/shared/MoneyInput.jsx";
 
 const TYPES = {
   mock_interview: "Phỏng vấn thử",
@@ -71,8 +75,89 @@ const STATUS = {
   closed: "Đã đóng",
 };
 
+/** Nhu cầu một buổi giữ status `selected` sau khi đặt lịch: hiện theo booking cho rõ. */
+function requestStatusLabel(request) {
+  if (request?.requestKind === "session" && request?.status === "selected" && request?.bookingId) {
+    return request.bookingPaid ? "Đã đặt lịch" : "Chờ thanh toán";
+  }
+  return STATUS[request?.status];
+}
+
 /** Trạng thái sau khi đã chọn Mentor (LP-05): vẫn hiện khung Mentor đã chọn và cho đặt lịch thường. */
 const CHOSEN_STATUSES = ["selected", "assessing", "path_proposed"];
+/** Mentee chọn khi đăng (backend `requestKind`). Nhu cầu cũ không có trường này là lộ trình. */
+const REQUEST_KINDS = {
+  session: {
+    label: "Một buổi phỏng vấn",
+    short: "Một buổi",
+    hint: "Mentor đề xuất giờ, bạn chọn một giờ rồi thanh toán theo ngân sách đã đặt.",
+  },
+  learning_path: {
+    label: "Lộ trình",
+    short: "Lộ trình",
+    hint: "Buổi đầu 0đ để mentor đánh giá, sau đó mentor gửi lộ trình nhiều buổi, bạn trả trọn gói.",
+  },
+};
+/** Lý do rút đề nghị (backend `OFFER_WITHDRAW_REASONS`). */
+/** Giờ đề xuất của đề nghị một buổi. */
+const WEEKDAY_SHORT = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+const slotKeyOf = (slot) => `${slot.date} ${slot.timeSlot}`;
+function slotDate(slot) {
+  const [d, m, y] = String(slot.date).split("/").map(Number);
+  return new Date(y, m - 1, d);
+}
+/** "T7 19/12" */
+function slotDayLabel(slot) {
+  return `${WEEKDAY_SHORT[slotDate(slot).getDay()]} ${String(slot.date).slice(0, 5)}`;
+}
+/** Nhóm giờ theo ngày, giữ thứ tự. */
+function groupSlotsByDay(slots) {
+  const days = new Map();
+  for (const slot of slots || []) {
+    if (!days.has(slot.date)) days.set(slot.date, []);
+    days.get(slot.date).push(slot);
+  }
+  return [...days.entries()].map(([date, items]) => ({ date, items }));
+}
+/** Link sang checkout cho buổi đặt từ nhu cầu một buổi, cùng tham số trang đặt lịch vẫn gửi. */
+function requestCheckoutUrl(request, offer, slot) {
+  const price = Number(request.budget) > 0 ? Number(request.budget) : Number(offer.priceEstimate) || 0;
+  const params = new URLSearchParams({
+    type: "booking",
+    mentorId: offer.mentorPublicId,
+    price: String(price),
+    sessionType: request.sessionType,
+    slots: JSON.stringify([{ dateKey: slot.date, dayFull: `${slotDayLabel(slot)}/${String(slot.date).slice(6)}`, time: slot.timeSlot }]),
+    position: request.position || "",
+    note: request.description || "",
+    cvFile: request.cvName || "",
+    cvFileUrl: `/api/mentorship-requests/${request.id}/files/cv`,
+    jdFile: request.jdName || "",
+    jdFileUrl: request.jdName ? `/api/mentorship-requests/${request.id}/files/jd` : "",
+    mentorshipRequestId: request.id,
+  });
+  return `/checkout?${params.toString()}`;
+}
+
+const WITHDRAW_REASONS = {
+  schedule: "Lịch của tôi không còn phù hợp",
+  expertise: "Nhu cầu không đúng chuyên môn của tôi",
+  edit: "Tôi muốn sửa nội dung đề nghị",
+  other: "Lý do khác",
+};
+function withdrawReasonText(offer) {
+  if (!offer?.withdrawReason) return "";
+  return offer.withdrawReason === "other" && offer.withdrawNote ? offer.withdrawNote : WITHDRAW_REASONS[offer.withdrawReason] || "";
+}
+const kindOf = (row) => (row?.requestKind === "session" ? "session" : "learning_path");
+
+function RequestKindBadge({ kind }) {
+  return (
+    <span className={`mr-kind-badge mr-kind-badge--${kind === "session" ? "session" : "path"}`}>
+      {REQUEST_KINDS[kind].short}
+    </span>
+  );
+}
 
 const ASSESSMENT_STATUS = {
   pending: "Chờ xác nhận",
@@ -102,6 +187,8 @@ const date = (value) => new Date(value).toLocaleDateString("vi-VN");
 const CLOSABLE_REQUEST_STATUSES = ["open", "selected", "assessing", "path_proposed"];
 function canCandidateCloseRequest(request) {
   if (!CLOSABLE_REQUEST_STATUSES.includes(request?.status)) return false;
+  // Một buổi đã giữ giờ / đã trả tiền: hủy buổi ở Lịch hẹn, không đóng nhu cầu.
+  if (request?.requestKind === "session" && request?.bookingId) return false;
   return !["active", "completed"].includes(request?.learningPath?.status);
 }
 
@@ -110,10 +197,21 @@ export function MentorshipRequests() {
   const mentor = user?.role === "mentor";
   const base = mentor ? "/mentor/requests" : "/mentor-requests";
   const { requestId } = useParams();
+  useEffect(() => {
+    setOfferSlots([]);
+    setPickedSlot(null);
+  }, [requestId]);
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [scope, setScope] = useState("open");
+  /** Tab danh sách của mentor; `?scope=mine` mở thẳng tab "Đề nghị của tôi" (link trong thông báo sau khi gửi đề nghị). */
+  const scopeFromUrl = new URLSearchParams(location.search).get("scope") === "mine" ? "mine" : "open";
+  const [scope, setScope] = useState(scopeFromUrl);
+  useEffect(() => {
+    setScope(scopeFromUrl);
+  }, [scopeFromUrl]);
+  /** Liên kết kèm thông báo thành công, ví dụ tới tab "Đề nghị của tôi". */
+  const [noticeLink, setNoticeLink] = useState(null);
   const [rows, setRows] = useState([]);
   /** Số liệu đầu trang của mentor: luôn tính từ cả 2 danh sách, không đổi theo tab. */
   const [summaryRows, setSummaryRows] = useState({ open: [], mine: [] });
@@ -123,6 +221,13 @@ export function MentorshipRequests() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [confirmation, setConfirmation] = useState(null);
+  /** Mentor: giờ chọn đề xuất trong form đề nghị (key "DD/MM/YYYY HH:mm"). */
+  const [offerSlots, setOfferSlots] = useState([]);
+  /** Mentee: giờ chọn trên thẻ đề nghị { offerId, slot }. */
+  const [pickedSlot, setPickedSlot] = useState(null);
+  /** Hộp rút đề nghị: lý do đã chọn + ghi chú khi chọn "Lý do khác". */
+  const [withdrawReason, setWithdrawReason] = useState("");
+  const [withdrawNote, setWithdrawNote] = useState("");
   const confirmationRef = useRef(null);
 
   // Search & Filter state
@@ -155,6 +260,7 @@ export function MentorshipRequests() {
 
   const [documentMode, setDocumentMode] = useState({ cv: "upload", jd: "upload" });
   const [sessionType, setSessionType] = useState("mock_interview");
+  const [requestKind, setRequestKind] = useState("session");
   const [savedDocChoice, setSavedDocChoice] = useState({ cv: "", jd: "" });
   const [selectedFiles, setSelectedFiles] = useState({ cv: "", jd: "" });
   const { resolved: resolvedTheme } = useWorkspaceTheme(true);
@@ -261,15 +367,17 @@ export function MentorshipRequests() {
     };
   }, [mentor, requestId, reload]);
 
-  const action = async (fn, message) => {
+  const action = async (fn, message, link = null) => {
     if (busy) return;
     setBusy(true);
     setError("");
     setNotice("");
+    setNoticeLink(null);
     try {
       const body = await fn();
       if (body?.request) setRequest(body.request);
       setNotice(message);
+      setNoticeLink(link);
       setConfirmation(null);
     } catch (e) {
       setError(e.message);
@@ -280,6 +388,8 @@ export function MentorshipRequests() {
 
   const chosen = request?.offers?.find((offer) => offer.id === request.selectedOfferId);
   const ownOffer = mentor ? request?.offers?.[0] : null;
+  /** Đề nghị đã rút được gửi lại đúng 1 lần (backend `resentAt`). */
+  const canResendOffer = ownOffer?.status === "withdrawn" && !ownOffer?.resentAt;
 
   const submitNew = async (event) => {
     event.preventDefault();
@@ -324,10 +434,20 @@ export function MentorshipRequests() {
 
   const submitOffer = (event) => {
     event.preventDefault();
-    const data = new FormData(event.currentTarget);
+    const data = Object.fromEntries(new FormData(event.currentTarget));
+    if (kindOf(request) === "session") {
+      if (!offerSlots.length) {
+        setError("Chọn ít nhất 1 khung giờ bạn có thể nhận buổi.");
+        return;
+      }
+      const byKey = new Map((request.myOpenSlots || []).map((slot) => [slotKeyOf(slot), slot]));
+      data.proposedSlots = offerSlots.map((key) => byKey.get(key)).filter(Boolean).map(({ date, timeSlot }) => ({ date, timeSlot }));
+      data.availability = "";
+    }
     action(
-      () => sendMentorshipOffer(request.id, Object.fromEntries(data)),
-      "Đã gửi đề nghị. Bạn có thể theo dõi tại mục Đề nghị của tôi."
+      () => sendMentorshipOffer(request.id, data),
+      "Đã gửi đề nghị.",
+      { to: `${base}?scope=mine`, label: "Xem trong Đề nghị của tôi" }
     );
   };
   const submitAssessment = (event) => {
@@ -351,6 +471,7 @@ export function MentorshipRequests() {
   const canScheduleAssessment =
     mentor &&
     request &&
+    kindOf(request) === "learning_path" &&
     ["selected", "assessing"].includes(request.status) &&
     request.canDownload &&
     assessmentClosed(request.assessment);
@@ -380,29 +501,18 @@ export function MentorshipRequests() {
           {!isListView && backTarget ? (
             <nav
               aria-label="Đường dẫn điều hướng"
-              className="mb-3.5 flex flex-wrap items-center gap-2 text-sm sm:text-base font-medium text-slate-300 [html[data-workspace-theme=light]_&]:text-[#5b5772]"
+              className="mb-3 flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-400 [html[data-workspace-theme=light]_&]:text-[#6b6785]"
             >
               <Link
                 to={backTarget.to}
-                title={`Quay lại ${backTarget.label}`}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-[#c4b5fd] transition hover:border-[#8037f4]/50 hover:bg-[#8037f4]/15 hover:text-white [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:text-[#6d28d9] [html[data-workspace-theme=light]_&]:hover:border-[#8037f4]/40 [html[data-workspace-theme=light]_&]:hover:bg-[#efe9fc]"
+                className="text-[#c4b5fd] underline-offset-4 transition-colors hover:text-white hover:underline [html[data-workspace-theme=light]_&]:text-[#6d28d9] [html[data-workspace-theme=light]_&]:hover:text-[#5b21b6]"
               >
-                <ArrowLeft size={13} strokeWidth={2} aria-hidden />
                 {backTarget.label}
               </Link>
-              {requestId && !isNew && requestTitle ? (
-                <>
-                  <span className="text-slate-500" aria-hidden>
-                    ›
-                  </span>
-                  <span
-                    className="max-w-[260px] truncate font-semibold text-slate-100 sm:max-w-md [html[data-workspace-theme=light]_&]:text-[#23252f]"
-                    title={requestTitle}
-                  >
-                    {requestTitle}
-                  </span>
-                </>
-              ) : null}
+              <span aria-hidden>›</span>
+              <span aria-current="page" className="text-slate-200 [html[data-workspace-theme=light]_&]:text-[#23252f]">
+                {isNew ? "Đăng nhu cầu" : "Chi tiết"}
+              </span>
             </nav>
           ) : null}
           <h1 className={mentor ? "font-headline text-3xl font-black tracking-tight text-white sm:text-4xl" : `font-headline ${CUSTOMER_PAGE_TITLE_CLASS}`}>
@@ -412,10 +522,7 @@ export function MentorshipRequests() {
                 <span className={CUSTOMER_PAGE_TITLE_ACCENT}>tìm Mentor</span>
               </>
             ) : requestId ? (
-              <>
-                <span className={mentor ? "text-white" : CUSTOMER_PAGE_TITLE_BASE}>Chi tiết</span>{" "}
-                <span className={mentor ? "text-[#93f72b]" : CUSTOMER_PAGE_TITLE_ACCENT}>nhu cầu</span>
-              </>
+              <span className={mentor ? "text-white [html[data-workspace-theme=light]_&]:text-[#1a1b23]" : CUSTOMER_PAGE_TITLE_BASE}>Chi tiết nhu cầu</span>
             ) : mentor ? (
               <>
                 Nhu cầu <span className="text-[#93f72b]">của mentee</span>
@@ -495,11 +602,20 @@ export function MentorshipRequests() {
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className="mb-6 flex items-center gap-2.5 rounded-[16px] border border-[#93f72b]/30 bg-[#93f72b]/10 px-5 py-3.5 text-xs font-semibold text-[#b8ff78] backdrop-blur-xl [html[data-workspace-theme=light]_&]:border-[#7fd925]/45 [html[data-workspace-theme=light]_&]:bg-[#ecfccb] [html[data-workspace-theme=light]_&]:text-[#365314]"
+            className="mb-6 flex items-center gap-2.5 rounded-[16px] bg-[#93f72b] px-5 py-3.5 text-sm font-semibold text-[#142000]"
             role="status"
           >
-            <CheckCircle2 size={16} strokeWidth={1.85} className="text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#4d7c0f]" />
+            <CheckCircle2 size={16} strokeWidth={2} className="text-[#142000]" />
             <span>{notice}</span>
+            {noticeLink ? (
+              <Link
+                to={noticeLink.to}
+                className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#142000] px-3.5 py-1.5 text-xs font-bold text-[#93f72b] hover:bg-black"
+              >
+                {noticeLink.label}
+                <ArrowRight size={13} strokeWidth={2.2} />
+              </Link>
+            ) : null}
           </motion.div>
         )}
       </AnimatePresence>
@@ -514,7 +630,36 @@ export function MentorshipRequests() {
         </div>
       ) : isNew ? (
         /* Create Request View (Candidate only) */
-        <form className="mr-form mr-panel" onSubmit={submitNew} key={jobPost?.id || "no-job"}>
+        <form className="mr-form mr-panel mr-new-form" onSubmit={submitNew} key={jobPost?.id || "no-job"}>
+          <fieldset className="mr-kind-picker">
+            <legend>
+              <span className="mr-step" aria-hidden>1</span>
+              Bạn cần gì từ mentor? <small>Chọn một</small>
+            </legend>
+            <input type="hidden" name="requestKind" value={requestKind} />
+            <div className="mr-kind-options" role="radiogroup" aria-label="Loại nhu cầu">
+              {Object.entries(REQUEST_KINDS).map(([key, kind]) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="radio"
+                  aria-checked={requestKind === key}
+                  data-button-surface="none"
+                  className={`mr-kind-option mr-kind-option--${key === "session" ? "session" : "path"}`}
+                  onClick={() => setRequestKind(key)}
+                >
+                  <span className="mr-kind-icon" aria-hidden>
+                    {key === "session" ? <Video size={20} strokeWidth={2} /> : <Route size={20} strokeWidth={2} />}
+                  </span>
+                  <span className="mr-kind-text">
+                    <strong>{kind.label}</strong>
+                    <span>{kind.hint}</span>
+                  </span>
+                  <span className="mr-kind-radio" aria-hidden />
+                </button>
+              ))}
+            </div>
+          </fieldset>
           {jobPost ? (
             <div className="mr-job-link flex items-start gap-3 rounded-[16px] border border-[#93f72b]/30 bg-[#93f72b]/10 p-4 [html[data-workspace-theme=light]_&]:border-[#8037f4]/25 [html[data-workspace-theme=light]_&]:bg-[#efe9fc]">
               <Briefcase size={18} strokeWidth={1.85} className="mt-0.5 shrink-0 text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#8037f4]" />
@@ -534,11 +679,18 @@ export function MentorshipRequests() {
               {jobPostError} Yêu cầu sẽ được gửi không kèm job.
             </p>
           ) : null}
-          <div className="mr-form-grid">
+          <p className="mr-step-heading">
+            <span className="mr-step" aria-hidden>2</span>
+            Thông tin nhu cầu
+          </p>
+          <div className={requestKind === "session" ? "mr-form-grid" : "mr-form-single"}>
             <label>
               <span>Vị trí ứng tuyển</span>
               <input name="position" required maxLength={160} defaultValue={jobPost?.title || ""} placeholder="Ví dụ: Frontend Developer" />
             </label>
+            {/* Lộ trình: mentor soạn nội dung sau buổi đánh giá, mentee không chọn hình thức; backend vẫn cần sessionType nên gửi mặc định. */}
+            {requestKind !== "session" ? <input type="hidden" name="sessionType" value="mock_interview" /> : null}
+            {requestKind === "session" ? (
             <label>
               <span>Hình thức hỗ trợ</span>
               <input type="hidden" name="sessionType" value={sessionType} />
@@ -552,6 +704,7 @@ export function MentorshipRequests() {
                 options={Object.entries(TYPES).map(([key, label]) => ({ value: key, label }))}
               />
             </label>
+            ) : null}
           </div>
           <label>
             <span>Bạn muốn Mentor giúp gì?</span>
@@ -564,31 +717,37 @@ export function MentorshipRequests() {
               placeholder="Ví dụ: Luyện trả lời câu hỏi React, tối ưu kỹ năng đàm phán lương và góp ý cách trình bày dự án trong CV."
             />
           </label>
+          {requestKind === "session" ? (
+            <label>
+              <span>Ngân sách cho buổi</span>
+              <MoneyInput name="budget" required min={1000} max={100000000} placeholder="Ví dụ: 300.000" />
+              <small className="mr-field-hint">
+                Đây là số tiền bạn trả cho buổi 60 phút. Mentor thấy hợp lý sẽ gửi đề nghị; bạn chọn mentor, thanh toán rồi đặt giờ.
+              </small>
+            </label>
+          ) : null}
           <details className="mr-optional">
             <summary>
-              Thêm thời gian và ngân sách dự kiến <span>(Không bắt buộc)</span>
+              {requestKind === "session" ? "Thêm thời gian mong muốn" : "Thêm thời gian và ngân sách dự kiến"} <span>(Không bắt buộc)</span>
             </summary>
-            <div className="mr-form-grid">
+            <div className={requestKind === "session" ? "mr-form-single" : "mr-form-grid"}>
               <label>
                 <span>Thời gian mong muốn</span>
                 <input name="availability" maxLength={500} placeholder="Ví dụ: Tối thứ 3 hoặc thứ 5 sau 19:30" />
               </label>
+              {requestKind !== "session" ? (
               <label>
-                <span>Ngân sách dự kiến / buổi (VND)</span>
-                <input
-                  name="budget"
-                  type="number"
-                  min={0}
-                  max={100000000}
-                  step={1000}
-                  placeholder="Để trống nếu muốn trao đổi sau"
-                />
+                <span>Ngân sách dự kiến cho lộ trình</span>
+                <MoneyInput name="budget" min={0} max={100000000} placeholder="Để trống nếu chưa xác định" />
+                <small className="mr-field-hint">Mentor báo giá trọn gói sau buổi đánh giá 0đ. Bạn đồng ý thì mới thanh toán.</small>
               </label>
+              ) : null}
             </div>
           </details>
 
           <div className="mr-document-section-heading">
-            <h2 className="text-base font-bold text-white sm:text-lg [html[data-workspace-theme=light]_&]:text-[#1e1b2e]">
+            <h2 className="mr-step-heading text-base font-bold text-white sm:text-lg [html[data-workspace-theme=light]_&]:text-[#1e1b2e]">
+              <span className="mr-step" aria-hidden>3</span>
               CV & JD mục tiêu
             </h2>
             <span className="inline-flex items-center gap-1.5 text-xs text-slate-400 [html[data-workspace-theme=light]_&]:text-[#5b5772]">
@@ -606,9 +765,11 @@ export function MentorshipRequests() {
                 ...(kind === "jd" && jobPost ? [{ key: "job", label: "Lấy từ job" }] : []),
               ];
               return (
-                <div className="mr-upload" key={kind}>
+                <div className={`mr-upload mr-upload--${kind}`} key={kind}>
                   <div className="mr-document-heading">
-                    <FileText size={17} strokeWidth={1.85} className="text-[#c4b5fd] [html[data-workspace-theme=light]_&]:text-[#8037f4]" />
+                    <span className="mr-doc-tile" aria-hidden>
+                      <FileText size={16} strokeWidth={2} />
+                    </span>
                     <strong className="text-white [html[data-workspace-theme=light]_&]:text-[#1e1b2e]">{kind.toUpperCase()}</strong>
                   </div>
                   <div
@@ -794,18 +955,19 @@ export function MentorshipRequests() {
                 <div className="mr-meta">
                   <span className={`mr-status ${request.status}`}>
                     <span className="mr-status-dot" />
-                    {STATUS[request.status]}
+                    {requestStatusLabel(request)}
                   </span>
                   <span className="text-xs text-slate-400">Đăng ngày {date(request.createdAt)}</span>
                 </div>
+                {/* Tiêu đề là vị trí ứng tuyển: tiêu đề tự sinh cũ ghép sẵn "Phỏng vấn thử ·" kể cả nhu cầu lộ trình. */}
                 <h2 id="request-detail-title" className="text-2xl font-black text-white">
-                  {request.title}
+                  {request.position || request.title}
                 </h2>
                 <div className="mr-detail-type">
-                  <Briefcase size={15} className="text-[#93f72b]" />
-                  <span className="font-semibold text-slate-200">{request.position}</span>
-                  <span aria-hidden className="text-slate-600">·</span>
-                  <span className="text-[#93f72b] font-medium">{TYPES[request.sessionType]}</span>
+                  <RequestKindBadge kind={kindOf(request)} />
+                  {kindOf(request) === "session" ? (
+                    <span className="mr-detail-session-type">{TYPES[request.sessionType]}</span>
+                  ) : null}
                 </div>
                 {request.jobPost ? (
                   <p className="mt-2 text-sm text-slate-300">
@@ -821,7 +983,7 @@ export function MentorshipRequests() {
                   </p>
                 ) : null}
                 <div className="mr-detail-goal">
-                  <h3>{mentor ? "Mentee cần hỗ trợ gì" : "MỤC TIÊU CỦA BẠN"}</h3>
+                  <h3>{mentor ? "Mentee cần hỗ trợ gì" : "Mục tiêu của bạn"}</h3>
                   <p className="mr-description">{request.description}</p>
                 </div>
               </section>
@@ -830,9 +992,6 @@ export function MentorshipRequests() {
               <section className="mr-panel mr-detail-offers">
                 <div className="mr-section-heading">
                   <div>
-                    <span className="mr-eyebrow">
-                      {mentor ? "Gửi cho mentee" : "CHỌN NGƯỜI PHÙ HỢP NHẤT VỚI MỤC TIÊU"}
-                    </span>
                     <h2 className="text-xl font-bold text-white">
                       {mentor
                         ? "Đề nghị của bạn"
@@ -858,44 +1017,92 @@ export function MentorshipRequests() {
                           </div>
                           <span className="mr-estimate">
                             {money(offer.priceEstimate)}
-                            <small>Phí tham khảo / buổi 60 phút</small>
+                            <small>{kindOf(request) === "session" ? "Phí / buổi 60 phút" : "Phí tham khảo / buổi 60 phút"}</small>
                           </span>
                         </div>
                         <p className="mr-description">{offer.message}</p>
-                        <div className="mr-offer-time">
-                          <Clock size={15} className="text-[#93f72b]" />
-                          <span>{offer.availability}</span>
-                        </div>
+                        {kindOf(request) === "session" && offer.proposedSlots?.length ? (
+                          <div className="mr-offer-slots">
+                            <span className="mr-offer-slots-label">
+                              <Clock size={15} />
+                              {!mentor && request.status === "open" && offer.status === "pending" ? "Chọn một giờ mentor đề xuất" : "Giờ mentor đề xuất"}
+                            </span>
+                            <div className="mr-slot-chips">
+                              {offer.proposedSlots.map((slot) => {
+                                const key = slotKeyOf(slot);
+                                const pickable = !mentor && request.status === "open" && offer.status === "pending";
+                                const on = pickedSlot?.offerId === offer.id && slotKeyOf(pickedSlot.slot) === key;
+                                const taken = offer.status === "pending" && ["open", "selected"].includes(request.status) && !request.bookingId && !slot.available;
+                                return pickable ? (
+                                  <button
+                                    type="button"
+                                    key={key}
+                                    className={`mr-slot-chip ${on ? "is-on" : ""}`}
+                                    aria-pressed={on}
+                                    disabled={taken}
+                                    title={taken ? "Giờ này đã có người đặt" : undefined}
+                                    onClick={() => setPickedSlot(on ? null : { offerId: offer.id, slot })}
+                                  >
+                                    {slotDayLabel(slot)} · {slot.timeSlot}
+                                    {taken ? " (hết chỗ)" : ""}
+                                  </button>
+                                ) : (
+                                  <span key={key} className={`mr-slot-chip is-static ${taken ? "is-taken" : ""}`}>
+                                    {slotDayLabel(slot)} · {slot.timeSlot}
+                                    {taken ? " (hết chỗ)" : ""}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="mr-offer-time">
+                            <Clock size={15} className="text-[#93f72b]" />
+                            <span>{offer.availability}</span>
+                          </div>
+                        )}
                         <div className="mr-offer-bottom">
                           <span className="text-xs text-slate-400">
                             {offer.status === "withdrawn"
-                              ? "Đã rút đề nghị"
+                              ? [
+                                  mentor ? "Đã rút đề nghị" : "Mentor đã rút đề nghị",
+                                  withdrawReasonText(offer),
+                                  mentor && offer.resentAt ? "đã dùng lượt gửi lại" : "",
+                                ].filter(Boolean).join(" · ")
                               : request.selectedOfferId === offer.id
                               ? "✓ Đề nghị đã được chọn"
                               : request.selectedOfferId
                               ? "Mentee đã chọn đề nghị khác"
+                              : offer.resentAt
+                              ? mentor
+                                ? `Gửi lại ngày ${date(offer.resentAt)}`
+                                : date(offer.resentAt)
                               : date(offer.createdAt)}
                           </span>
-                          {!mentor && request.status === "open" && offer.status === "pending" && (
-                            <button
-                              data-button-surface="none"
-                              className="mr-primary"
-                              onClick={() => setConfirmation({ offer })}
-                              disabled={busy}
-                            >
-                              Chọn Mentor này <ArrowRight size={15} />
-                            </button>
-                          )}
+                          {!mentor && request.status === "open" && offer.status === "pending" && (() => {
+                            const slotted = kindOf(request) === "session" && offer.proposedSlots?.some((slot) => slot.available);
+                            const slot = pickedSlot?.offerId === offer.id ? pickedSlot.slot : null;
+                            return (
+                              <button
+                                data-button-surface="none"
+                                className="mr-primary"
+                                onClick={() => setConfirmation({ offer, slot })}
+                                disabled={busy || (slotted && !slot)}
+                                title={slotted && !slot ? "Chọn một giờ trước" : undefined}
+                              >
+                                {slotted ? "Chọn giờ này và thanh toán" : "Chọn Mentor này"} <ArrowRight size={15} />
+                              </button>
+                            );
+                          })()}
                           {mentor && request.status === "open" && offer.status === "pending" && (
                             <button
                               data-button-surface="none"
                               className="mr-secondary"
-                              onClick={() =>
-                                action(
-                                  () => withdrawMentorshipOffer(request.id, offer.id),
-                                  "Đã rút đề nghị."
-                                )
-                              }
+                              onClick={() => {
+                                setWithdrawReason("");
+                                setWithdrawNote("");
+                                setConfirmation({ withdraw: offer });
+                              }}
                               disabled={busy}
                             >
                               Rút đề nghị
@@ -925,12 +1132,23 @@ export function MentorshipRequests() {
                 )}
 
                 {/* Offer Submission Form for Mentor */}
-                {mentor && request.status === "open" && !ownOffer && (
-                  <form className="mr-offer-form" onSubmit={submitOffer}>
+                {mentor && request.status === "open" && (!ownOffer || canResendOffer) && (
+                  <form className="mr-offer-form" onSubmit={submitOffer} key={ownOffer?.id || "new-offer"}>
                     <div className="flex items-center gap-2 mb-2">
                       <Send size={16} className="text-[#93f72b]" />
-                      <h3 className="text-base font-bold text-white">Gửi đề nghị</h3>
+                      <h3 className="text-base font-bold text-white">{canResendOffer ? "Gửi lại đề nghị" : "Gửi đề nghị"}</h3>
                     </div>
+                    {kindOf(request) === "session" && Number(request.budget) > 0 ? (
+                      <div className="mr-price-check">
+                        <span>Mentee trả cho buổi 60 phút: <strong>{money(request.budget)}</strong></span>
+                        <p>Gửi đề nghị là bạn đồng ý nhận buổi với mức này.</p>
+                      </div>
+                    ) : null}
+                    {canResendOffer ? (
+                      <p className="mr-muted">
+                        Bạn chỉ gửi lại được 1 lần cho nhu cầu này. Đề nghị mới thay cho đề nghị đã rút, mentee sẽ nhận thông báo.
+                      </p>
+                    ) : null}
                     <label>
                       Bạn sẽ giúp mentee thế nào?
                       <textarea
@@ -939,23 +1157,82 @@ export function MentorshipRequests() {
                         minLength={20}
                         maxLength={3000}
                         rows={4}
+                        defaultValue={canResendOffer ? ownOffer.message : undefined}
                         placeholder="Ví dụ: Mình làm Business Analyst 5 năm. Buổi này mình sẽ hỏi thử 5–6 câu hay gặp, góp ý cách trả lời và chỉ chỗ cần sửa trong CV."
                       />
                     </label>
+                    {kindOf(request) === "session" ? (
+                      <fieldset className="mr-slot-picker">
+                        <legend>
+                          Chọn 1–3 giờ bạn nhận được buổi
+                          <small>{offerSlots.length}/3 đã chọn · lịch trống 14 ngày tới</small>
+                        </legend>
+                        {request.myOpenSlots?.length ? (
+                          <div className="mr-slot-days">
+                            {groupSlotsByDay(request.myOpenSlots).map(({ date: day, items }) => (
+                              <div className="mr-slot-day" key={day}>
+                                <span className="mr-slot-day-label">{slotDayLabel(items[0])}</span>
+                                <div className="mr-slot-chips">
+                                  {items.map((slot) => {
+                                    const key = slotKeyOf(slot);
+                                    const on = offerSlots.includes(key);
+                                    return (
+                                      <button
+                                        type="button"
+                                        key={key}
+                                        className={`mr-slot-chip ${on ? "is-on" : ""}`}
+                                        aria-pressed={on}
+                                        disabled={!on && offerSlots.length >= 3}
+                                        onClick={() =>
+                                          setOfferSlots((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]))
+                                        }
+                                      >
+                                        {slot.timeSlot}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="mr-slot-empty">
+                            Bạn chưa có giờ trống trong 14 ngày tới. <Link to="/mentor/schedule">Mở lịch trống</Link> rồi quay lại gửi đề nghị.
+                          </p>
+                        )}
+                      </fieldset>
+                    ) : null}
+                    {kindOf(request) === "session" ? (
+                    <label>
+                      Lời dặn cho mentee trước buổi (không bắt buộc)
+                      <textarea
+                        name="prepNote"
+                        maxLength={2000}
+                        rows={3}
+                        defaultValue={canResendOffer ? ownOffer.prepNote : undefined}
+                        placeholder="Ví dụ: Em chọn sẵn 1 dự án muốn kể theo STAR và chuẩn bị 1 câu hỏi về quy trình tuyển dụng."
+                      />
+                      <span className="mr-field-hint">Mentee thấy lời dặn này ở trang buổi hẹn sau khi đặt lịch.</span>
+                    </label>
+                    ) : (
                     <label>
                       Bạn rảnh lúc nào?
                       <input
                         name="availability"
                         required
                         maxLength={500}
+                        defaultValue={canResendOffer ? ownOffer.availability : undefined}
                         placeholder="Ví dụ: Tối thứ 5 từ 19:30 - 20:30 (giờ Việt Nam)"
                       />
                     </label>
+                    )}
                     <p className="mr-muted">
-                      Mỗi đề nghị là 1 buổi 60 phút, phí lấy theo giá trong hồ sơ của bạn. Nếu mentee chọn bạn, họ sẽ đặt giờ theo lịch trống của bạn và thanh toán.
+                      {kindOf(request) === "session"
+                        ? "Mỗi đề nghị là 1 buổi 60 phút. Mentee chọn một giờ bạn đề xuất rồi thanh toán; giờ đó thành lịch hẹn của bạn."
+                        : "Mentee cần lộ trình. Nếu được chọn, bạn hẹn buổi đánh giá 0đ rồi soạn lộ trình và đặt giá trọn gói. Giá trong đề nghị là giá một buổi trong hồ sơ của bạn, để mentee tham khảo."}
                     </p>
-                    <button data-button-surface="none" className="mr-primary" disabled={busy}>
-                      {busy ? "Đang gửi…" : "Gửi đề nghị"}
+                    <button data-button-surface="none" className="mr-primary" disabled={busy || (kindOf(request) === "session" && !offerSlots.length)}>
+                      {busy ? "Đang gửi…" : canResendOffer ? "Gửi lại đề nghị" : "Gửi đề nghị"}
                       <ArrowRight size={16} />
                     </button>
                   </form>
@@ -965,7 +1242,7 @@ export function MentorshipRequests() {
 
             {/* Sidebar */}
             <aside className="mr-detail-sidebar" aria-label="Thông tin và tài liệu của nhu cầu">
-              {CHOSEN_STATUSES.includes(request.status) && chosen && (request.assessment || canScheduleAssessment || !mentor || request.canDownload) && (
+              {kindOf(request) === "learning_path" && CHOSEN_STATUSES.includes(request.status) && chosen && (request.assessment || canScheduleAssessment || !mentor || request.canDownload) && (
                 <section className="mr-panel mr-detail-assessment" id="buoi-danh-gia">
                   <div className="mr-detail-section-label">
                     <ClipboardCheck size={17} className="text-[#93f72b]" />
@@ -1026,13 +1303,14 @@ export function MentorshipRequests() {
                         </label>
                       </div>
                       <label>
-                        Ghi chú cho mentee
+                        Lời dặn cho mentee trước buổi
                         <textarea
                           name="note"
                           rows={2}
                           maxLength={1000}
                           placeholder="Ví dụ: Chuẩn bị 1 dự án muốn trình bày"
                         />
+                        <span className="mr-field-hint">Mentee thấy lời dặn này ở trang buổi hẹn. Bạn sửa được sau ở trang chi tiết buổi hẹn.</span>
                       </label>
                       <button data-button-surface="none" className="mr-primary" disabled={busy}>
                         {busy ? "Đang tạo…" : "Tạo buổi đánh giá 0đ"}
@@ -1050,7 +1328,7 @@ export function MentorshipRequests() {
                         Mở lộ trình <ArrowRight size={15} />
                       </Link>
                     ) : (
-                      ["selected", "assessing"].includes(request.status) && (
+                      kindOf(request) === "learning_path" && ["selected", "assessing"].includes(request.status) && (
                         <Link
                           className={`${
                             request.assessment?.status === "completed" ? "mr-primary" : "mr-secondary"
@@ -1084,7 +1362,25 @@ export function MentorshipRequests() {
                       <p className="text-xs text-slate-400">{chosen.mentorTitle}</p>
                     </div>
                   </div>
-                  {request.bookingId ? (
+                  {request.bookingId && !request.bookingPaid ? (
+                    mentor ? (
+                      <p className="mr-muted">Mentee đã chọn giờ, đang chờ chuyển khoản. Lịch hẹn được xác nhận khi thanh toán xong.</p>
+                    ) : (
+                      <div className="mr-pay-pending">
+                        <strong>Chờ thanh toán</strong>
+                        <p>
+                          Giờ hẹn đang được giữ nhưng bạn chưa chuyển khoản
+                          {request.bookingPaymentExpiresAt
+                            ? ` (hạn đến ${new Date(request.bookingPaymentExpiresAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })})`
+                            : ""}
+                          . Quá hạn thì giờ được trả lại và bạn chọn giờ khác.
+                        </p>
+                        <Link className="mr-primary" to="/payment-history?status=pending">
+                          Tiếp tục thanh toán <ArrowRight size={16} />
+                        </Link>
+                      </div>
+                    )
+                  ) : request.bookingId ? (
                     <Link
                       className="mr-primary"
                       to={
@@ -1095,6 +1391,32 @@ export function MentorshipRequests() {
                     >
                       Xem lịch hẹn <ArrowRight size={16} />
                     </Link>
+                  ) : kindOf(request) === "session" ? (
+                    mentor ? (
+                      <p className="mr-muted">Bước tiếp theo: mentee đặt lịch và chuyển khoản. Bạn nhận thông báo khi có lịch.</p>
+                    ) : (
+                      <div className="mr-chosen-pay">
+                        {chosen.proposedSlots?.some((slot) => slot.available) ? (
+                          <>
+                            <p className="mr-muted">Chọn giờ mentor đề xuất để thanh toán:</p>
+                            <div className="mr-slot-chips">
+                              {chosen.proposedSlots.filter((slot) => slot.available).map((slot) => (
+                                <Link key={slotKeyOf(slot)} className="mr-slot-chip mr-slot-chip--pay" to={requestCheckoutUrl(request, chosen, slot)}>
+                                  {slotDayLabel(slot)} · {slot.timeSlot} <ArrowRight size={14} />
+                                </Link>
+                              ))}
+                            </div>
+                            <Link className="mr-text-button" to={`/booking/${chosen.mentorPublicId}?mentorshipRequestId=${request.id}`}>
+                              Chọn giờ khác trong lịch của mentor →
+                            </Link>
+                          </>
+                        ) : (
+                          <Link className="mr-primary" to={`/booking/${chosen.mentorPublicId}?mentorshipRequestId=${request.id}`}>
+                            Đặt lịch và thanh toán <ArrowRight size={16} />
+                          </Link>
+                        )}
+                      </div>
+                    )
                   ) : (
                     <p className="mr-muted">
                       {mentor
@@ -1108,7 +1430,7 @@ export function MentorshipRequests() {
               <section className="mr-panel mr-detail-information">
                 <div className="mr-detail-section-label">
                   <Clock size={17} className="text-[#93f72b]" />
-                  <h2 className="text-sm font-bold text-white">Thông tin buổi gặp</h2>
+                  <h2 className="text-sm font-bold text-white">Thông tin nhu cầu</h2>
                 </div>
                 <dl className="mr-detail-dl">
                   <div>
@@ -1116,14 +1438,20 @@ export function MentorshipRequests() {
                     <dd>{request.availability || "Linh hoạt trao đổi"}</dd>
                   </div>
                   <div>
-                    <dt>Ngân sách / buổi</dt>
+                    <dt>{kindOf(request) === "session" ? "Ngân sách / buổi" : "Ngân sách lộ trình"}</dt>
                     <dd className={request.budget == null ? "" : "mr-detail-amount"}>
-                      {request.budget == null ? "Thương lượng" : money(request.budget)}
+                      {request.budget == null ? "Chưa xác định" : money(request.budget)}
                     </dd>
                   </div>
+                  {kindOf(request) === "session" ? (
+                    <div>
+                      <dt>{mentor ? "Loại hỗ trợ" : "Hình thức"}</dt>
+                      <dd className="font-semibold text-[#93f72b]">{TYPES[request.sessionType]}</dd>
+                    </div>
+                  ) : null}
                   <div>
-                    <dt>{mentor ? "Loại hỗ trợ" : "Hình thức"}</dt>
-                    <dd className="font-semibold text-[#93f72b]">{TYPES[request.sessionType]}</dd>
+                    <dt>Loại nhu cầu</dt>
+                    <dd className="font-semibold">{REQUEST_KINDS[kindOf(request)].label}</dd>
                   </div>
                 </dl>
 
@@ -1189,7 +1517,9 @@ export function MentorshipRequests() {
                   className="mr-close-request"
                   onClick={() => setConfirmation({ close: true })}
                 >
-                  {request.status === "open" ? "Ngừng nhận đề nghị" : "Đóng yêu cầu (trước khi thanh toán)"}
+                  {request.status === "open"
+                    ? "Ngừng nhận đề nghị"
+                    : request.requestKind === "session" ? "Đóng yêu cầu" : "Đóng yêu cầu (trước khi thanh toán)"}
                 </button>
               )}
             </aside>
@@ -1205,14 +1535,58 @@ export function MentorshipRequests() {
                 else setConfirmation(null);
               }}
             >
-              <h3>{confirmation.close ? "Đóng yêu cầu này?" : `Chọn ${confirmation.offer.mentorName}?`}</h3>
+              <h3>
+                {confirmation.withdraw
+                  ? "Rút đề nghị?"
+                  : confirmation.close
+                  ? "Đóng yêu cầu này?"
+                  : `Chọn ${confirmation.offer.mentorName}?`}
+              </h3>
+              {confirmation.withdraw ? (
+                <>
+                  <p>
+                    {confirmation.withdraw.resentAt
+                      ? "Bạn đã dùng lượt gửi lại cho nhu cầu này. Rút lần này thì không gửi đề nghị lại được nữa."
+                      : "Sau khi rút, bạn còn gửi lại được 1 lần nếu nhu cầu vẫn mở. Mentee sẽ thấy lý do bạn chọn."}
+                  </p>
+                  <fieldset className="mr-withdraw-reasons">
+                    <legend>Lý do rút</legend>
+                    {Object.entries(WITHDRAW_REASONS).map(([key, label]) => (
+                      <label key={key} className={withdrawReason === key ? "is-checked" : ""}>
+                        <input
+                          type="radio"
+                          name="withdrawReason"
+                          value={key}
+                          checked={withdrawReason === key}
+                          onChange={() => setWithdrawReason(key)}
+                        />
+                        <span>{label}</span>
+                      </label>
+                    ))}
+                    {withdrawReason === "other" ? (
+                      <textarea
+                        value={withdrawNote}
+                        onChange={(e) => setWithdrawNote(e.target.value)}
+                        maxLength={300}
+                        rows={3}
+                        placeholder="Ghi ngắn lý do, ví dụ: Tháng này tôi đi công tác"
+                        aria-label="Lý do khác"
+                        autoFocus
+                      />
+                    ) : null}
+                  </fieldset>
+                </>
+              ) : (
               <p>
                 {confirmation.close
                   ? request.status === "open"
                     ? "Yêu cầu sẽ ngừng nhận đề nghị mới. Hành động này không tạo hoặc hủy lịch hẹn."
                     : "Yêu cầu sẽ đóng, buổi đánh giá 0đ chưa diễn ra và lộ trình chưa thanh toán (nếu có) sẽ bị hủy, Mentor nhận thông báo. Buổi 0đ đã hẹn vẫn tính vào lượt 0đ của bạn."
+                  : confirmation.slot
+                  ? `Giờ hẹn ${slotDayLabel(confirmation.slot)} · ${confirmation.slot.timeSlot}, 60 phút, phí ${money(Number(request.budget) > 0 ? request.budget : confirmation.offer.priceEstimate)}. Yêu cầu ngừng nhận đề nghị mới, CV/JD được chia sẻ với mentor này, rồi bạn chuyển sang thanh toán. Lịch hẹn chỉ giữ khi bạn thanh toán.`
                   : "Yêu cầu sẽ ngừng nhận đề nghị mới và chia sẻ CV/JD với Mentor này. Bạn sẽ chọn giờ và thanh toán ở bước tiếp theo."}
               </p>
+              )}
               <div>
                 <button
                   data-button-surface="none"
@@ -1222,11 +1596,41 @@ export function MentorshipRequests() {
                 >
                   Quay lại
                 </button>
+                {confirmation.withdraw ? (
+                  <button
+                    data-button-surface="none"
+                    className="mr-danger"
+                    disabled={busy || !withdrawReason || (withdrawReason === "other" && withdrawNote.trim().length < 3)}
+                    onClick={() =>
+                      action(
+                        () =>
+                          withdrawMentorshipOffer(request.id, confirmation.withdraw.id, {
+                            reason: withdrawReason,
+                            note: withdrawReason === "other" ? withdrawNote.trim() : "",
+                          }),
+                        confirmation.withdraw.resentAt
+                          ? "Đã rút đề nghị. Bạn đã dùng lượt gửi lại nên không gửi lại được nữa."
+                          : "Đã rút đề nghị. Bạn còn 1 lần gửi lại nếu đổi ý."
+                      )
+                    }
+                  >
+                    {busy ? "Đang xử lý…" : "Rút đề nghị"}
+                  </button>
+                ) : (
                 <button
                   data-button-surface="none"
                   className="mr-primary"
                   disabled={busy}
-                  onClick={() =>
+                  onClick={() => {
+                    if (confirmation.slot) {
+                      const { offer, slot } = confirmation;
+                      action(async () => {
+                        const body = await selectMentorshipOffer(request.id, offer.id);
+                        navigate(requestCheckoutUrl(body.request || request, offer, slot));
+                        return body;
+                      }, "Đã chọn Mentor. Đang chuyển sang thanh toán…");
+                      return;
+                    }
                     action(
                       () =>
                         confirmation.close
@@ -1235,11 +1639,12 @@ export function MentorshipRequests() {
                       confirmation.close
                         ? "Đã đóng yêu cầu."
                         : "Đã chọn Mentor. Tiếp tục chọn lịch khi bạn sẵn sàng."
-                    )
-                  }
+                    );
+                  }}
                 >
-                  {busy ? "Đang xử lý…" : "Xác nhận"}
+                  {busy ? "Đang xử lý…" : confirmation.slot ? "Xác nhận và thanh toán" : "Xác nhận"}
                 </button>
+                )}
               </div>
             </dialog>
           )}
@@ -1360,7 +1765,7 @@ export function MentorshipRequests() {
                     onClick={() => setSessionFilter(key)}
                     className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
                       active
-                        ? "border border-[#93f72b]/50 bg-[#93f72b]/15 text-[#93f72b]"
+                        ? "border border-[#93f72b] bg-[#93f72b] text-[#142000]"
                         : "border border-white/10 bg-transparent text-slate-400 hover:border-white/20 hover:text-slate-200"
                     }`}
                   >
@@ -1394,14 +1799,9 @@ export function MentorshipRequests() {
                     <div>
                       {/* Top Badges */}
                       <div className="mb-4 flex items-center justify-between gap-3">
+                        {kindOf(row) === "session" ? (
                         <span
-                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${
-                            isMock
-                              ? "border border-[#93f72b]/30 bg-[#93f72b]/15 text-[#93f72b]"
-                              : isCv
-                              ? "border border-violet-500/30 bg-violet-500/15 text-violet-300"
-                              : "border border-cyan-500/30 bg-cyan-500/15 text-cyan-300"
-                          }`}
+                          className={`mr-type-badge mr-type-badge--${isMock ? "mock" : isCv ? "cv" : "career"} inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold`}
                         >
                           {isMock ? (
                             <Users size={12} />
@@ -1412,10 +1812,12 @@ export function MentorshipRequests() {
                           )}
                           {sessionLabel}
                         </span>
+                        ) : null}
+                        <RequestKindBadge kind={kindOf(row)} />
 
                         <div className="flex items-center gap-2 text-[11px] text-slate-400">
                           <span className="h-1.5 w-1.5 rounded-full bg-[#93f72b]" />
-                          <span>{STATUS[row.status]}</span>
+                          <span>{requestStatusLabel(row)}</span>
                           <span className="text-slate-600">·</span>
                           <span>{date(row.createdAt)}</span>
                         </div>
@@ -1444,9 +1846,9 @@ export function MentorshipRequests() {
                           <span>{row.availability || "Thời gian linh hoạt"}</span>
                         </span>
                         <div className="text-right">
-                          <span className="text-xs text-slate-400">Ngân sách: </span>
+                          <span className="text-xs text-slate-400">{"Ngân sách: "}</span>
                           <strong className="text-sm font-bold text-[#93f72b]">
-                            {row.budget == null ? "Thương lượng" : money(row.budget)}
+                            {row.budget == null ? "Chưa xác định" : money(row.budget)}
                           </strong>
                         </div>
                       </div>
@@ -1471,10 +1873,9 @@ export function MentorshipRequests() {
             /* Luxury Empty State */
             <div className="relative flex flex-col items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-[#140c24]/85 px-6 py-16 text-center shadow-[0_16px_40px_rgba(0,0,0,0.4)] backdrop-blur-xl">
               {/* Radial background glow */}
-              <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_center,rgba(147,247,43,0.08)_0%,transparent_70%)]" />
 
-              <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-2xl border border-[#93f72b]/30 bg-[#93f72b]/10 shadow-[0_0_24px_rgba(147,247,43,0.2)]">
-                <MessageSquare size={28} className="text-[#93f72b]" />
+              <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-[#93f72b]">
+                <MessageSquare size={28} className="text-[#142000]" />
               </div>
 
               <h2 className="font-headline text-xl font-bold text-white">

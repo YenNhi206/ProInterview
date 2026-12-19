@@ -19,6 +19,15 @@ let seq = 0;
 const fields = { position: "Frontend Developer", description: "Muốn được đánh giá năng lực React trước khi luyện theo lộ trình.", sessionType: "mock_interview" };
 const files = { cv: [{ originalname: "cv.pdf", buffer: Buffer.from("cv") }], jd: [{ originalname: "jd.txt", buffer: Buffer.from("jd") }] };
 const offerBody = { message: "Tôi sẽ đánh giá năng lực React và đề xuất lộ trình phù hợp cho bạn.", availability: "Tối thứ 5" };
+/** Lịch tuần mở mọi giờ chẵn: nhu cầu một buổi cần mentor có lịch thật để đề xuất giờ. */
+const FULL_WEEK = Array.from({ length: 7 }, (_, dayOfWeek) => ({ dayOfWeek, slots: Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, "0")}:00`) }));
+/** Đề nghị hợp lệ theo loại nhu cầu: một buổi cần 1 giờ đề xuất lấy từ lịch trống của mentor. */
+async function sessionOfferBody(request, mentorUser = null) {
+  if (request.requestKind !== "session") return offerBody;
+  const mentorActor = await actor(mentorUser || mentors[0].user);
+  const [first] = await service.mentorOpenSlots(mentorActor.mentor);
+  return { ...offerBody, proposedSlots: [first] };
+}
 
 const actor = (user) => service.requestActor(String(user._id));
 const pad = (n) => String(n).padStart(2, "0");
@@ -31,7 +40,7 @@ function slot(daysFromNow) {
 
 async function selectedRequest(extra = {}) {
   const request = await service.createRequest(await actor(mentee), { ...fields, ...extra }, files);
-  const offered = await service.sendOffer(await actor(mentors[0].user), String(request._id), offerBody);
+  const offered = await service.sendOffer(await actor(mentors[0].user), String(request._id), await sessionOfferBody(request));
   return service.selectOffer(await actor(mentee), String(request._id), String(offered.offers[0]._id));
 }
 
@@ -48,7 +57,7 @@ before(async () => {
     const user = await models.User.create({ name: `Mentor LP05 ${i}`, email: `lp05-mentor-${i}@test.local`, role: "mentor" });
     const mentor = await models.Mentor.findOneAndUpdate(
       { userId: user._id },
-      { $set: { userId: user._id, name: `Mentor LP05 ${i}`, title: "Senior Engineer", company: "Test", publicId: `lp05-mentor-${i}`, isActive: true, isVerified: true, available: true, pricePerHour: 250000, sessionTypes: [{ type: "mock_interview", durationMinutes: 60, price: 250000 }], availableSlots: {}, recurringSchedule: [] } },
+      { $set: { userId: user._id, name: `Mentor LP05 ${i}`, title: "Senior Engineer", company: "Test", publicId: `lp05-mentor-${i}`, isActive: true, isVerified: true, available: true, pricePerHour: 250000, sessionTypes: [{ type: "mock_interview", durationMinutes: 60, price: 250000 }], availableSlots: {}, recurringSchedule: FULL_WEEK } },
       { upsert: true, returnDocument: "after" },
     );
     mentors.push({ user, mentor });
@@ -90,6 +99,7 @@ describe("POST /api/mentorship-requests/:id/accept-assessment (LP-05)", () => {
     assert.equal(booking.paymentStatus, "paid");
     for (const k of ["price", "totalAmount", "platformFee", "vat"]) assert.equal(booking[k], 0, k);
     assert.ok(booking.notes.includes("Chuẩn bị 1 dự án"));
+    assert.equal(booking.mentorPrepNote, "Chuẩn bị 1 dự án");
 
     const row = await models.MentorshipRequest.findById(request._id).lean();
     assert.equal(String(row.assessmentBookingId), String(booking._id));
@@ -151,29 +161,60 @@ describe("POST /api/mentorship-requests/:id/accept-assessment (LP-05)", () => {
   });
 });
 
-describe("Luồng đặt lịch thường từ yêu cầu với status mới (LP-05, sửa mentorshipRequestsService.js:125)", () => {
-  for (const status of ["assessing", "path_proposed"]) {
-    it(`request ${status}: mentee vẫn đặt được booking thường, không bị 403`, async () => {
+describe("Đặt buổi trả phí theo nhu cầu chỉ dành cho nhu cầu loại một buổi (requestKind)", () => {
+  function bookingPayload(request, timeSlot) {
+    const d = new Date(Date.now() + 14 * 86400000);
+    return {
+      mentorshipRequestId: String(request._id), mentorId: mentors[0].mentor.publicId,
+      date: `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`, timeSlot,
+      sessionType: "mock_interview", paymentMethod: "transfer",
+    };
+  }
+
+  it("nhu cầu một buổi: mentee đặt được booking trả phí, người lạ bị chặn", async () => {
+    const request = await selectedRequest({ requestKind: "session", budget: 300000 });
+    const payload = bookingPayload(request, "10:00");
+    assert.equal((await createBooking(String(stranger._id), payload)).status, 403);
+    const created = await createBooking(String(mentee._id), payload);
+    assert.equal(created.ok, true, created.error);
+    assert.equal(created.booking.mentorshipRequestId, String(request._id));
+    const dto = await service.requestDTO(await service.loadRequest(String(request._id)), await actor(mentee));
+    assert.equal(dto.requestKind, "session");
+    assert.equal(dto.bookingId, created.booking.id);
+  });
+
+  for (const status of ["selected", "assessing", "path_proposed"]) {
+    it(`nhu cầu lộ trình (${status}): không đặt được buổi trả phí lẻ (409)`, async () => {
       const request = await selectedRequest();
       if (status === "assessing") {
         await resetAssessmentQuota(mentee._id); // LP-06
         await service.acceptAssessment(await actor(mentors[0].user), String(request._id), slot(3));
+      } else if (status === "path_proposed") {
+        await models.MentorshipRequest.updateOne({ _id: request._id }, { $set: { status } });
       }
-      else await models.MentorshipRequest.updateOne({ _id: request._id }, { $set: { status } });
-      const d = new Date(Date.now() + 14 * 86400000);
-      const payload = {
-        mentorshipRequestId: String(request._id), mentorId: mentors[0].mentor.publicId,
-        date: `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`, timeSlot: status === "assessing" ? "10:00" : "11:00",
-        sessionType: "mock_interview", paymentMethod: "transfer",
-      };
-      assert.equal((await createBooking(String(stranger._id), payload)).status, 403);
-      const created = await createBooking(String(mentee._id), payload);
-      assert.equal(created.ok, true, created.error);
-      assert.equal(created.booking.mentorshipRequestId, String(request._id));
-      const dto = await service.requestDTO(await service.loadRequest(String(request._id)), await actor(mentee));
-      assert.equal(dto.bookingId, created.booking.id);
+      const res = await createBooking(String(mentee._id), bookingPayload(request, "11:00"));
+      assert.equal(res.status, 409);
+      assert.equal(await models.Booking.countDocuments({ mentorshipRequestId: request._id, sessionType: { $ne: "assessment" } }), 0);
     });
   }
+
+  it("nhu cầu một buổi: mentor không tạo buổi đánh giá 0đ, không soạn lộ trình (409)", async () => {
+    const request = await selectedRequest({ requestKind: "session", budget: 300000 });
+    await resetAssessmentQuota(mentee._id);
+    await assert.rejects(service.acceptAssessment(await actor(mentors[0].user), String(request._id), slot(3)), { status: 409 });
+    const { createLearningPathDraft } = await import("../services/learningPathsService.js");
+    await assert.rejects(
+      createLearningPathDraft(await actor(mentors[0].user), { mentorshipRequestId: String(request._id), goal: "Đậu Frontend Junior", totalAmount: 1_000_000, sessions: [] }),
+      { status: 409 },
+    );
+  });
+
+  it("nhu cầu cũ không có requestKind được coi là lộ trình", async () => {
+    const request = await selectedRequest();
+    await models.MentorshipRequest.collection.updateOne({ _id: request._id }, { $unset: { requestKind: "" } });
+    const dto = await service.requestDTO(await service.loadRequest(String(request._id)), await actor(mentee));
+    assert.equal(dto.requestKind, "learning_path");
+  });
 
   it("request còn open (chưa chọn mentor) vẫn bị chặn như cũ", async () => {
     const request = await service.createRequest(await actor(mentee), fields, files);

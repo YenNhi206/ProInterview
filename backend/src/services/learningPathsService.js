@@ -8,7 +8,7 @@ import mongoose from "mongoose";
 import Joi from "joi";
 import { LearningPath } from "../models/LearningPath.js";
 import { LearningPathSession } from "../models/LearningPathSession.js";
-import { MentorshipRequest } from "../models/MentorshipRequest.js";
+import { MentorshipRequest, requestKindOf } from "../models/MentorshipRequest.js";
 import { requireTakingNewStudents } from "./mentorshipRequestsService.js";
 import { Booking } from "../models/Booking.js";
 import { User } from "../models/User.js";
@@ -301,6 +301,9 @@ export async function createLearningPathDraft(actor, body) {
   if (!request || String(request.selectedMentorId || "") !== String(actor.mentor._id)) {
     throw httpError(404, "Không tìm thấy yêu cầu bạn được mentee chọn.");
   }
+  if (requestKindOf(request) === "session") {
+    throw httpError(409, "Nhu cầu này là một buổi phỏng vấn, không soạn lộ trình. Mentee đăng nhu cầu loại lộ trình nếu muốn học theo lộ trình.");
+  }
   if (!["selected", "assessing"].includes(request.status)) {
     throw httpError(409, request.status === "path_proposed" ? "Yêu cầu này đã có lộ trình." : "Yêu cầu chưa chọn Mentor hoặc đã đóng.");
   }
@@ -386,7 +389,7 @@ export async function proposeLearningPath(actor, pathId) {
   const updated = await LearningPath.findOneAndUpdate(
     { _id: path._id, status: path.status, version: path.version },
     {
-      $set: { status: "proposed", proposedAt: now, platformFeeRate: rate, assessmentBookingId: assessmentId, jobSnapshot },
+      $set: { status: "proposed", proposedAt: now, reminderSentAt: null, platformFeeRate: rate, assessmentBookingId: assessmentId, jobSnapshot },
       ...(isResubmit ? { $inc: { version: 1 } } : {}),
     },
     { returnDocument: "after" },
@@ -451,7 +454,7 @@ export async function acceptLearningPath(actor, pathId, body) {
   }
   const updated = await LearningPath.findOneAndUpdate(
     { _id: path._id, status: "proposed", version: path.version },
-    { $set: { status: "pending_payment", acceptedAt: new Date() } },
+    { $set: { status: "pending_payment", acceptedAt: new Date(), reminderSentAt: null } },
     { returnDocument: "after" },
   ).lean();
   if (!updated) throw httpError(409, "Lộ trình vừa đổi trạng thái. Vui lòng tải lại trang.");

@@ -1,0 +1,107 @@
+/* Trang Đăng nhu cầu tìm Mentor: tím là màu chính, lime là điểm nhấn. Màu đặc, không gradient.
+   Nạp sau mentorship-requests.css nên cùng độ ưu tiên thì file này thắng. */
+
+/* Số bước 1 / 2 / 3: cùng một màu tím */
+.mr-step {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin-right: 10px;
+  border-radius: 9999px;
+  background: #8037f4;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.mr-page-new .mr-kind-picker legend {
+  display: flex;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.mr-step-heading {
+  display: flex;
+  align-items: center;
+  margin: 4px 0 -4px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+}
+h2.mr-step-heading { margin: 0; }
+
+/* Hai thẻ chọn loại nhu cầu.
+   Chưa chọn: nền thường, viền trung tính, ô biểu tượng tím nhạt.
+   Đã chọn (cả hai loại như nhau): nền tím đặc, chữ trắng, ô biểu tượng lime. */
+.mr-page-new .mr-kind-option {
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border-width: 2px;
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.03);
+  box-shadow: none;
+  transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+}
+.mr-page-new .mr-kind-option:hover { border-color: #8037f4; }
+.mr-page-new .mr-kind-option .mr-kind-text { flex: 1; }
+.mr-page-new .mr-kind-option strong { font-size: 15px; }
+.mr-kind-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: rgba(128, 55, 244, 0.22);
+  color: #c4b5fd;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+.mr-page-new .mr-kind-option:hover .mr-kind-radio { border-color: #a46bff; }
+
+.mr-page-new .mr-kind-option[aria-checked="true"] { background: #8037f4; border-color: #8037f4; }
+.mr-page-new .mr-kind-option[aria-checked="true"] strong { color: #ffffff; }
+.mr-page-new .mr-kind-option[aria-checked="true"] .mr-kind-text > span { color: #ede4ff; }
+.mr-page-new .mr-kind-option[aria-checked="true"] .mr-kind-icon { background: #93f72b; color: #142000; }
+.mr-page-new .mr-kind-option[aria-checked="true"] .mr-kind-radio { border-color: #ffffff; }
+.mr-page-new .mr-kind-option[aria-checked="true"] .mr-kind-radio::after { background: #93f72b; }
+
+/* CV / JD: ô biểu tượng tím đặc */
+.mr-doc-tile {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: #8037f4;
+  color: #ffffff;
+}
+
+/* ---------- Giao diện sáng ---------- */
+:root[data-workspace-theme="light"] .mr-step-heading { color: #1e1b2e; }
+
+:root[data-workspace-theme="light"] .mr-page-new .mr-kind-option { border-color: #e4dcf7; background: #ffffff; }
+:root[data-workspace-theme="light"] .mr-page-new .mr-kind-option:hover { border-color: #8037f4; }
+:root[data-workspace-theme="light"] .mr-kind-icon { background: #f1ebfe; color: #8037f4; }
+:root[data-workspace-theme="light"] .mr-page-new .mr-kind-option:hover .mr-kind-radio { border-color: #8037f4; }
+
+:root[data-workspace-theme="light"] .mr-page-new .mr-kind-option[aria-checked="true"] { background: #8037f4; border-color: #8037f4; }
+:root[data-workspace-theme="light"] .mr-page-new .mr-kind-option[aria-checked="true"] strong { color: #ffffff; }
+:root[data-workspace-theme="light"] .mr-page-new .mr-kind-option[aria-checked="true"] .mr-kind-text > span { color: #ede4ff; }
+:root[data-workspace-theme="light"] .mr-page-new .mr-kind-option[aria-checked="true"] .mr-kind-icon { background: #93f72b; color: #142000; }
+:root[data-workspace-theme="light"] .mr-page-new .mr-kind-option[aria-checked="true"] .mr-kind-radio { border-color: #ffffff; }
+:root[data-workspace-theme="light"] .mr-page-new .mr-kind-option[aria-checked="true"] .mr-kind-radio::after { background: #93f72b; }
+
+/* Dòng giải thích dưới ô ngân sách */
+.mr-page .mr-field-hint {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: #a7a3bd;
+}
+
+:root[data-workspace-theme="light"] .mr-page .mr-field-hint {
+  color: #5f5a78;
+}

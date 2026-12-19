@@ -26,6 +26,7 @@ export const NOTIFICATION_TYPE_GROUPS = {
     "learning_path_paid",
     "learning_path_session_result",
     "learning_path_cancelled",
+    "learning_path_reminder",
   ],
   /** Ứng tuyển: công ty nhận đơn mới; ứng viên nhận đổi trạng thái (viewed / shortlisted / rejected). */
   application: ["application_submitted", "application_status_changed"],

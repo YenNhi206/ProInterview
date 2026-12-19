@@ -1277,9 +1277,11 @@
    color: var(--mw-text);
  }
 
- :root[data-workspace-theme="light"] .notification-trigger-count {
-   border: 2px solid var(--mw-border);
-   box-shadow: 0 0 10px rgba(30, 27, 46, 0.12);
+ :root[data-workspace-theme="light"] .notification-trigger .notification-trigger-count {
+   border: 2px solid #ffffff;
+   box-shadow: none;
+   background: #dc2626;
+   color: #ffffff;
  }
 
  :root[data-workspace-theme="light"] .notification-center[data-slot="popover-content"] {
@@ -1641,8 +1643,8 @@
    border-bottom: 1px solid rgba(241, 245, 249, 0.9) !important;
  }
  :root[data-workspace-theme="light"] .admin-shell [data-admin-content] table tbody tr:hover {
-   background: rgba(243, 232, 255, 0.45) !important;
-   box-shadow: inset 4px 0 0 #7c3aed !important;
+   background: rgba(237, 225, 255, 0.7) !important;
+   box-shadow: none !important;
  }
  :root[data-workspace-theme="light"] .admin-shell [data-admin-content] table tbody tr:hover td,
  :root[data-workspace-theme="light"] .admin-shell [data-admin-content] table tbody tr:hover td :is(.text-slate-900, .text-slate-800, .text-slate-700) {
@@ -2225,12 +2227,12 @@
  /* CV Demo Result Stack in Light Mode */
  :root[data-workspace-theme="light"] .cv-hub-demo-stack .liquid-glass-strong {
    background: #ffffff !important;
-   border: 1px solid #ddd3f5 !important;
+   border: 1.5px solid #b9a3f3 !important;
    color: #1a1b23 !important;
-   box-shadow: 0 4px 20px -2px rgba(128, 55, 244, 0.06), 0 1px 3px rgba(0, 0, 0, 0.03) !important;
+   box-shadow: 0 10px 24px -12px rgba(76, 29, 149, 0.35), 0 2px 4px rgba(76, 29, 149, 0.08) !important;
  }
 
- :root[data-workspace-theme="light"] .cv-hub-demo-stack>div:not(.liquid-glass-strong) {
+ :root[data-workspace-theme="light"] .cv-hub-demo-stack>div:not(.liquid-glass-strong, .cv-hub-match) {
    background: transparent !important;
    border: none !important;
    box-shadow: none !important;
@@ -2240,7 +2242,7 @@
    color: #1a1b23 !important;
  }
 
- :root[data-workspace-theme="light"] .cv-hub-demo-stack p {
+ :root[data-workspace-theme="light"] .cv-hub-demo-stack p:not(.cv-hub-match p) {
    color: #5b5772 !important;
  }
 
@@ -2253,7 +2255,7 @@
    background: #ffffff !important;
  }
 
- :root[data-workspace-theme="light"] .pricing-plan-card:hover .pricing-border-beam-wrap::after {
+ :root[data-workspace-theme="light"] .pricing-card-slot:hover > .pricing-plan-card .pricing-border-beam-wrap::after {
    background: radial-gradient(circle at 50% 0%, var(--card-top-glow, rgba(128, 55, 244, 0.08)), transparent 75%), #ffffff !important;
  }
 
@@ -2940,3 +2942,81 @@
  :root[data-workspace-theme="light"] :is([class^="bg-sky-950"], [class*=" bg-sky-950"], [class^="bg-sky-900/"], [class*=" bg-sky-900/"], [class^="bg-blue-950"], [class*=" bg-blue-950"], [class^="bg-blue-900/"], [class*=" bg-blue-900/"], [class^="bg-cyan-950"], [class*=" bg-cyan-950"], [class^="bg-cyan-900/"], [class*=" bg-cyan-900/"]) {
    background-color: #f0f9ff;
  }
+
+/* Nút lọc "Tất cả / Lịch sắp tới / Đã hoàn thành" ở bảng điều khiển mentor.
+   Class riêng để tránh các luật chung đổi màu Tailwind trong khu mentor (nền trắng + bóng khi rê chuột ở nền sáng). */
+.mentor-filter-pill {
+  border-radius: 9999px;
+  padding: 0.25rem 0.875rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1rem;
+  background: rgba(255, 255, 255, 0.05);
+  color: #a09cc4;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+.mentor-filter-pill:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+.mentor-filter-pill[aria-selected="true"] {
+  background: #93f72b;
+  color: #131f00;
+}
+:root[data-workspace-theme="light"] .mentor-filter-pill {
+  background: #f1ebfd;
+  color: #5b5772;
+}
+:root[data-workspace-theme="light"] .mentor-filter-pill:hover {
+  background: #e4d8fb;
+  color: #6d28d9;
+}
+:root[data-workspace-theme="light"] .mentor-filter-pill[aria-selected="true"] {
+  background: #8037f4;
+  color: #ffffff;
+}
+
+/* Số thông báo chưa đọc nằm trong header.sticky: luật `header.sticky span` ở trên đổi chữ thành xám bằng !important nên phải đè bằng !important. */
+:root[data-workspace-theme="light"] header.sticky .notification-trigger .notification-trigger-count,
+:root[data-workspace-theme="light"] .notification-trigger .notification-trigger-count.notification-trigger-count {
+  color: #ffffff !important;
+}
+
+/* Trang kết quả phân tích CV (`CVAnalysisResultContent`, `.cv-result-page`): chữ viết thẳng mã màu nhạt cho nền tối. */
+:root[data-workspace-theme="light"] .cv-result-page :is([class*="text-[#eee8f7]"]) {
+  color: var(--mw-text);
+}
+:root[data-workspace-theme="light"] .cv-result-page :is([class*="text-[#d1c8df]"], [class*="text-[#c6bbd7]"], [class*="text-[#bfb5cf]"], [class*="text-[#d1c5e0]"], [class*="text-[#b4a7c9]"]) {
+  color: var(--mw-muted);
+}
+:root[data-workspace-theme="light"] .cv-result-page :is([class*="text-[#cdb8f1]"], [class*="text-[#c5aff0]"], [class*="text-[#c8a5ff]"]) {
+  color: #6d28d9;
+}
+:root[data-workspace-theme="light"] .cv-result-page [class*="text-[#ff8a8a]"] {
+  color: #dc2626;
+}
+:root[data-workspace-theme="light"] .cv-result-page .cv-result-tier[class~="bg-[#93f72b]"] {
+  color: #142000;
+}
+:root[data-workspace-theme="light"] .cv-result-page .cv-result-takeaway {
+  border-color: #c4b0f5;
+}
+
+/* Dải "Đã hết lượt" trang phân tích CV: nút "Xem gói" lime chữ tối ở cả hai chế độ. */
+:root[data-workspace-theme="light"] .cv-quota-cta {
+  background-color: #93f72b;
+  color: #142000;
+}
+/* Nhãn "Mức phù hợp còn thấp": nền đỏ đặc, giữ chữ trắng ở chế độ sáng. */
+:root[data-workspace-theme="light"] .cv-result-page .cv-result-tier[class~="bg-[#dc2626]"] {
+  color: #fff;
+}
+
+/* Trang Phân tích CV: dòng mẹo lúc đang xử lý (màu tím nhạt của nền tối không đọc được trên nền sáng). */
+:root[data-workspace-theme="light"] .cv-loading-tip {
+  color: #4c1d95;
+  border-color: #c4b0f5;
+}
+:root[data-workspace-theme="light"] .cv-loading-track {
+  background-color: #e4dcf3;
+}

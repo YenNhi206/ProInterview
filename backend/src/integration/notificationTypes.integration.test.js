@@ -24,6 +24,7 @@ const NEW_TYPES = [
   "learning_path_paid",
   "learning_path_session_result",
   "learning_path_cancelled",
+  "learning_path_reminder",
   "application_submitted",
   "application_status_changed",
   "company_invite",

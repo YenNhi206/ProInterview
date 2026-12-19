@@ -12,7 +12,8 @@ export const getMentorshipRequest = id => call(`/${encodeURIComponent(id)}`);
 export const createMentorshipRequest = form => call("", "POST", form);
 export const sendMentorshipOffer = (id, payload) => call(`/${encodeURIComponent(id)}/offers`, "POST", payload);
 export const selectMentorshipOffer = (id, offerId) => call(`/${encodeURIComponent(id)}/offers/${encodeURIComponent(offerId)}/select`, "POST", {});
-export const withdrawMentorshipOffer = (id, offerId) => call(`/${encodeURIComponent(id)}/offers/${encodeURIComponent(offerId)}/withdraw`, "POST", {});
+/** payload: { reason: "schedule" | "expertise" | "edit" | "other", note? } (note bắt buộc khi reason = other) */
+export const withdrawMentorshipOffer = (id, offerId, payload) => call(`/${encodeURIComponent(id)}/offers/${encodeURIComponent(offerId)}/withdraw`, "POST", payload);
 export const closeMentorshipRequest = id => call(`/${encodeURIComponent(id)}/close`, "POST", {});
 /** LP-05: Mentor được chọn tạo buổi đánh giá 0đ. payload: { date: "DD/MM/YYYY", timeSlot: "HH:mm", durationMinutes?, note? } */
 export const acceptMentorshipAssessment = (id, payload) => call(`/${encodeURIComponent(id)}/accept-assessment`, "POST", payload);

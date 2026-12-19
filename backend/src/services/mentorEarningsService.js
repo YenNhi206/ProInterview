@@ -227,15 +227,13 @@ export async function tryCreditMentorForPaidEnrollment(enrollmentId) {
   return { ok: true, credited: net, gross };
 }
 
-async function hasOpenReportBlocking({ mentorId, targetType, targetId }) {
+/**
+ * Chỉ giữ tiền của đúng buổi hẹn / khóa học đang bị báo cáo. Báo cáo chung về mentor không chặn mọi khoản
+ * (trước đây một báo cáo bất kỳ đóng băng toàn bộ thu nhập); admin xử lý báo cáo đó ở trang Hỗ trợ.
+ */
+async function hasOpenReportBlocking({ targetType, targetId }) {
   const { Report } = await import("../models/Report.js");
-  const count = await Report.countDocuments({
-    status: { $in: ["pending", "reviewing"] },
-    $or: [
-      { targetType: "mentor", targetId: mentorId },
-      { targetType, targetId },
-    ],
-  });
+  const count = await Report.countDocuments({ status: { $in: ["pending", "reviewing"] }, targetType, targetId });
   return count > 0;
 }
 
@@ -355,7 +353,7 @@ export async function releaseEligibleEarnings(now = new Date()) {
       const releasable =
         (b.status === "completed" && b.paymentStatus === "paid") || (b.status === "cancelled" && b.cancelledBy === "user");
       if (!releasable) { heldCount++; continue; }
-      if (await hasOpenReportBlocking({ mentorId: b.mentorId, targetType: "booking", targetId: b._id })) {
+      if (await hasOpenReportBlocking({ targetType: "booking", targetId: b._id })) {
         heldCount++;
         continue;
       }
@@ -375,7 +373,7 @@ export async function releaseEligibleEarnings(now = new Date()) {
     for (const e of enrollments) {
       const course = await Course.findById(e.courseId).select("mentorId").lean();
       if (!course?.mentorId) continue;
-      if (await hasOpenReportBlocking({ mentorId: course.mentorId, targetType: "course", targetId: e.courseId })) {
+      if (await hasOpenReportBlocking({ targetType: "course", targetId: e.courseId })) {
         heldCount++;
         continue;
       }

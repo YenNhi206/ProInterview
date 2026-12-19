@@ -127,17 +127,11 @@ export function CoursePurchaseCard({
     "relative overflow-hidden group flex h-12 w-full items-center justify-center gap-2.5 rounded-2xl bg-[#93f72b] hover:bg-[#a8ff4e] text-sm font-black text-[#131f00] border border-[#7fd925] shadow-[0_4px_16px_rgba(147,247,43,0.35)] active:scale-[0.98] transition-all cursor-pointer";
 
   return (
-    <motion.div
-      whileHover={{ y: -3 }}
-      transition={{ duration: 0.3 }}
+    <div
       className="relative w-full overflow-hidden rounded-3xl border border-violet-500/30 bg-gradient-to-b from-[#1d1245]/95 via-[#130c2e]/95 to-[#0b061c]/98 [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:border-[#ddd3f5] backdrop-blur-2xl shadow-[0_25px_60px_-15px_rgba(128,55,244,0.35)] [html[data-workspace-theme=light]_&]:shadow-[0_10px_30px_-5px_rgba(128,55,244,0.08)] transition-all"
     >
-      {/* Top subtle ambient neon glow orb */}
-      <div className="pointer-events-none absolute -top-16 -right-16 size-48 rounded-full bg-gradient-to-br from-violet-500/30 to-fuchsia-500/20 blur-3xl [html[data-workspace-theme=light]_&]:hidden" />
-      <div className="pointer-events-none absolute top-0 left-0 right-0 h-[1.5px] bg-gradient-to-r from-transparent via-violet-400/60 to-transparent [html[data-workspace-theme=light]_&]:via-violet-300" />
-
       {/* Video / Thumbnail preview section */}
-      <div className="group/preview relative aspect-video w-full overflow-hidden bg-slate-950 [html[data-workspace-theme=light]_&]:bg-slate-100 cursor-pointer">
+      <div className="relative aspect-video w-full overflow-hidden bg-slate-950 [html[data-workspace-theme=light]_&]:bg-slate-100">
         {embed ? (
           <iframe
             title="Xem trước khóa học"
@@ -153,29 +147,17 @@ export function CoursePurchaseCard({
             playsInline
             preload="metadata"
             poster={course.thumbnail}
-            className="h-full w-full object-cover transition-transform duration-500 group-hover/preview:scale-105"
+            className="h-full w-full object-cover"
             src={directPreview}
           />
         ) : (
-          <>
-            <ImageWithFallback
-              src={course.thumbnail}
-              alt=""
-              className="h-full w-full object-cover transition-transform duration-500 group-hover/preview:scale-105"
-            />
-            {/* Glassmorphic Play Trigger Overlay */}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0b061c]/80 via-black/30 to-transparent [html[data-workspace-theme=light]_&]:from-black/50 [html[data-workspace-theme=light]_&]:via-black/20 flex flex-col items-center justify-center gap-2 transition-opacity group-hover/preview:from-[#0b061c]/60">
-              <div className="relative flex items-center justify-center">
-                <div className="absolute size-14 rounded-full bg-violet-500/30 animate-ping opacity-60" />
-                <div className="size-13 rounded-full bg-white/20 backdrop-blur-md border border-white/40 flex items-center justify-center shadow-[0_0_25px_rgba(168,85,247,0.6)] group-hover/preview:scale-110 transition-transform">
-                  <PlayCircle className="size-7 text-white fill-white/80" />
-                </div>
-              </div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-violet-200 [html[data-workspace-theme=light]_&]:text-white bg-black/40 [html[data-workspace-theme=light]_&]:bg-black/60 px-3 py-1 rounded-full border border-white/10 [html[data-workspace-theme=light]_&]:border-white/30 backdrop-blur-md">
-                Xem trước khóa học
-              </span>
-            </div>
-          </>
+          /* Không có video xem trước: chỉ hiện ảnh bìa. Trước đây phủ nút phát + "Xem trước khóa học"
+             nhưng bấm không làm gì; ở nền sáng lớp phủ còn bị luật chung tô trắng, che mất ảnh. */
+          <ImageWithFallback
+            src={course.thumbnail}
+            alt=""
+            className="h-full w-full object-cover"
+          />
         )}
       </div>
 
@@ -191,7 +173,7 @@ export function CoursePurchaseCard({
             </div>
           ) : (
             <div className="flex flex-wrap items-baseline gap-3">
-              <span className="text-3xl sm:text-[34px] font-black tracking-tight text-white [html[data-workspace-theme=light]_&]:text-[#8037f4] drop-shadow-[0_2px_12px_rgba(168,85,247,0.3)]">
+              <span className="text-3xl sm:text-[34px] font-black tracking-tight text-white [html[data-workspace-theme=light]_&]:text-[#8037f4]">
                 {formatCoursePrice(displayPrice)}
               </span>
               {perkDiscountAmount > 0 && (
@@ -207,13 +189,11 @@ export function CoursePurchaseCard({
         <div className="flex flex-col gap-2.5">
           {hasPaidEnrollment && !isReadOnlyMentorView ? (
             <motion.button
-              whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               type="button"
               onClick={onContinueLearn}
               className={ctaClassName}
             >
-              <div className="absolute inset-0 -translate-x-full group-hover:animate-[shimmer_1.5s_infinite] bg-gradient-to-r from-transparent via-white/20 to-transparent pointer-events-none" />
               <span className="inline-flex w-[185px] items-center justify-start gap-2.5">
                 <span className="flex size-5 shrink-0 items-center justify-center">
                   <PlayCircle className="size-4.5" />
@@ -237,13 +217,11 @@ export function CoursePurchaseCard({
             </button>
           ) : hasPendingPayment && canTakeStudentActions ? (
             <motion.button
-              whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               type="button"
               onClick={onContinuePayment}
               className={ctaClassName}
             >
-              <div className="absolute inset-0 -translate-x-full group-hover:animate-[shimmer_1.5s_infinite] bg-gradient-to-r from-transparent via-white/20 to-transparent pointer-events-none" />
               <span className="inline-flex w-[185px] items-center justify-start gap-2.5">
                 <span className="flex size-5 shrink-0 items-center justify-center">
                   <CreditCard className="size-4.5" strokeWidth={1.8} aria-hidden="true" />
@@ -253,14 +231,12 @@ export function CoursePurchaseCard({
             </motion.button>
           ) : (
             <motion.button
-              whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               type="button"
               onClick={canTakeStudentActions ? onEnroll : undefined}
               disabled={!canTakeStudentActions}
               className={`${ctaClassName} disabled:cursor-not-allowed disabled:opacity-50`}
             >
-              <div className="absolute inset-0 -translate-x-full group-hover:animate-[shimmer_1.5s_infinite] bg-gradient-to-r from-transparent via-white/20 to-transparent pointer-events-none" />
               <span className="inline-flex w-[185px] items-center justify-start gap-2.5">
                 <span className="flex size-5 shrink-0 items-center justify-center">
                   <GraduationCap className="size-4.5" strokeWidth={1.8} aria-hidden="true" />
@@ -308,43 +284,31 @@ export function CoursePurchaseCard({
 
         {/* Khóa học này bao gồm - Glowing Interactive Tiles */}
         <div className="rounded-2xl bg-white/[0.03] border border-white/10 [html[data-workspace-theme=light]_&]:bg-[#fcfbfe] [html[data-workspace-theme=light]_&]:border-[#ddd3f5] p-4.5 backdrop-blur-md">
-          <p className="mb-3.5 text-xs font-extrabold uppercase tracking-wider text-slate-300 [html[data-workspace-theme=light]_&]:text-[#5b5772] flex items-center justify-between">
-            <span>Khóa học này bao gồm</span>
-            <span className="size-1.5 rounded-full bg-[#8037f4] [html:not([data-workspace-theme=light])_&]:bg-violet-400 animate-pulse" />
-          </p>
+          <h3 className="mb-3.5 text-sm font-bold text-white [html[data-workspace-theme=light]_&]:text-[#1a1b23]">
+            Khóa học này bao gồm
+          </h3>
           <ul className="space-y-2.5">
             {includes.map((item) => {
               const Icon = item.icon;
               return (
-                <motion.li
+                <li
                   key={item.text}
-                  whileHover={{ x: 4 }}
-                  transition={{ duration: 0.15 }}
-                  className="flex items-center gap-3 text-sm text-slate-200 group/item cursor-default"
+                  className="flex items-center gap-3 text-sm text-slate-200"
                 >
                   <span className="flex size-7 shrink-0 items-center justify-center rounded-xl border border-violet-400/30 bg-violet-500/20 text-violet-200 [html[data-workspace-theme=light]_&]:border-violet-200 [html[data-workspace-theme=light]_&]:bg-violet-100 [html[data-workspace-theme=light]_&]:text-[#8037f4] shadow-sm transition-colors">
                     <Icon className="size-3.5 shrink-0" />
                   </span>
-                  <span className="min-w-0 leading-snug font-medium text-[13px] text-slate-300 [html[data-workspace-theme=light]_&]:text-[#4b4763] group-hover/item:text-white [html[data-workspace-theme=light]_&]:group-hover/item:text-[#1a1b23] transition-colors">
+                  <span className="min-w-0 leading-snug font-medium text-[13px] text-slate-300 [html[data-workspace-theme=light]_&]:text-[#4b4763]">
                     {item.text}
                   </span>
-                </motion.li>
+                </li>
               );
             })}
           </ul>
         </div>
 
-        {/* Micro Trust Guarantee footer */}
-        <div className="pt-2 border-t border-white/10 [html[data-workspace-theme=light]_&]:border-slate-100 flex items-center justify-around text-[11px] text-slate-400 [html[data-workspace-theme=light]_&]:text-[#6b6785]">
-          <span className="flex items-center gap-1">
-            <Check className="size-3 text-lime-600 [html:not([data-workspace-theme=light])_&]:text-emerald-400" /> Truy cập trọn đời
-          </span>
-          <span className="flex items-center gap-1">
-            <Check className="size-3 text-lime-600 [html:not([data-workspace-theme=light])_&]:text-emerald-400" /> Cấp chứng chỉ
-          </span>
-        </div>
       </div>
-    </motion.div>
+    </div>
   );
 }
 
@@ -451,6 +415,31 @@ export function CourseCurriculumAccordion({ modules, certificateEnabled, enrolle
   );
 }
 
+// Ảnh giảng viên trống hoặc lỗi thì hiện chữ cái đầu, không để trình duyệt in alt text đè lên khung ảnh.
+function MentorAvatar({ src, name }) {
+  const [failed, setFailed] = useState(false);
+  const initial = String(name || "?").trim().charAt(0).toUpperCase() || "?";
+  if (!src || failed) {
+    return (
+      <span
+        role="img"
+        aria-label={name || "Giảng viên"}
+        className="flex size-16 items-center justify-center rounded-2xl bg-[#8037f4] text-2xl font-black text-white ring-2 ring-violet-500/30"
+      >
+        {initial}
+      </span>
+    );
+  }
+  return (
+    <img
+      src={src}
+      alt={name}
+      onError={() => setFailed(true)}
+      className="size-16 rounded-2xl object-cover ring-2 ring-violet-500/30 shadow-md"
+    />
+  );
+}
+
 export function CourseInstructorBlock({ course, onViewMentor, canNavigate }) {
   return (
     <div
@@ -469,14 +458,14 @@ export function CourseInstructorBlock({ course, onViewMentor, canNavigate }) {
       }
       className={`group block w-full text-left rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-xl p-5 sm:p-6 shadow-2xl transition-all ${
         canNavigate
-          ? "cursor-pointer hover:border-violet-500/40 hover:bg-white/[0.06] hover:shadow-[0_15px_40px_rgba(128,55,244,0.15)] active:scale-[0.99]"
+          ? "cursor-pointer hover:border-violet-500/40 hover:bg-white/[0.06] hover:shadow-[0_15px_40px_rgba(128,55,244,0.15)]"
           : ""
       }`}
     >
       <div className="flex items-center justify-between gap-3 mb-4">
-        <span className="text-[11px] font-bold uppercase tracking-wider text-violet-400">
-          Giảng viên hướng dẫn
-        </span>
+        <h3 className="text-sm font-bold text-white [html[data-workspace-theme=light]_&]:text-[#1a1b23]">
+          Giảng viên
+        </h3>
         {canNavigate ? (
           <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/40 bg-violet-600/25 px-3.5 py-1 text-xs font-bold text-violet-200 shadow-sm transition-all group-hover:border-violet-400 group-hover:bg-violet-600/40 group-hover:text-white">
             <span>Xem hồ sơ</span>
@@ -487,11 +476,7 @@ export function CourseInstructorBlock({ course, onViewMentor, canNavigate }) {
 
       <div className="flex items-center gap-4">
         <div className="relative shrink-0">
-          <img
-            src={course.mentorAvatar}
-            alt={course.mentorName}
-            className="size-16 rounded-2xl object-cover ring-2 ring-violet-500/30 shadow-md transition-transform group-hover:scale-105"
-          />
+          <MentorAvatar src={course.mentorAvatar} name={course.mentorName} />
           <BadgeCheck className="absolute -bottom-1 -right-1 size-5 text-violet-400 bg-slate-900 rounded-full" />
         </div>
         <div className="min-w-0 flex-1">
@@ -556,7 +541,7 @@ export function CourseReviewsBlock({ course, enrolled, reviews, onReviewSubmitte
   };
 
   return (
-    <div className="pt-8 border-t border-white/10">
+    <div className="pt-2">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-white/10 pb-6 mb-6">
         <div>
           <h2 className="text-xl sm:text-2xl font-bold text-white">Đánh giá từ học viên</h2>
