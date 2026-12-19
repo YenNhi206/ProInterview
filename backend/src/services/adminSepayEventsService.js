@@ -7,6 +7,7 @@
  */
 import mongoose from "mongoose";
 import { normalizePiOrderRef } from "../utils/orderRef.js";
+import { paymentConfirmation } from "../utils/transferConfirmedVia.js";
 
 const escapeRegex = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -58,8 +59,8 @@ export async function listSepayEventsForPayment(paymentId) {
       providerRef: ref,
       amount: Math.round(Number(pay.amount) || 0),
       status: pay.status,
-      confirmedVia: pay.status === "success" ? (pr.confirmedByUserId ? "admin" : "sepay") : "",
-      forceNote: pr.confirmedByUserId ? pr.forceNote || "" : "",
+      confirmedVia: paymentConfirmation(pay).confirmedVia,
+      forceNote: paymentConfirmation(pay).note,
       confirmedAt: pr.confirmedAt || null,
     },
     events: events.map(serializeSepayEvent),

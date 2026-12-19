@@ -12,17 +12,14 @@
  */
 import mongoose from "mongoose";
 import { isTransferPaymentExpired, resolvePaymentExpiresAt } from "../utils/transferPaymentExpiry.js";
+import { confirmedViaOf, isSepayWebhookNote } from "../utils/transferConfirmedVia.js";
+
+export { confirmedViaOf };
 
 export const COURSE_TRANSFER_FILTERS = Object.freeze(["pending", "paid"]);
 const DEMO_REF = /^(ui-mentor-courses-demo|COMMISSION_SAMPLE)/i;
-const SEPAY_NOTE = /^SePay webhook/i;
-const PAID_LIMIT = 300;
 
-export function confirmedViaOf({ note, confirmedBy, force }) {
-  if (SEPAY_NOTE.test(String(note || ""))) return "sepay";
-  if (confirmedBy || force || String(note || "").trim()) return "admin";
-  return "";
-}
+const PAID_LIMIT = 300;
 
 function userOf(u) {
   return u && typeof u === "object" ? { id: String(u._id), name: u.name || "", email: u.email || "" } : null;
@@ -55,7 +52,7 @@ function singleRow(e, now) {
     submittedAt: e.transferSubmittedAt || null,
     paidAt: e.paidAt || e.transferConfirmedAt || null,
     confirmedVia: e.paymentStatus === "paid" ? confirmedViaOf({ note, confirmedBy: e.transferConfirmedBy, force: e.transferForceConfirm }) : "",
-    note: SEPAY_NOTE.test(note) ? "" : note,
+    note: isSepayWebhookNote(note) ? "" : note,
   };
 }
 
@@ -82,7 +79,7 @@ function cartRow(order, enrollments, now) {
     submittedAt: enrollments.map((e) => e.transferSubmittedAt).filter(Boolean).sort().at(-1) || null,
     paidAt: order.paidAt || null,
     confirmedVia: paid ? confirmedViaOf({ note, confirmedBy: order.confirmedBy }) : "",
-    note: SEPAY_NOTE.test(note) ? "" : note,
+    note: isSepayWebhookNote(note) ? "" : note,
   };
 }
 

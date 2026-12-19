@@ -7,6 +7,7 @@ import { adminApi } from "../../api/adminApi.js";
 import { tryApi } from "../../utils/shared/apiToast.js";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
 import { StatusPill } from "../../components/admin/AdminStatusPill.jsx";
+import { StatCard, copyText, paidViaLabel } from "../../components/admin/AdminTransferKit.jsx";
 import { SepayStatementButton, SepayStatementDialog, isPiOrderRef } from "../../components/admin/SepayStatementDialog.jsx";
 import { AdminFilterSelect, AdminListFilterBar } from "../../components/admin/AdminListFilters.jsx";
 import {
@@ -55,46 +56,13 @@ const KIND_FILTERS = [
   { id: "cart", label: "Giỏ hàng" },
 ];
 const MIN_NOTE = 3;
-const PAID_LABEL = { sepay: "SePay tự khớp", admin: "Admin xác nhận" };
 
 const fmtDateTime = (d) => (d ? new Date(d).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" }) : "");
-
-async function copyText(text) {
-  try {
-    await navigator.clipboard.writeText(text);
-    toast.success("Đã sao chép mã chuyển khoản.");
-  } catch {
-    toast.error("Không sao chép được.");
-  }
-}
-
-function StatCard({ label, value, hint, icon: Icon, tone, active, onClick }) {
-  return (
-    <button
-      type="button"
-      data-button-surface="none"
-      onClick={onClick}
-      aria-pressed={active}
-      className={`glass-card flex w-full items-start justify-between gap-2 rounded-2xl border bg-white/[0.03] p-5 text-left shadow-xl backdrop-blur-md transition-all hover:border-violet-500/40 ${
-        active ? `border-[#93f72b]/60 ring-1 ring-[#93f72b]/40 ${LIGHT}:border-[#8037f4] ${LIGHT}:ring-[#8037f4]/30` : "border-white/10"
-      }`}
-    >
-      <div className="min-w-0">
-        <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</p>
-        <p className={`text-xl font-extrabold tabular-nums tracking-tight ${TEXT_STRONG}`}>{value}</p>
-        <p className={`mt-1 text-xs ${TEXT_MUTED}`}>{hint}</p>
-      </div>
-      <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] ${tone}`}>
-        <Icon size={18} strokeWidth={2.2} aria-hidden />
-      </span>
-    </button>
-  );
-}
 
 function statusOf(row) {
   if (row.status === "paid") {
     return {
-      pill: { label: PAID_LABEL[row.confirmedVia] || "Đã thanh toán", icon: CheckCircle2, tone: TONE.ok },
+      pill: { label: paidViaLabel(row.confirmedVia), icon: CheckCircle2, tone: TONE.ok },
       sub: `Nhận ${fmtDateTime(row.paidAt)}${row.note ? ` · ${row.note}` : ""}`,
     };
   }

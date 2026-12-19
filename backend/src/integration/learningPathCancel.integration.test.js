@@ -224,7 +224,13 @@ describe("LP-15 — không hoàn trùng và kiểm tra quyền", () => {
     assert.ok(res.payments.length >= 1);
     assert.ok(res.payments.every((p) => ["refund_pending", "partial_refund", "refunded"].includes(p.status)));
     assert.ok(res.payments.every((p) => p.refundAmount > 0));
-    assert.equal(typeof res.stats.refundPendingCount, "number");
+    assert.equal(typeof res.stats.refund.count, "number");
+    // A-04: khoản chờ hoàn lên đầu; khoản đã thu rồi hoàn vẫn nằm ở tab Đã nhận và trong tổng đã nhận.
+    const firstDone = res.payments.findIndex((p) => p.status !== "refund_pending");
+    assert.ok(firstDone === -1 || res.payments.slice(firstDone).every((p) => p.status !== "refund_pending"));
+    const paid = await call(admin, "/api/admin/payments/learning-path-transfers?status=paid");
+    assert.ok(res.payments.every((r) => paid.payments.some((p) => p.paymentId === r.paymentId)));
+    assert.equal(paid.stats.paid.count, await models.Payment.countDocuments({ type: "learning_path", status: { $in: ["success", "refund_pending", "partial_refund", "refunded"] } }));
   });
 });
 

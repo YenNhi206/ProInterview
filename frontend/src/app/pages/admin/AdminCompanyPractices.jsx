@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { motion } from "motion/react";
 import { toast } from "sonner";
 import {
-  AlertTriangle, Ban, CheckCircle2, Clock, Copy, Hourglass, Presentation, RotateCcw, ShieldCheck, Undo2, Wallet,
+  AlertTriangle, Ban, CheckCircle2, Clock, Hourglass, Presentation, RotateCcw, ShieldCheck, Undo2, Wallet,
 } from "lucide-react";
 import { adminPracticeApi } from "../../api/companyPracticesApi.js";
 import { PRACTICE_STATUS, ROUND_OUTCOME, ROUND_STATUS } from "../../utils/practice/practiceView.js";
@@ -22,13 +22,9 @@ import {
   adminThCell,
 } from "../../components/admin/AdminPageShell.jsx";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "../../components/ui/dialog.jsx";
+  ActionDialog, LIME_TEXT, PersonCell, ROSE_TEXT, ROW_BORDER, ROW_BTN, RefCell, StatCard, TEXT_MUTED, TEXT_STRONG, TONE,
+  VIOLET_TEXT, fmtDateTime, paidViaLabel,
+} from "../../components/admin/AdminTransferKit.jsx";
 
 /**
  * CP-14 (A-06): Admin quản lý gói luyện công ty.
@@ -39,26 +35,7 @@ import {
  */
 
 const LIGHT = "[html[data-workspace-theme=light]_&]";
-const TEXT_STRONG = `text-white ${LIGHT}:text-slate-900`;
-const TEXT_MUTED = `text-slate-400 ${LIGHT}:text-slate-500`;
-const VIOLET_TEXT = `text-violet-300 ${LIGHT}:text-[#6d28d9]`;
-const LIME_TEXT = `text-[#93f72b] ${LIGHT}:text-[#3f6212]`;
-const ROSE_TEXT = `text-rose-400 ${LIGHT}:text-rose-600`;
-const INPUT = `mt-2 block w-full rounded-xl border border-white/10 bg-white/5 p-3 text-sm text-white outline-none focus:border-violet-500/50 ${LIGHT}:border-slate-300 ${LIGHT}:bg-white ${LIGHT}:text-slate-900`;
-const DIALOG = `border border-white/10 bg-[#0d061a] text-white shadow-2xl backdrop-blur-2xl sm:max-w-md ${LIGHT}:border-slate-200 ${LIGHT}:bg-white ${LIGHT}:text-slate-900`;
-const BOX = `rounded-xl border border-white/10 bg-white/[0.04] p-3 ${LIGHT}:border-slate-200 ${LIGHT}:bg-slate-50`;
-const BTN_LIME = "rounded-xl border border-[#7fd925] bg-[#93f72b] px-5 py-2 text-sm font-bold text-[#131f00] transition hover:bg-[#a8ff4e] disabled:opacity-50";
-const BTN_DANGER = "rounded-xl border border-rose-500 bg-rose-500 px-5 py-2 text-sm font-bold text-white transition hover:bg-rose-400 disabled:opacity-50";
-const BTN_GHOST = `rounded-xl border border-white/10 px-4 py-2 text-sm font-semibold ${TEXT_MUTED} transition hover:bg-white/5 disabled:opacity-50 ${LIGHT}:border-slate-300`;
-const ROW_BTN = "inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-bold";
 const CARD = `glass-card rounded-2xl border border-white/10 bg-white/[0.03] p-5 shadow-xl backdrop-blur-md ${LIGHT}:border-slate-200 ${LIGHT}:bg-white`;
-
-const TONE = {
-  wait: `border-violet-400/40 bg-violet-500/15 text-violet-200 ${LIGHT}:border-[#ddd3f5] ${LIGHT}:bg-[#efe9fc] ${LIGHT}:text-[#6d28d9]`,
-  ok: `border-[#93f72b]/40 bg-[#93f72b]/12 text-[#93f72b] ${LIGHT}:border-[#7fd925] ${LIGHT}:bg-[#93f72b]/25 ${LIGHT}:text-[#131f00]`,
-  muted: `border-white/15 bg-white/5 text-slate-400 ${LIGHT}:border-slate-300 ${LIGHT}:bg-slate-100 ${LIGHT}:text-slate-600`,
-  alert: `border-rose-400/40 bg-rose-500/10 text-rose-300 ${LIGHT}:border-rose-200 ${LIGHT}:bg-rose-50 ${LIGHT}:text-rose-600`,
-};
 const TRANSFER_TABS = ["pending", "expired", "paid", "refund"];
 const PRACTICE_STATUS_FILTERS = [
   { id: "all", label: "Mọi trạng thái" },
@@ -73,48 +50,15 @@ const FLAG_FILTERS = [
 ];
 const PRACTICE_TONE = { pending_payment: TONE.wait, active: TONE.ok, completed: TONE.muted, cancelled: TONE.muted };
 
-const fmtDateTime = (d) => (d ? new Date(d).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" }) : "");
 const practiceLabel = (s) => (PRACTICE_STATUS[s] || s || "").replace("huỷ", "hủy");
 const roundLabel = (s) => (ROUND_STATUS[s] || s || "").replace("huỷ", "hủy");
 /** Tên vòng do công ty đặt có thể đã mở đầu bằng "Vòng N": không lặp lại. */
 const roundTitle = (r) => (/^vòng\s*\d/i.test(r.name || "") ? r.name : `Vòng ${r.order}: ${r.name || ""}`);
 
-async function copyText(text) {
-  try {
-    await navigator.clipboard.writeText(text);
-    toast.success("Đã sao chép mã chuyển khoản.");
-  } catch {
-    toast.error("Không sao chép được.");
-  }
-}
-
-function StatCard({ label, value, hint, icon: Icon, tone, active, onClick }) {
-  return (
-    <button
-      type="button"
-      data-button-surface="none"
-      onClick={onClick}
-      aria-pressed={active}
-      className={`glass-card flex w-full items-start justify-between gap-2 min-w-0 rounded-2xl border bg-white/[0.03] p-4 text-left shadow-xl backdrop-blur-md transition-all hover:border-violet-500/40 ${
-        active ? `border-[#93f72b]/60 ring-1 ring-[#93f72b]/40 ${LIGHT}:border-[#8037f4] ${LIGHT}:ring-[#8037f4]/30` : "border-white/10"
-      }`}
-    >
-      <div className="min-w-0">
-        <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</p>
-        <p className={`whitespace-nowrap text-lg font-extrabold tabular-nums tracking-tight ${TEXT_STRONG}`}>{value}</p>
-        <p className={`mt-1 truncate text-xs ${TEXT_MUTED}`} title={hint}>{hint}</p>
-      </div>
-      <span className={`flex size-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.05] ${tone}`}>
-        <Icon size={15} strokeWidth={2.2} aria-hidden />
-      </span>
-    </button>
-  );
-}
-
 function transferStatusOf(row) {
   if (row.status === "paid") {
     return {
-      pill: { label: row.confirmedVia === "admin" ? "Admin xác nhận" : "SePay tự khớp", icon: CheckCircle2, tone: TONE.ok },
+      pill: { label: paidViaLabel(row.confirmedVia), icon: CheckCircle2, tone: TONE.ok },
       sub: `Nhận ${fmtDateTime(row.paidAt)}${row.forceNote ? ` · ${row.forceNote}` : ""}`,
     };
   }
@@ -136,68 +80,6 @@ function transferStatusOf(row) {
   return row.status === "submitted"
     ? { pill: { label: "Đã báo chuyển", icon: Clock, tone: TONE.wait }, sub: `Báo ${fmtDateTime(row.submittedAt)} · hạn ${fmtDateTime(row.paymentExpiresAt)}` }
     : { pill: { label: "Chờ tiền về", icon: Clock, tone: TONE.wait }, sub: `Hạn ${fmtDateTime(row.paymentExpiresAt)}` };
-}
-
-/**
- * Hộp thoại dùng chung. `field` (nếu có): { label, placeholder, minLength } — nút xác nhận chỉ bật khi đủ ký tự.
- * `onSubmit(value)` trả chuỗi lỗi để hiện trong hộp thoại, hoặc rỗng khi xong.
- */
-function ActionDialog({ action, onClose }) {
-  const [value, setValue] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  useEffect(() => {
-    setValue("");
-    setError("");
-  }, [action]);
-  const field = action?.field;
-  const ok = !field || value.trim().length >= (field.minLength ?? 0);
-
-  const submit = async () => {
-    setBusy(true);
-    setError("");
-    const err = await action.onSubmit(value.trim());
-    setBusy(false);
-    if (err) setError(err);
-  };
-
-  return (
-    <Dialog open={Boolean(action)} onOpenChange={(open) => !open && !busy && onClose()}>
-      <DialogContent className={DIALOG}>
-        <DialogHeader>
-          <DialogTitle className="text-lg font-extrabold">{action?.title}</DialogTitle>
-          {action?.description ? <DialogDescription className={`text-xs ${TEXT_MUTED}`}>{action.description}</DialogDescription> : null}
-        </DialogHeader>
-        {action?.details ? <div className={`${BOX} space-y-1 text-sm`}>{action.details}</div> : null}
-        {action?.warning ? (
-          <p className={`rounded-xl border border-violet-400/30 bg-violet-500/10 p-3 text-xs ${VIOLET_TEXT} ${LIGHT}:border-[#ddd3f5] ${LIGHT}:bg-[#efe9fc]`}>{action.warning}</p>
-        ) : null}
-        {field ? (
-          <label className={`block text-xs font-medium ${TEXT_MUTED}`}>
-            {field.label}
-            <textarea value={value} onChange={(e) => setValue(e.target.value)} rows={2} placeholder={field.placeholder} className={INPUT} />
-          </label>
-        ) : null}
-        {error ? <p className="text-xs font-semibold text-rose-400" role="alert">{error}</p> : null}
-        <DialogFooter className="gap-2 sm:gap-2">
-          <button type="button" data-button-surface="none" disabled={busy} onClick={onClose} className={BTN_GHOST}>Đóng</button>
-          <button type="button" data-button-surface="none" disabled={busy || !ok} onClick={() => void submit()} className={action?.danger ? BTN_DANGER : BTN_LIME}>
-            {busy ? "Đang xử lý…" : action?.confirmLabel}
-          </button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function PersonCell({ person }) {
-  if (!person) return <p className={`font-semibold ${TEXT_STRONG}`}>—</p>;
-  return (
-    <div className="min-w-0 max-w-[11rem]">
-      <Link to={`/admin/users/${person.id}`} className={`block truncate font-semibold hover:underline ${TEXT_STRONG}`}>{person.name || person.email}</Link>
-      <p className={`truncate text-xs ${TEXT_MUTED}`} title={person.email}>{person.email}</p>
-    </div>
-  );
 }
 
 function practiceDetails(row) {
@@ -453,7 +335,7 @@ export function AdminCompanyPractices() {
                   const st = transferStatusOf(row);
                   const refunded = Number(row.refundAmount) > 0;
                   return (
-                    <tr key={row.paymentId} className={`border-t border-white/5 ${LIGHT}:border-slate-100`}>
+                    <tr key={row.paymentId} className={ROW_BORDER}>
                       <td className={adminTdCell}><PersonCell person={row.candidate} /></td>
                       <td className={adminTdCell}>
                         <div className="min-w-0 max-w-[12rem]">
@@ -465,19 +347,7 @@ export function AdminCompanyPractices() {
                         </div>
                       </td>
                       <td className={adminTdCell}>
-                        {row.orderRef ? (
-                          <button
-                            type="button"
-                            data-button-surface="none"
-                            title="Sao chép mã"
-                            onClick={() => void copyText(row.orderRef)}
-                            className={`group inline-flex max-w-[11rem] items-center gap-1.5 font-mono text-xs font-semibold ${TEXT_STRONG} hover:underline`}
-                          >
-                            <span className="truncate">{row.orderRef}</span>
-                            <Copy size={12} className={`shrink-0 opacity-60 group-hover:opacity-100 ${VIOLET_TEXT}`} aria-hidden />
-                          </button>
-                        ) : "—"}
-                        {row.createdAt ? <p className={`mt-0.5 whitespace-nowrap text-xs ${TEXT_MUTED}`}>Tạo {fmtDateTime(row.createdAt)}</p> : null}
+                        <RefCell orderRef={row.orderRef} createdAt={row.createdAt} />
                       </td>
                       <td className={adminTdCell}>
                         <StatusPill icon={st.pill.icon} label={st.pill.label} toneClass={st.pill.tone} />

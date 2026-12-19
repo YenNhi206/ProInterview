@@ -146,7 +146,7 @@ export function SepayStatementDialog({ paymentId = "", orderRef = "", expectedAm
               {pay.confirmedVia ? (
                 <StatusPill
                   icon={pay.confirmedVia === "admin" ? ShieldCheck : CheckCircle2}
-                  label={pay.confirmedVia === "admin" ? "Admin xác nhận tay" : "SePay tự khớp"}
+                  label={pay.confirmedVia === "admin" ? "Admin xác nhận tay" : pay.confirmedVia === "sepay" ? "SePay tự khớp" : "Đã thanh toán"}
                   toneClass={TONE.ok}
                 />
               ) : null}

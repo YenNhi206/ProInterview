@@ -24,6 +24,7 @@ import { recordAdminTransferSuccess, recordTransferPending, recordTransferSubmit
 import { expireCompanyPracticeTransferIfNeeded } from "./transferPaymentExpiryService.js";
 import { candidatePracticeDTO, loadPracticeForCandidate } from "./companyPracticeService.js";
 import { notifyCompanyPractice } from "./companyPracticeNotify.js";
+import { paymentConfirmation } from "../utils/transferConfirmedVia.js";
 
 export const COMPANY_PRACTICE_PAYMENT_TYPE = "company_practice";
 const PAID_STATUSES = ["active", "completed"];
@@ -356,9 +357,10 @@ export async function listCompanyPracticeTransfersForAdmin({ status = "pending",
       paymentExpiresAt: p.paymentExpiresAt ?? null,
       submittedAt: pr.submittedAt ?? null,
       paidAt: p.paidAt ?? null,
-      confirmedVia: p.status === "success" ? (pr.confirmedByUserId ? "admin" : "sepay") : "",
+      /** `sepay` | `admin` | "" (`utils/transferConfirmedVia.js`); `forceNote` bỏ ghi chú tự sinh của webhook. */
+      confirmedVia: paymentConfirmation(p).confirmedVia,
       forceConfirm: Boolean(pr.forceConfirm),
-      forceNote: pr.forceNote || "",
+      forceNote: paymentConfirmation(p).note,
       candidate: user ? { id: String(user._id), name: user.name || "", email: user.email || "" } : null,
       company: company ? { id: String(company._id), name: company.name || "", slug: company.slug || "" } : null,
       practice: practice

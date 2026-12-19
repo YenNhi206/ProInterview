@@ -9,6 +9,7 @@
  */
 import mongoose from "mongoose";
 import { isTransferPaymentExpired, resolvePaymentExpiresAt } from "../utils/transferPaymentExpiry.js";
+import { paymentConfirmation } from "../utils/transferConfirmedVia.js";
 
 export const SUBSCRIPTION_TRANSFER_FILTERS = Object.freeze(["pending", "expired", "paid"]);
 const EXPIRED_WINDOW_DAYS = 7;
@@ -37,9 +38,9 @@ function serialize(p, now) {
     paymentExpiresAt: resolvePaymentExpiresAt(p),
     submittedAt: pr.submittedAt || null,
     paidAt: p.paidAt || null,
-    /** `sepay` khi webhook tự khớp, `admin` khi admin xác nhận tay. */
-    confirmedVia: p.status === "success" ? (pr.confirmedByUserId ? "admin" : "sepay") : "",
-    forceNote: p.status === "success" && pr.confirmedByUserId ? pr.forceNote || "" : "",
+    /** `sepay` khi webhook tự khớp, `admin` khi admin xác nhận tay (`utils/transferConfirmedVia.js`). */
+    confirmedVia: paymentConfirmation(p).confirmedVia,
+    forceNote: paymentConfirmation(p).note,
     user: u
       ? {
           id: String(u._id),
