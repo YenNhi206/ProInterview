@@ -7,6 +7,7 @@ import { CV_ACCEPT_ATTR, cvFileError, defaultCvTitle, formatFileSize, sortCvs } 
 import "../../../styles/mentorship-requests.css";
 import "../../../styles/cv-vault.css";
 import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
+import { CvHubTabs } from "../../components/cv/CvHubTabs.jsx";
 
 const date = (value) => (value ? new Date(value).toLocaleDateString("vi-VN") : "");
 
@@ -55,6 +56,7 @@ export function CvVault() {
 
   return (
     <div className="mr-page cv-vault">
+      <CvHubTabs active="vault" className="mb-5" />
       <header className="mr-heading">
         <div>
           <h1>Kho CV của tôi</h1>
