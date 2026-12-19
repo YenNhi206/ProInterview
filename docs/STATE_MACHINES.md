@@ -44,7 +44,7 @@ stateDiagram-v2
 | `pending → confirmed` (mentor) | `confirmMentorBooking` — chặn nếu chưa qua cổng thanh toán | `PATCH /api/bookings/:id/confirm` |
 | `confirmed ⇄ in_progress` | `startBookingMeeting` → `prepareBookingForMeetingEntry` | `PATCH /api/bookings/:id/start`, `/mentor/:id/start` |
 | `in_progress → completed` | `completeMentorBooking` | `PATCH /api/bookings/:id/complete` |
-| `confirmed → completed` (tự động) | `maybeAutoCompleteStaleBooking` — chỉ khi mentor đã check-in (`mentorCheckInAt`) và không có báo cáo no-show đang mở (`hasOpenNoShowDispute`), A-04 | — |
+| `confirmed / in_progress → completed` (tự động) | `maybeAutoCompleteStaleBooking` — chỉ khi đã trả tiền, mentor đã check-in (`mentorCheckInAt`), không có báo cáo no-show đang mở (`hasOpenNoShowDispute`), A-04, và đã qua giờ kết thúc **24 giờ** (`AUTO_COMPLETE_GRACE_MINUTES`, A-03); không áp dụng buổi lộ trình và buổi đánh giá 0đ. Chạy khi mở trang buổi và trong job stale sweep (`autoCompleteOverdueBooking`, thông báo mentor và học viên). Admin bác báo vắng thì chốt ngay (mốc 30 phút) | — |
 | `* → cancelled` (ứng viên) | `cancelMyBooking` + `applyUserCancellationLedger` | `DELETE /api/bookings/:id` |
 | `* → cancelled` (mentor) | `cancelMentorBooking` — đặt `mentorCancelResolution` = `late_cancel_refund` (< 24h) hoặc `awaiting_user` (≥ 24h) | `PATCH /api/bookings/mentor/:id/cancel` |
 | `pending`/`confirmed` → `cancelled` (admin khóa cố vấn) | `cancelBookingsOfSuspendedMentor` — chỉ buổi chưa bắt đầu; đã trả → `cancelledBy: "mentor"`, `mentorCancelResolution` = `mentor_suspended_refund`, `paymentStatus` = `refund_pending` (hoàn 100%); chưa trả → `failed`; buổi lộ trình / đánh giá 0đ đóng như mentor hủy. Bỏ qua buổi đang diễn ra và buổi đã báo chuyển khoản chưa xác nhận | `PATCH /api/admin/mentors/:id/status` (`isActive: false`)
@@ -56,7 +56,7 @@ stateDiagram-v2
 **Lưu ý:**
 - Ứng viên **không** tự đổi lịch: `rescheduleMyBooking` luôn trả 400 theo chính sách (hủy rồi đặt lại).
 - Giá trị `rescheduled` còn trong enum nhưng **không hàm nào ghi** — chỉ được đọc ở `dashboardStatsService`. Có thể dọn khi refactor.
-- Booking đã trả tiền nhưng quá giờ mà chưa kết thúc: job stale sweep **không đổi status**, chỉ gắn `staleFlaggedAt` để admin xử lý.
+- Booking đã trả tiền nhưng quá giờ mà chưa kết thúc: job stale sweep gắn `staleFlaggedAt` sau giờ kết thúc + 60 phút để admin xử lý; từ 24 giờ sau giờ kết thúc, buổi đủ điều kiện tự chốt ở dòng trên thì job đổi sang `completed` (A-03). Buổi mentor chưa check-in không bao giờ tự chốt.
 - Hai lựa chọn còn lại khi mentor hủy ≥ 24h: `change_mentor` → sinh `rebookCreditStatus=available`; `refund` → `paymentStatus=refund_pending`. Lựa chọn được chiếm bằng cập nhật có điều kiện `mentorCancelResolution: awaiting_user` (`claimMentorCancelChoice`), nên hai request song song chỉ một thắng (A-04). Credit đổi mentor cũng được chiếm có điều kiện (`available → consumed`) trước khi tạo booking mới, và chỉ dùng được khi booking nguồn còn `paymentStatus: paid`.
 - Ứng viên **không hủy được** booking đã trả tiền từ giờ bắt đầu trở đi (kể cả `in_progress`); mentor không tới thì dùng báo no-show (A-04).
 - Mentor check-in (`recordMentorMeetingCheckIn`) chỉ trong khung giờ vào phòng: 15 phút trước giờ bắt đầu → 60 phút sau giờ kết thúc. `completeMentorBooking` trả 409 khi đang có báo cáo no-show mở (A-04).

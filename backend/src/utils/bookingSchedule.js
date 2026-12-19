@@ -60,6 +60,12 @@ export function parseBookingEndMs(booking, { graceMinutesAfterEnd = 0 } = {}) {
   return start + dur + graceMinutesAfterEnd * 60 * 1000;
 }
 
+/**
+ * A-03: hệ thống tự chốt hoàn thành sau 24 giờ kể từ giờ kết thúc (job quét và lúc mở trang buổi), để học viên có
+ * một ngày báo cố vấn vắng trước khi tiền được ghi cho cố vấn. Tiền sau đó vẫn giữ `EARNINGS_HOLD_DAYS` ngày.
+ */
+export const AUTO_COMPLETE_GRACE_MINUTES = 24 * 60;
+
 /** Đã qua giờ kết thúc + grace → đủ điều kiện auto-complete nếu mentor chưa bấm kết thúc. */
 export function isBookingPastAutoCompleteGrace(booking, { graceMinutesAfterEnd = 30 } = {}) {
   const cutoff = parseBookingEndMs(booking, { graceMinutesAfterEnd });
