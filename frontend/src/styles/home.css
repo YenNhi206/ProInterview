@@ -699,9 +699,10 @@
   overflow: visible;
   pointer-events: none;
 }
+/* Nền tối: gạch chân tím để tách khỏi chữ lime; nền sáng giữ lime. */
 .home-hero-underline path {
   fill: none;
-  stroke: #93f72b;
+  stroke: #9b5cff;
   stroke-width: 4;
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
@@ -852,7 +853,9 @@
   overflow: visible;
   pointer-events: none;
 }
-.home-title-underline path { stroke: #93f72b; stroke-width: 3.5; }
+.home-title-underline path { stroke: #9b5cff; stroke-width: 3.5; }
+:root[data-workspace-theme="light"] .home-hero-underline path,
+:root[data-workspace-theme="light"] .home-title-underline path { stroke: #93f72b; }
 
 :root[data-workspace-theme="light"] .home-hero-spark path { stroke: #8037f4; }
 :root[data-workspace-theme="light"] .home-hero-arrow path { stroke: #8037f4; }
