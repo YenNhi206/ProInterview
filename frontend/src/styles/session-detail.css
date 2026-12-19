@@ -222,21 +222,15 @@
   .sd-hero .sd-countdown { width: 100%; }
 }
 
-/* Lời dặn mentor gửi trước buổi */
-.sd-card .sd-prep-note {
-  border-radius: 14px;
-  background: #93f72b;
-  color: #142000;
-  padding: 16px 18px;
-}
+/* Lời dặn mentor gửi trước buổi: chữ thường trên nền thẻ, không tô khối màu. */
 .sd-card .sd-prep-note .sd-prep-note-text {
   white-space: pre-wrap;
   font-size: 15px;
-  line-height: 1.6;
-  font-weight: 600;
-  color: #142000;
+  line-height: 1.7;
+  font-weight: 500;
+  color: #ffffff;
 }
-.sd-card .sd-prep-note .sd-muted { color: #2d4a00; }
+:root[data-workspace-theme="light"] .sd-card .sd-prep-note .sd-prep-note-text { color: #1e1b2e; }
 .sd-card .sd-card-subtitle {
   margin: 22px 0 12px;
   font-size: 13px;
@@ -244,6 +238,5 @@
   color: #a9a3c4;
 }
 :root[data-workspace-theme="light"] .sd-card .sd-card-subtitle { color: #5f5a75; }
-:root[data-workspace-theme="light"] .sd-card .sd-prep-note .sd-muted { color: #2d4a00; }
 .sd-doc .sd-doc-btn { font-size: 13px; font-weight: 800; color: #93f72b; flex-shrink: 0; cursor: pointer; background: none; }
 :root[data-workspace-theme="light"] .sd-doc .sd-doc-btn { color: #5b21b6; }
