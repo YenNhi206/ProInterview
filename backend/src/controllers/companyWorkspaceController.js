@@ -11,6 +11,7 @@ import { Application } from "../models/Application.js";
 import { assertSameCompany } from "../utils/assertSameCompany.js";
 import { isValidCompetencyKey } from "../services/competencyFramework.js";
 import { scheduleRubricReview } from "../services/rubricReviewService.js";
+import { notifyPlatformModerators } from "../services/moderatorNotifyService.js";
 import { isValidRoleCategory } from "../services/roleCategories.js";
 import { COMPANY_QUESTION_COUNT, generateCompanyQuestionDrafts } from "../services/companyQuestionGenService.js";
 
@@ -20,6 +21,19 @@ import { COMPANY_QUESTION_COUNT, generateCompanyQuestionDrafts } from "../servic
  * (CO-06) chỉ render lúc đó, nên các thao tác ở đây không xếp hàng render video.
  */
 const COMPANY_APPROVED_STATUS = "pending_platform_review";
+
+/** Báo Platform Moderator có câu hỏi doanh nghiệp mới chờ duyệt (gộp theo công ty khi chưa đọc). */
+function notifyQuestionsSubmitted(companyId, count) {
+  if (!count) return;
+  notifyPlatformModerators({
+    type: "moderation_company_question",
+    title: "Câu hỏi doanh nghiệp chờ duyệt",
+    body: `Doanh nghiệp vừa gửi ${count} câu hỏi phỏng vấn chờ bạn duyệt.`,
+    actionUrl: "/moderator/company-questions",
+    metadata: { companyId },
+    groupKey: `company:${companyId}`,
+  });
+}
 /** Trạng thái Company Moderator được bấm duyệt: câu nháp, hoặc câu đã từ chối muốn duyệt lại. */
 const COMPANY_APPROVABLE_STATUSES = ["draft", "rejected"];
 
@@ -406,6 +420,7 @@ export const CompanyWorkspaceController = {
 
     const skippedDuplicates = rows.length - created.length;
     const skipped = skippedDuplicates ? ` Bỏ qua ${skippedDuplicates} câu trùng với câu đã có.` : "";
+    if (finalStatus === COMPANY_APPROVED_STATUS) notifyQuestionsSubmitted(companyId, created.length);
     const waiting = finalStatus === COMPANY_APPROVED_STATUS ? ", chờ Platform Moderator duyệt" : " ở trạng thái nháp";
     return res.status(201).json({
       success: true,
@@ -522,6 +537,7 @@ export const CompanyWorkspaceController = {
     });
 
     await question.save();
+    notifyQuestionsSubmitted(question.orgId, 1);
     return res.json({ success: true, message: "Đã duyệt câu hỏi, chờ Platform Moderator duyệt.", question });
   },
 
@@ -621,6 +637,7 @@ export const CompanyWorkspaceController = {
         },
       }
     );
+    notifyQuestionsSubmitted(companyId, result.modifiedCount);
     return res.json({
       success: true,
       message: `Đã duyệt ${result.modifiedCount} câu hỏi, chờ Platform Moderator duyệt.`,
@@ -816,6 +833,14 @@ export const CompanyWorkspaceController = {
     await rubric.save();
     // CO-09: AI kiểm tra rubric cho Platform Moderator, chạy nền, không chặn gửi duyệt.
     scheduleRubricReview(rubric._id, req.userId);
+    notifyPlatformModerators({
+      type: "moderation_rubric",
+      title: "Rubric doanh nghiệp chờ duyệt",
+      body: `Rubric "${rubric.name || rubric.title || "mới"}" vừa được gửi duyệt.`,
+      actionUrl: "/moderator/rubrics",
+      metadata: { rubricId: rubric._id, companyId: rubric.companyId },
+      groupKey: `rubric:${rubric._id}`,
+    });
 
     return res.json({
       success: true,

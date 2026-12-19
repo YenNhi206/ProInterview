@@ -16,6 +16,7 @@ import { mergeInterviewAnswersForEval } from "../utils/mergeInterviewAnswers.js"
 import { withProbeAnswers } from "./interviewProbeService.js";
 import { isReviewedSession } from "../utils/sessionEvaluation.js";
 import { logger } from "../config/logger.js";
+import { notifyPlatformModerators } from "./moderatorNotifyService.js";
 import { Sentry, isSentryEnabled } from "../config/sentry.js";
 
 const BADGE_MAP = { excellent: "Xuất sắc", proficient: "Tốt", developing: "Cần cải thiện" };
@@ -173,6 +174,12 @@ export async function runDraftEvaluation(sessionId, { answers = [] } = {}) {
     session.feedbackGeneratedAt = now;
     await session.save();
     await upsertSessionReviewItem(session);
+    notifyPlatformModerators({
+      type: "moderation_session_review",
+      title: "Buổi phỏng vấn AI chờ chốt kết quả",
+      body: "Có buổi phỏng vấn AI mới đã chấm nháp, cần bạn xem và chốt kết quả cho ứng viên.",
+      actionUrl: "/moderator/session-reviews",
+    });
     logger.info("draft_evaluation_ok", {
       sessionId: String(sessionId),
       overallScore: session.aiDraftEvaluation.overallScore,

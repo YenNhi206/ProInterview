@@ -21,6 +21,7 @@ import { QuestionBank } from "../models/QuestionBank.js";
 import { deprecateQuestion, editQuestion } from "./questionBankService.js";
 import { deliverNotification } from "./notificationDeliveryService.js";
 import { logger } from "../config/logger.js";
+import { notifyPlatformModerators } from "./moderatorNotifyService.js";
 import { scheduleCompetencyRecompute } from "./competencyProfileService.js";
 
 /** Chụp câu hỏi / transcript / điểm AI của 1 câu tại thời điểm tạo item. */
@@ -53,7 +54,7 @@ export async function createItemForReport({ report, session }) {
   const type = AI_REPORT_ITEM_TYPE[report.targetType];
   if (!type) throw new Error(`createItemForReport chỉ nhận report AI, nhận targetType "${report.targetType}".`);
   const priority = report.reasonCode === "offensive" ? "high" : "normal";
-  return ModerationItem.create({
+  const created = await ModerationItem.create({
     type,
     priority,
     refs: {
@@ -64,6 +65,18 @@ export async function createItemForReport({ report, session }) {
       userId: report.reportedBy,
     },
     snapshot: buildSessionSnapshot(session, report.questionIndex),
+  });
+  notifyReportSubmitted("Ứng viên báo cáo kết quả phỏng vấn AI", priority);
+  return created;
+}
+
+/** Báo Platform Moderator có báo cáo mới trong hàng đợi kiểm định (gộp khi chưa đọc). */
+function notifyReportSubmitted(title, priority = "normal") {
+  notifyPlatformModerators({
+    type: "moderation_report",
+    title: priority === "high" ? `${title} (ưu tiên cao)` : title,
+    body: "Có báo cáo mới trong hàng đợi kiểm định, cần bạn xem xét.",
+    actionUrl: "/moderator/queue",
   });
 }
 

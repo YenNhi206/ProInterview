@@ -17,6 +17,11 @@ import {
   Briefcase,
   ShieldCheck,
   Flag,
+  HelpCircle,
+  BookOpen,
+  Bot,
+  ScrollText,
+  Presentation,
 } from "lucide-react";
 
 /**
@@ -84,6 +89,19 @@ const MODERATOR = {
   slice: "moderator",
   groups: [
     {
+      id: "review-work",
+      title: "Việc chờ duyệt",
+      subtitle: "Báo khi có việc mới; nhiều việc cùng loại gộp thành một thông báo cho tới khi bạn đọc",
+      icon: ClipboardCheck,
+      items: [
+        { id: "company_content_submitted", label: "Câu hỏi và rubric doanh nghiệp", description: "Khi doanh nghiệp gửi câu hỏi phỏng vấn hoặc rubric chờ bạn duyệt.", icon: HelpCircle },
+        { id: "session_review_pending", label: "Buổi phỏng vấn AI chờ chốt", description: "Khi AI chấm nháp xong một buổi phỏng vấn, cần bạn chốt kết quả cho ứng viên.", icon: Bot },
+        { id: "user_report_submitted", label: "Báo cáo từ người dùng", description: "Khi có báo cáo về kết quả phỏng vấn AI, phân tích CV hoặc tin tuyển dụng.", icon: Flag },
+        { id: "course_submitted", label: "Khóa học gửi duyệt", description: "Khi mentor gửi khóa học mới hoặc bản cập nhật khóa học.", icon: BookOpen },
+        { id: "interview_script_submitted", label: "Kịch bản phỏng vấn gửi duyệt", description: "Khi một Platform Moderator khác gửi kịch bản phỏng vấn chờ duyệt.", icon: ScrollText },
+      ],
+    },
+    {
       id: "ai-quality",
       title: "Kiểm định & Chất lượng AI",
       subtitle: "Việc cần Platform Moderator xem xét",
@@ -117,7 +135,18 @@ const COMPANY = {
         { id: "job_post_visibility", label: "Tin bị ẩn hoặc hiển thị lại", description: "Khi Platform Moderator ẩn tin do bị báo cáo, hoặc bỏ ẩn tin.", icon: EyeOff },
       ],
     },
+    {
+      id: "practice",
+      title: "Gói luyện phỏng vấn",
+      subtitle: "Ứng viên mua gói, thanh toán, xác nhận hoặc báo bận lịch vòng luyện, rút tiền",
+      icon: Presentation,
+      items: [
+        { id: "practice_activity", label: "Hoạt động gói luyện", description: "Ứng viên đăng ký, thanh toán, xác nhận lịch hoặc không tham gia được; vòng quá hạn chưa có kết quả; yêu cầu rút tiền.", icon: Presentation },
+      ],
+    },
   ],
+  /** Luôn gửi, không tắt được: hiển thị để người dùng biết. */
+  alwaysOn: "Kết quả Platform Moderator duyệt câu hỏi và rubric luôn được gửi.",
 };
 
 const ADMIN = {

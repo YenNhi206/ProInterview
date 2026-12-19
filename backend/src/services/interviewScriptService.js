@@ -7,6 +7,7 @@
 import { readFileSync } from "node:fs";
 import { InterviewScript, scriptStageErrors } from "../models/InterviewScript.js";
 import { isValidRoleCategory } from "./roleCategories.js";
+import { notifyPlatformModerators } from "./moderatorNotifyService.js";
 
 const DATA_DIR = new URL("../data/interview/fresher/", import.meta.url);
 
@@ -94,7 +95,7 @@ export async function updateDraft(id, { title, stages }, _userId) {
 }
 
 /** `draft` → `pending_review`, sau khi kiểm đủ cấu trúc. */
-export async function submitScript(id, _userId) {
+export async function submitScript(id, userId) {
   const current = await InterviewScript.findById(id).lean();
   if (!current) return NOT_FOUND;
   if (current.status !== "draft") return conflict("Chỉ gửi duyệt được kịch bản đang là bản nháp.");
@@ -105,6 +106,16 @@ export async function submitScript(id, _userId) {
     { $set: { status: "pending_review", submittedAt: new Date(), reviewNote: "" } },
     { returnDocument: "after" },
   ).lean();
+  if (script) {
+    notifyPlatformModerators({
+      type: "moderation_interview_script",
+      title: "Kịch bản phỏng vấn chờ duyệt",
+      body: `Kịch bản "${script.title || script.roleCategory}" (bản ${script.version}) vừa được gửi duyệt.`,
+      actionUrl: "/moderator/interview-scripts",
+      groupKey: `script:${script._id}`,
+      excludeUserId: userId,
+    });
+  }
   return script ? { ok: true, script } : conflict("Kịch bản vừa được người khác thay đổi.");
 }
 

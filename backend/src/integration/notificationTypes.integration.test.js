@@ -52,6 +52,13 @@ const NEW_TYPES = [
   "company_practice_payout",
   // IV-12: kết quả phỏng vấn AI đã được chuyên gia chốt
   "interview_feedback_ready",
+  // Việc mới chờ Platform Moderator (moderatorNotifyService)
+  "moderation_company_question",
+  "moderation_rubric",
+  "moderation_course",
+  "moderation_session_review",
+  "moderation_report",
+  "moderation_interview_script",
 ];
 
 const LEGACY_TYPES = [

@@ -16,6 +16,7 @@ import { ModerationItem, JOB_POST_REPORT_ITEM_TYPE } from "../models/ModerationI
 import { deliverNotification } from "./notificationDeliveryService.js";
 import { httpError } from "../utils/apiErrors.js";
 import { logger } from "../config/logger.js";
+import { notifyPlatformModerators } from "./moderatorNotifyService.js";
 import { findPublicJob } from "./publicJobsService.js";
 
 const OPEN_ITEM_STATUSES = ["open", "in_review"];
@@ -86,6 +87,13 @@ export async function createJobPostReport(userId, body = {}) {
     await Report.deleteOne({ _id: report._id }).catch(() => {});
     throw error;
   }
+  notifyPlatformModerators({
+    type: "moderation_report",
+    title: item.priority === "high" ? "Tin tuyển dụng bị báo cáo (ưu tiên cao)" : "Tin tuyển dụng bị báo cáo",
+    body: `Tin "${job.title}" vừa bị người dùng báo cáo, cần bạn xem xét.`,
+    actionUrl: "/moderator/job-reports",
+    metadata: { jobPostId: job._id, companyId: job.companyId },
+  });
   return { reportId: String(report._id), moderationItemId: String(item._id) };
 }
 

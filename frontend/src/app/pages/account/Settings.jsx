@@ -211,6 +211,12 @@ function NotificationsTab({ config, push, toggle, saving, userEmail }) {
       <div className="space-y-6">
         {restCards}
 
+        {config.alwaysOn && (
+          <p className="px-1 text-xs leading-snug text-slate-300/80 [html[data-workspace-theme=light]_&]:text-[#5b5772]">
+            {config.alwaysOn}
+          </p>
+        )}
+
         {/* Sync & Channels Card */}
         <div className="p-4 sm:p-5 rounded-3xl border border-white/10 bg-[#18113c]/85 backdrop-blur-2xl flex items-center justify-between gap-4 shadow-lg">
           <div className="flex items-center gap-3.5 min-w-0">
