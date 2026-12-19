@@ -2227,12 +2227,12 @@
  /* CV Demo Result Stack in Light Mode */
  :root[data-workspace-theme="light"] .cv-hub-demo-stack .liquid-glass-strong {
    background: #ffffff !important;
-   border: 1px solid #ddd3f5 !important;
+   border: 1.5px solid #b9a3f3 !important;
    color: #1a1b23 !important;
-   box-shadow: 0 4px 20px -2px rgba(128, 55, 244, 0.06), 0 1px 3px rgba(0, 0, 0, 0.03) !important;
+   box-shadow: 0 10px 24px -12px rgba(76, 29, 149, 0.35), 0 2px 4px rgba(76, 29, 149, 0.08) !important;
  }
 
- :root[data-workspace-theme="light"] .cv-hub-demo-stack>div:not(.liquid-glass-strong) {
+ :root[data-workspace-theme="light"] .cv-hub-demo-stack>div:not(.liquid-glass-strong, .cv-hub-match) {
    background: transparent !important;
    border: none !important;
    box-shadow: none !important;
@@ -2242,7 +2242,7 @@
    color: #1a1b23 !important;
  }
 
- :root[data-workspace-theme="light"] .cv-hub-demo-stack p {
+ :root[data-workspace-theme="light"] .cv-hub-demo-stack p:not(.cv-hub-match p) {
    color: #5b5772 !important;
  }
 
@@ -2980,4 +2980,43 @@
 :root[data-workspace-theme="light"] header.sticky .notification-trigger .notification-trigger-count,
 :root[data-workspace-theme="light"] .notification-trigger .notification-trigger-count.notification-trigger-count {
   color: #ffffff !important;
+}
+
+/* Trang kết quả phân tích CV (`CVAnalysisResultContent`, `.cv-result-page`): chữ viết thẳng mã màu nhạt cho nền tối. */
+:root[data-workspace-theme="light"] .cv-result-page :is([class*="text-[#eee8f7]"]) {
+  color: var(--mw-text);
+}
+:root[data-workspace-theme="light"] .cv-result-page :is([class*="text-[#d1c8df]"], [class*="text-[#c6bbd7]"], [class*="text-[#bfb5cf]"], [class*="text-[#d1c5e0]"], [class*="text-[#b4a7c9]"]) {
+  color: var(--mw-muted);
+}
+:root[data-workspace-theme="light"] .cv-result-page :is([class*="text-[#cdb8f1]"], [class*="text-[#c5aff0]"], [class*="text-[#c8a5ff]"]) {
+  color: #6d28d9;
+}
+:root[data-workspace-theme="light"] .cv-result-page [class*="text-[#ff8a8a]"] {
+  color: #dc2626;
+}
+:root[data-workspace-theme="light"] .cv-result-page .cv-result-tier[class~="bg-[#93f72b]"] {
+  color: #142000;
+}
+:root[data-workspace-theme="light"] .cv-result-page .cv-result-takeaway {
+  border-color: #c4b0f5;
+}
+
+/* Dải "Đã hết lượt" trang phân tích CV: nút "Xem gói" lime chữ tối ở cả hai chế độ. */
+:root[data-workspace-theme="light"] .cv-quota-cta {
+  background-color: #93f72b;
+  color: #142000;
+}
+/* Nhãn "Mức phù hợp còn thấp": nền đỏ đặc, giữ chữ trắng ở chế độ sáng. */
+:root[data-workspace-theme="light"] .cv-result-page .cv-result-tier[class~="bg-[#dc2626]"] {
+  color: #fff;
+}
+
+/* Trang Phân tích CV: dòng mẹo lúc đang xử lý (màu tím nhạt của nền tối không đọc được trên nền sáng). */
+:root[data-workspace-theme="light"] .cv-loading-tip {
+  color: #4c1d95;
+  border-color: #c4b0f5;
+}
+:root[data-workspace-theme="light"] .cv-loading-track {
+  background-color: #e4dcf3;
 }

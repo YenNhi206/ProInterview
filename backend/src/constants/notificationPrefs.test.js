@@ -18,7 +18,7 @@ describe("notificationPrefs theo role", () => {
       "job_post_visibility",
     ]);
     assert.deepEqual(publicNotificationPrefsForRole("admin", {}), {
-      admin: { mentor_application_submitted: true, payout_requested: true, booking_stale: true },
+      admin: { mentor_application_submitted: true, payout_requested: true, booking_stale: true, mentor_report_submitted: true },
     });
   });
 

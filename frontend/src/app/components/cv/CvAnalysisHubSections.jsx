@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { FileText, Briefcase } from "lucide-react";
+import { FileText, Briefcase, Check } from "lucide-react";
+import { CountUp } from "../home/landing/CountUp";
 import {
   CvAnalysisScoreBreakdown,
   CV_HUB_DEMO_SCORE_ROWS,
@@ -47,6 +48,62 @@ const HUB_STYLES = `
       transform-origin: top left;
     }
   }
+  .cv-hub-mark { position: relative; display: inline-block; }
+  .cv-hub-underline {
+    position: absolute; left: -1%; bottom: -0.2em; width: 102%; height: 0.26em;
+    overflow: visible; pointer-events: none;
+  }
+  .cv-hub-underline path {
+    fill: none; stroke: #93f72b; stroke-width: 4; stroke-linecap: round; vector-effect: non-scaling-stroke;
+  }
+
+  /* Kết quả mẫu tự "chạy": số đếm lên, thanh khớp lấp từng nấc, chip bật ra, vòng điểm vẽ, thanh tiêu chí dài dần. */
+  /* Khung kết quả mẫu: màu đặc, không nhạt (chỉ trong trang này, trang kết quả thật giữ nguyên). */
+  :root[data-workspace-theme="light"] .cv-hub-page .cv-hub-card { box-shadow: 0 10px 28px -14px rgba(76, 29, 149, 0.35); }
+  .cv-hub-page .cv-hub-match { background: #8037f4 !important; border: 0 !important; }
+  :root .cv-hub-page .cv-hub-match .cv-hub-pct { color: #93f72b !important; }
+  :root .cv-hub-page .cv-hub-match :is(.cv-hub-on-purple, p) { color: #ffffff !important; }
+  .cv-hub-page .cvsb-track { height: 0.6rem; }
+  :root[data-workspace-theme="light"] .cv-hub-page .cvsb-track { background: #e7defb; }
+  .cv-hub-page .cvsb-bar-fill[data-status="good"] { background: #93f72b !important; }
+  :root[data-workspace-theme="light"] .cv-hub-page .cvsb-bar-fill[data-status="good"] { background: #65c21a !important; }
+  .cv-hub-page .cvsb-bar-fill[data-status="ok"] { background: #8037f4 !important; }
+  .cv-hub-page .cvsb-bar-fill[data-status="warn"] { background: #fbbf24 !important; }
+  .cv-hub-page .cvsb-badge { border: 0 !important; }
+  .cv-hub-page .cvsb-badge[data-status="good"] { background: #93f72b !important; color: #142000 !important; }
+  .cv-hub-page .cvsb-badge[data-status="ok"] { background: #8037f4 !important; color: #fff !important; }
+  .cv-hub-page .cvsb-badge[data-status="warn"] { background: #fbbf24 !important; color: #1f1400 !important; }
+  .cv-hub-page .cvsb-ring-fill { stroke: #8037f4; }
+  :root[data-workspace-theme="light"] .cv-hub-page .cvsb-ring-track { stroke: #e7defb; }
+  /* Nền tối: thanh điểm và vòng điểm tím sáng cho đủ tương phản (~5:1); thẻ tím và nhãn điểm giữ #8037f4. */
+  :root:not([data-workspace-theme="light"]) .cv-hub-page .cvsb-bar-fill[data-status="ok"] { background: #a66ff8 !important; }
+  :root:not([data-workspace-theme="light"]) .cv-hub-page .cvsb-ring-fill { stroke: #a66ff8; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .cv-hub-underline { clip-path: inset(-50% 100% -50% 0); animation: cvHubReveal 0.75s cubic-bezier(0.65, 0, 0.35, 1) 0.55s forwards; }
+    .cv-hub-seg { animation: cvHubSeg 0.3s cubic-bezier(0.16, 1, 0.3, 1) backwards; animation-delay: calc(0.4s + var(--i) * 0.09s); }
+    .cv-hub-chip { animation: cvHubPop 0.45s cubic-bezier(0.34, 1.4, 0.64, 1) backwards; animation-delay: calc(0.95s + var(--i) * 0.08s); }
+    .cv-hub-page .cvsb-ring-fill {
+      stroke-dashoffset: calc(var(--cvsb-dash) * 1px);
+      animation: cvHubRing 1.1s cubic-bezier(0.65, 0, 0.35, 1) 1.3s forwards;
+    }
+    .cv-hub-page .cvsb-bar-fill {
+      transform-origin: left;
+      animation: cvHubBar 0.8s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+      animation-delay: calc(1.45s + var(--i, 0) * 0.12s);
+    }
+    .cv-hub-mascot { animation: cvHubFloat 4.5s ease-in-out 1.2s infinite; }
+    .cv-hub-sparkle { animation: cvHubTwinkle 2.4s ease-in-out infinite; }
+    .cv-hub-sparkle + .cv-hub-sparkle { animation-delay: 1.1s; }
+  }
+  @keyframes cvHubReveal { to { clip-path: inset(-50% 0 -50% 0); } }
+  @keyframes cvHubSeg { from { opacity: 0; transform: scaleX(0.2); } to { opacity: 1; transform: none; } }
+  @keyframes cvHubPop { from { opacity: 0; transform: translateY(6px) scale(0.8); } to { opacity: 1; transform: none; } }
+  @keyframes cvHubRing { to { stroke-dashoffset: 0; } }
+  @keyframes cvHubBar { from { transform: scaleX(0); } to { transform: none; } }
+  @keyframes cvHubFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  @keyframes cvHubTwinkle { 0%, 100% { opacity: 1; transform: rotate(45deg) scale(1); } 50% { opacity: 0.35; transform: rotate(45deg) scale(0.7); } }
+
   @media (prefers-reduced-motion: reduce) {
     .cv-hub-enter { animation: none; opacity: 1; transform: none; }
     .cv-hub-cta { transition: none; }
@@ -58,9 +115,21 @@ const HUB_STYLES = `
 function MascotSparkle({ className }) {
   return (
     <span
-      className={`pointer-events-none absolute block h-2.5 w-2.5 rotate-45 rounded-[3px] bg-[#FACC15] shadow-sm ${className}`}
+      className={`cv-hub-sparkle pointer-events-none absolute block h-2.5 w-2.5 rotate-45 rounded-[3px] bg-[#FACC15] shadow-sm ${className}`}
       aria-hidden
     />
+  );
+}
+
+/** Gạch chân vẽ tay lime, cùng kiểu trang chủ. */
+function HandUnderline({ children }) {
+  return (
+    <span className="cv-hub-mark">
+      {children}
+      <svg className="cv-hub-underline" viewBox="0 0 200 18" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path d="M3 12C48 6.5 110 4.5 197 9" />
+      </svg>
+    </span>
   );
 }
 
@@ -187,7 +256,7 @@ export function CvAnalysisHubHero({ onJd, onField, onBestFit, navShellAligned = 
                 {/* Desktop */}
                 <span className="hidden flex-col gap-1 lg:flex">
                   <span className={`block text-pretty ${CUSTOMER_PAGE_TITLE_ACCENT}`}>
-                    {CV_HUB_HERO_COPY.titleAccent}
+                    <HandUnderline>{CV_HUB_HERO_COPY.titleAccent}</HandUnderline>
                   </span>
                   <span className={`block ${CUSTOMER_PAGE_TITLE_BASE} lg:whitespace-nowrap`}>
                     {CV_HUB_HERO_COPY.titleRest}
@@ -196,7 +265,7 @@ export function CvAnalysisHubHero({ onJd, onField, onBestFit, navShellAligned = 
 
                 {/* Mobile */}
                 <span className="block lg:hidden">
-                  <span className={`block ${CUSTOMER_PAGE_TITLE_ACCENT}`}>Làm sao để CV ấn tượng</span>
+                  <span className={`block ${CUSTOMER_PAGE_TITLE_ACCENT}`}><HandUnderline>Làm sao để CV ấn tượng</HandUnderline></span>
                   <span className={`mt-0.5 block ${CUSTOMER_PAGE_TITLE_BASE} sm:whitespace-nowrap`}>trong mắt nhà tuyển dụng?</span>
                 </span>
               </h1>
@@ -241,73 +310,73 @@ export function CvAnalysisHubHero({ onJd, onField, onBestFit, navShellAligned = 
             {/* Demo KQ: banner + 2 ô + bảng — căn trái trong cột */}
             <div className="cv-hub-demo-stack -mt-0.5 flex w-full min-w-0 max-w-full flex-col gap-2 sm:gap-2.5 lg:mt-0 lg:gap-2.5 lg:pt-0">
               <div
-                className="liquid-glass-strong w-full shrink-0 overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#35205e_0%,#452976_55%,#5b3891_100%)] [html[data-workspace-theme=light]_&]:!bg-white [html[data-workspace-theme=light]_&]:border [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:shadow-sm"
+                className="cv-hub-card cv-hub-match w-full shrink-0 overflow-hidden rounded-2xl bg-[#8037f4]"
               >
-                <div className="relative px-3.5 py-3 text-white [html[data-workspace-theme=light]_&]:text-[#1a1b23] sm:px-4 sm:py-3.5 lg:px-4 lg:py-3.5">
-                  <div
-                    className="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/10 blur-2xl [html[data-workspace-theme=light]_&]:hidden"
-                    aria-hidden
-                  />
-                  <p className="relative mb-1 text-[11px] font-medium text-indigo-100/90 [html[data-workspace-theme=light]_&]:text-[#5b5772] sm:text-xs">
+                <div className="relative px-3.5 py-3 text-white sm:px-4 sm:py-3.5 lg:px-4 lg:py-3.5">
+                  <p className="relative mb-1 text-[11px] font-semibold text-white sm:text-xs">
                     Mức độ phù hợp CV
                   </p>
                   <div className="relative flex flex-wrap items-end gap-2.5">
-                    <span className="font-headline text-[1.65rem] text-[#c7f36b] [html[data-workspace-theme=light]_&]:text-[#8037f4] font-extrabold leading-none tracking-tight sm:text-[1.85rem]">
-                      {percent}%
+                    <span className="cv-hub-pct font-headline text-[1.65rem] text-[#93f72b] font-extrabold leading-none tracking-tight sm:text-[1.85rem]">
+                      <CountUp value={percent} suffix="%" duration={1.3} delay={0.35} />
                     </span>
                     <div className="mb-0.5 flex flex-col gap-1">
-                      <span className="text-[11px] text-indigo-200/90 [html[data-workspace-theme=light]_&]:text-[#6b6785] sm:text-xs">keyword match</span>
+                      <span className="cv-hub-on-purple text-[11px] font-semibold text-white/90 sm:text-xs">khớp từ khóa</span>
                       <div className="flex gap-0.5">
                         {Array.from({ length: 10 }).map((_, i) => (
                           <div
                             key={i}
-                            className={`h-1.5 w-3.5 rounded-full sm:w-4 ${
+                            style={{ "--i": i }}
+                            className={`cv-hub-seg h-1.5 w-3.5 rounded-full sm:w-4 ${
                               i < Math.round(percent / 10)
-                                ? "bg-white/90 [html[data-workspace-theme=light]_&]:bg-[#8037f4]"
-                                : "bg-white/22 [html[data-workspace-theme=light]_&]:bg-violet-100"
+                                ? "bg-[#93f72b]"
+                                : "bg-white/25"
                             }`}
                           />
                         ))}
                       </div>
                     </div>
                   </div>
-                  <p className="relative mt-1.5 line-clamp-2 text-[11px] leading-snug text-indigo-50/95 [html[data-workspace-theme=light]_&]:text-[#23252f] sm:text-xs">
+                  <p className="relative mt-1.5 line-clamp-2 text-[11px] font-medium leading-snug text-white sm:text-xs">
                     {summary}
                   </p>
                 </div>
               </div>
 
               <div className="relative z-10 grid w-full shrink-0 grid-cols-10 gap-1.5 sm:gap-2">
-                <div className="liquid-glass-strong col-span-6 rounded-2xl border-0 !bg-[#201938]/95 [html[data-workspace-theme=light]_&]:!bg-white [html[data-workspace-theme=light]_&]:border [html[data-workspace-theme=light]_&]:border-[#ddd3f5] p-2.5 shadow-sm backdrop-blur-sm sm:p-3">
+                <div className="liquid-glass-strong col-span-6 rounded-2xl border-0 !bg-[#201938]/95 [html[data-workspace-theme=light]_&]:!bg-white [html[data-workspace-theme=light]_&]:border [html[data-workspace-theme=light]_&]:border-[#cbb8f5] cv-hub-card p-2.5 shadow-sm backdrop-blur-sm sm:p-3">
                   <div className="mb-1 flex items-center gap-1.5">
-                    <div className="flex h-6 w-6 items-center justify-center rounded-md bg-[#93f72b]/15 [html[data-workspace-theme=light]_&]:bg-lime-100 sm:h-7 sm:w-7">
-                      <FileText className="h-3.5 w-3.5 text-[#c7f36b] [html[data-workspace-theme=light]_&]:text-lime-700 sm:h-4 sm:w-4" />
+                    <div className="flex h-6 w-6 items-center justify-center rounded-md bg-[#93f72b] sm:h-7 sm:w-7">
+                      <FileText className="h-3.5 w-3.5 text-[#142000] sm:h-4 sm:w-4" />
                     </div>
                     <h3 className="text-[11px] font-semibold text-white [html[data-workspace-theme=light]_&]:text-[#1a1b23] sm:text-xs">Từ khóa khớp</h3>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    {matched.map((kw) => (
+                    {matched.map((kw, i) => (
                       <span
                         key={kw}
-                        className="rounded-md border border-[#93f72b]/30 bg-[#93f72b]/10 [html[data-workspace-theme=light]_&]:bg-lime-50 [html[data-workspace-theme=light]_&]:border-lime-300 [html[data-workspace-theme=light]_&]:text-lime-800 px-2 py-0.5 text-[10px] font-semibold text-[#c7f36b] sm:text-[11px]"
+                        style={{ "--i": i }}
+                        className="cv-hub-chip inline-flex items-center gap-1 rounded-md bg-[#93f72b] px-2 py-0.5 text-[10px] font-bold text-[#142000] sm:text-[11px]"
                       >
-                        {kw} ✓
+                        {kw}
+                        <Check className="cv-hub-chip-check h-3 w-3" strokeWidth={3} aria-hidden />
                       </span>
                     ))}
                   </div>
                 </div>
-                <div className="liquid-glass-strong col-span-4 rounded-2xl border-0 !bg-[#201938]/95 [html[data-workspace-theme=light]_&]:!bg-white [html[data-workspace-theme=light]_&]:border [html[data-workspace-theme=light]_&]:border-[#ddd3f5] p-2.5 shadow-sm backdrop-blur-sm sm:p-3">
+                <div className="liquid-glass-strong col-span-4 rounded-2xl border-0 !bg-[#201938]/95 [html[data-workspace-theme=light]_&]:!bg-white [html[data-workspace-theme=light]_&]:border [html[data-workspace-theme=light]_&]:border-[#cbb8f5] cv-hub-card p-2.5 shadow-sm backdrop-blur-sm sm:p-3">
                   <div className="mb-1 flex items-center gap-1.5">
-                    <div className="flex h-6 w-6 items-center justify-center rounded-md bg-violet-300/15 [html[data-workspace-theme=light]_&]:bg-violet-100 sm:h-7 sm:w-7">
-                      <Briefcase className="h-3.5 w-3.5 text-violet-200 [html[data-workspace-theme=light]_&]:text-[#8037f4] sm:h-4 sm:w-4" />
+                    <div className="flex h-6 w-6 items-center justify-center rounded-md bg-[#fbbf24] sm:h-7 sm:w-7">
+                      <Briefcase className="h-3.5 w-3.5 text-[#1f1400] sm:h-4 sm:w-4" />
                     </div>
                     <h3 className="text-[11px] font-semibold text-white [html[data-workspace-theme=light]_&]:text-[#1a1b23] sm:text-xs">Cần bổ sung</h3>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    {missing.map((kw) => (
+                    {missing.map((kw, i) => (
                       <span
                         key={kw}
-                        className="rounded-md border border-violet-300/30 bg-violet-300/10 [html[data-workspace-theme=light]_&]:bg-violet-50 [html[data-workspace-theme=light]_&]:border-violet-200 [html[data-workspace-theme=light]_&]:text-[#6d28d9] px-2 py-0.5 text-[10px] font-semibold text-violet-200 sm:text-[11px]"
+                        style={{ "--i": i + matched.length }}
+                        className="cv-hub-chip rounded-md bg-[#fbbf24] px-2 py-0.5 text-[10px] font-bold text-[#1f1400] sm:text-[11px]"
                       >
                         {kw}
                       </span>
@@ -327,7 +396,7 @@ export function CvAnalysisHubHero({ onJd, onField, onBestFit, navShellAligned = 
                   <img
                     src="/mascot-cv-hub-pose1.png?v=1"
                     alt=""
-                    className="block h-auto w-full max-w-full object-contain object-bottom drop-shadow-[0_20px_50px_rgba(99,14,212,0.18)]"
+                    className="cv-hub-mascot block h-auto w-full max-w-full object-contain object-bottom drop-shadow-[0_20px_50px_rgba(99,14,212,0.18)]"
                   />
                 </div>
                 <CvAnalysisScoreBreakdown
@@ -336,7 +405,7 @@ export function CvAnalysisHubHero({ onJd, onField, onBestFit, navShellAligned = 
                   compact
                   hubPreview
                   showHeader={false}
-                  className="relative z-10 w-full min-w-0 overflow-hidden !rounded-2xl liquid-glass-strong !border-0 !bg-[#201938]/95 [html[data-workspace-theme=light]_&]:!bg-white [html[data-workspace-theme=light]_&]:border [html[data-workspace-theme=light]_&]:border-[#ddd3f5] p-0 shadow-sm backdrop-blur-sm"
+                  className="relative z-10 w-full min-w-0 overflow-hidden !rounded-2xl liquid-glass-strong border-0 !bg-[#201938]/95 [html[data-workspace-theme=light]_&]:!bg-white [html[data-workspace-theme=light]_&]:border [html[data-workspace-theme=light]_&]:border-[#cbb8f5] cv-hub-card p-0 shadow-sm backdrop-blur-sm"
                 />
               </div>
 
@@ -347,7 +416,7 @@ export function CvAnalysisHubHero({ onJd, onField, onBestFit, navShellAligned = 
                   compact
                   hubPreview
                   showHeader={false}
-                  className="w-full !rounded-2xl liquid-glass-strong !border-0 !bg-[#201938]/95 [html[data-workspace-theme=light]_&]:!bg-white [html[data-workspace-theme=light]_&]:border [html[data-workspace-theme=light]_&]:border-[#ddd3f5] shadow-sm backdrop-blur-sm"
+                  className="w-full !rounded-2xl liquid-glass-strong border-0 !bg-[#201938]/95 [html[data-workspace-theme=light]_&]:!bg-white [html[data-workspace-theme=light]_&]:border [html[data-workspace-theme=light]_&]:border-[#cbb8f5] cv-hub-card shadow-sm backdrop-blur-sm"
                 />
               </div>
             </div>

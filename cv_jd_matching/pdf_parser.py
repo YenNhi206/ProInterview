@@ -14,11 +14,22 @@ _OCR_SYSTEM = (
 )
 
 
+# Ký hiệu đầu dòng hay gặp trong CV (cả glyph riêng của font Symbol/Wingdings trong Word) → "-",
+# để `suggester.extract_bullets_from_text` nhận ra bullet sau khi lọc ký tự lạ.
+_BULLET_GLYPHS = re.compile(r"[•●▪◦‣▸►➢➤■□◆◇♦✓✔\uf0a7\uf0b7\uf076\uf0d8\uf0fc]")
+
+
 def clean_text(text: str) -> str:
-    """Loại bỏ ký tự rác, chuẩn hoá khoảng trắng."""
-    text = re.sub(r'\s+', ' ', text)          # nhiều space → 1
-    text = re.sub(r'[^\x20-\x7E\nÀ-ỹ]', '', text)  # giữ ASCII + tiếng Việt
-    text = re.sub(r'\n{3,}', '\n\n', text)    # nhiều dòng trống → 2
+    """Loại bỏ ký tự rác, chuẩn hoá khoảng trắng. Giữ xuống dòng: tách bullet dựa vào từng dòng."""
+    text = _BULLET_GLYPHS.sub("-", text)
+    text = re.sub(r"(?m)^[^\S\n]*·", "-", text)    # "·" chỉ là bullet khi đứng đầu dòng
+    text = re.sub(r"[–—]", "-", text)
+    text = re.sub(r"[^\S\n]+", " ", text)          # mọi khoảng trắng (cả \xa0) → 1 space, trừ \n
+    text = re.sub(r"[^\x20-\x7E\nÀ-ỹ]", "", text)  # giữ ASCII + tiếng Việt
+    text = re.sub(r" {2,}", " ", text)
+    text = re.sub(r" *\n *", "\n", text)
+    text = re.sub(r"(?m)^-\n(?=\S)", "- ", text)   # ký hiệu bullet tách riêng một dòng
+    text = re.sub(r"\n{3,}", "\n\n", text)         # nhiều dòng trống → 2
     return text.strip()
 
 

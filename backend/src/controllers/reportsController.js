@@ -14,5 +14,11 @@ export class ReportsController {
       next(e);
     }
   }
-}
 
+  /** GET /api/reports/mentor-eligibility/:mentorId — FE ẩn nút "Báo cáo mentor" khi người xem không có quan hệ với mentor. */
+  static async mentorEligibility(req, res) {
+    const result = await reportsService.mentorReportEligibility(req.userId, req.params.mentorId);
+    if (!result.ok) return res.status(result.status).json({ success: false, error: result.error });
+    res.json({ success: true, eligibility: { canReport: result.canReport, reason: result.reason } });
+  }
+}

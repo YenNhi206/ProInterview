@@ -35,8 +35,13 @@ export const COMPANY_NOTIFICATION_PREF_KEYS = [
   "job_post_visibility",
 ];
 
-/** Admin: hồ sơ mentor chờ duyệt, yêu cầu rút tiền, buổi hẹn đã trả tiền quá giờ chưa có kết quả. */
-export const ADMIN_NOTIFICATION_PREF_KEYS = ["mentor_application_submitted", "payout_requested", "booking_stale"];
+/** Admin: hồ sơ mentor chờ duyệt, yêu cầu rút tiền, buổi hẹn đã trả tiền quá giờ chưa có kết quả, báo cáo mentor mới. */
+export const ADMIN_NOTIFICATION_PREF_KEYS = [
+  "mentor_application_submitted",
+  "payout_requested",
+  "booking_stale",
+  "mentor_report_submitted",
+];
 
 /** role → { slice: tên nhánh trong notificationPrefs, keys, payloadKey: field trong payload deliverNotification } */
 const ROLE_PREF_CONFIG = {

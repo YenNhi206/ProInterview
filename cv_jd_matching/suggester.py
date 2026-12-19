@@ -13,6 +13,7 @@ fallback về Ollama local nếu không có key.
 from __future__ import annotations
 import json
 import re
+from concurrent.futures import ThreadPoolExecutor
 from typing import Optional
 
 from llm_client import call_llm, extract_json
@@ -90,6 +91,39 @@ Trả lời CHỈ với cấu trúc JSON (tất cả văn bản bằng tiếng V
 }}"""
 
 
+# Chỉ viết lại bullet mô tả công việc; dòng ở Học vấn, Kỹ năng, Giải thưởng… không phải câu STAR.
+_REWRITE_SECTIONS = {"Experience", "Projects"}
+_MAX_REWRITE_BULLETS = 20
+# Một lần gọi viết lại nhiều bullet thì model hay bỏ trường "rewritten" ở các mục sau → chia nhóm nhỏ.
+_BULLETS_PER_CALL = 6
+
+
+def _rewrite_chunk(chunk, missing_skills, scores, jd_text, model):
+    prompt = _build_bullet_prompt(chunk, missing_skills, scores, jd_text)
+    raw    = call_llm(_SYSTEM_PROMPT, prompt, max_tokens=4096, temperature=0.3,
+                      ollama_model=model)
+    result = extract_json(raw, fallback={"rewritten_bullets": []})
+
+    by_id = {b.get("id"): b for b in chunk}
+    items = []
+    for b in result.get("rewritten_bullets", []) or []:
+        if not isinstance(b, dict):
+            continue
+        rewritten = str(b.get("rewritten") or "").strip()
+        if not rewritten:
+            continue  # thiếu câu viết lại thì gợi ý vô dụng
+        src = by_id.get(b.get("id"))
+        if src:
+            b["original"] = src["original"]  # giữ đúng câu gốc để trang sửa CV khớp bullet
+        b["rewritten"] = rewritten
+        b.setdefault("keywords_added", [])
+        b.setdefault("changes_made",   [])
+        b.setdefault("confidence",     "medium")
+        b.setdefault("star_check",     {"situation": False, "action": True, "result": False})
+        items.append(b)
+    return items
+
+
 def rewrite_bullets(
     bullets: list[dict],
     missing_skills: list[str],
@@ -97,22 +131,16 @@ def rewrite_bullets(
     jd_text: str,
     model: Optional[str] = None,
 ) -> dict:
-    """Rewrite toàn bộ bullets trong 1 LLM call. Returns {"rewritten_bullets": [...]}"""
-    if not bullets:
+    """Viết lại bullet Kinh nghiệm/Dự án, mỗi lần gọi LLM tối đa _BULLETS_PER_CALL bullet (chạy song song).
+    Returns {"rewritten_bullets": [...]}"""
+    targets = [b for b in bullets if b.get("section", "Experience") in _REWRITE_SECTIONS][:_MAX_REWRITE_BULLETS]
+    if not targets:
         return {"rewritten_bullets": []}
 
-    prompt = _build_bullet_prompt(bullets, missing_skills, scores, jd_text)
-    raw    = call_llm(_SYSTEM_PROMPT, prompt, max_tokens=4096, temperature=0.3,
-                      ollama_model=model)
-    result = extract_json(raw, fallback={"rewritten_bullets": []})
-
-    for b in result.get("rewritten_bullets", []):
-        b.setdefault("keywords_added", [])
-        b.setdefault("changes_made",   [])
-        b.setdefault("confidence",     "medium")
-        b.setdefault("star_check",     {"situation": False, "action": True, "result": False})
-
-    return result
+    chunks = [targets[i:i + _BULLETS_PER_CALL] for i in range(0, len(targets), _BULLETS_PER_CALL)]
+    with ThreadPoolExecutor(max_workers=min(len(chunks), 4)) as pool:
+        parts = list(pool.map(lambda c: _rewrite_chunk(c, missing_skills, scores, jd_text, model), chunks))
+    return {"rewritten_bullets": [b for part in parts for b in part]}
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -338,8 +366,26 @@ def extract_bullets_from_text(cv_text: str) -> list[dict]:
     """
     bullets = []
     current_section = "Experience"
+    prev_was_bullet = False
 
     section_keywords = {
+        "kinh nghiệm": "Experience",
+        "dự án":       "Projects",
+        "học vấn":     "Education",
+        "giáo dục":    "Education",
+        "kỹ năng":     "Skills",
+        "chứng chỉ":   "Certifications",
+        "giải thưởng": "Awards",
+        "thành tích":  "Awards",
+        "danh hiệu":   "Awards",
+        "hoạt động":   "Activities",
+        "sở thích":    "Interests",
+        "mục tiêu":    "Summary",
+        "tóm tắt":     "Summary",
+        "giới thiệu":  "Summary",
+        "award":       "Awards",
+        "interest":    "Interests",
+        "activit":     "Activities",
         "experience": "Experience",
         "work":       "Experience",
         "employment": "Experience",
@@ -355,8 +401,9 @@ def extract_bullets_from_text(cv_text: str) -> list[dict]:
         line_stripped = line.strip()
 
         lower = line_stripped.lower()
+        is_header = len(line_stripped) < 40 and not line_stripped.startswith(("•", "-", "–", "▪", "*", "◦"))
         for kw, section in section_keywords.items():
-            if kw in lower and len(line_stripped) < 40:
+            if is_header and kw in lower:
                 current_section = section
                 break
 
@@ -365,9 +412,20 @@ def extract_bullets_from_text(cv_text: str) -> list[dict]:
             or (len(line_stripped) > 20 and line.startswith("  ") and line_stripped[0].isupper())
         )
 
+        if not line_stripped:
+            continue  # dòng trống giữa hai khối chữ PDF: không cắt mạch nối bullet bên dưới
+
+        # Dòng bị ngắt giữa chừng của bullet trước (PDF xuống dòng theo bề ngang trang): nối vào bullet đó.
+        if (not is_bullet and bullets and prev_was_bullet
+                and (line_stripped[0].islower() or line_stripped[0] in "(,;&")):
+            bullets[-1]["original"] = f'{bullets[-1]["original"]} {line_stripped}'
+            continue
+        prev_was_bullet = False
+
         if is_bullet and len(line_stripped) > 15:
             text = re.sub(r'^[•\-–▪\*◦]\s*', '', line_stripped)
             if text:
+                prev_was_bullet = True
                 bullets.append({
                     "id":             f"b{str(i).zfill(3)}",
                     "original":       text,
