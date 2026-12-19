@@ -431,7 +431,7 @@ export async function reconcileMentorClearingBalances() {
     const actual = Math.round(Number(m.finance?.clearingBalance) || 0);
     const want = expected.get(String(m._id)) || 0;
     if (actual !== want) {
-      mismatches.push({ mentorId: String(m._id), name: m.name || "", actual, expected: want, diff: actual - want });
+      mismatches.push({ ownerType: "mentor", mentorId: String(m._id), name: m.name || "", actual, expected: want, diff: actual - want });
     }
   }
 
@@ -444,10 +444,60 @@ export async function reconcileMentorClearingBalances() {
   const payoutMentors = await Mentor.find({ $or: [{ "finance.pendingBalance": { $ne: 0 } }, { _id: { $in: pendingSums.map((row) => row._id) } }] }).select("name finance.pendingBalance").lean();
   const payoutMismatches = payoutMentors.flatMap((m) => {
     const actual = Number(m.finance?.pendingBalance || 0), expected = pendingExpected.get(String(m._id)) || 0;
-    return actual === expected ? [] : [{ mentorId: String(m._id), name: m.name, actual, expected, diff: actual - expected }];
+    return actual === expected ? [] : [{ ownerType: "mentor", mentorId: String(m._id), name: m.name, actual, expected, diff: actual - expected }];
   });
+  const company = await reconcileCompanyBalances();
   const alerts = await collectClearanceAlerts();
-  return { ok: true, checked: mentors.length, mismatches, payoutMismatches, alerts };
+  return {
+    ok: true,
+    checked: mentors.length,
+    checkedCompanies: company.checked,
+    mismatches: [...mismatches, ...company.mismatches],
+    payoutMismatches: [...payoutMismatches, ...company.payoutMismatches],
+    alerts,
+  };
+}
+
+/**
+ * CP-09a: ví công ty (gói luyện) cùng quy tắc với ví mentor:
+ * `clearingBalance` = tổng `earningsNetAmount` các vòng đã ghi có chưa giải phóng;
+ * `pendingBalance` = tổng yêu cầu rút của công ty chưa xong.
+ */
+async function reconcileCompanyBalances() {
+  const Company = mongoose.model("Company");
+  const Round = mongoose.model("CompanyPracticeRound");
+  const [clearingSums, pendingSums] = await Promise.all([
+    Round.aggregate([
+      { $match: { companyEarningsCreditedAt: { $ne: null }, earningsClearedAt: { $in: [null, undefined] } } },
+      { $group: { _id: "$companyId", total: { $sum: { $ifNull: ["$earningsNetAmount", 0] } } } },
+    ]),
+    PayoutRequest.aggregate([
+      { $match: { status: { $in: ["pending", "approved", "processing"] }, companyId: { $ne: null } } },
+      { $group: { _id: "$companyId", total: { $sum: "$amount" } } },
+    ]),
+  ]);
+  const clearingWant = new Map(clearingSums.filter((r) => r._id).map((r) => [String(r._id), Math.round(Number(r.total) || 0)]));
+  const pendingWant = new Map(pendingSums.filter((r) => r._id).map((r) => [String(r._id), Math.round(Number(r.total) || 0)]));
+  const companies = await Company.find({
+    $or: [
+      { "finance.clearingBalance": { $ne: 0 } },
+      { "finance.pendingBalance": { $ne: 0 } },
+      { _id: { $in: [...clearingWant.keys(), ...pendingWant.keys()] } },
+    ],
+  })
+    .select("name finance.clearingBalance finance.pendingBalance")
+    .lean();
+  const mismatches = [];
+  const payoutMismatches = [];
+  for (const c of companies) {
+    const id = String(c._id);
+    const row = (actual, expected) => ({ ownerType: "company", companyId: id, name: c.name || "", actual, expected, diff: actual - expected });
+    const clearing = Math.round(Number(c.finance?.clearingBalance) || 0);
+    if (clearing !== (clearingWant.get(id) || 0)) mismatches.push(row(clearing, clearingWant.get(id) || 0));
+    const pending = Math.round(Number(c.finance?.pendingBalance) || 0);
+    if (pending !== (pendingWant.get(id) || 0)) payoutMismatches.push(row(pending, pendingWant.get(id) || 0));
+  }
+  return { checked: companies.length, mismatches, payoutMismatches };
 }
 
 /** Ngưỡng nhắc admin giải ngân cho mentor bị tạm ngưng còn số dư khả dụng. */
@@ -464,9 +514,10 @@ async function collectClearanceAlerts() {
   const staleAt = new Date(Date.now() - SUSPENDED_WITH_BALANCE_DAYS * 24 * 60 * 60 * 1000);
   const Payment = mongoose.model("Payment");
 
-  const [failedBookings, failedEnrollments, heldPayments, suspendedWithBalance] = await Promise.all([
+  const [failedBookings, failedEnrollments, failedRounds, heldPayments, suspendedWithBalance] = await Promise.all([
     Booking.countDocuments({ earningsClearFailedAt: { $lte: dayAgo } }),
     Enrollment.countDocuments({ earningsClearFailedAt: { $lte: dayAgo } }),
+    mongoose.model("CompanyPracticeRound").countDocuments({ earningsClearFailedAt: { $lte: dayAgo }, earningsClearedAt: { $in: [null, undefined] } }),
     Payment.countDocuments({ status: "held_inactive_account" }),
     Mentor.find({ status: "suspended", "finance.availableBalance": { $gt: 0 }, updatedAt: { $lte: staleAt } })
       .select("name finance.availableBalance")
@@ -475,7 +526,7 @@ async function collectClearanceAlerts() {
   ]);
 
   return {
-    staleFailedClearances: failedBookings + failedEnrollments,
+    staleFailedClearances: failedBookings + failedEnrollments + failedRounds,
     heldPayments,
     suspendedMentorsWithBalance: suspendedWithBalance.map((m) => ({
       mentorId: String(m._id),

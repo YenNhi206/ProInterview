@@ -107,7 +107,7 @@ stateDiagram-v2
 |:-------|:-----|
 | `pending → held_inactive_account` | `services/heldPaymentService.js`; webhook log ghi `SepayWebhookEvent.status = held_inactive_account` |
 | `pending → cancelled` | `mentorshipRequestsService.closeRequest` (lộ trình, ứng viên đóng yêu cầu trước khi báo chuyển khoản), `jobs/bookingStaleSweepJob.js`, `services/cartService.js` (`expireCartOrder`), `transferPaymentExpiryService.expireLearningPathTransferIfNeeded` (LP-10, gọi khi checkout, poll `transfer-status`, xem lịch sử thanh toán) |
-| `cancelled → success` (`learning_path` LP-11, `company_practice` CP-06) | Admin xác nhận ngoại lệ (`force` + lý do) giao dịch đã hết hạn (`failureReason: payment_timeout`) khi tiền đến muộn mà lộ trình / gói vẫn `pending_payment` (`confirmLearningPathTransfer`, `confirmCompanyPracticeTransfer`) |
+| `cancelled → success` (`learning_path` LP-11, `company_practice` CP-06, `subscription` A-04) | Admin xác nhận ngoại lệ (`force` + lý do) giao dịch đã hết hạn (`failureReason: payment_timeout`) khi tiền đến muộn mà lộ trình / gói vẫn `pending_payment` (`confirmLearningPathTransfer`, `confirmCompanyPracticeTransfer`, `confirmSubscriptionTransferByAdmin`) |
 | `cancelled → pending` (`learning_path`, `company_practice`) | `POST /api/learning-paths/:id/checkout`, `POST /api/company-practices/:id/checkout` mở lại bản ghi với mã `PI…` mới (unique `{provider, type, referenceId}` không cho tạo bản ghi thứ hai) |
 | Idempotent | `SepayWebhookEvent.sepayId` unique, `upsertSepayLog` upsert theo `sepayId`. Webhook gửi lại khi bản ghi đã `processed` / `held_inactive_account` (hoặc `received` không phải giỏ hàng) → trả 200 `idempotent: true`, **không ghi gì**; bản ghi `unmatched` / `failed` được xử lý lại từ đầu (xem mục 24) |
 
@@ -304,11 +304,12 @@ stateDiagram-v2
     pending --> approved : Admin duyệt
     pending --> rejected : Admin từ chối (lý do)
     approved --> paid : Admin xác nhận đã chuyển<br/>[transferRef ≥ 3 ký tự]
+    approved --> rejected : Admin từ chối khi chưa chi<br/>(chuyển khoản lỗi, tài khoản sai)
     rejected --> [*]
     paid --> [*]
 ```
 
-Số dư mentor đi theo chiều: buổi/khóa đã thanh toán → `finance.clearingBalance` → job `earningsClearanceJob` khi tới `earningsClearAt` và không có Report mở → `finance.availableBalance` (guard `clearingBalance >= net`, `mentorEarningsService.js`). Tạo payout: `availableBalance → pendingBalance`; `rejected` trả lại `availableBalance`; `paid` trừ hẳn `pendingBalance` (`payoutService.js`). `processing` có trong enum nhưng `payoutService` chỉ dùng `approve / reject / paid`.
+Số dư mentor đi theo chiều: buổi/khóa đã thanh toán → `finance.clearingBalance` → job `earningsClearanceJob` khi tới `earningsClearAt` và không có Report mở → `finance.availableBalance` (guard `clearingBalance >= net`, `mentorEarningsService.js`). Tạo payout: `availableBalance → pendingBalance`; `rejected` trả lại `availableBalance`; `paid` trừ hẳn `pendingBalance` (`payoutService.js`). `paid` từ chối mã giao dịch đã dùng cho khoản rút khác (409). Mỗi lần duyệt / chi / từ chối báo cố vấn (`payout_update`) hoặc công ty. `processing` có trong enum nhưng `payoutService` chỉ dùng `approve / reject / paid`.
 
 **Học viên hủy muộn (A-04):** khi `cancelMyBooking` giữ lại tiền (`cancelRetainedAmountVnd > 0`, hủy < 24h), `tryCreditMentorForLateCancel` ghi có mentor phần `floor(giữ lại × net / totalAmount)` (cùng tỷ lệ phí nền tảng với buổi thường) vào `clearingBalance`, snapshot `earningsNetAmount`, `earningsClearAt = cancelledAt + 7 ngày`; idempotent qua `mentorEarningsCreditedAt`. Job giải ngân nhận cả booking `cancelled` + `cancelledBy: user` + `paymentStatus ∈ {paid, refund_pending, partial_refund}`. Booking lộ trình, mentor hủy, hủy ≥ 24h: không ghi có.
 

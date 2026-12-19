@@ -10,7 +10,7 @@ import { extractOrderPart } from "../utils/orderRef.js";
 import { runInTransaction } from "../helpers/dbHelper.js";
 import { planKeyFromSubscriptionMeta } from "../utils/planKeys.js";
 import { normalizeBillingCycle, resolveSubscriptionAmount } from "../constants/planCatalog.js";
-import { newPaymentExpiresAt } from "../utils/transferPaymentExpiry.js";
+import { isTransferPaymentExpired, newPaymentExpiresAt } from "../utils/transferPaymentExpiry.js";
 import { applyPurchasedPlan } from "../utils/planGuard.js";
 import {
   expireSubscriptionTransferIfNeeded,
@@ -631,56 +631,6 @@ export async function submitSubscriptionTransfer(userId, { paymentId, reference 
   return { ok: true };
 }
 
-/** Admin — danh sách CK gói Pro/Elite chờ đối soát. */
-export async function listPendingSubscriptionTransfers() {
-  if (!isMongoReady()) return { ok: false, status: 503, error: MONGO_ERR };
-  const rows = await Payment.find({
-    type: "subscription",
-    provider: "transfer",
-    status: "pending",
-  })
-    .populate("userId", "name email plan")
-    .sort({ createdAt: -1 })
-    .limit(200)
-    .lean();
-  const paidAgg = await Payment.aggregate([
-    { $match: { type: "subscription", provider: "transfer", status: "success" } },
-    { $group: { _id: null, count: { $sum: 1 }, totalAmount: { $sum: "$amount" } } },
-  ]);
-  const paidStats = paidAgg[0] || { count: 0, totalAmount: 0 };
-
-  return {
-    ok: true,
-    payments: rows.map((p) => {
-      const pr =
-        p.providerResponse && typeof p.providerResponse === "object" ? p.providerResponse : {};
-      const u = p.userId && typeof p.userId === "object" ? p.userId : null;
-      return {
-        id: String(p._id),
-        amount: p.amount,
-        providerRef: p.providerRef || "",
-        plan: pr.plan === "elite_pro" ? "elite_pro" : "starter_pro",
-        status: p.status,
-        createdAt: p.createdAt,
-        transferSubmittedAt: pr.submittedAt || null,
-        paymentRef: pr.paymentRef || "",
-        user: u
-          ? {
-              id: String(u._id),
-              name: u.name || "",
-              email: u.email || "",
-              plan: u.plan || "free",
-            }
-          : null,
-      };
-    }),
-    stats: {
-      paidCount: paidStats.count || 0,
-      paidTotalAmount: paidStats.totalAmount || 0,
-    },
-  };
-}
-
 /** Admin xác nhận CK gói — kích hoạt plan trên User. */
 export async function confirmSubscriptionTransferByAdmin(paymentId, options = {}) {
   if (!isMongoReady()) return { ok: false, status: 503, error: MONGO_ERR };
@@ -701,8 +651,14 @@ export async function confirmSubscriptionTransferByAdmin(paymentId, options = {}
     const updated = await Payment.findById(paymentId).lean();
     return { ok: true, idempotent: true, payment: updated };
   }
-  if (pay.status !== "pending") {
+  // A-04: tiền tới sau khi hết hạn CK (đơn đã hủy `payment_timeout` hoặc còn `pending` nhưng quá hạn)
+  // chỉ xác nhận được khi admin ghi lý do (`force`); webhook SePay không bao giờ khớp đơn hết hạn.
+  const timedOut = pay.status === "cancelled" && pay.failureReason === "payment_timeout";
+  if (pay.status !== "pending" && !timedOut) {
     return { ok: false, status: 400, error: "Giao dịch không ở trạng thái chờ xác nhận." };
+  }
+  if ((timedOut || isTransferPaymentExpired(pay)) && !force) {
+    return { ok: false, status: 400, error: "Giao dịch đã hết hạn chuyển khoản; cần ghi lý do để xác nhận tiền tới muộn." };
   }
   const submitted = pay.providerResponse?.submittedAt;
   if (!force && !submitted) {

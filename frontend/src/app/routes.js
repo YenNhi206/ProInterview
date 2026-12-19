@@ -267,7 +267,7 @@ export const router = createBrowserRouter([
       { path: "mentors/pending", Component: AdminMentorsPending },
       { path: "mentors/:id", Component: AdminMentorDetail },
       { path: "mentors", Component: AdminMentors },
-      // Trang "Tổng quan tài chính" đã bỏ (19/12/2026): số tổng ở Dashboard / Phân tích, từng khoản ở Giao dịch.
+      // "Tổng quan tài chính" đã gộp vào trang Giao dịch.
       { path: "finance", loader: () => redirect("/admin/transactions") },
       { path: "transactions", Component: AdminTransactions },
       { path: "finance/operations", Component: AdminFinanceOperations },

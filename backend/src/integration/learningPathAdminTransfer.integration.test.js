@@ -105,14 +105,14 @@ describe("Danh sách đối soát CK lộ trình (LP-11)", () => {
     assert.equal(row.candidate.email, mentee.email);
     assert.equal(row.mentor.name, "Mentor LP11");
     assert.equal(row.learningPath.status, "pending_payment");
-    assert.ok(res.stats.pendingCount >= 1);
+    assert.ok(res.stats.pending.count >= 1);
 
     await call(mentee, `/api/learning-paths/${pathId}/submit-transfer`, "PATCH");
     res = await list();
     row = res.payments.find((p) => p.paymentId === payment.paymentId);
     assert.equal(row.status, "submitted");
     assert.ok(row.submittedAt);
-    assert.ok(res.stats.submittedCount >= 1);
+    assert.ok(res.stats.pending.submitted >= 1);
   });
 });
 
@@ -143,7 +143,7 @@ describe("Admin xác nhận tay (LP-11)", () => {
     assert.equal(row.status, "paid");
     assert.equal(row.confirmedVia, "admin");
     assert.equal(row.forceConfirm, false);
-    assert.ok(paid.stats.paidTotalAmount >= PRICE);
+    assert.ok(paid.stats.paid.amount >= PRICE);
     assert.equal((await list("pending")).payments.some((p) => p.paymentId === payment.paymentId), false);
   });
 

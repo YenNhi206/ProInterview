@@ -30,6 +30,7 @@ import { expireLearningPathTransferIfNeeded } from "./transferPaymentExpiryServi
 import { deliverNotification } from "./notificationDeliveryService.js";
 import { learningPathDTO, loadPathForCandidate } from "./learningPathsService.js";
 import { confirmSupplementarySessionTransfer } from "./learningPathSupplementaryService.js";
+import { paymentConfirmation } from "../utils/transferConfirmedVia.js";
 
 export const LEARNING_PATH_PAYMENT_TYPE = "learning_path";
 /** Lộ trình đã thanh toán xong (dùng để trả idempotent). */
@@ -370,6 +371,8 @@ export async function learningPathTransferStatusForUser(userId, orderRef) {
 /** `open` = cần admin xác nhận tay: mã còn hạn (`pending`) và mã hết hạn mà tiền có thể đã về (`expired`). */
 export const ADMIN_LEARNING_PATH_TRANSFER_FILTERS = ["open", "pending", "expired", "paid", "refund"];
 const REFUND_PAYMENT_STATUSES = ["refund_pending", "partial_refund", "refunded"];
+/** Payment đã thu tiền (kể cả sau đó hủy lộ trình và hoàn một phần / toàn bộ). */
+const RECEIVED_PAYMENT_STATUSES = ["success", ...REFUND_PAYMENT_STATUSES];
 
 function adminRowStatus(payment) {
   if (payment.status === "success") return "paid";
@@ -382,7 +385,8 @@ function adminRowStatus(payment) {
 /**
  * Danh sách giao dịch CK lộ trình cho admin (`GET /api/admin/payments/learning-path-transfers?status=`).
  * `pending`: còn hạn chờ tiền; `expired`: hết hạn (đã hoặc chưa bị hủy) mà lộ trình vẫn `pending_payment`;
- * `paid`: đã nhận (kèm `confirmedVia` sepay | admin).
+ * `paid`: mọi khoản đã thu, kể cả đã hủy và hoàn (A-04; kèm `confirmedVia` sepay | admin, `refundAmount`);
+ * `refund`: khoản chờ hoàn lên đầu.
  */
 export async function listLearningPathTransfersForAdmin({ status = "pending", limit = 100 } = {}) {
   const filterKey = ADMIN_LEARNING_PATH_TRANSFER_FILTERS.includes(status) ? status : "pending";
@@ -390,7 +394,7 @@ export async function listLearningPathTransfersForAdmin({ status = "pending", li
   const now = new Date();
   const cap = Math.min(200, Math.max(1, Number(limit) || 100));
   let query;
-  if (filterKey === "paid") query = { ...base, status: "success" };
+  if (filterKey === "paid") query = { ...base, status: { $in: RECEIVED_PAYMENT_STATUSES } };
   else if (filterKey === "refund") query = { ...base, status: { $in: REFUND_PAYMENT_STATUSES } };
   else if (filterKey === "open") {
     query = { ...base, $or: [{ status: "pending" }, { status: "cancelled", failureReason: "payment_timeout" }] };
@@ -399,7 +403,7 @@ export async function listLearningPathTransfersForAdmin({ status = "pending", li
   } else query = { ...base, status: "pending", paymentExpiresAt: { $gt: now } };
 
   const rows = await Payment.find(query)
-    .sort(filterKey === "paid" || filterKey === "refund" ? { paidAt: -1, _id: -1 } : { createdAt: -1, _id: -1 })
+    .sort(filterKey === "paid" ? { paidAt: -1, _id: -1 } : filterKey === "refund" ? { updatedAt: -1, _id: -1 } : { createdAt: -1, _id: -1 })
     .limit(cap * (filterKey === "expired" || filterKey === "open" ? 2 : 1))
     .populate("userId", "name email")
     .lean();
@@ -440,10 +444,10 @@ export async function listLearningPathTransfersForAdmin({ status = "pending", li
       paymentExpiresAt: p.paymentExpiresAt ?? null,
       submittedAt: pr.submittedAt ?? null,
       paidAt: p.paidAt ?? null,
-      /** `sepay` khi tự khớp webhook, `admin` khi admin xác nhận tay. */
-      confirmedVia: p.status === "success" ? (pr.confirmedByUserId ? "admin" : "sepay") : "",
+      /** `sepay` | `admin` | "" (`utils/transferConfirmedVia.js`); `forceNote` bỏ ghi chú tự sinh của webhook. */
+      confirmedVia: paymentConfirmation(p).confirmedVia,
       forceConfirm: Boolean(pr.forceConfirm),
-      forceNote: pr.forceNote || "",
+      forceNote: paymentConfirmation(p).note,
       candidate: user ? { id: String(user._id), name: user.name || "", email: user.email || "" } : null,
       mentor: mentor ? { name: mentor.name || "", publicId: mentor.publicId || "" } : null,
       learningPath: path ? { status: path.status, totalAmount: path.totalAmount, version: path.version, paymentRef: path.paymentRef || "", cancelledAt: path.cancelledAt ?? null, cancelReason: path.cancelReason || "" } : null,
@@ -455,25 +459,38 @@ export async function listLearningPathTransfersForAdmin({ status = "pending", li
     if (items.length >= cap) break;
   }
 
-  const refundPendingCountPromise = Payment.countDocuments({ ...base, status: "refund_pending" });
-  const [paidAgg, pendingCount, submittedCount] = await Promise.all([
-    Payment.aggregate([
-      { $match: { ...base, status: "success" } },
-      { $group: { _id: null, count: { $sum: 1 }, total: { $sum: "$amount" } } },
-    ]),
-    Payment.countDocuments({ ...base, status: "pending", paymentExpiresAt: { $gt: now } }),
-    Payment.countDocuments({ ...base, status: "pending", paymentExpiresAt: { $gt: now }, "providerResponse.submittedAt": { $exists: true, $ne: null } }),
+  // Khoản chờ hoàn cần admin làm ngay: lên đầu (sort ổn định giữ thứ tự mới nhất trong mỗi nhóm).
+  if (filterKey === "refund") items.sort((a, b) => Number(b.status === "refund_pending") - Number(a.status === "refund_pending"));
+
+  const sumBy = (match, field = "$amount") => Payment.aggregate([{ $match: match }, { $group: { _id: null, count: { $sum: 1 }, amount: { $sum: field } } }])
+    .then((r) => ({ count: r[0]?.count || 0, amount: r[0]?.amount || 0 }));
+  const openMatch = { ...base, status: "pending", paymentExpiresAt: { $gt: now } };
+  const [paid, pending, submittedCount, refund, expired] = await Promise.all([
+    sumBy({ ...base, status: { $in: RECEIVED_PAYMENT_STATUSES } }),
+    sumBy(openMatch),
+    Payment.countDocuments({ ...openMatch, "providerResponse.submittedAt": { $exists: true, $ne: null } }),
+    sumBy({ ...base, status: "refund_pending" }, "$refundAmount"),
+    expiredLearningPathStats(base, now),
   ]);
   return {
     payments: items,
-    stats: {
-      paidCount: paidAgg[0]?.count || 0,
-      paidTotalAmount: paidAgg[0]?.total || 0,
-      pendingCount,
-      submittedCount,
-      refundPendingCount: await refundPendingCountPromise,
-    },
+    stats: { pending: { ...pending, submitted: submittedCount }, expired, paid, refund },
   };
+}
+
+/** Khoản hết hạn mà lộ trình (hoặc buổi bổ sung) vẫn chờ thanh toán: cùng điều kiện với tab `expired`. */
+async function expiredLearningPathStats(base, now) {
+  const rows = await Payment.find({ ...base, $or: [{ status: "cancelled", failureReason: "payment_timeout" }, { status: "pending", paymentExpiresAt: { $lte: now } }] })
+    .select("referenceId referenceModel amount").lean();
+  if (!rows.length) return { count: 0, amount: 0 };
+  const isSupp = (r) => r.referenceModel === "LearningPathSession";
+  const [paths, sessions] = await Promise.all([
+    LearningPath.find({ _id: { $in: rows.filter((r) => !isSupp(r)).map((r) => r.referenceId) }, status: "pending_payment" }).select("_id").lean(),
+    LearningPathSession.find({ _id: { $in: rows.filter(isSupp).map((r) => r.referenceId) }, status: "pending_payment" }).select("_id").lean(),
+  ]);
+  const waiting = new Set([...paths, ...sessions].map((d) => String(d._id)));
+  const hits = rows.filter((r) => waiting.has(String(r.referenceId)));
+  return { count: hits.length, amount: hits.reduce((sum, r) => sum + (Number(r.amount) || 0), 0) };
 }
 
 /**

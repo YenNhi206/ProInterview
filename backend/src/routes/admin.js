@@ -40,6 +40,11 @@ adminRouter.post("/cart-orders/:id/confirm-transfer", asyncHandler(async (req, r
 }));
 
 adminRouter.get("/stats", asyncHandler(AdminController.getStats));
+// Trang tổng quan admin: việc đang chờ xử lý + quy mô nền tảng.
+adminRouter.get("/overview", asyncHandler(async (_req, res) => {
+  const { getAdminOverview } = await import("../services/adminOverviewService.js");
+  res.json({ success: true, overview: await getAdminOverview() });
+}));
 adminRouter.get("/cost-dashboard", asyncHandler(AdminCostDashboardController.getCostDashboard));
 adminRouter.get("/cost-dashboard/cache-metrics", asyncHandler(AdminCostDashboardController.getCacheMetrics));
 adminRouter.get("/reports", asyncHandler(AdminController.getReports));
@@ -61,6 +66,11 @@ adminRouter.patch("/users/:id/status", asyncHandler(AdminController.toggleUserSt
 
 
 adminRouter.get("/bookings", asyncHandler(AdminController.getAllBookings));
+// A-03: ảnh check-in webcam của mentor + buổi đã tới giờ chưa check-in (đặt trước `/bookings/:id`).
+adminRouter.get("/bookings/check-ins", asyncHandler(async (_req, res) => {
+  const { listBookingCheckInsForAdmin } = await import("../services/adminBookingCheckInsService.js");
+  res.json({ success: true, ...(await listBookingCheckInsForAdmin()) });
+}));
 adminRouter.get("/bookings/:id", asyncHandler(AdminController.getBookingById));
 adminRouter.get("/system/overview", asyncHandler(AdminController.getSystemOverview));
 // IV-18: cấu hình hệ thống Admin chỉnh được (ngưỡng im lặng phòng phỏng vấn AI). adminAuditLog ghi PATCH.
@@ -82,12 +92,36 @@ adminRouter.patch(
 );
 adminRouter.patch("/bookings/:id/confirm-refund", asyncHandler(AdminController.confirmBookingRefund));
 adminRouter.get("/enrollments/course-payments", asyncHandler(AdminController.getCoursePaymentEnrollments));
+// A-04: chuyển khoản khóa học, một dòng = một lần trả (mua lẻ hoặc cả đơn giỏ hàng) — ?status=pending | paid.
+adminRouter.get("/payments/course-transfers", asyncHandler(async (req, res) => {
+  const { listCourseTransfersForAdmin } = await import("../services/adminCoursePaymentsService.js");
+  res.json({ success: true, ...(await listCourseTransfersForAdmin({ status: req.query.status })) });
+}));
 adminRouter.patch(
   "/enrollments/:id/confirm-transfer-payment",
   asyncHandler(AdminController.confirmEnrollmentTransferPayment),
 );
 adminRouter.post("/payments/normalize-transfer-refs", asyncHandler(AdminController.normalizeTransferReferences));
-adminRouter.get("/payments/subscription-pending", asyncHandler(AdminController.getPendingSubscriptionPayments));
+// A-04: chuyển khoản gói Pro/Elite — ?status=pending | expired | paid (`subscription-pending` giữ cho client cũ, luôn là pending).
+const listSubscriptionTransfers = (forced) => asyncHandler(async (req, res) => {
+  const { listSubscriptionTransfersForAdmin } = await import("../services/adminSubscriptionTransfersService.js");
+  res.json({ success: true, ...(await listSubscriptionTransfersForAdmin({ status: forced || req.query.status })) });
+});
+adminRouter.get("/payments/subscription-transfers", listSubscriptionTransfers());
+adminRouter.get("/payments/subscription-pending", listSubscriptionTransfers("pending"));
+// A-04: sao kê SePay của một giao dịch (khớp vào giao dịch hoặc cùng mã PI mà không khớp được).
+adminRouter.get("/payments/:id/sepay-events", asyncHandler(async (req, res) => {
+  const { listSepayEventsForPayment } = await import("../services/adminSepayEventsService.js");
+  const result = await listSepayEventsForPayment(req.params.id);
+  if (!result.ok) return res.status(result.status).json({ success: false, error: result.error });
+  res.json({ success: true, payment: result.payment, events: result.events });
+}));
+adminRouter.get("/sepay-events", asyncHandler(async (req, res) => {
+  const { listSepayEventsByRef } = await import("../services/adminSepayEventsService.js");
+  const result = await listSepayEventsByRef(req.query.ref);
+  if (!result.ok) return res.status(result.status).json({ success: false, error: result.error });
+  res.json({ success: true, events: result.events });
+}));
 adminRouter.patch(
   "/payments/:id/confirm-subscription-transfer",
   asyncHandler(AdminController.confirmSubscriptionTransferPayment),

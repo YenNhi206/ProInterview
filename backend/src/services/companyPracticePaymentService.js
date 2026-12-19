@@ -24,6 +24,7 @@ import { recordAdminTransferSuccess, recordTransferPending, recordTransferSubmit
 import { expireCompanyPracticeTransferIfNeeded } from "./transferPaymentExpiryService.js";
 import { candidatePracticeDTO, loadPracticeForCandidate } from "./companyPracticeService.js";
 import { notifyCompanyPractice } from "./companyPracticeNotify.js";
+import { paymentConfirmation } from "../utils/transferConfirmedVia.js";
 
 export const COMPANY_PRACTICE_PAYMENT_TYPE = "company_practice";
 const PAID_STATUSES = ["active", "completed"];
@@ -306,21 +307,29 @@ function adminRowStatus(payment) {
   return payment.status;
 }
 
-/** `GET /api/admin/payments/company-practice-transfers?status=pending|expired|paid|refund`. */
+/** Payment đã thu tiền (kể cả sau đó hủy gói và hoàn một phần / toàn bộ). */
+const RECEIVED_PAYMENT_STATUSES = ["success", ...REFUND_PAYMENT_STATUSES];
+
+/**
+ * `GET /api/admin/payments/company-practice-transfers?status=pending|expired|paid|refund`.
+ * - `paid`: mọi khoản đã thu (kể cả đã hủy gói và hoàn), `refundAmount` cho biết phần đã / sẽ hoàn.
+ * - `refund`: khoản chờ hoàn lên đầu, sau đó khoản đã hoàn mới nhất.
+ * - `expired`: chỉ khi gói vẫn chờ thanh toán (ứng viên chưa mua lại / chưa hủy).
+ */
 export async function listCompanyPracticeTransfersForAdmin({ status = "pending", limit = 100 } = {}) {
   const filterKey = ADMIN_PRACTICE_TRANSFER_FILTERS.includes(status) ? status : "pending";
   const base = { type: COMPANY_PRACTICE_PAYMENT_TYPE, provider: "transfer" };
   const now = new Date();
   const cap = Math.min(200, Math.max(1, Number(limit) || 100));
   let query;
-  if (filterKey === "paid") query = { ...base, status: "success" };
+  if (filterKey === "paid") query = { ...base, status: { $in: RECEIVED_PAYMENT_STATUSES } };
   else if (filterKey === "refund") query = { ...base, status: { $in: REFUND_PAYMENT_STATUSES } };
   else if (filterKey === "expired") {
     query = { ...base, $or: [{ status: "cancelled", failureReason: "payment_timeout" }, { status: "pending", paymentExpiresAt: { $lte: now } }] };
   } else query = { ...base, status: "pending", paymentExpiresAt: { $gt: now } };
 
   const rows = await Payment.find(query)
-    .sort(filterKey === "paid" || filterKey === "refund" ? { paidAt: -1, _id: -1 } : { createdAt: -1, _id: -1 })
+    .sort(filterKey === "paid" ? { paidAt: -1, _id: -1 } : filterKey === "refund" ? { updatedAt: -1, _id: -1 } : { createdAt: -1, _id: -1 })
     .limit(cap * (filterKey === "expired" ? 2 : 1))
     .populate("userId", "name email")
     .lean();
@@ -348,9 +357,10 @@ export async function listCompanyPracticeTransfersForAdmin({ status = "pending",
       paymentExpiresAt: p.paymentExpiresAt ?? null,
       submittedAt: pr.submittedAt ?? null,
       paidAt: p.paidAt ?? null,
-      confirmedVia: p.status === "success" ? (pr.confirmedByUserId ? "admin" : "sepay") : "",
+      /** `sepay` | `admin` | "" (`utils/transferConfirmedVia.js`); `forceNote` bỏ ghi chú tự sinh của webhook. */
+      confirmedVia: paymentConfirmation(p).confirmedVia,
       forceConfirm: Boolean(pr.forceConfirm),
-      forceNote: pr.forceNote || "",
+      forceNote: paymentConfirmation(p).note,
       candidate: user ? { id: String(user._id), name: user.name || "", email: user.email || "" } : null,
       company: company ? { id: String(company._id), name: company.name || "", slug: company.slug || "" } : null,
       practice: practice
@@ -362,23 +372,38 @@ export async function listCompanyPracticeTransfersForAdmin({ status = "pending",
     });
     if (items.length >= cap) break;
   }
+  // Khoản chờ hoàn cần admin làm ngay: lên đầu (sort ổn định giữ thứ tự mới nhất trong mỗi nhóm).
+  if (filterKey === "refund") items.sort((a, b) => Number(b.status === "refund_pending") - Number(a.status === "refund_pending"));
 
-  const [paidAgg, pendingCount, submittedCount, refundPendingCount] = await Promise.all([
-    Payment.aggregate([{ $match: { ...base, status: "success" } }, { $group: { _id: null, count: { $sum: 1 }, total: { $sum: "$amount" } } }]),
-    Payment.countDocuments({ ...base, status: "pending", paymentExpiresAt: { $gt: now } }),
-    Payment.countDocuments({ ...base, status: "pending", paymentExpiresAt: { $gt: now }, "providerResponse.submittedAt": { $exists: true, $ne: null } }),
-    Payment.countDocuments({ ...base, status: "refund_pending" }),
+  const sumBy = (match, field = "$amount") => Payment.aggregate([{ $match: match }, { $group: { _id: null, count: { $sum: 1 }, amount: { $sum: field } } }])
+    .then((r) => ({ count: r[0]?.count || 0, amount: r[0]?.amount || 0 }));
+  const openMatch = { ...base, status: "pending", paymentExpiresAt: { $gt: now } };
+  const [paid, pending, submittedCount, refund, expired] = await Promise.all([
+    sumBy({ ...base, status: { $in: RECEIVED_PAYMENT_STATUSES } }),
+    sumBy(openMatch),
+    Payment.countDocuments({ ...openMatch, "providerResponse.submittedAt": { $exists: true, $ne: null } }),
+    sumBy({ ...base, status: "refund_pending" }, "$refundAmount"),
+    expiredStats(base, now),
   ]);
   return {
     payments: items,
     stats: {
-      paidCount: paidAgg[0]?.count || 0,
-      paidTotalAmount: paidAgg[0]?.total || 0,
-      pendingCount,
-      submittedCount,
-      refundPendingCount,
+      pending: { ...pending, submitted: submittedCount },
+      expired,
+      paid,
+      refund,
     },
   };
+}
+
+/** Khoản hết hạn mà gói vẫn chờ thanh toán: cùng điều kiện với tab `expired`. */
+async function expiredStats(base, now) {
+  const rows = await Payment.find({ ...base, $or: [{ status: "cancelled", failureReason: "payment_timeout" }, { status: "pending", paymentExpiresAt: { $lte: now } }] })
+    .select("referenceId amount").lean();
+  if (!rows.length) return { count: 0, amount: 0 };
+  const waiting = new Set((await CompanyPractice.find({ _id: { $in: rows.map((r) => r.referenceId) }, status: "pending_payment" }).select("_id").lean()).map((p) => String(p._id)));
+  const hits = rows.filter((r) => waiting.has(String(r.referenceId)));
+  return { count: hits.length, amount: hits.reduce((sum, r) => sum + (Number(r.amount) || 0), 0) };
 }
 
 /** `PATCH /api/admin/payments/:id/confirm-company-practice-transfer` (force + forceNote cho tiền đến muộn). */

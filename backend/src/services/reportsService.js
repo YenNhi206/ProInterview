@@ -274,7 +274,9 @@ async function notifyReporterOnReportClosed(report, status, resolution) {
       body: isResolved
         ? resolution || "Đội ngũ ProInterview đã xem xét và xử lý báo cáo của bạn."
         : resolution || "Báo cáo của bạn đã được đóng sau khi xem xét.",
-      metadata: { actionUrl: "/settings" },
+      metadata: report.targetType === "booking" && report.targetId
+        ? { bookingId: report.targetId, actionUrl: `/session/${report.targetId}` }
+        : { actionUrl: "/settings" },
     });
   } catch {
     /* không chặn luồng admin */
@@ -290,6 +292,8 @@ export async function listReportsForAdmin(query = {}) {
   // Report AI (interview_*) thuộc hàng đợi moderator, không hiện ở trang support admin.
   // Report AI và báo cáo tin tuyển dụng (JB-04) do moderator xử lý, không hiện ở trang support admin.
   const filter = { targetType: { $nin: MODERATOR_REPORT_TARGET_TYPES } };
+  // Thẻ số liệu đếm theo loại đối tượng, không theo bộ lọc trạng thái (trước đây lọc "Đã đóng" thì "Đang mở" thành 0).
+  const countFilter = { targetType: filter.targetType };
 
   const status = String(query?.status ?? "").trim();
   const openOnly = ["true", "1", "yes"].includes(String(query?.open ?? "").trim().toLowerCase());
@@ -304,6 +308,7 @@ export async function listReportsForAdmin(query = {}) {
   const targetType = String(query?.targetType ?? "").trim();
   if (targetType && ["mentor", "booking", "review", "course"].includes(targetType)) {
     filter.targetType = targetType;
+    countFilter.targetType = targetType;
   }
 
   const [rows, total, openCount, pendingCount] = await Promise.all([
@@ -314,8 +319,8 @@ export async function listReportsForAdmin(query = {}) {
       .populate("reportedBy", "name email role")
       .lean(),
     Report.countDocuments(filter),
-    Report.countDocuments({ ...filter, status: { $in: ["pending", "reviewing"] } }),
-    Report.countDocuments({ ...filter, status: "pending" }),
+    Report.countDocuments({ ...countFilter, status: { $in: ["pending", "reviewing"] } }),
+    Report.countDocuments({ ...countFilter, status: "pending" }),
   ]);
 
   const mentorIds = [
@@ -337,7 +342,10 @@ export async function listReportsForAdmin(query = {}) {
       : [],
     courseIds.length ? Course.find({ _id: { $in: courseIds } }).select("title").lean() : [],
     bookingIds.length
-      ? Booking.find({ _id: { $in: bookingIds } }).select("scheduledAt status").lean()
+      ? Booking.find({ _id: { $in: bookingIds } })
+          .select("date timeSlot status paymentStatus totalAmount price mentorId mentorCheckInAt mentorCheckInImageUrl sessionType paymentMethod")
+          .populate({ path: "mentorId", select: "name" })
+          .lean()
       : [],
   ]);
 
@@ -345,17 +353,18 @@ export async function listReportsForAdmin(query = {}) {
     mentors.map((m) => [String(m._id), m.userId?.name || m.title || "Cố vấn"]),
   );
   const courseMap = new Map(courses.map((c) => [String(c._id), c.title || "Khóa học"]));
+  // Booking không có `scheduledAt` (trước đây nhãn luôn rơi về "Booking xxxxxx"): giờ buổi nằm ở `date` + `timeSlot`.
+  const bookingById = new Map(bookings.map((b) => [String(b._id), b]));
   const bookingMap = new Map(
     bookings.map((b) => [
       String(b._id),
-      b.scheduledAt
-        ? `Buổi ${new Date(b.scheduledAt).toLocaleDateString("vi-VN")} (${b.status || "—"})`
-        : `Booking ${String(b._id).slice(-6)}`,
+      [`Buổi ${b.date || "—"} ${b.timeSlot || ""}`.trim(), b.mentorId?.name ? `với ${b.mentorId.name}` : ""].filter(Boolean).join(" "),
     ]),
   );
 
   const reports = rows.map((r) => ({
     ...r,
+    ...(isNoShowDispute(r) ? { dispute: disputeView(bookingById.get(String(r.targetId))) } : {}),
     targetLabel:
       r.targetType === "mentor"
         ? mentorMap.get(String(r.targetId)) || "—"
@@ -376,6 +385,38 @@ export async function listReportsForAdmin(query = {}) {
   };
 }
 
+/** Báo vắng do học viên mở khi mentor đã check-in (`openNoShowDispute`): thu nhập mentor bị giữ tới khi Admin kết luận. */
+function isNoShowDispute(report) {
+  return report?.targetType === "booking" && report?.reason === "no_show";
+}
+
+function disputeView(booking) {
+  if (!booking) return null;
+  return {
+    bookingId: booking._id,
+    date: booking.date,
+    timeSlot: booking.timeSlot,
+    status: booking.status,
+    paymentStatus: booking.paymentStatus,
+    amount: Math.round(Number(booking.totalAmount ?? booking.price ?? 0)),
+    learningPath: ["learning_path"].includes(booking.paymentMethod) || booking.sessionType === "assessment",
+    mentorName: booking.mentorId?.name || "",
+    checkInAt: booking.mentorCheckInAt ?? null,
+    checkInImageUrl: booking.mentorCheckInImageUrl || "",
+  };
+}
+
+/** Chuyển trạng thái báo cáo được phép; đã đóng thì không mở lại, không gửi thông báo lần hai. */
+const REPORT_TRANSITIONS = { pending: ["reviewing", "resolved", "dismissed"], reviewing: ["resolved", "dismissed"] };
+const RESOLUTION_MIN = 5;
+
+/**
+ * Admin xử lý báo cáo. Đóng báo cáo (resolved / dismissed) bắt buộc ghi chú vì người báo nhận đúng nội dung này.
+ * Báo vắng mặt của buổi hẹn (A-03) không chỉ đóng báo cáo mà phải kết luận buổi, nếu không buổi treo và thu nhập
+ * mentor bị giữ mãi:
+ * - `resolved` = cố vấn vắng thật → `processBookingNoShow` (hoàn 100% học viên, ghi vi phạm cố vấn);
+ * - `dismissed` = cố vấn có mặt → đóng báo cáo rồi chốt hoàn thành nếu buổi đã qua giờ tự hoàn thành.
+ */
 export async function updateReportStatusForAdmin(adminUserId, reportId, body = {}) {
   if (!isMongoReady()) return { ok: false, status: 503, error: MONGO_ERR };
   if (!mongoose.isValidObjectId(reportId)) {
@@ -383,38 +424,48 @@ export async function updateReportStatusForAdmin(adminUserId, reportId, body = {
   }
 
   const status = String(body?.status || "").trim();
-  const allowed = new Set(["reviewing", "resolved", "dismissed"]);
-  if (!allowed.has(status)) {
+  if (!["reviewing", "resolved", "dismissed"].includes(status)) {
     return { ok: false, status: 400, error: "status phải là reviewing, resolved hoặc dismissed." };
   }
-
+  const closing = status === "resolved" || status === "dismissed";
   const resolution = String(body?.resolution || "").trim().slice(0, 2000);
-  const doc = await Report.findById(reportId);
+
+  const doc = await Report.findById(reportId).lean();
   if (!doc || MODERATOR_REPORT_TARGET_TYPES.includes(doc.targetType)) {
     return { ok: false, status: 404, error: "Không tìm thấy báo cáo." };
   }
-
-  doc.status = status;
-  if (status === "resolved" || status === "dismissed") {
-    doc.resolvedBy = adminUserId;
-    doc.resolvedAt = new Date();
-    doc.resolution =
-      resolution ||
-      (status === "dismissed" ? "Admin đã bác bỏ báo cáo." : "Admin đã xử lý báo cáo.");
-  } else {
-    doc.resolution = resolution || doc.resolution || "";
+  if (!(REPORT_TRANSITIONS[doc.status] || []).includes(status)) {
+    return { ok: false, status: 409, error: "Báo cáo đã được xử lý hoặc không ở trạng thái cho phép thao tác này." };
+  }
+  if (closing && resolution.length < RESOLUTION_MIN) {
+    return { ok: false, status: 400, error: `Cần ghi chú kết quả (tối thiểu ${RESOLUTION_MIN} ký tự): người báo cáo nhận nội dung này.` };
   }
 
-  await doc.save();
-
-  const report = await Report.findById(doc._id)
-    .populate("reportedBy", "name email role")
-    .lean();
-
-  if (status === "resolved" || status === "dismissed") {
-    await notifyReporterOnReportClosed(report, status, doc.resolution);
+  const dispute = closing && isNoShowDispute(doc);
+  if (dispute && status === "resolved") {
+    const { processBookingNoShow } = await import("./bookingsService.js");
+    const outcome = await processBookingNoShow(String(doc.targetId), { note: `Admin kết luận cố vấn vắng mặt. ${resolution}` }, {
+      markedBy: "admin",
+      actorUserId: adminUserId,
+    });
+    if (!outcome.ok) return { ok: false, status: outcome.status || 409, error: outcome.error };
   }
 
+  const set = closing
+    ? { status, resolution, resolvedBy: adminUserId, resolvedAt: new Date() }
+    : { status, ...(resolution ? { resolution } : {}) };
+  const updated = await Report.findOneAndUpdate({ _id: doc._id, status: doc.status }, { $set: set }, { returnDocument: "after" });
+  if (!updated) return { ok: false, status: 409, error: "Báo cáo vừa được người khác xử lý. Vui lòng tải lại trang." };
+
+  if (dispute && status === "dismissed") {
+    const { settleBookingAfterNoShowDisputeDismissed } = await import("./bookingsService.js");
+    await settleBookingAfterNoShowDisputeDismissed(String(doc.targetId)).catch((err) => {
+      console.error("[updateReportStatusForAdmin] settle booking:", err?.message || err);
+    });
+  }
+
+  const report = await Report.findById(doc._id).populate("reportedBy", "name email role").lean();
+  if (closing) await notifyReporterOnReportClosed(report, status, resolution);
   return { ok: true, report };
 }
 

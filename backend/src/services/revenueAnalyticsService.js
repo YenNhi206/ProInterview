@@ -271,7 +271,8 @@ export async function companyPracticeRevenueRows(payments) {
 /**
  * Doanh thu theo nguồn trong `period` (từ `resolveRevenuePeriod`).
  * Trả `{ period, totals, sources[], series[] }`; `series` có một dòng cho mỗi ngày (giờ Việt Nam),
- * kể cả ngày không có giao dịch, để biểu đồ không bị hở.
+ * kể cả ngày không có giao dịch, để biểu đồ không bị hở. Mỗi dòng có tiền thu theo nguồn, `total`
+ * và `platformRevenue` (phần nền tảng giữ trong ngày, cho đồ thị lợi nhuận ở trang tổng quan).
  */
 export async function getRevenueBySource(period) {
   const Booking = mongoose.model("Booking");
@@ -306,13 +307,19 @@ export async function getRevenueBySource(period) {
 
   const buckets = Object.fromEntries(REVENUE_SOURCES.map((s) => [s.key, emptyBucket()]));
   const seriesByDay = new Map();
+  const feeByDay = new Map();
   for (let t = start.getTime(); t < end.getTime(); t += DAY_MS) {
     seriesByDay.set(vnDayKey(t), Object.fromEntries(REVENUE_SOURCES.map((s) => [s.key, 0])));
+    feeByDay.set(vnDayKey(t), 0);
   }
   const record = (source, at, money) => {
     addRow(buckets[source], money, source === "company_practice" ? "company" : "mentor");
-    const day = seriesByDay.get(vnDayKey(at));
-    if (day) day[source] += money.gross;
+    const key = vnDayKey(at);
+    const day = seriesByDay.get(key);
+    if (day) {
+      day[source] += money.gross;
+      feeByDay.set(key, feeByDay.get(key) + money.fee);
+    }
   };
 
   for (const b of bookings) record("booking", b.paidAt ?? b.createdAt, bookingRevenueRow(b));
@@ -358,6 +365,7 @@ export async function getRevenueBySource(period) {
       date,
       ...bySource,
       total: REVENUE_SOURCES.reduce((sum, s) => sum + bySource[s.key], 0),
+      platformRevenue: feeByDay.get(date) ?? 0,
     })),
   };
 }

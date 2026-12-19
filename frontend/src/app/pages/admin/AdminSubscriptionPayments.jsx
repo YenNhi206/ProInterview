@@ -1,352 +1,360 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CheckCircle2, Clock, Crown, Search, User } from "lucide-react";
+import { Link } from "react-router";
 import { motion } from "motion/react";
-import { tryApi } from "../../utils/shared/apiToast.js";
+import { toast } from "sonner";
+import { CheckCircle2, Clock, Copy, Crown, Hourglass, ShieldCheck, Tag } from "lucide-react";
 import { adminApi } from "../../api/adminApi.js";
-import { AdminSepayOverrideAction } from "../../components/admin/AdminSepayOverrideAction.jsx";
-import { StatusPill } from "../../components/admin/AdminStatusPill.jsx";
-
+import { tryApi } from "../../utils/shared/apiToast.js";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
-import { RefreshIconButton } from "../../components/shared/RefreshIconButton.jsx";
+import { getInitials } from "../../utils/auth/auth.js";
+import { StatusPill } from "../../components/admin/AdminStatusPill.jsx";
+import { StatCard, copyText, paidViaLabel } from "../../components/admin/AdminTransferKit.jsx";
+import { SepayStatementButton, SepayStatementDialog } from "../../components/admin/SepayStatementDialog.jsx";
+import { AdminFilterSelect, AdminListFilterBar } from "../../components/admin/AdminListFilters.jsx";
+import {
+  AdminPageHeader,
+  AdminPageToolbar,
+  adminGlassTable,
+  adminHeaderRow,
+  adminPageWrap,
+  adminStatGrid3,
+  adminTdCell,
+  adminThCell,
+} from "../../components/admin/AdminPageShell.jsx";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "../../components/ui/dialog.jsx";
 
-function vnd(n) {
-  return formatVnd(n);
+/**
+ * A-04: xác nhận chuyển khoản gói Pro/Elite khi SePay không tự khớp.
+ * Ba danh sách từ `GET /api/admin/payments/subscription-transfers?status=`: chờ tiền về, hết hạn gần đây, đã nhận.
+ */
+
+const LIGHT = "[html[data-workspace-theme=light]_&]";
+const TEXT_STRONG = `text-white ${LIGHT}:text-slate-900`;
+const TEXT_MUTED = `text-slate-400 ${LIGHT}:text-slate-500`;
+const VIOLET_TEXT = `text-violet-300 ${LIGHT}:text-[#6d28d9]`;
+const LIME_TEXT = `text-[#93f72b] ${LIGHT}:text-[#3f6212]`;
+const INPUT = `mt-2 block w-full rounded-xl border border-white/10 bg-white/5 p-3 text-sm text-white outline-none focus:border-violet-500/50 ${LIGHT}:border-slate-300 ${LIGHT}:bg-white ${LIGHT}:text-slate-900`;
+const DIALOG = `border border-white/10 bg-[#0d061a] text-white shadow-2xl backdrop-blur-2xl sm:max-w-md ${LIGHT}:border-slate-200 ${LIGHT}:bg-white ${LIGHT}:text-slate-900`;
+const BOX = `rounded-xl border border-white/10 bg-white/[0.04] p-3 ${LIGHT}:border-slate-200 ${LIGHT}:bg-slate-50`;
+const BTN_LIME = "rounded-xl border border-[#7fd925] bg-[#93f72b] px-5 py-2 text-sm font-bold text-[#131f00] transition hover:bg-[#a8ff4e] disabled:opacity-50";
+const BTN_GHOST = `rounded-xl border border-white/10 px-4 py-2 text-sm font-semibold ${TEXT_MUTED} transition hover:bg-white/5 disabled:opacity-50 ${LIGHT}:border-slate-300`;
+
+const TONE = {
+  wait: `border-violet-400/40 bg-violet-500/15 text-violet-200 ${LIGHT}:border-[#ddd3f5] ${LIGHT}:bg-[#efe9fc] ${LIGHT}:text-[#6d28d9]`,
+  ok: `border-[#93f72b]/40 bg-[#93f72b]/12 text-[#93f72b] ${LIGHT}:border-[#7fd925] ${LIGHT}:bg-[#93f72b]/25 ${LIGHT}:text-[#131f00]`,
+  muted: `border-white/15 bg-white/5 text-slate-400 ${LIGHT}:border-slate-300 ${LIGHT}:bg-slate-100 ${LIGHT}:text-slate-600`,
+};
+const PLAN_LABEL = { starter_pro: "Pro", elite_pro: "Elite", free: "Free" };
+const PLAN_FILTERS = [
+  { id: "all", label: "Mọi gói" },
+  { id: "starter_pro", label: "Pro" },
+  { id: "elite_pro", label: "Elite" },
+];
+const MIN_NOTE = 3;
+
+const fmtDateTime = (d) => (d ? new Date(d).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" }) : "");
+const fmtDate = (d) => (d ? new Date(d).toLocaleDateString("vi-VN") : "");
+
+/** Gói đang dùng của ứng viên; khác gói mua thì gói mới xếp hàng sau khi gói hiện tại hết hạn. */
+function currentPlanText(row) {
+  const u = row.user;
+  if (!u || u.plan === "free" || !u.plan) return "Đang dùng Free";
+  const until = u.planExpiresAt ? ` đến ${fmtDate(u.planExpiresAt)}` : "";
+  return `Đang dùng ${PLAN_LABEL[u.plan] || u.plan}${until}`;
 }
 
-function planLabel(plan) {
-  if (plan === "elite_pro") return "Elite Pro";
-  if (plan === "starter_pro") return "Starter Pro";
-  if (plan === "free") return "Miễn phí";
-  return plan || "—";
+function statusOf(row) {
+  if (row.status === "paid") {
+    return {
+      pill: { label: paidViaLabel(row.confirmedVia), icon: CheckCircle2, tone: TONE.ok },
+      sub: `Nhận ${fmtDateTime(row.paidAt)}${row.forceNote ? ` · ${row.forceNote}` : ""}`,
+    };
+  }
+  if (row.status === "expired") {
+    return {
+      pill: { label: "Hết hạn", icon: Hourglass, tone: TONE.muted },
+      sub: `Hết hạn ${fmtDateTime(row.paymentExpiresAt)}${row.submittedAt ? " · đã báo chuyển" : ""}`,
+    };
+  }
+  return row.submittedAt
+    ? { pill: { label: "Đã báo chuyển", icon: Clock, tone: TONE.wait }, sub: `Báo ${fmtDateTime(row.submittedAt)} · hạn ${fmtDateTime(row.paymentExpiresAt)}` }
+    : { pill: { label: "Chờ tiền về", icon: Clock, tone: TONE.wait }, sub: `Hạn ${fmtDateTime(row.paymentExpiresAt)}` };
 }
-
-function formatDateTime(value) {
-  if (!value) return "—";
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
-}
-
-function ActionSlot({ children, className = "" }) {
-  return (
-    <div className={`flex size-9 shrink-0 items-center justify-center ${className}`}>
-      {children}
-    </div>
-  );
-}
-
-const thCell =
-  "px-4 py-4 text-[10px] font-black uppercase tracking-widest text-slate-500 sm:px-5 sm:py-5 lg:px-6";
-const tdCell = "px-4 py-4 sm:px-5 sm:py-5 lg:px-6";
 
 export function AdminSubscriptionPayments() {
+  const [tab, setTab] = useState("pending");
+  const [plan, setPlan] = useState("all");
+  const [search, setSearch] = useState("");
   const [rows, setRows] = useState([]);
-  const [historyRows, setHistoryRows] = useState([]);
-  const [paidStats, setPaidStats] = useState({ paidCount: 0, paidTotalAmount: 0 });
+  const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [busyId, setBusyId] = useState("");
-  const [activeTab, setActiveTab] = useState("pending");
-  const [planFilter, setPlanFilter] = useState("all");
+  const [dialog, setDialog] = useState(null);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [statementId, setStatementId] = useState("");
 
-  const confirmSubscriptionOverride = async (row, confirmBody) => {
-    const paymentId = row?.id;
-    if (!paymentId) return;
-    setBusyId(paymentId);
-    const res = await tryApi(
-      () => adminApi.confirmSubscriptionTransferPayment(String(paymentId), confirmBody || { force: true }),
-      {
-        fallback: "Không xác nhận được gói cước.",
-        successMessage: "Đã xác nhận thanh toán và kích hoạt gói.",
-      },
-    );
-    setBusyId("");
-    if (res.success) await loadAll();
-  };
-
-  const loadAll = useCallback(async () => {
+  const load = useCallback(async (status) => {
     setLoading(true);
-    const [pendingRes, historyRes] = await Promise.all([
-      tryApi(() => adminApi.getPendingSubscriptionPayments(), {
-        fallback: "Không tải được danh sách gói cước chờ đối soát.",
-      }),
-      tryApi(() => adminApi.getSubscriptionFinanceSummary(), {
-        fallback: "Không tải được lịch sử mua gói.",
-      }),
-    ]);
-    if (pendingRes.success) {
-      setRows(pendingRes.payments || []);
-      setPaidStats(pendingRes.stats || { paidCount: 0, paidTotalAmount: 0 });
-    }
-    if (historyRes.success) {
-      setHistoryRows(historyRes.subscriptionFinance?.recentPaidRows || []);
+    const res = await tryApi(() => adminApi.getSubscriptionTransfers(status), { fallback: "Không tải được giao dịch gói." });
+    if (res.success) {
+      setRows(res.payments || []);
+      setStats(res.stats || null);
     }
     setLoading(false);
   }, []);
-
-  useEffect(() => {
-    void loadAll();
-  }, [loadAll]);
-
-  const totalPending = useMemo(
-    () => rows.reduce((s, r) => s + Number(r.amount || 0), 0),
-    [rows],
-  );
-
-  const sourceRows = activeTab === "history" ? historyRows : rows;
-
-  const planFiltered = useMemo(
-    () => (planFilter === "all" ? sourceRows : sourceRows.filter((r) => r.plan === planFilter)),
-    [sourceRows, planFilter],
-  );
+  useEffect(() => { void load(tab); }, [load, tab]);
 
   const filtered = useMemo(() => {
-    const q = searchTerm.trim().toLowerCase();
-    if (!q) return planFiltered;
-    return planFiltered.filter((r) => {
-      const name = String(r.user?.name || "").toLowerCase();
-      const email = String(r.user?.email || "").toLowerCase();
-      const ref = String(r.providerRef || r.paymentRef || "").toLowerCase();
-      const plan = planLabel(r.plan).toLowerCase();
-      return name.includes(q) || email.includes(q) || ref.includes(q) || plan.includes(q);
+    const q = search.trim().toLowerCase();
+    return rows.filter((r) => {
+      if (plan !== "all" && r.plan !== plan) return false;
+      if (!q) return true;
+      return [r.user?.name, r.user?.email, r.providerRef, r.couponCode].some((v) => String(v || "").toLowerCase().includes(q));
     });
-  }, [planFiltered, searchTerm]);
+  }, [rows, plan, search]);
 
-  const planCounts = useMemo(() => {
-    const out = { starter_pro: 0, elite_pro: 0 };
-    for (const r of sourceRows) {
-      if (r.plan === "elite_pro") out.elite_pro += 1;
-      else out.starter_pro += 1;
+  const openConfirm = (row) => {
+    setDialog(row);
+    setNote("");
+    setError("");
+  };
+
+  const late = dialog?.status === "expired";
+  const noteOk = !late || note.trim().length >= MIN_NOTE;
+
+  const confirm = async () => {
+    const row = dialog;
+    const forceNote = note.trim() || "Admin xác nhận sau khi đối chiếu sao kê (SePay không tự khớp)";
+    setBusy(true);
+    setError("");
+    const res = await tryApi(() => adminApi.confirmSubscriptionTransferPayment(row.id, { force: true, forceNote }), { silent: true });
+    setBusy(false);
+    if (!res.success) {
+      setError(res.error || "Không xác nhận được.");
+      return;
     }
-    return out;
-  }, [sourceRows]);
+    toast.success(`Đã kích hoạt gói ${PLAN_LABEL[row.plan]} cho ${row.user?.name || "ứng viên"}.`);
+    setDialog(null);
+    await load(tab);
+  };
+
+  const s = stats;
 
   return (
-    <div className="min-w-0 max-w-full space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700 sm:space-y-8">
-      <motion.div
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="flex min-w-0 flex-col justify-between gap-4 lg:flex-row lg:items-start lg:gap-6"
-      >
-        <div className="min-w-0 flex-1">
-          <h2 className="font-headline text-2xl font-black uppercase tracking-tight text-white [html[data-workspace-theme=light]_&]:text-slate-900 sm:text-3xl">
-            <span className="admin-title-accent text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">Gói</span> Pro / Elite
-          </h2>
-          <p className="mt-1 text-xs text-slate-400 [html[data-workspace-theme=light]_&]:text-slate-500">Theo dõi kích hoạt và đối soát các giao dịch nâng cấp tài khoản học viên.</p>
-        </div>
-        <div className="flex w-full min-w-0 flex-wrap items-center gap-3 sm:w-auto sm:justify-end">
-          <RefreshIconButton onClick={() => void loadAll()} loading={loading} />
-          <div className="relative min-w-0 flex-1 sm:flex-none sm:w-72">
-            <Search className="absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              placeholder="Tìm học viên, gói, mã thanh toán…"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full min-w-0 rounded-2xl border border-white/10 bg-white/[0.05] py-3 pl-12 pr-6 text-sm text-white placeholder:text-slate-500 outline-none transition-all focus:border-violet-500/50 focus:bg-white/[0.08]"
-            />
-          </div>
-        </div>
+    <div className={adminPageWrap}>
+      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={adminHeaderRow}>
+        <AdminPageHeader
+          title="Gói Pro/Elite"
+          subtitle="Xác nhận tay khi sao kê có tiền mà SePay không tự khớp."
+        />
+        <AdminPageToolbar
+          loading={loading}
+          onRefresh={() => void load(tab)}
+          searchTerm={search}
+          onSearchChange={setSearch}
+          searchPlaceholder="Tên, email, mã PI, mã giảm giá…"
+        />
       </motion.div>
 
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="grid gap-4 sm:grid-cols-2"
-      >
-        <div className="admin-glow-card glass-card flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.03] p-6 shadow-xl backdrop-blur-md transition-all hover:border-violet-500/30">
-          <div>
-            <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Chờ đối soát</p>
-            <h3 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">{rows.length}</h3>
-            <p className="mt-2 text-sm font-semibold text-violet-300 [html[data-workspace-theme=light]_&]:text-[#6d28d9]">{vnd(totalPending)}</p>
-          </div>
-          <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-violet-400/30 bg-violet-500/15 text-[#8037f4] [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-[#efe9fc] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">
-            <Clock size={24} strokeWidth={2.2} />
-          </div>
-        </div>
-        <div className="admin-glow-card glass-card flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.03] p-6 shadow-xl backdrop-blur-md transition-all hover:border-violet-500/30">
-          <div>
-            <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Đã kích hoạt</p>
-            <h3 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">{paidStats.paidCount}</h3>
-            <p className="mt-2 text-sm font-semibold text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">{vnd(paidStats.paidTotalAmount)}</p>
-          </div>
-          <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-[#93f72b]/35 bg-[#93f72b]/15 text-[#93f72b] [html[data-workspace-theme=light]_&]:border-[#7fd925] [html[data-workspace-theme=light]_&]:bg-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#131f00]">
-            <CheckCircle2 size={24} strokeWidth={2.2} />
-          </div>
-        </div>
-      </motion.div>
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setActiveTab("pending")}
-            className={`rounded-full border px-4 py-2 text-xs font-bold uppercase tracking-wide transition ${activeTab === "pending"
-                ? "border-[#8037f4] bg-[#8037f4] text-white shadow-lg shadow-[#8037f4]/30"
-                : "border-white/10 bg-white/[0.04] text-slate-300 hover:border-violet-400/30 hover:bg-white/[0.08] hover:text-white"
-              }`}
-          >
-            Chờ đối soát
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("history")}
-            className={`rounded-full border px-4 py-2 text-xs font-bold uppercase tracking-wide transition ${activeTab === "history"
-                ? "border-[#8037f4] bg-[#8037f4] text-white shadow-lg shadow-[#8037f4]/30"
-                : "border-white/10 bg-white/[0.04] text-slate-300 hover:border-violet-400/30 hover:bg-white/[0.08] hover:text-white"
-              }`}
-          >
-            Lịch sử mua
-          </button>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setPlanFilter("all")}
-            className={`rounded-full border px-4 py-2 text-xs font-bold uppercase tracking-wide transition ${planFilter === "all"
-                ? "border-white/30 bg-white/15 text-white shadow-sm"
-                : "border-white/10 bg-white/[0.04] text-slate-300 hover:border-white/20 hover:text-white"
-              }`}
-          >
-            Tất cả ({sourceRows.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setPlanFilter("starter_pro")}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-bold uppercase tracking-wide transition ${planFilter === "starter_pro"
-                ? "border-[#8037f4] bg-[#8037f4] text-white shadow-lg shadow-[#8037f4]/30"
-                : "border-white/10 bg-white/[0.04] text-slate-300 hover:border-violet-400/30 hover:text-white"
-              }`}
-          >
-            <Crown size={12} className={planFilter === "starter_pro" ? "text-[#93f72b]" : "text-violet-400"} /> Starter Pro ({planCounts.starter_pro})
-          </button>
-          <button
-            type="button"
-            onClick={() => setPlanFilter("elite_pro")}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-bold uppercase tracking-wide transition ${planFilter === "elite_pro"
-                ? "border-[#7fd925] bg-[#93f72b] text-[#131f00] shadow-lg shadow-[#93f72b]/25"
-                : "border-white/10 bg-white/[0.04] text-slate-300 hover:border-[#93f72b]/40 hover:text-white"
-              }`}
-          >
-            <Crown size={12} className={planFilter === "elite_pro" ? "text-[#131f00]" : "text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]"} /> Elite Pro ({planCounts.elite_pro})
-          </button>
-        </div>
+      <div className={adminStatGrid3}>
+        <StatCard
+          label="Chờ tiền về"
+          value={String(s?.pending.count ?? 0)}
+          hint={`${formatVnd(s?.pending.amount ?? 0)}${s?.pending.submitted ? ` · ${s.pending.submitted} đã báo chuyển` : ""}`}
+          icon={Clock}
+          tone={VIOLET_TEXT}
+          active={tab === "pending"}
+          onClick={() => setTab("pending")}
+        />
+        <StatCard
+          label={`Hết hạn ${s?.expired.windowDays ?? 7} ngày qua`}
+          value={String(s?.expired.count ?? 0)}
+          hint="Tiền tới muộn thì xác nhận kèm lý do"
+          icon={Hourglass}
+          tone={TEXT_MUTED}
+          active={tab === "expired"}
+          onClick={() => setTab("expired")}
+        />
+        <StatCard
+          label="Đã nhận"
+          value={formatVnd(s?.paid.amount ?? 0)}
+          hint={`${s?.paid.count ?? 0} giao dịch`}
+          icon={CheckCircle2}
+          tone={LIME_TEXT}
+          active={tab === "paid"}
+          onClick={() => setTab("paid")}
+        />
       </div>
 
-      <div className="glass-card min-w-0 max-w-full overflow-hidden border-white/10 shadow-[0_12px_36px_rgba(0,0,0,0.35)] backdrop-blur-xl [&:hover]:transform-none">
-        <div className="max-w-full overflow-x-auto overscroll-x-contain">
-          <table className="w-full min-w-0 table-fixed border-collapse text-left">
-            <colgroup>
-              <col className="w-[26%]" />
-              <col className="w-[16%]" />
-              <col className="w-[18%]" />
-              <col className="w-[12%]" />
-              <col className="w-[12%]" />
-            </colgroup>
+      <AdminListFilterBar
+        countText={loading ? "Đang tải…" : `${filtered.length} giao dịch`}
+        showReset={plan !== "all"}
+        onReset={() => setPlan("all")}
+      >
+        <AdminFilterSelect id="sub-plan-filter" label="Gói" value={plan} options={PLAN_FILTERS} onChange={setPlan} />
+      </AdminListFilterBar>
+
+      <div className={adminGlassTable}>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[56rem] text-sm">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/90">
-                <th className={thCell}>Học viên</th>
-                <th className={thCell}>Gói mua</th>
-                <th className={thCell}>Thanh toán</th>
-                <th className={`${thCell} text-right`}>Số tiền</th>
-                <th className={`${thCell} text-right`}>
-                  {activeTab === "history" ? "Ngày kích hoạt" : "Thao tác"}
-                </th>
+              <tr>
+                <th className={adminThCell}>Ứng viên</th>
+                <th className={adminThCell}>Gói mua</th>
+                <th className={adminThCell}>Mã chuyển khoản</th>
+                <th className={adminThCell}>Trạng thái</th>
+                <th className={`${adminThCell} text-right`}>Số tiền</th>
+                <th className={`${adminThCell} text-right`}>Thao tác</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-sm">
-              {loading ? (
+            <tbody>
+              {!loading && filtered.length === 0 && (
                 <tr>
-                  <td
-                    colSpan={5}
-                    className={`${tdCell} py-20 text-center text-slate-400`}
-                  >
-                    <div className="flex flex-col items-center justify-center gap-3">
-                      <div className="admin-orbital-loader" />
-                      <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Đang tải gói đăng ký…</span>
-                    </div>
-                  </td>
-                </tr>
-              ) : filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className={`${tdCell} py-20 text-center`}>
-                    <Crown className="mx-auto mb-3 h-10 w-10 text-slate-400" />
-                    <p className="text-[10px] font-black uppercase italic tracking-widest text-slate-500">
-                      {sourceRows.length === 0
-                        ? activeTab === "history"
-                          ? "Chưa có gói nào được kích hoạt"
-                          : "Không có gói chờ đối soát"
-                        : planFiltered.length === 0
-                          ? "Không có giao dịch nào cho gói này"
-                          : "Không có dòng phù hợp từ khóa tìm kiếm"}
+                  <td colSpan={6} className={`${adminTdCell} py-12 text-center`}>
+                    <Crown className={`mx-auto mb-2 size-8 ${TEXT_MUTED}`} aria-hidden />
+                    <p className={`text-sm ${TEXT_MUTED}`}>
+                      {rows.length
+                        ? "Không có giao dịch phù hợp."
+                        : tab === "pending"
+                          ? "Không có giao dịch nào đang chờ tiền về."
+                          : tab === "expired"
+                            ? "Không có giao dịch hết hạn cần xem."
+                            : "Chưa có giao dịch gói nào."}
                     </p>
                   </td>
                 </tr>
-              ) : (
-                filtered.map((row) => {
-                  const ref = row.providerRef || row.paymentRef || "—";
-                  const planTone =
-                    row.plan === "elite_pro"
-                      ? "border-[#93f72b]/45 bg-[#93f72b]/18 text-[#93f72b] [html[data-workspace-theme=light]_&]:border-[#7fd925] [html[data-workspace-theme=light]_&]:bg-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#131f00]"
-                      : "border-violet-400/35 bg-violet-500/15 text-violet-300 [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-[#efe9fc] [html[data-workspace-theme=light]_&]:text-[#6d28d9]";
-                  return (
-                    <tr key={row.id} className="group transition-colors hover:bg-white/[0.03]">
-                      <td className={`${tdCell} min-w-0`}>
-                        <div className="flex min-w-0 items-center gap-3">
-                          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-300">
-                            <User size={14} />
-                          </div>
-                          <div className="min-w-0">
-                            <p className="truncate font-black text-slate-900" title={row.user?.name || ""}>
-                              {row.user?.name || "—"}
-                            </p>
-                            <p className="truncate text-xs text-slate-500" title={row.user?.email || ""}>
-                              {row.user?.email || ""}
-                            </p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className={tdCell}>
-                        <StatusPill icon={Crown} label={planLabel(row.plan)} toneClass={planTone} />
-                      </td>
-                      <td className={`${tdCell} whitespace-nowrap`}>
-                        <p className="text-sm font-medium text-slate-800">Chuyển khoản</p>
-                        <p className="mt-0.5 font-mono text-xs font-semibold text-violet-700" title={ref}>
-                          {ref}
-                        </p>
-                      </td>
-                      <td className={`${tdCell} whitespace-nowrap text-right font-black text-violet-700`}>
-                        {Number(row.amount || 0).toLocaleString("vi-VN")}{" "}
-                        <span className="text-[10px] font-medium uppercase tracking-widest text-slate-500">đ</span>
-                      </td>
-                      {activeTab === "history" ? (
-                        <td className={`${tdCell} whitespace-nowrap text-right`}>
-                          <div className="ml-auto inline-flex items-center gap-1.5 text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">
-                            <CheckCircle2 size={14} />
-                            <span className="text-xs font-semibold">{formatDateTime(row.paidAt)}</span>
-                          </div>
-                        </td>
-                      ) : (
-                        <td className={tdCell}>
-                          <div className="relative ml-auto flex w-full max-w-[4.5rem] justify-end gap-1">
-                            <ActionSlot>
-                              <AdminSepayOverrideAction
-                                busy={busyId === row.id}
-                                onConfirm={(body) => confirmSubscriptionOverride(row, body)}
-                              />
-                            </ActionSlot>
-                          </div>
-                        </td>
-                      )}
-                    </tr>
-                  );
-                })
               )}
+              {filtered.map((row) => {
+                const st = statusOf(row);
+                return (
+                  <tr key={row.id} className="border-t border-white/5 [html[data-workspace-theme=light]_&]:border-slate-100">
+                    <td className={adminTdCell}>
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className={`flex size-9 shrink-0 items-center justify-center rounded-full bg-violet-500/20 text-[11px] font-black text-violet-200 ${LIGHT}:bg-[#efe9fc] ${LIGHT}:text-[#6d28d9]`} aria-hidden>
+                          {getInitials(row.user?.name || "?")}
+                        </span>
+                        <div className="min-w-0">
+                          {row.user ? (
+                            <Link to={`/admin/users/${row.user.id}`} className={`block truncate font-semibold hover:underline ${TEXT_STRONG}`}>{row.user.name || row.user.email}</Link>
+                          ) : (
+                            <p className={`font-semibold ${TEXT_STRONG}`}>—</p>
+                          )}
+                          <p className={`truncate text-xs ${TEXT_MUTED}`} title={row.user?.email || ""}>{row.user?.email || ""}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className={adminTdCell}>
+                      <p className={`flex items-center gap-1.5 whitespace-nowrap font-semibold ${row.plan === "elite_pro" ? LIME_TEXT : VIOLET_TEXT}`}>
+                        <Crown size={14} aria-hidden /> {PLAN_LABEL[row.plan]} · {row.billing === "yearly" ? "12 tháng" : "1 tháng"}
+                      </p>
+                      {row.couponCode || row.status !== "paid" ? (
+                        <p className={`mt-0.5 whitespace-nowrap text-xs ${TEXT_MUTED}`}>
+                          {row.couponCode ? (
+                            <span className="inline-flex items-center gap-1"><Tag size={11} aria-hidden />{row.couponCode} −{formatVnd(row.couponDiscountAmount)}</span>
+                          ) : currentPlanText(row)}
+                        </p>
+                      ) : null}
+                    </td>
+                    <td className={adminTdCell}>
+                      {row.providerRef ? (
+                        <button
+                          type="button"
+                          data-button-surface="none"
+                          title="Sao chép mã"
+                          onClick={() => void copyText(row.providerRef)}
+                          className={`group inline-flex items-center gap-1.5 font-mono text-xs font-semibold ${TEXT_STRONG} hover:underline`}
+                        >
+                          {row.providerRef}
+                          <Copy size={12} className={`opacity-60 group-hover:opacity-100 ${VIOLET_TEXT}`} aria-hidden />
+                        </button>
+                      ) : "—"}
+                      <p className={`mt-0.5 text-xs ${TEXT_MUTED}`}>Tạo {fmtDateTime(row.createdAt)}</p>
+                    </td>
+                    <td className={adminTdCell}>
+                      <StatusPill icon={st.pill.icon} label={st.pill.label} toneClass={st.pill.tone} />
+                      <p className={`mt-1 max-w-[14rem] truncate text-xs ${TEXT_MUTED}`} title={st.sub}>{st.sub}</p>
+                    </td>
+                    <td className={`${adminTdCell} whitespace-nowrap text-right font-extrabold tabular-nums ${row.status === "expired" ? TEXT_MUTED : TEXT_STRONG}`}>
+                      {formatVnd(row.amount)}
+                    </td>
+                    <td className={`${adminTdCell} text-right`}>
+                      <div className="inline-flex items-center gap-2">
+                        {tab !== "paid" && (
+                          <button
+                            type="button"
+                            data-button-surface="none"
+                            onClick={() => openConfirm(row)}
+                            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-bold"
+                          >
+                            <ShieldCheck size={14} aria-hidden /> Đã nhận tiền
+                          </button>
+                        )}
+                        <SepayStatementButton onClick={() => setStatementId(row.id)} />
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
       </div>
+
+      <SepayStatementDialog paymentId={statementId} onClose={() => setStatementId("")} />
+
+      <Dialog open={Boolean(dialog)} onOpenChange={(open) => !open && !busy && setDialog(null)}>
+        <DialogContent className={DIALOG}>
+          <DialogHeader>
+            <DialogTitle className="text-lg font-extrabold">Xác nhận đã nhận {formatVnd(dialog?.amount ?? 0)}</DialogTitle>
+            <DialogDescription className={`text-xs ${TEXT_MUTED}`}>
+              Chỉ xác nhận khi sao kê có khoản chuyển đúng mã và đúng số tiền. Gói được kích hoạt ngay, không hoàn tác được ở trang này.
+            </DialogDescription>
+          </DialogHeader>
+          {dialog ? (
+            <div className={`${BOX} space-y-1 text-sm`}>
+              <p className={`font-semibold ${TEXT_STRONG}`}>{dialog.user?.name || dialog.user?.email}</p>
+              <p className={TEXT_MUTED}>
+                Gói {PLAN_LABEL[dialog.plan]} · {dialog.billing === "yearly" ? "12 tháng" : "1 tháng"}
+                {dialog.couponCode ? ` · mã ${dialog.couponCode}` : ""}
+              </p>
+              <p className={TEXT_MUTED}>
+                Mã chuyển khoản <span className={`font-mono font-semibold ${TEXT_STRONG}`}>{dialog.providerRef || "—"}</span>
+              </p>
+              <p className={TEXT_MUTED}>{currentPlanText(dialog)}{dialog.user?.plan && dialog.user.plan !== "free" && dialog.user.plan !== dialog.plan ? ", gói mới bắt đầu khi gói này hết hạn" : ""}</p>
+            </div>
+          ) : null}
+          {late ? (
+            <p className={`rounded-xl border border-violet-400/30 bg-violet-500/10 p-3 text-xs ${VIOLET_TEXT} ${LIGHT}:border-[#ddd3f5] ${LIGHT}:bg-[#efe9fc]`}>
+              Giao dịch đã hết hạn lúc {fmtDateTime(dialog?.paymentExpiresAt)}. Chỉ xác nhận khi tiền tới muộn, và ghi lại lý do.
+            </p>
+          ) : null}
+          <label className={`block text-xs font-medium ${TEXT_MUTED}`}>
+            {late ? "Lý do (bắt buộc)" : "Ghi chú (tùy chọn)"}
+            <textarea
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              rows={2}
+              placeholder={late ? "VD: Sao kê MB 18/12 nhận đủ tiền, tới sau hạn 20 phút" : "VD: Đối chiếu sao kê MB 18/12"}
+              className={INPUT}
+            />
+          </label>
+          {error ? <p className="text-xs font-semibold text-rose-400">{error}</p> : null}
+          <DialogFooter className="gap-2 sm:gap-2">
+            <button type="button" data-button-surface="none" disabled={busy} onClick={() => setDialog(null)} className={BTN_GHOST}>Hủy</button>
+            <button type="button" data-button-surface="none" disabled={busy || !noteOk} onClick={() => void confirm()} className={BTN_LIME}>
+              {busy ? "Đang xác nhận…" : "Kích hoạt gói"}
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

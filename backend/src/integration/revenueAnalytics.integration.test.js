@@ -255,6 +255,7 @@ describe("Doanh thu theo nguồn khớp truy vấn tay (N-08)", () => {
     for (const d of revenue.series) {
       assert.equal(d.total, d.booking + d.course + d.subscription + d.learning_path);
     }
+    assert.equal(revenue.series.reduce((acc, d) => acc + d.platformRevenue, 0), revenue.totals.platformRevenue);
   });
 
   it("kỳ 60 ngày có thêm booking 45 ngày trước; kỳ 1 ngày chỉ còn giao dịch hôm nay", async () => {

@@ -56,7 +56,7 @@ export function AccountClosurePanel({ userId, onClosed }) {
         onClosed?.();
       } else {
         await financeRequest(`/api/admin/mentors/${impact.mentor.mentorId}/payouts`, "POST", { amount: Number(amount), reason });
-        setMessage("Đã tạo yêu cầu giải ngân. Mở mục Rút tiền cố vấn để duyệt và ghi nhận chuyển khoản.");
+        setMessage("Đã tạo yêu cầu giải ngân. Mở mục Rút tiền để duyệt và ghi nhận chuyển khoản.");
         setAmount("");
       }
       await load();
