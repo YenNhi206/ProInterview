@@ -367,3 +367,79 @@
 .lp-page .mr-list-item .mr-status { font-size: 13px; padding: 4px 10px; }
 .lp-page .mr-list-item .mr-row-position { font-size: 14px; }
 .lp-page .mr-list-item .mr-list-link { font-size: 14px; }
+
+/* ── Trang soạn lộ trình: mỗi phần là một thẻ riêng, đầu trang khối tím, nhãn bước lime ── */
+.lp-editor.lp-editor .mr-detail-layout {
+  padding: 0; border: 0; background: transparent; box-shadow: none; gap: 24px;
+}
+.lp-editor.lp-editor .mr-detail-main { gap: 20px; }
+.lp-editor.lp-editor .mr-detail-sidebar { padding-left: 0; border-left: 0; gap: 20px; }
+.lp-editor.lp-editor .mr-panel {
+  border: 1px solid #2c2652 !important; border-radius: 22px; background: #15112e; padding: 26px;
+}
+:root[data-workspace-theme="light"] .lp-editor.lp-editor .mr-panel {
+  border-color: #e4def5 !important; background: #ffffff; box-shadow: 0 1px 2px rgba(30, 27, 46, 0.04);
+}
+
+/* Đầu trang: khối tím đặc. */
+.lp-editor.lp-editor .mr-detail-overview,
+:root[data-workspace-theme="light"] .lp-editor.lp-editor .mr-detail-overview {
+  background: #8037f4; border-color: #8037f4 !important; color: #ffffff; padding: 26px 28px !important;
+}
+.lp-editor.lp-editor .mr-detail-overview > h2 { color: #ffffff !important; font-size: 26px !important; font-weight: 900 !important; letter-spacing: -0.01em; }
+.lp-editor.lp-editor .mr-detail-overview .mr-meta,
+.lp-editor.lp-editor .mr-detail-overview .mr-detail-type,
+.lp-editor.lp-editor .mr-detail-overview .mr-detail-type svg { color: rgba(255, 255, 255, 0.85) !important; }
+.lp-editor.lp-editor .mr-detail-overview .mr-status {
+  background: #93f72b !important; border-color: #93f72b !important; color: #142000 !important; font-weight: 800;
+}
+.lp-editor.lp-editor .mr-detail-overview .mr-status .mr-status-dot { background: #142000 !important; }
+.lp-editor.lp-editor .mr-detail-overview .lp-revision { background: #ffffff; border-color: #ffffff; color: #1e1b2e; }
+.lp-editor.lp-editor .mr-detail-overview .lp-revision strong { color: #b4233a; }
+
+/* Nhãn bước: viên lime đặc. */
+.lp-editor .lp-block-heading .mr-eyebrow,
+:root[data-workspace-theme="light"] .lp-editor .lp-block-heading .mr-eyebrow {
+  display: inline-flex; align-items: center; gap: 5px; width: fit-content; margin-bottom: 8px;
+  border-radius: 9999px; background: #93f72b; color: #142000; padding: 4px 11px;
+  font-size: 12px; font-weight: 800; letter-spacing: 0.06em;
+}
+.lp-editor .lp-block-heading h2 { font-size: 19px !important; font-weight: 800 !important; }
+.lp-editor .lp-counter {
+  border-radius: 9999px; border: 1px solid #3a3366; padding: 5px 12px; font-weight: 700; color: #e7e3f5;
+}
+:root[data-workspace-theme="light"] .lp-editor .lp-counter { border-color: #d6cdee; color: #1e1b2e; }
+
+/* Giá trọn gói: số to, dễ thấy. */
+.lp-editor .lp-price-input input { font-size: 18px !important; font-weight: 800; }
+.lp-editor .lp-shares strong { color: #93f72b; font-weight: 800; }
+:root[data-workspace-theme="light"] .lp-editor .lp-shares strong { color: #5b21b6; }
+
+/* Mỗi buổi là một thẻ con, số buổi trong ô tím đặc. */
+.lp-editor .lp-sessions { gap: 14px; }
+.lp-editor .lp-session,
+.lp-editor .lp-session:first-child {
+  padding: 20px; border: 1px solid #2c2652; border-radius: 18px; background: #1b1638; grid-template-columns: 40px minmax(0, 1fr);
+}
+:root[data-workspace-theme="light"] .lp-editor .lp-session { border-color: #e4def5; background: #faf8ff; }
+.lp-editor .lp-session-index,
+:root[data-workspace-theme="light"] .lp-editor .lp-session-index {
+  width: 38px; height: 38px; border: 0; background: #8037f4; color: #ffffff; font-size: 16px; font-weight: 900;
+}
+
+/* Thêm buổi: nút viền đứt nổi rõ. */
+.lp-editor .lp-add-session { padding: 15px; border-width: 2px; font-size: 15px; font-weight: 800; }
+:root[data-workspace-theme="light"] .lp-editor .lp-add-session {
+  border-color: #8037f4; background: transparent; color: #6d28d9;
+}
+:root[data-workspace-theme="light"] .lp-editor .lp-add-session:hover:not(:disabled) { background: #8037f4; color: #ffffff; border-style: solid; }
+
+/* Thẻ "Gửi cho mentee": viền lime để mắt dừng ở bước cuối. */
+.lp-editor.lp-editor .lp-send { border: 2px solid #93f72b !important; }
+:root[data-workspace-theme="light"] .lp-editor.lp-editor .lp-send { border-color: #7fd925 !important; }
+:root[data-workspace-theme="light"] .lp-editor .lp-send .mr-detail-section-label,
+:root[data-workspace-theme="light"] .lp-editor .lp-send .mr-detail-section-label h2 { color: #1e1b2e; }
+
+/* Lỗi: đỏ rõ ràng, không lẫn với thông báo thường. */
+.lp-editor .mr-error { background: #3b1420; border: 1px solid #f87171; color: #fecaca; font-size: 14px; font-weight: 600; }
+:root[data-workspace-theme="light"] .lp-editor .mr-error { background: #ffffff; border: 1.5px solid #dc2626; color: #b91c1c; }
