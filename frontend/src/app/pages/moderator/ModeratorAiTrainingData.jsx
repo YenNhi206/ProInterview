@@ -287,7 +287,7 @@ export function ModeratorAiTrainingData() {
         subtitle="AI chỉ học từ ví dụ đã được moderator duyệt. Mỗi ví dụ ghi rõ nguồn và người duyệt; ví dụ sai thì gỡ bằng một đề xuất mới, chấm thử trước khi bật."
       />
 
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Prompt">
+      <div className={`${card} flex flex-wrap gap-1 p-1.5`} role="tablist" aria-label="Prompt">
         {options.map((p) => (
           <button
             key={p.key}
@@ -296,7 +296,7 @@ export function ModeratorAiTrainingData() {
             aria-selected={p.key === promptKey}
             data-button-surface="none"
             onClick={() => setSearchParams({ prompt: p.key }, { replace: true })}
-            className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold ${p.key === promptKey ? "bg-white text-slate-900" : "bg-white/10 text-slate-200 hover:bg-white/15"}`}
+            className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-bold transition-colors ${p.key === promptKey ? "bg-[#6E35E8] text-white" : "text-slate-600 hover:bg-slate-100"}`}
           >
             {p.key === "evaluation" ? <BookOpenCheck size={14} aria-hidden /> : <GraduationCap size={14} aria-hidden />}
             {p.label}

@@ -31,6 +31,7 @@ import {
 import { moderatorApi } from "../../api/moderatorApi.js";
 import { tryApi } from "../../utils/shared/apiToast.js";
 import { ModeratorPageHeader } from "./ModeratorPageHeader.jsx";
+import { btnGhost } from "./questionBank/shared.jsx";
 import { Link } from "react-router";
 import { competencyLabel, formatDateTime, formatHours, formatRate } from "../../utils/moderator/moderationLabels.js";
 import {
@@ -58,8 +59,6 @@ const PANEL = "rounded-[20px] border border-white/10 bg-[#18113c]/80 p-5 backdro
 const CELL = "rounded-[12px] border border-white/10 bg-white/[0.03] p-3";
 const INPUT =
   "h-10 rounded-[12px] border border-white/10 bg-white/[0.04] px-3 text-sm text-white focus:border-violet-400/60 focus:outline-none";
-const BTN_BASE =
-  "inline-flex items-center justify-center gap-2 rounded-full font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#93f72b]";
 
 const TONE = {
   success: "border-emerald-400/30 bg-emerald-400/10 text-emerald-300",
@@ -288,7 +287,7 @@ export function ModeratorQuality() {
 
       {/* Chọn kỳ */}
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Chọn kỳ">
+        <div className="flex flex-wrap gap-1 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm" role="tablist" aria-label="Chọn kỳ">
           {PRESETS.map((p) => {
             const active = preset === p.id;
             return (
@@ -299,8 +298,8 @@ export function ModeratorQuality() {
                 aria-selected={active}
                 data-button-surface="none"
                 onClick={() => choosePreset(p.id)}
-                className={`${BTN_BASE} h-8 px-3 text-xs ${
-                  active ? "is-active border border-[#b8ff78] bg-[#93f72b] text-[#131f00]" : "border border-white/15 bg-white/5 text-slate-300 hover:bg-white/10"
+                className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-bold transition-colors ${
+                  active ? "bg-[#6E35E8] text-white" : "text-slate-600 hover:bg-slate-100"
                 }`}
               >
                 {p.label}
@@ -324,7 +323,7 @@ export function ModeratorQuality() {
             type="button"
             data-button-surface="none"
             onClick={load}
-            className={`${BTN_BASE} h-8 border border-white/15 bg-white/5 px-3 text-xs text-white hover:border-violet-400/60 hover:bg-white/10`}
+            className={`${btnGhost} h-8 px-3 text-xs`}
           >
             <RefreshCw size={14} aria-hidden />
             Tải lại

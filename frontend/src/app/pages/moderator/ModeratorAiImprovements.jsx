@@ -25,6 +25,7 @@ import { moderatorApi } from "../../api/moderatorApi.js";
 import { competenciesApi } from "../../api/competenciesApi.js";
 import { toastApiSuccess } from "../../utils/shared/apiToast.js";
 import { ModeratorPageHeader } from "./ModeratorPageHeader.jsx";
+import { btnDanger, btnGhost, btnPrimary } from "./questionBank/shared.jsx";
 import {
   AI_IMPROVEMENT_TABS,
   REVIEW_ACTIONS,
@@ -68,13 +69,11 @@ const TONE = {
 const TREND = { better: "text-emerald-300", worse: "text-amber-300", same: "text-slate-300" };
 const TREND_TONE = { better: "success", worse: "warning", same: "neutral" };
 
-const BTN_BASE =
-  "inline-flex items-center justify-center gap-2 rounded-full font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#93f72b]";
 const BTN = {
-  primary: `${BTN_BASE} h-10 px-5 text-sm border border-[#b8ff78] bg-[#93f72b] text-[#131f00] hover:bg-[#a8ff4e]`,
-  secondary: `${BTN_BASE} h-10 px-5 text-sm border border-white/15 bg-white/5 text-white hover:border-violet-400/60 hover:bg-white/10`,
-  danger: `${BTN_BASE} h-10 px-5 text-sm border border-red-400/40 text-red-300 hover:bg-red-500/10`,
-  small: `${BTN_BASE} h-8 px-3 text-xs border border-white/15 bg-white/5 text-white hover:border-violet-400/60 hover:bg-white/10`,
+  primary: `${btnPrimary} h-10 px-5`,
+  secondary: `${btnGhost} h-10 px-5`,
+  danger: `${btnDanger} h-10 px-5`,
+  small: `${btnGhost} h-8 px-3 text-xs`,
 };
 
 function Badge({ tone = "neutral", children }) {
@@ -144,7 +143,7 @@ export function ModeratorAiImprovements() {
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Lọc theo trạng thái">
+        <div className="flex flex-wrap gap-1 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm" role="tablist" aria-label="Lọc theo trạng thái">
           {AI_IMPROVEMENT_TABS.map((t) => {
             const active = tab === t.id;
             return (
@@ -158,8 +157,8 @@ export function ModeratorAiImprovements() {
                   setTab(t.id);
                   setPage(1);
                 }}
-                className={`${BTN_BASE} h-8 px-3 text-xs ${
-                  active ? "is-active border border-[#b8ff78] bg-[#93f72b] text-[#131f00]" : "border border-white/15 bg-white/5 text-slate-300 hover:bg-white/10"
+                className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-bold transition-colors ${
+                  active ? "bg-[#6E35E8] text-white" : "text-slate-600 hover:bg-slate-100"
                 }`}
               >
                 {t.label}
@@ -224,7 +223,7 @@ export function ModeratorAiImprovements() {
                 aria-label="Trang trước"
                 disabled={page <= 1}
                 onClick={() => setPage((n) => n - 1)}
-                className={`${BTN_BASE} h-10 w-10 border border-white/15 bg-white/5 text-white`}
+                className={`${btnGhost} h-10 w-10 !px-0`}
               >
                 <ChevronLeft size={16} aria-hidden />
               </button>
@@ -237,7 +236,7 @@ export function ModeratorAiImprovements() {
                 aria-label="Trang sau"
                 disabled={page >= totalPages}
                 onClick={() => setPage((n) => n + 1)}
-                className={`${BTN_BASE} h-10 w-10 border border-white/15 bg-white/5 text-white`}
+                className={`${btnGhost} h-10 w-10 !px-0`}
               >
                 <ChevronRight size={16} aria-hidden />
               </button>
@@ -445,7 +444,7 @@ function ProposalDialog({ id, competencyNames, onClose, onChanged }) {
             aria-label="Đóng"
             onClick={onClose}
             disabled={busy}
-            className={`${BTN_BASE} h-10 w-10 shrink-0 border border-white/15 bg-white/5 text-white hover:bg-white/10`}
+            className={`${btnGhost} h-10 w-10 shrink-0 !px-0`}
           >
             <X size={18} aria-hidden />
           </button>
