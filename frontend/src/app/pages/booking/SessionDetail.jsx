@@ -1463,24 +1463,62 @@ export function SessionDetail() {
       {state === "live" && (
         <div className="grid min-w-0 gap-6 lg:grid-cols-3">
           <div className="min-w-0 space-y-6 lg:col-span-2">
-            {/* Live banner */}
-            <div className="sd-card flex items-center gap-4">
-              <div className="relative flex size-4 items-center justify-center">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#93f72b] opacity-75 [html[data-workspace-theme=light]_&]:!bg-[#4d7c0f]" />
-                <span className="relative inline-flex size-3.5 rounded-full bg-[#93f72b] [html[data-workspace-theme=light]_&]:!bg-[#4d7c0f]" />
+            {/* Khối chính: nền tím đặc, nút vào phòng lime — hai màu thương hiệu bổ trợ nhau. */}
+            <motion.section
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+              className="sd-live-hero"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-5">
+                <div className="min-w-0">
+                  <span className="sd-live-kind">
+                    <span className="sd-live-dot" aria-hidden />
+                    {sessionKindLabel}
+                  </span>
+                  <h1 className="sd-live-title">{inLiveWindow ? "Đang diễn ra" : "Sắp bắt đầu"}</h1>
+                  <p className="sd-live-sub">
+                    Với {sessionData.mentorName} · {sessionData.time} – {sessionData.endTime}
+                  </p>
+                </div>
+                {!inLiveWindow && minutesUntilStart > 0 ? (
+                  <div className="sd-live-count" aria-label={`Còn ${minutesUntilStart} phút`}>
+                    <span className="sd-live-count-num">{minutesUntilStart}</span>
+                    <span className="sd-live-count-unit">phút nữa</span>
+                  </div>
+                ) : null}
               </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-white font-black text-base sm:text-lg tracking-tight">
-                  {sessionKindLabel}{" "}
-                  <span className="sd-lime-text">{inLiveWindow ? "đang diễn ra" : "sắp bắt đầu"}</span>
-                </p>
-                <p className="text-slate-300 text-xs sm:text-sm mt-0.5">
-                  Với {sessionData.mentorName} · {sessionData.time} – {sessionData.endTime}
-                </p>
-              </div>
-            </div>
 
-            {/* Lời dặn của mentor: trang chuyển sang trạng thái "vào phòng" từ trước giờ hẹn, vẫn phải thấy lời dặn. */}
+              {meetingEntry.ok ? (
+                <motion.button
+                  whileHover={{ y: -2 }}
+                  whileTap={{ scale: 0.98 }}
+                  type="button"
+                  onClick={() => navigate(`/meeting/${id}`)}
+                  className="sd-live-join"
+                >
+                  <Video className="size-5" aria-hidden />
+                  <span>{inLiveWindow ? "Vào phòng ngay" : "Vào thử phòng sớm"}</span>
+                </motion.button>
+              ) : (
+                <p className="sd-live-blocked">
+                  {meetingEntry.message ||
+                    "Chưa thể vào phòng. Buổi hẹn cần được xác nhận và thanh toán trước."}
+                </p>
+              )}
+              {meetingEntry.ok && !inLiveWindow && minutesUntilStart > 0 ? (
+                <p className="sd-live-hint">
+                  Bạn có thể vào thử phòng sớm để kiểm tra mic và camera. Buổi chuyển sang «đang diễn ra» khi tới giờ hẹn.
+                </p>
+              ) : null}
+            </motion.section>
+
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {/* Lời dặn của mentor: trang chuyển sang trạng thái "vào phòng" từ trước giờ hẹn, vẫn phải thấy lời dặn. */}
             <section className="sd-card sd-card--prep">
               <h2 className="sd-card-title sd-prep-title">
                 <span className="sd-prep-icon" aria-hidden><ChatText size={16} /></span>
@@ -1494,37 +1532,7 @@ export function SessionDetail() {
                 <p className="sd-muted text-sm leading-relaxed">Mentor không gửi lời dặn riêng cho buổi này.</p>
               )}
             </section>
-
-            {/* Join button */}
-            {meetingEntry.ok ? (
-              <div className="space-y-3">
-                {!inLiveWindow && minutesUntilStart > 0 && (
-                  <p className="sd-muted px-1 text-xs sm:text-sm leading-relaxed">
-                    Còn khoảng <strong>{minutesUntilStart} phút</strong> đến giờ hẹn. Bạn có thể vào
-                    thử phòng sớm, trạng thái buổi học chỉ chuyển sang &quot;đang diễn ra&quot; khi
-                    đến khung giờ cho phép.
-                  </p>
-                )}
-                <motion.button
-                  data-on-brand
-                  whileHover={{ scale: 1.01 }}
-                  whileTap={{ scale: 0.98 }}
-                  type="button"
-                  onClick={() => navigate(`/meeting/${id}`)}
-                  className="w-full flex items-center justify-center gap-3 py-4 sm:py-5 rounded-2xl border border-[#8037f4] bg-[#8037f4] hover:bg-[#6d28d9] !text-white font-extrabold text-base sm:text-lg transition-colors cursor-pointer"
-                >
-                  <div className="size-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0 border border-white/30 text-white">
-                    <Video className="size-5 text-white" />
-                  </div>
-                  <span>{inLiveWindow ? "Vào phòng phỏng vấn ngay" : "Vào thử phòng sớm"}</span>
-                </motion.button>
-              </div>
-            ) : (
-              <div className="rounded-2xl border border-rose-400/30 bg-rose-500/10 px-5 py-4 text-xs sm:text-sm text-rose-200 [html[data-workspace-theme=light]_&]:!text-rose-700 [html[data-workspace-theme=light]_&]:!border-rose-200 [html[data-workspace-theme=light]_&]:!bg-rose-50">
-                {meetingEntry.message ||
-                  "Chưa thể vào phòng. Buổi hẹn cần được xác nhận và thanh toán trước."}
-              </div>
-            )}
+            </motion.div>
 
             <div className="flex items-center gap-3 py-2 text-xs font-semibold text-slate-400">
               <div className="flex-1 h-px bg-white/10" />

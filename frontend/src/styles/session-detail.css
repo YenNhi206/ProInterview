@@ -265,3 +265,109 @@
 :root[data-workspace-theme="light"] .sd-card .sd-card-subtitle { color: #5f5a75; }
 .sd-doc .sd-doc-btn { font-size: 13px; font-weight: 800; color: #93f72b; flex-shrink: 0; cursor: pointer; background: none; }
 :root[data-workspace-theme="light"] .sd-doc .sd-doc-btn { color: #5b21b6; }
+
+/* ── Trạng thái vào phòng: khối tím đặc + nút lime ── */
+.sd-live-hero {
+  border-radius: 24px;
+  background: #8037f4;
+  color: #ffffff;
+  padding: 26px 28px 24px;
+}
+.sd-live-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.16);
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffffff;
+}
+.sd-live-dot {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: #93f72b;
+}
+.sd-live-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #93f72b;
+  animation: sd-live-ping 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@keyframes sd-live-ping {
+  75%, 100% { transform: scale(2.4); opacity: 0; }
+}
+.sd-live-title {
+  margin-top: 14px;
+  font-size: clamp(28px, 4vw, 38px);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+.sd-live-sub {
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.82);
+}
+.sd-live-count {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1;
+}
+.sd-live-count-num {
+  font-size: clamp(44px, 6vw, 60px);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  color: #93f72b;
+  font-variant-numeric: tabular-nums;
+}
+.sd-live-count-unit {
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.82);
+}
+.sd-live-join {
+  margin-top: 22px;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: 16px;
+  background: #93f72b;
+  color: #142000;
+  padding: 16px 20px;
+  font-size: 17px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+.sd-live-join:hover { background: #a6ff4d; }
+.sd-live-join:focus-visible { outline: 3px solid #ffffff; outline-offset: 3px; }
+.sd-live-hint {
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.8);
+}
+.sd-live-blocked {
+  margin-top: 20px;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #b91c1c;
+  padding: 12px 16px;
+  font-size: 14px;
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sd-live-dot::after { animation: none; }
+}
