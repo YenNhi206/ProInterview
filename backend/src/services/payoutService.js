@@ -7,6 +7,7 @@ import { runInTransaction } from "../helpers/dbHelper.js";
 import { deliverNotification } from "./notificationDeliveryService.js";
 
 function fail(message, status = 409) { throw Object.assign(new Error(message), { statusCode: status }); }
+const WALLET_MISMATCH = "Số dư chờ rút không khớp. Cần đối soát trước khi xử lý.";
 export async function createMentorPayout(mentorId, amount, { adminId, reason = "" } = {}) {
   if (!mongoose.isObjectIdOrHexString(mentorId)) fail("Mã mentor không hợp lệ.", 400);
   amount = Number(amount);
@@ -78,11 +79,46 @@ export async function listPayoutsForAdmin() {
   ]);
   const pick = (statuses) => groups.filter((g) => statuses.includes(g._id))
     .reduce((a, g) => ({ count: a.count + g.count, amount: a.amount + g.amount }), { count: 0, amount: 0 });
-  const payouts = [...open, ...closed].map((p) => ({ ...p, recipientType: p.companyId ? "company" : "mentor" }));
+  const wallets = await openPayoutWallets(open);
+  const payouts = [...open, ...closed].map((p) => {
+    const ownerKey = String(p.companyId?._id ?? p.mentorId?._id ?? "");
+    const wallet = OPEN_PAYOUT_STATUSES.includes(p.status) ? wallets.get(ownerKey) : null;
+    return { ...p, recipientType: p.companyId ? "company" : "mentor", ...(wallet ? { walletIssue: wallet } : {}) };
+  });
   return {
     payouts,
+    closedLimit: CLOSED_PAYOUT_LIMIT,
     summary: { pending: pick(["pending"]), approved: pick(["approved", "processing"]), paid: pick(["paid"]), rejected: pick(["rejected"]) },
   };
+}
+
+/**
+ * Ví lệch của người có yêu cầu đang mở: `pendingBalance` phải bằng tổng các yêu cầu chưa xong.
+ * Lệch thì bước duyệt / đã chi bị chặn ở `transitionPayout`; báo trước để admin không chuyển khoản rồi mới biết.
+ */
+async function openPayoutWallets(open) {
+  const sums = new Map();
+  for (const p of open) {
+    const isCompany = Boolean(p.companyId);
+    const id = String((isCompany ? p.companyId?._id : p.mentorId?._id) ?? "");
+    if (!id) continue;
+    const row = sums.get(id) ?? { isCompany, openAmount: 0 };
+    row.openAmount += Number(p.amount) || 0;
+    sums.set(id, row);
+  }
+  const ids = (company) => [...sums].filter(([, r]) => r.isCompany === company).map(([id]) => id);
+  const [mentors, companies] = await Promise.all([
+    Mentor.find({ _id: { $in: ids(false) } }).select("finance.pendingBalance").lean(),
+    Company.find({ _id: { $in: ids(true) } }).select("finance.pendingBalance").lean(),
+  ]);
+  const issues = new Map();
+  for (const owner of [...mentors, ...companies]) {
+    const id = String(owner._id);
+    const pendingBalance = Math.round(Number(owner.finance?.pendingBalance) || 0);
+    const { openAmount } = sums.get(id);
+    if (pendingBalance !== openAmount) issues.set(id, { pendingBalance, openAmount });
+  }
+  return issues;
 }
 
 async function transitionPayoutInner(id, action, adminId, body = {}) {
@@ -113,14 +149,19 @@ async function transitionPayoutInner(id, action, adminId, body = {}) {
     Object.assign(payout, { status: nextStatus, reviewedAt: now, reviewedBy: adminId,
       ...(action === "paid" ? { paidAt: now, transferRef } : {}),
       ...(action === "reject" ? { rejectReason: String(body.reason).trim().slice(0, 2000) } : {}) });
-    if (action === "approve") return payout;
     try {
       // CP-09a: yêu cầu của công ty trả / trừ số dư trên `Company.finance`, của mentor trên `Mentor.finance`.
       const Owner = payout.companyId ? Company : Mentor;
       const ownerId = payout.companyId ?? payout.mentorId;
+      if (action === "approve") {
+        // Duyệt là hứa chuyển tiền: ví lệch thì "Đã chi" bị chặn sau khi admin đã chuyển khoản, nên chặn ngay từ bước này.
+        const covered = await Owner.exists({ _id: ownerId, "finance.pendingBalance": { $gte: payout.amount } }).session(session ?? null);
+        if (!covered) fail(WALLET_MISMATCH);
+        return payout;
+      }
       const settled = await Owner.updateOne({ _id: ownerId, "finance.pendingBalance": { $gte: payout.amount } },
         { $inc: { "finance.pendingBalance": -payout.amount, ...(action === "reject" ? { "finance.availableBalance": payout.amount } : {}) } }, { session });
-      if (!settled.modifiedCount) fail("Số dư chờ rút không khớp. Cần đối soát trước khi xử lý.");
+      if (!settled.modifiedCount) fail(WALLET_MISMATCH);
       return payout;
     } catch (error) {
       if (!session) await PayoutRequest.updateOne({ _id: id, status: nextStatus }, { $set: { status: before }, $unset: { paidAt: 1, transferRef: 1, rejectReason: 1 } });

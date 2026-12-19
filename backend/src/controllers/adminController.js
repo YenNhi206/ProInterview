@@ -1625,10 +1625,10 @@ export const AdminController = {
   getPayoutRequests: async (_req, res, next) => {
     try {
       const { listPayoutsForAdmin } = await import("../services/payoutService.js");
-      const { payouts, summary } = await listPayoutsForAdmin();
+      const { payouts, summary, closedLimit } = await listPayoutsForAdmin();
       // CP-09a: `recipientType` để FE phân biệt rút tiền của mentor và của công ty (gói luyện).
       // Duyệt / chi / từ chối đi qua `transitionPayout` (AdminAccountController), không xử lý ở đây.
-      res.json({ success: true, payouts, summary });
+      res.json({ success: true, payouts, summary, closedLimit });
     } catch (error) {
       next(error);
     }

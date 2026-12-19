@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "../ui/dialog.jsx";
+import { AppSelect } from "../ui/AppSelect";
 
 /**
  * A-04: mảnh dùng chung cho 4 trang xác nhận chuyển khoản (Gói Pro/Elite, Khóa học, Lộ trình học, Gói luyện công ty)
@@ -45,10 +46,10 @@ export const paidViaLabel = (via) => ({ sepay: "SePay tự khớp", admin: "Admi
 
 export const fmtDateTime = (d) => (d ? new Date(d).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" }) : "");
 
-export async function copyText(text) {
+export async function copyText(text, message = "Đã sao chép mã chuyển khoản.") {
   try {
     await navigator.clipboard.writeText(text);
-    toast.success("Đã sao chép mã chuyển khoản.");
+    toast.success(message);
   } catch {
     toast.error("Không sao chép được.");
   }
@@ -113,14 +114,17 @@ export function RefCell({ orderRef, createdAt }) {
 /**
  * Hộp thoại xác nhận dùng chung. `action`:
  *   { title, description?, details? (node), warning?, blocked? (chuỗi: chặn nút xác nhận),
- *     field?: { label, placeholder, minLength }, confirmLabel, danger?, onSubmit(value) → chuỗi lỗi | "" }
+ *     choices?: string[] (ô chọn lý do, giá trị đầu là mặc định),
+ *     field?: { label, placeholder, minLength }, confirmLabel, danger?, onSubmit(value, choice) → chuỗi lỗi | "" }
  */
 export function ActionDialog({ action, onClose }) {
   const [value, setValue] = useState("");
+  const [choice, setChoice] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
     setValue("");
+    setChoice(action?.choices?.[0] ?? "");
     setError("");
   }, [action]);
   const field = action?.field;
@@ -129,7 +133,7 @@ export function ActionDialog({ action, onClose }) {
   const submit = async () => {
     setBusy(true);
     setError("");
-    const err = await action.onSubmit(value.trim());
+    const err = await action.onSubmit(value.trim(), choice);
     setBusy(false);
     if (err) setError(err);
   };
@@ -144,6 +148,9 @@ export function ActionDialog({ action, onClose }) {
         {action?.details ? <div className={`${BOX} space-y-1 text-sm`}>{action.details}</div> : null}
         {action?.warning ? <p className={NOTE}>{action.warning}</p> : null}
         {action?.blocked ? <p className={`rounded-xl border p-3 text-xs ${TONE.alert}`} role="alert">{action.blocked}</p> : null}
+        {action?.choices?.length ? (
+          <AppSelect size="md" value={choice} onValueChange={setChoice} options={action.choices.map((c) => ({ value: c, label: c }))} />
+        ) : null}
         {field ? (
           <label className={`block text-xs font-medium ${TEXT_MUTED}`}>
             {field.label}

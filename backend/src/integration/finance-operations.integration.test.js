@@ -321,3 +321,20 @@ it("notifies the mentor, rejects an approved payout back to available, blocks a 
   assert.ok(list.summary.paid.amount >= 200000); assert.ok(list.summary.rejected.count >= 1);
   assert.ok(list.payouts.some((p) => String(p._id) === String(a._id) && p.createdByAdmin?.name === "Finance admin"));
 });
+
+it("blocks approving a payout when the wallet does not cover it and flags the wallet in the admin list", async () => {
+  const f = await fixture(); await models.Mentor.updateOne({ _id: f.mentor._id }, { $set: { "finance.availableBalance": 150000 } });
+  const created = await request(admin, `/api/admin/mentors/${f.mentor._id}/payouts`, "POST", { amount: 150000, reason: "Kiểm tra ví lệch" });
+  const id = created.payout._id;
+  let list = await request(admin, "/api/admin/payouts");
+  assert.equal(list.closedLimit, 200);
+  assert.equal(list.payouts.find((p) => String(p._id) === String(id)).walletIssue, undefined, "ví khớp thì không gắn cờ");
+  await models.Mentor.updateOne({ _id: f.mentor._id }, { $set: { "finance.pendingBalance": 50000 } });
+  list = await request(admin, "/api/admin/payouts");
+  assert.deepEqual(list.payouts.find((p) => String(p._id) === String(id)).walletIssue, { pendingBalance: 50000, openAmount: 150000 });
+  const approve = await request(admin, `/api/admin/payouts/${id}/approve`, "PATCH", {});
+  assert.equal(approve.status, 409);
+  assert.equal((await models.PayoutRequest.findById(id)).status, "pending", "không duyệt khi ví không đủ");
+  await models.Mentor.updateOne({ _id: f.mentor._id }, { $set: { "finance.pendingBalance": 150000 } });
+  assert.equal((await request(admin, `/api/admin/payouts/${id}/approve`, "PATCH", {})).status, 200);
+});

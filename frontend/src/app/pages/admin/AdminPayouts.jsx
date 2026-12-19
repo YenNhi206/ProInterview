@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { motion } from "motion/react";
 import { toast } from "sonner";
-import { Banknote, Building2, Check, CheckCircle2, Clock, Copy, X, XCircle } from "lucide-react";
+import { AlertTriangle, Banknote, Building2, Check, CheckCircle2, Clock, Copy, X, XCircle } from "lucide-react";
 import { adminApi } from "../../api/adminApi.js";
 import { tryApi } from "../../utils/shared/apiToast.js";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
@@ -10,7 +10,6 @@ import { getInitials } from "../../utils/auth/auth.js";
 import { notifyAdminNavCountsChanged } from "../../utils/admin/adminNavCounts.js";
 import { StatusPill } from "../../components/admin/AdminStatusPill.jsx";
 import { AdminFilterSelect, AdminListFilterBar } from "../../components/admin/AdminListFilters.jsx";
-import { AppSelect } from "../../components/ui/AppSelect";
 import {
   AdminPageHeader,
   AdminPageToolbar,
@@ -22,29 +21,20 @@ import {
   adminThCell,
 } from "../../components/admin/AdminPageShell.jsx";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "../../components/ui/dialog.jsx";
+  ActionDialog,
+  LIME_TEXT,
+  ROSE_TEXT,
+  ROW_BORDER,
+  ROW_BTN,
+  StatCard,
+  TEXT_MUTED,
+  TEXT_STRONG,
+  TONE,
+  VIOLET_TEXT,
+  copyText,
+  fmtDateTime,
+} from "../../components/admin/AdminTransferKit.jsx";
 
-const LIGHT = "[html[data-workspace-theme=light]_&]";
-const TEXT_STRONG = `text-white ${LIGHT}:text-slate-900`;
-const TEXT_MUTED = `text-slate-400 ${LIGHT}:text-slate-500`;
-const VIOLET_TEXT = `text-violet-300 ${LIGHT}:text-[#6d28d9]`;
-const LIME_TEXT = `text-[#93f72b] ${LIGHT}:text-[#3f6212]`;
-const INPUT = `mt-2 block w-full rounded-xl border border-white/10 bg-white/5 p-3 text-sm text-white outline-none focus:border-violet-500/50 ${LIGHT}:border-slate-300 ${LIGHT}:bg-white ${LIGHT}:text-slate-900`;
-const DIALOG = `border border-white/10 bg-[#0d061a] text-white shadow-2xl backdrop-blur-2xl sm:max-w-md ${LIGHT}:border-slate-200 ${LIGHT}:bg-white ${LIGHT}:text-slate-900`;
-const BTN_LIME = "rounded-xl border border-[#7fd925] bg-[#93f72b] px-5 py-2 text-sm font-bold text-[#131f00] transition hover:bg-[#a8ff4e] disabled:opacity-50";
-const BTN_GHOST = `rounded-xl border border-white/10 px-4 py-2 text-sm font-semibold ${TEXT_MUTED} transition hover:bg-white/5 disabled:opacity-50 ${LIGHT}:border-slate-300`;
-
-const TONE = {
-  wait: `border-violet-400/40 bg-violet-500/15 text-violet-200 ${LIGHT}:border-[#ddd3f5] ${LIGHT}:bg-[#efe9fc] ${LIGHT}:text-[#6d28d9]`,
-  ok: `border-[#93f72b]/40 bg-[#93f72b]/12 text-[#93f72b] ${LIGHT}:border-[#7fd925] ${LIGHT}:bg-[#93f72b]/25 ${LIGHT}:text-[#131f00]`,
-  muted: `border-white/15 bg-white/5 text-slate-400 ${LIGHT}:border-slate-300 ${LIGHT}:bg-slate-100 ${LIGHT}:text-slate-600`,
-};
 const STATUS = {
   pending: { label: "Chờ duyệt", icon: Clock, tone: TONE.wait },
   approved: { label: "Chờ chuyển khoản", icon: Banknote, tone: TONE.wait },
@@ -72,16 +62,7 @@ const REJECT_REASONS = [
 ];
 
 const isApproved = (r) => r.status === "approved" || r.status === "processing";
-const fmtDateTime = (d) => (d ? new Date(d).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" }) : "");
-
-async function copyText(text, message) {
-  try {
-    await navigator.clipboard.writeText(text);
-    toast.success(message);
-  } catch {
-    toast.error("Không sao chép được.");
-  }
-}
+const isOpen = (r) => r.status === "pending" || isApproved(r);
 
 function recipientOf(row) {
   if (row.recipientType === "company") {
@@ -94,27 +75,16 @@ function recipientOf(row) {
   };
 }
 
-function StatCard({ label, value, hint, icon: Icon, tone, active, onClick }) {
-  return (
-    <button
-      type="button"
-      data-button-surface="none"
-      onClick={onClick}
-      aria-pressed={active}
-      className={`glass-card flex w-full items-start justify-between gap-2 rounded-2xl border bg-white/[0.03] p-5 text-left shadow-xl backdrop-blur-md transition-all hover:border-violet-500/40 ${
-        active ? `border-[#93f72b]/60 ring-1 ring-[#93f72b]/40 ${LIGHT}:border-[#8037f4] ${LIGHT}:ring-[#8037f4]/30` : "border-white/10"
-      }`}
-    >
-      <div className="min-w-0">
-        <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</p>
-        <p className={`text-xl font-extrabold tabular-nums tracking-tight ${TEXT_STRONG}`}>{value}</p>
-        <p className={`mt-1 text-xs ${TEXT_MUTED}`}>{hint}</p>
-      </div>
-      <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] ${tone}`}>
-        <Icon size={18} strokeWidth={2.2} aria-hidden />
-      </span>
-    </button>
-  );
+/** Ví lệch (backend `walletIssue`): số dư chờ rút khác tổng yêu cầu đang mở của người đó. */
+function walletText(issue) {
+  return `Ví lệch: chờ rút ${formatVnd(issue.pendingBalance)}, yêu cầu mở ${formatVnd(issue.openAmount)}`;
+}
+
+/** Chặn duyệt / ghi đã chi khi ví không đủ cho khoản này (backend cũng chặn; đây là báo trước khi admin chuyển tiền). */
+function walletBlock(row) {
+  const issue = row.walletIssue;
+  if (!issue || issue.pendingBalance >= row.amount) return "";
+  return `${walletText(issue)}. Đối soát ví ở trang Giải ngân & đối soát trước khi xử lý khoản này.`;
 }
 
 function AccountBlock({ account }) {
@@ -147,12 +117,7 @@ export function AdminPayouts() {
   const [summary, setSummary] = useState(null);
   const [filter, setFilter] = useState("open");
   const [search, setSearch] = useState("");
-  const [busyId, setBusyId] = useState("");
-  const [payDialog, setPayDialog] = useState(null);
-  const [transferRef, setTransferRef] = useState("");
-  const [rejectDialog, setRejectDialog] = useState(null);
-  const [rejectReason, setRejectReason] = useState(REJECT_REASONS[0]);
-  const [rejectNote, setRejectNote] = useState("");
+  const [action, setAction] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -165,53 +130,60 @@ export function AdminPayouts() {
   }, []);
   useEffect(() => { void load(); }, [load]);
 
-  const afterChange = async () => {
+  /** Gọi API của hộp thoại: lỗi hiện trong hộp thoại, thành công thì đóng, báo và tải lại. */
+  const run = async (call, successMessage) => {
+    const res = await tryApi(call, { silent: true });
+    if (!res.success) return res.error || "Không xử lý được yêu cầu.";
+    toast.success(successMessage);
+    setAction(null);
     notifyAdminNavCountsChanged();
     await load();
+    return "";
   };
 
-  const approve = async (row) => {
-    setBusyId(row._id);
-    const res = await tryApi(() => adminApi.approvePayout(row._id), {
-      fallback: "Không duyệt được yêu cầu.",
-      successMessage: "Đã duyệt. Chuyển khoản xong thì bấm Đã chi.",
+  const openApprove = (row) => {
+    setAction({
+      title: `Duyệt rút ${formatVnd(row.amount)}`,
+      description: `Sau khi duyệt, chuyển khoản cho ${recipientOf(row).name} rồi bấm Đã chi để ghi mã giao dịch.`,
+      details: <AccountBlock account={row.payoutAccount} />,
+      blocked: walletBlock(row),
+      confirmLabel: "Duyệt",
+      onSubmit: () => run(() => adminApi.approvePayout(row._id), "Đã duyệt. Chuyển khoản xong thì bấm Đã chi."),
     });
-    setBusyId("");
-    if (res.success) await afterChange();
   };
 
-  const confirmPaid = async () => {
-    const row = payDialog;
-    setBusyId(row._id);
-    const res = await tryApi(() => adminApi.markPayoutPaid(row._id, { transferRef: transferRef.trim() }), {
-      fallback: "Không ghi nhận được đã chi.",
-      successMessage: `Đã ghi nhận chi ${formatVnd(row.amount)}.`,
+  const openPaid = (row) => {
+    setAction({
+      title: `Chi ${formatVnd(row.amount)}`,
+      description: `Chuyển khoản cho ${recipientOf(row).name} trước, rồi nhập mã giao dịch ngân hàng.`,
+      details: <AccountBlock account={row.payoutAccount} />,
+      warning: "Mỗi mã giao dịch chỉ ghi cho một khoản rút. Kiểm tra đúng số tiền và tài khoản nhận trước khi xác nhận.",
+      blocked: walletBlock(row),
+      field: { label: "Mã giao dịch ngân hàng", placeholder: "FT…", minLength: 3 },
+      confirmLabel: "Xác nhận đã chi",
+      onSubmit: (transferRef) => run(() => adminApi.markPayoutPaid(row._id, { transferRef }), `Đã ghi nhận chi ${formatVnd(row.amount)}.`),
     });
-    setBusyId("");
-    if (!res.success) return;
-    setPayDialog(null);
-    await afterChange();
   };
 
-  const confirmReject = async () => {
-    const row = rejectDialog;
-    const note = rejectNote.trim();
-    const reason = note ? `${rejectReason}. ${note}` : rejectReason;
-    setBusyId(row._id);
-    const res = await tryApi(() => adminApi.rejectPayout(row._id, reason), {
-      fallback: "Không từ chối được yêu cầu.",
-      successMessage: "Đã từ chối, tiền trả lại số dư của người rút.",
+  const openReject = (row) => {
+    setAction({
+      title: `Từ chối ${formatVnd(row.amount)}`,
+      description: `Tiền trả lại số dư khả dụng của ${recipientOf(row).name}; họ nhận thông báo kèm lý do.`,
+      choices: REJECT_REASONS,
+      field: { label: "Ghi chú thêm (tùy chọn)", placeholder: "Chi tiết cho người rút", minLength: 0 },
+      confirmLabel: "Từ chối",
+      danger: true,
+      onSubmit: (note, reason) => run(
+        () => adminApi.rejectPayout(row._id, note ? `${reason}. ${note}` : reason),
+        "Đã từ chối, tiền trả lại số dư của người rút.",
+      ),
     });
-    setBusyId("");
-    if (!res.success) return;
-    setRejectDialog(null);
-    await afterChange();
   };
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return rows.filter((r) => {
-      if (filter === "open" && !(r.status === "pending" || isApproved(r))) return false;
+      if (filter === "open" && !isOpen(r)) return false;
       if (filter === "approved" && !isApproved(r)) return false;
       if (!["open", "approved", "all"].includes(filter) && r.status !== filter) return false;
       if (!q) return true;
@@ -223,11 +195,18 @@ export function AdminPayouts() {
 
   const s = summary;
   const quick = (next) => setFilter(filter === next ? "open" : next);
+  const walletIssues = rows.filter((r) => r.walletIssue).length;
+  // Yêu cầu đã xong chỉ tải một số dòng gần nhất (`closedLimit` ở backend); thẻ số liệu đếm toàn bộ.
+  const closedTotal = filter === "paid" ? s?.paid.count : filter === "rejected" ? s?.rejected.count : null;
+  const truncated = !loading && !search.trim() && closedTotal != null && closedTotal > filtered.length;
+  const countText = loading
+    ? "Đang tải…"
+    : truncated ? `${filtered.length} / ${closedTotal} yêu cầu gần nhất` : `${filtered.length} yêu cầu`;
 
   return (
     <div className={adminPageWrap}>
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={adminHeaderRow}>
-        <AdminPageHeader title="Rút tiền" />
+        <AdminPageHeader title="Rút tiền" subtitle="Duyệt, chuyển khoản rồi ghi mã giao dịch cho yêu cầu rút của cố vấn và công ty." />
         <AdminPageToolbar
           loading={loading}
           onRefresh={() => void load()}
@@ -244,11 +223,17 @@ export function AdminPayouts() {
         <StatCard label="Từ chối" value={String(s?.rejected.count ?? 0)} hint={formatVnd(s?.rejected.amount ?? 0)} icon={XCircle} tone={TEXT_MUTED} active={filter === "rejected"} onClick={() => quick("rejected")} />
       </div>
 
-      <AdminListFilterBar
-        countText={loading ? "Đang tải…" : `${filtered.length} yêu cầu`}
-        showReset={filter !== "open"}
-        onReset={() => setFilter("open")}
-      >
+      {walletIssues > 0 ? (
+        <p className={`flex items-start gap-2 rounded-xl border p-3 text-xs ${TONE.alert}`} role="alert">
+          <AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden />
+          <span>
+            {walletIssues} yêu cầu đang mở có số dư chờ rút không khớp ví. Khoản nào ví không đủ sẽ không duyệt hay ghi đã chi được; đối soát ở{" "}
+            <Link to="/admin/finance/operations" className="font-semibold underline">Giải ngân & đối soát</Link>.
+          </span>
+        </p>
+      ) : null}
+
+      <AdminListFilterBar countText={countText} showReset={filter !== "open"} onReset={() => setFilter("open")}>
         <AdminFilterSelect id="payout-status-filter" label="Trạng thái" value={filter} options={FILTERS} onChange={setFilter} />
       </AdminListFilterBar>
 
@@ -271,15 +256,14 @@ export function AdminPayouts() {
               {filtered.map((row) => {
                 const who = recipientOf(row);
                 const st = STATUS[row.status] || { label: row.status, icon: Clock, tone: TONE.muted };
-                const busy = busyId === row._id;
                 const sub = row.status === "paid"
                   ? `Chi ${fmtDateTime(row.paidAt)}${row.transferRef ? ` · ${row.transferRef}` : ""}`
                   : row.status === "rejected" ? row.rejectReason : `Yêu cầu ${fmtDateTime(row.requestedAt || row.createdAt)}`;
                 return (
-                  <tr key={row._id} className="border-t border-white/5 [html[data-workspace-theme=light]_&]:border-slate-100">
+                  <tr key={row._id} className={ROW_BORDER}>
                     <td className={adminTdCell}>
                       <div className="flex min-w-0 items-center gap-3">
-                        <span className={`flex size-9 shrink-0 items-center justify-center rounded-full bg-violet-500/20 text-[11px] font-black text-violet-200 ${LIGHT}:bg-[#efe9fc] ${LIGHT}:text-[#6d28d9]`} aria-hidden>
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-violet-500/20 text-[11px] font-black text-violet-200 [html[data-workspace-theme=light]_&]:bg-[#efe9fc] [html[data-workspace-theme=light]_&]:text-[#6d28d9]" aria-hidden>
                           {row.recipientType === "company" ? <Building2 size={15} /> : getInitials(who.name)}
                         </span>
                         <div className="min-w-0">
@@ -298,6 +282,12 @@ export function AdminPayouts() {
                     <td className={adminTdCell}>
                       <StatusPill icon={st.icon} label={st.label} toneClass={st.tone} />
                       {sub ? <p className={`mt-1 max-w-[16rem] truncate text-xs ${TEXT_MUTED}`} title={sub}>{sub}</p> : null}
+                      {row.walletIssue ? (
+                        <p className={`mt-1 flex max-w-[16rem] items-center gap-1 text-xs font-semibold ${ROSE_TEXT}`} title={walletText(row.walletIssue)}>
+                          <AlertTriangle size={12} className="shrink-0" aria-hidden />
+                          <span className="truncate">{walletText(row.walletIssue)}</span>
+                        </p>
+                      ) : null}
                     </td>
                     <td className={`${adminTdCell} whitespace-nowrap text-right font-extrabold tabular-nums ${row.status === "paid" ? VIOLET_TEXT : row.status === "rejected" ? TEXT_MUTED : TEXT_STRONG}`}>
                       {row.status === "paid" ? "−" : ""}{formatVnd(row.amount)}
@@ -305,24 +295,23 @@ export function AdminPayouts() {
                     <td className={`${adminTdCell} text-right`}>
                       <div className="inline-flex items-center gap-2">
                         {row.status === "pending" && (
-                          <button type="button" data-button-surface="none" disabled={busy} onClick={() => void approve(row)} className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold disabled:opacity-50">
+                          <button type="button" data-button-surface="none" onClick={() => openApprove(row)} className={ROW_BTN}>
                             <Check size={14} aria-hidden /> Duyệt
                           </button>
                         )}
                         {isApproved(row) && (
-                          <button type="button" data-button-surface="none" disabled={busy} onClick={() => { setPayDialog(row); setTransferRef(""); }} className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold disabled:opacity-50">
+                          <button type="button" data-button-surface="none" onClick={() => openPaid(row)} className={ROW_BTN}>
                             <Banknote size={14} aria-hidden /> Đã chi
                           </button>
                         )}
-                        {(row.status === "pending" || isApproved(row)) && (
+                        {isOpen(row) && (
                           <button
                             type="button"
                             data-button-surface="none"
-                            disabled={busy}
                             title="Từ chối"
                             aria-label="Từ chối"
-                            onClick={() => { setRejectDialog(row); setRejectReason(REJECT_REASONS[0]); setRejectNote(""); }}
-                            className={`inline-flex size-8 items-center justify-center rounded-xl border border-white/10 ${TEXT_MUTED} transition hover:bg-white/5 disabled:opacity-50 ${LIGHT}:border-slate-300`}
+                            onClick={() => openReject(row)}
+                            className={`inline-flex size-8 items-center justify-center rounded-xl border border-white/10 ${TEXT_MUTED} transition hover:border-rose-400/40 hover:text-rose-400 [html[data-workspace-theme=light]_&]:border-slate-300`}
                           >
                             <X size={15} aria-hidden />
                           </button>
@@ -337,59 +326,7 @@ export function AdminPayouts() {
         </div>
       </div>
 
-      <Dialog open={Boolean(payDialog)} onOpenChange={(open) => !open && !busyId && setPayDialog(null)}>
-        <DialogContent className={DIALOG}>
-          <DialogHeader>
-            <DialogTitle className="text-lg font-extrabold">Chi {formatVnd(payDialog?.amount ?? 0)}</DialogTitle>
-            <DialogDescription className={`text-xs ${TEXT_MUTED}`}>
-              Chuyển khoản cho {payDialog ? recipientOf(payDialog).name : ""} trước, rồi nhập mã giao dịch.
-            </DialogDescription>
-          </DialogHeader>
-          <div className={`rounded-xl border border-white/10 bg-white/[0.04] p-3 ${LIGHT}:border-slate-200 ${LIGHT}:bg-slate-50`}>
-            <AccountBlock account={payDialog?.payoutAccount} />
-          </div>
-          <label className={`block text-xs font-medium ${TEXT_MUTED}`}>
-            Mã giao dịch ngân hàng
-            <input value={transferRef} onChange={(e) => setTransferRef(e.target.value)} placeholder="FT…" className={INPUT} />
-          </label>
-          <DialogFooter className="gap-2 sm:gap-2">
-            <button type="button" data-button-surface="none" disabled={Boolean(busyId)} onClick={() => setPayDialog(null)} className={BTN_GHOST}>Hủy</button>
-            <button type="button" data-button-surface="none" disabled={Boolean(busyId) || transferRef.trim().length < 3} onClick={() => void confirmPaid()} className={BTN_LIME}>
-              Xác nhận đã chi
-            </button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={Boolean(rejectDialog)} onOpenChange={(open) => !open && !busyId && setRejectDialog(null)}>
-        <DialogContent className={DIALOG}>
-          <DialogHeader>
-            <DialogTitle className="text-lg font-extrabold">Từ chối {formatVnd(rejectDialog?.amount ?? 0)}</DialogTitle>
-            <DialogDescription className={`text-xs ${TEXT_MUTED}`}>
-              Tiền trả lại số dư khả dụng của {rejectDialog ? recipientOf(rejectDialog).name : ""}; họ nhận được lý do.
-            </DialogDescription>
-          </DialogHeader>
-          <AppSelect
-            size="md"
-            value={rejectReason}
-            onValueChange={setRejectReason}
-            options={REJECT_REASONS.map((r) => ({ value: r, label: r }))}
-          />
-          <textarea value={rejectNote} onChange={(e) => setRejectNote(e.target.value)} rows={3} placeholder="Ghi chú thêm (tùy chọn)" className={INPUT} />
-          <DialogFooter className="gap-2 sm:gap-2">
-            <button type="button" data-button-surface="none" disabled={Boolean(busyId)} onClick={() => setRejectDialog(null)} className={BTN_GHOST}>Hủy</button>
-            <button
-              type="button"
-              data-button-surface="none"
-              disabled={Boolean(busyId)}
-              onClick={() => void confirmReject()}
-              className={`rounded-xl border border-violet-400/50 bg-violet-600 px-5 py-2 text-sm font-bold text-white transition hover:bg-violet-500 disabled:opacity-50`}
-            >
-              Từ chối
-            </button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ActionDialog action={action} onClose={() => setAction(null)} />
     </div>
   );
 }
