@@ -62,6 +62,8 @@
     "db:recompute-competency-profiles:dry": "node src/scripts/recomputeCompetencyProfiles.js --dry-run",
     "db:backfill-question-usage": "node src/scripts/backfillQuestionUsage.js",
     "db:backfill-question-usage:dry": "node src/scripts/backfillQuestionUsage.js --dry-run",
+    "db:backfill-payment-ledger": "node src/scripts/backfillPaymentLedger.js",
+    "db:backfill-payment-ledger:dry": "node src/scripts/backfillPaymentLedger.js --dry-run",
     "db:sync-fallback-questions": "node src/scripts/syncFallbackQuestions.js",
     "warmup:baseline-videos": "node src/scripts/warmupBaselineVideos.js",
     "trial:elevenlabs-video": "node src/scripts/trialElevenLabsVideo.js",
