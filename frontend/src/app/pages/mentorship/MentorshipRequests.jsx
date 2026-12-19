@@ -1797,53 +1797,40 @@ export function MentorshipRequests() {
                     <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" />
 
                     <div>
-                      {/* Top Badges */}
-                      <div className="mb-4 flex items-center justify-between gap-3">
-                        {kindOf(row) === "session" ? (
-                        <span
-                          className={`mr-type-badge mr-type-badge--${isMock ? "mock" : isCv ? "cv" : "career"} inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold`}
-                        >
-                          {isMock ? (
-                            <Users size={12} />
-                          ) : isCv ? (
-                            <FileText size={12} />
-                          ) : (
-                            <Briefcase size={12} />
-                          )}
-                          {sessionLabel}
-                        </span>
-                        ) : null}
-                        <RequestKindBadge kind={kindOf(row)} />
-
-                        <div className="flex items-center gap-2 text-[11px] text-slate-400">
-                          <span className="h-1.5 w-1.5 rounded-full bg-[#93f72b]" />
-                          <span>{requestStatusLabel(row)}</span>
-                          <span className="text-slate-600">·</span>
-                          <span>{date(row.createdAt)}</span>
+                      {/* Đầu card: một viên màu (Một buổi / Lộ trình) + loại hỗ trợ chữ thường bên trái, trạng thái bên phải. */}
+                      <div className="mb-3 flex items-center justify-between gap-3">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <RequestKindBadge kind={kindOf(row)} />
+                          <span className="mr-card-type inline-flex items-center gap-1.5 truncate text-xs font-semibold text-slate-300">
+                            {isMock ? <Users size={13} /> : isCv ? <FileText size={13} /> : <Briefcase size={13} />}
+                            {sessionLabel}
+                          </span>
                         </div>
+                        <span className="mr-card-status inline-flex shrink-0 items-center gap-1.5 text-[11px] font-semibold text-slate-400">
+                          <span className={`h-1.5 w-1.5 rounded-full ${row.status === "closed" ? "bg-slate-400" : "bg-[#93f72b]"}`} />
+                          {requestStatusLabel(row)}
+                        </span>
                       </div>
 
-                      {/* Title & Target Position */}
+                      {/* Tiêu đề tự sinh là "Loại · Vị trí": loại đã ở dòng trên nên chỉ hiện vị trí. */}
                       <h2 className="text-lg font-bold text-white transition-colors group-hover:text-[#93f72b] line-clamp-2">
-                        {row.title}
+                        {row.position || row.title}
                       </h2>
-                      <div className="mt-2 flex items-center gap-2 text-xs font-medium text-slate-300">
-                        <Briefcase size={13} className="text-[#93f72b]" />
-                        <span>Vị trí: <strong>{row.position}</strong></span>
-                      </div>
 
                       {/* Description Preview */}
-                      <p className="mt-3 text-xs leading-relaxed text-slate-400 line-clamp-2">
+                      <p className="mt-2 text-xs leading-relaxed text-slate-400 line-clamp-2">
                         {row.description}
                       </p>
                     </div>
 
                     {/* Footer Info & Action */}
-                    <div className="mt-6 border-t border-white/10 pt-4">
+                    <div className="mt-5 border-t border-white/10 pt-4">
                       <div className="flex items-center justify-between gap-3 text-xs">
-                        <span className="flex items-center gap-1.5 text-slate-400">
-                          <Clock size={13} className="text-[#93f72b]" />
-                          <span>{row.availability || "Thời gian linh hoạt"}</span>
+                        <span className="flex min-w-0 items-center gap-1.5 text-slate-400">
+                          <Clock size={13} className="shrink-0 text-[#93f72b]" />
+                          <span className="truncate">{row.availability || "Thời gian linh hoạt"}</span>
+                          <span className="text-slate-600">·</span>
+                          <span className="shrink-0">Đăng {date(row.createdAt)}</span>
                         </span>
                         <div className="text-right">
                           <span className="text-xs text-slate-400">{"Ngân sách: "}</span>
