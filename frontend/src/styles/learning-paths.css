@@ -381,29 +381,17 @@
   border-color: #e4def5 !important; background: #ffffff; box-shadow: 0 1px 2px rgba(30, 27, 46, 0.04);
 }
 
-/* Đầu trang: khối tím đặc. */
-.lp-editor.lp-editor .mr-detail-overview,
-:root[data-workspace-theme="light"] .lp-editor.lp-editor .mr-detail-overview {
-  background: #8037f4; border-color: #8037f4 !important; color: #ffffff; padding: 26px 28px !important;
-}
-.lp-editor.lp-editor .mr-detail-overview > h2 { color: #ffffff !important; font-size: 26px !important; font-weight: 900 !important; letter-spacing: -0.01em; }
-.lp-editor.lp-editor .mr-detail-overview .mr-meta,
-.lp-editor.lp-editor .mr-detail-overview .mr-detail-type,
-.lp-editor.lp-editor .mr-detail-overview .mr-detail-type svg { color: rgba(255, 255, 255, 0.85) !important; }
+/* Đầu trang: thẻ thường, tiêu đề lớn; nhãn trạng thái lime nhỏ là điểm nhấn duy nhất. */
+.lp-editor.lp-editor .mr-detail-overview { padding: 26px 28px !important; }
+.lp-editor.lp-editor .mr-detail-overview > h2 { font-size: 26px !important; font-weight: 900 !important; letter-spacing: -0.01em; }
 .lp-editor.lp-editor .mr-detail-overview .mr-status {
   background: #93f72b !important; border-color: #93f72b !important; color: #142000 !important; font-weight: 800;
 }
 .lp-editor.lp-editor .mr-detail-overview .mr-status .mr-status-dot { background: #142000 !important; }
-.lp-editor.lp-editor .mr-detail-overview .lp-revision { background: #ffffff; border-color: #ffffff; color: #1e1b2e; }
-.lp-editor.lp-editor .mr-detail-overview .lp-revision strong { color: #b4233a; }
 
-/* Nhãn bước: viên lime đặc. */
-.lp-editor .lp-block-heading .mr-eyebrow,
-:root[data-workspace-theme="light"] .lp-editor .lp-block-heading .mr-eyebrow {
-  display: inline-flex; align-items: center; gap: 5px; width: fit-content; margin-bottom: 8px;
-  border-radius: 9999px; background: #93f72b; color: #142000; padding: 4px 11px;
-  font-size: 12px; font-weight: 800; letter-spacing: 0.06em;
-}
+/* Nhãn bước: chữ tím nhỏ, gọn; không tô viên màu. */
+.lp-editor .lp-block-heading .mr-eyebrow { display: inline-flex; align-items: center; gap: 5px; margin-bottom: 4px; color: #b794ff; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; }
+:root[data-workspace-theme="light"] .lp-editor .lp-block-heading .mr-eyebrow { color: #6d28d9; }
 .lp-editor .lp-block-heading h2 { font-size: 19px !important; font-weight: 800 !important; }
 .lp-editor .lp-counter {
   border-radius: 9999px; border: 1px solid #3a3366; padding: 5px 12px; font-weight: 700; color: #e7e3f5;
@@ -422,23 +410,17 @@
   padding: 20px; border: 1px solid #2c2652; border-radius: 18px; background: #1b1638; grid-template-columns: 40px minmax(0, 1fr);
 }
 :root[data-workspace-theme="light"] .lp-editor .lp-session { border-color: #e4def5; background: #faf8ff; }
-.lp-editor .lp-session-index,
-:root[data-workspace-theme="light"] .lp-editor .lp-session-index {
-  width: 38px; height: 38px; border: 0; background: #8037f4; color: #ffffff; font-size: 16px; font-weight: 900;
+.lp-editor .lp-session-index {
+  width: 36px; height: 36px; border: 1.5px solid #8037f4; background: transparent; color: #c4a8ff; font-size: 15px; font-weight: 800;
 }
+:root[data-workspace-theme="light"] .lp-editor .lp-session-index { border-color: #8037f4; background: #ffffff; color: #6d28d9; }
 
 /* Thêm buổi: nút viền đứt nổi rõ. */
-.lp-editor .lp-add-session { padding: 15px; border-width: 2px; font-size: 15px; font-weight: 800; }
+.lp-editor .lp-add-session { padding: 14px; font-size: 15px; font-weight: 700; }
 :root[data-workspace-theme="light"] .lp-editor .lp-add-session {
   border-color: #8037f4; background: transparent; color: #6d28d9;
 }
-:root[data-workspace-theme="light"] .lp-editor .lp-add-session:hover:not(:disabled) { background: #8037f4; color: #ffffff; border-style: solid; }
-
-/* Thẻ "Gửi cho mentee": viền lime để mắt dừng ở bước cuối. */
-.lp-editor.lp-editor .lp-send { border: 2px solid #93f72b !important; }
-:root[data-workspace-theme="light"] .lp-editor.lp-editor .lp-send { border-color: #7fd925 !important; }
-:root[data-workspace-theme="light"] .lp-editor .lp-send .mr-detail-section-label,
-:root[data-workspace-theme="light"] .lp-editor .lp-send .mr-detail-section-label h2 { color: #1e1b2e; }
+:root[data-workspace-theme="light"] .lp-editor .lp-add-session:hover:not(:disabled) { background: #f5f0ff; }
 
 /* Lỗi: đỏ rõ ràng, không lẫn với thông báo thường. */
 .lp-editor .mr-error { background: #3b1420; border: 1px solid #f87171; color: #fecaca; font-size: 14px; font-weight: 600; }
