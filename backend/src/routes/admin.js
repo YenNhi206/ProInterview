@@ -64,6 +64,11 @@ adminRouter.patch("/users/:id/status", asyncHandler(AdminController.toggleUserSt
 
 
 adminRouter.get("/bookings", asyncHandler(AdminController.getAllBookings));
+// A-03: ảnh check-in webcam của mentor + buổi đã tới giờ chưa check-in (đặt trước `/bookings/:id`).
+adminRouter.get("/bookings/check-ins", asyncHandler(async (_req, res) => {
+  const { listBookingCheckInsForAdmin } = await import("../services/adminBookingCheckInsService.js");
+  res.json({ success: true, ...(await listBookingCheckInsForAdmin()) });
+}));
 adminRouter.get("/bookings/:id", asyncHandler(AdminController.getBookingById));
 adminRouter.get("/system/overview", asyncHandler(AdminController.getSystemOverview));
 // IV-18: cấu hình hệ thống Admin chỉnh được (ngưỡng im lặng phòng phỏng vấn AI). adminAuditLog ghi PATCH.

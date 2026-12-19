@@ -52,6 +52,8 @@ export const adminApi = {
     }),
 
   getBookings: () => authedFetch("/api/admin/bookings"),
+  /** A-03: ảnh check-in webcam của mentor (`checkIns`, `total`) + buổi đã tới giờ chưa check-in (`missing`). */
+  getBookingCheckIns: () => authedFetch("/api/admin/bookings/check-ins"),
   getBookingById: (id) => authedFetch(`/api/admin/bookings/${encodeURIComponent(id)}`),
   getSystemOverview: () => authedFetch("/api/admin/system/overview"),
   /** IV-18: cấu hình Admin chỉnh được → `{ settings, schema }`. */

@@ -293,8 +293,15 @@ export const AdminController = {
         });
       }
 
-      const currentMentor = await Mentor.findById(id).select("status isVerified lockPending").lean();
+      const currentMentor = await Mentor.findById(id).select("status isVerified lockPending userId").lean();
       if (currentMentor?.status === "closed") return res.status(409).json({ success: false, error: "Hồ sơ đã đóng, không thể mở lại." });
+      // A-03: duyệt hồ sơ mới của tài khoản đang bị khóa thì người đó thành cố vấn nhận lịch mà không đăng nhập được.
+      if (isActive && currentMentor && currentMentor.isVerified !== true && currentMentor.userId) {
+        const owner = await User.findById(currentMentor.userId).select("isActive").lean();
+        if (owner && owner.isActive === false) {
+          return res.status(409).json({ success: false, error: "Tài khoản người dùng của hồ sơ này đang bị khóa. Mở khóa tài khoản trước khi duyệt." });
+        }
+      }
       // Mở lại cố vấn đã từng được duyệt (bị khóa) khác với duyệt hồ sơ mới: thông báo khác nhau.
       const isReopen = isActive && currentMentor?.status === "suspended" && currentMentor?.isVerified === true;
       // Hủy lệnh chờ khóa (cố vấn vẫn đang hoạt động).
@@ -373,8 +380,11 @@ export const AdminController = {
         return res.status(400).json({ success: false, error: "Vui lòng nhập lý do từ chối hồ sơ." });
       }
 
-      const mentor = await Mentor.findByIdAndUpdate(
-        id,
+      if (!mongoose.isValidObjectId(id)) return res.status(400).json({ success: false, error: "Mã cố vấn không hợp lệ." });
+      // A-03: chỉ từ chối hồ sơ đang chờ duyệt. Trước đây gọi được trên cố vấn đã duyệt: tài khoản bị hạ về
+      // `customer` trong khi còn lịch hẹn, lộ trình, số dư; khóa cố vấn đi qua `PATCH /mentors/:id/status`.
+      const mentor = await Mentor.findOneAndUpdate(
+        { _id: id, isVerified: { $ne: true }, isActive: { $ne: true }, status: { $ne: "closed" }, "adminReview.status": { $ne: "rejected" } },
         {
           isActive: false,
           available: false,
@@ -388,7 +398,12 @@ export const AdminController = {
         { new: true },
       );
 
-      if (!mentor) return res.status(404).json({ success: false, error: "Không tìm thấy cố vấn." });
+      if (!mentor) {
+        const exists = await Mentor.exists({ _id: id });
+        return exists
+          ? res.status(409).json({ success: false, error: "Hồ sơ không còn chờ duyệt (đã duyệt, đã từ chối hoặc đã đóng). Khóa cố vấn ở trang Cố vấn." })
+          : res.status(404).json({ success: false, error: "Không tìm thấy cố vấn." });
+      }
 
       if (mentor.userId) {
         await User.updateOne({ _id: mentor.userId }, { $set: { role: "customer" } });
@@ -681,69 +696,54 @@ export const AdminController = {
     }
   },
 
+  /**
+   * A-03: admin đổi trạng thái buổi. Mỗi đích đi qua hàm nghiệp vụ riêng, không gán `status` trần:
+   * - `confirmed`: chỉ từ `pending`, buổi đã trả (hoặc 0đ);
+   * - `completed`: `completeBookingByAdmin` (đã tới giờ, không phải buổi lộ trình, không có báo vắng mở, ghi tiền mentor);
+   * - `cancelled`: `cancelBookingByAdmin` (bắt buộc lý do; hoàn 100% buổi đã trả; buổi lộ trình mở đặt lại);
+   * - `no_show`: `processBookingNoShow` (hoàn 100%, ghi vi phạm mentor) rồi đóng báo vắng đang mở của buổi.
+   */
   updateBookingStatus: async (req, res, next) => {
     try {
       const { id } = req.params;
       const nextStatus = String(req.body?.status || "").trim();
       const reason = String(req.body?.reason || "").trim();
-      const ALLOWED = new Set(["pending", "confirmed", "in_progress", "completed", "cancelled", "no_show"]);
-
-      if (!ALLOWED.has(nextStatus)) {
-        return res.status(400).json({ success: false, error: "Trạng thái booking không hợp lệ." });
-      }
+      if (!mongoose.isValidObjectId(id)) return res.status(400).json({ success: false, error: "bookingId không hợp lệ." });
+      const send = (result) => (result.ok
+        ? res.json({ success: true, booking: result.booking, refundAmountVnd: result.refundAmountVnd ?? 0 })
+        : res.status(result.status || 400).json({ success: false, error: result.error }));
 
       if (nextStatus === "no_show") {
-        const result = await bookingsService.processBookingNoShow(id, { note: reason }, {
-          markedBy: "admin",
-          actorUserId: req.userId,
-        });
-        if (!result.ok) {
-          return res.status(result.status).json({ success: false, error: result.error });
+        const result = await bookingsService.processBookingNoShow(id, { note: reason }, { markedBy: "admin", actorUserId: req.userId });
+        if (result.ok && !result.idempotent) {
+          await bookingsService.closeNoShowDisputes(id, req.userId, "Admin ghi nhận cố vấn vắng mặt, học viên được hoàn 100%.");
         }
-        return res.json({ success: true, booking: result.booking, refundAmountVnd: result.refundAmountVnd });
+        return send(result);
+      }
+      if (nextStatus === "cancelled") {
+        return send(await bookingsService.cancelBookingByAdmin(id, { reason, adminUserId: req.userId }));
+      }
+      if (nextStatus === "completed") {
+        return send(await bookingsService.completeBookingByAdmin(id));
+      }
+      if (nextStatus !== "confirmed") {
+        return res.status(400).json({ success: false, error: "Trạng thái không hợp lệ: chỉ xác nhận, hoàn thành, hủy hoặc ghi vắng mặt." });
       }
 
       const booking = await Booking.findById(id);
       if (!booking) return res.status(404).json({ success: false, error: "Không tìm thấy lịch hẹn." });
-
-      // Trạng thái cuối (completed/cancelled/no_show) không được chuyển tiếp qua route generic này —
-      // đặc biệt completed → cancelled từng cho phép tạo booking "đã hủy" nhưng vẫn giữ paymentStatus
-      // "paid" và mentor đã được cộng tiền, không có hoàn tiền nào được ghi nhận. Dùng luồng hoàn tiền
-      // riêng (confirm-refund) nếu cần đảo ngược một booking đã hoàn tất/hủy.
-      const TERMINAL_STATUSES = new Set(["completed", "cancelled", "no_show"]);
-      if (TERMINAL_STATUSES.has(booking.status) && booking.status !== nextStatus) {
-        return res.status(400).json({
-          success: false,
-          error: `Booking đã ở trạng thái cuối "${booking.status}", không thể đổi sang "${nextStatus}" qua thao tác này.`,
-        });
+      if (booking.status !== "pending") {
+        return res.status(409).json({ success: false, error: "Chỉ xác nhận buổi đang chờ xác nhận." });
       }
-
-      const payGate = bookingsService.assertBookingPaidBeforeActiveStatus(booking, nextStatus);
-      if (!payGate.ok) {
-        return res.status(payGate.status).json({ success: false, error: payGate.error });
-      }
-
-      booking.status = nextStatus;
-
-      if (nextStatus === "completed") {
-        booking.completedAt = new Date();
-      }
-      if (nextStatus === "cancelled") {
-        booking.cancelledAt = new Date();
-        booking.cancelledBy = "system";
-        booking.cancelReason = reason || booking.cancelReason || "Admin cập nhật trạng thái.";
-      }
-
-      await booking.save();
-
-      if (nextStatus === "completed") {
-        const credit = await tryCreditMentorForCompletedBooking(booking._id);
-        if (!credit.ok) {
-          console.error("[updateBookingStatus] mentor earnings:", credit.error || credit);
-        }
-      }
-
-      res.json({ success: true, booking });
+      const payGate = bookingsService.assertBookingPaidBeforeActiveStatus(booking, "confirmed");
+      if (!payGate.ok) return res.status(payGate.status).json({ success: false, error: payGate.error });
+      const updated = await Booking.findOneAndUpdate(
+        { _id: id, status: "pending" },
+        { $set: { status: "confirmed" } },
+        { returnDocument: "after" },
+      );
+      if (!updated) return res.status(409).json({ success: false, error: "Lịch hẹn vừa đổi trạng thái. Vui lòng tải lại trang." });
+      res.json({ success: true, booking: updated });
     } catch (error) {
       next(error);
     }
