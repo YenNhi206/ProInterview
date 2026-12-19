@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { motion } from "motion/react";
 import { toast } from "sonner";
@@ -104,6 +104,32 @@ function DisputeBox({ dispute }) {
         {photo ? <> · <a href={photo} target="_blank" rel="noreferrer" className={`font-semibold underline ${VIOLET_TEXT}`}>xem ảnh</a></> : null}
       </p>
     </div>
+  );
+}
+
+/** Nội dung báo cáo: gọn 3 dòng, có nút xem đầy đủ khi chữ thực sự bị cắt (đo theo chiều cao, không đoán theo số ký tự). */
+function ClampText({ text }) {
+  const ref = useRef(null);
+  const [open, setOpen] = useState(false);
+  const [cut, setCut] = useState(false);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || open) return undefined;
+    const check = () => setCut(el.scrollHeight > el.clientHeight + 1);
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [text, open]);
+  return (
+    <>
+      <p ref={ref} className={`${open ? "" : "line-clamp-3"} whitespace-pre-line text-sm ${TEXT_MUTED}`}>{text}</p>
+      {cut || open ? (
+        <button type="button" data-button-surface="none" onClick={() => setOpen((v) => !v)} className={`mt-1 text-xs font-bold hover:underline ${VIOLET_TEXT}`}>
+          {open ? "Thu gọn" : "Xem đầy đủ"}
+        </button>
+      ) : null}
+    </>
   );
 }
 
@@ -253,7 +279,7 @@ export function AdminSupport() {
                     </td>
                     <td className={`${adminTdCell} max-w-[22rem]`}>
                       {d.title ? <p className={`font-semibold ${TEXT_STRONG}`}>{d.title}</p> : null}
-                      <p className={`line-clamp-3 whitespace-pre-line text-sm ${TEXT_MUTED}`} title={d.body}>{d.body || "—"}</p>
+                      <ClampText text={d.body || "—"} />
                       {dispute && isOpen(rep) ? <DisputeBox dispute={rep.dispute} /> : null}
                       {Array.isArray(rep.evidenceUrls) && rep.evidenceUrls.length && !dispute ? (
                         <p className="mt-1 flex flex-wrap gap-2 text-xs">
@@ -270,13 +296,13 @@ export function AdminSupport() {
                     </td>
                     <td className={`${adminTdCell} text-right`}>
                       {isOpen(rep) ? (
-                        <div className="inline-flex flex-col items-end gap-1.5">
+                        <div className="ml-auto flex w-36 flex-col gap-1.5 [&>button]:w-full [&>button]:justify-center">
+                          {/* Báo cáo mới: nhận xử lý trước, rồi mới kết luận (người khác thấy đã có người nhận). */}
                           {rep.status === "pending" ? (
                             <button type="button" data-button-surface="none" disabled={busy} onClick={() => void claim(rep)} className={`${ROW_BTN} disabled:opacity-50`}>
                               <Hand size={14} aria-hidden /> Nhận xử lý
                             </button>
-                          ) : null}
-                          {dispute ? (
+                          ) : dispute ? (
                             <>
                               <button type="button" data-button-surface="none" onClick={() => close(rep, "resolved")} className={`${ROW_BTN} ${ROSE_TEXT}`}>
                                 <UserX size={14} aria-hidden /> Cố vấn vắng

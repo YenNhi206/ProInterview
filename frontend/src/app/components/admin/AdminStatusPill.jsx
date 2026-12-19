@@ -52,9 +52,12 @@ const PAYMENT_TONES = {
   partial_refund: { Icon: AlertCircle, label: "Hoàn một phần", tone: PURPLE_SOFT },
 };
 
-export function BookingStatusPill({ status }) {
+/** Buổi chưa kết thúc mà đã quá giờ (job gắn `staleFlaggedAt`): không hiện "Đang diễn ra" như buổi thật đang học. */
+const OVERDUE = { Icon: AlertCircle, label: "Quá giờ, chưa chốt", tone: ROSE_CANCEL };
+
+export function BookingStatusPill({ status, overdue = false }) {
   const key = String(status || "").toLowerCase();
-  const cfg = BOOKING_TONES[key] || {
+  const cfg = (overdue && ["pending", "confirmed", "in_progress"].includes(key) ? OVERDUE : null) || BOOKING_TONES[key] || {
     Icon: AlertCircle,
     label: status || "—",
     tone: "border-slate-200 bg-slate-100 text-slate-600",
@@ -82,6 +85,7 @@ export function AdminBookingStatusStack({
   paymentStatus,
   paymentMethod = "transfer",
   mentorCancelResolution = "",
+  overdue = false,
 }) {
   const showPayment = paymentMethod === "transfer" && paymentStatus;
   const extra =
@@ -98,7 +102,7 @@ export function AdminBookingStatusStack({
   return (
     <div className="mx-auto flex min-w-[10.5rem] flex-col items-center gap-2.5 py-0.5">
       <StatusRow caption="Buổi hẹn">
-        <BookingStatusPill status={bookingStatus} />
+        <BookingStatusPill status={bookingStatus} overdue={overdue} />
       </StatusRow>
       {showPayment ? (
         <StatusRow caption="Thanh toán">
