@@ -488,7 +488,11 @@ export function MentorshipRequests() {
         if (!matchPos && !matchTitle && !matchDesc) return false;
       }
       return true;
-    });
+    })
+      // Nhu cầu còn đang xử lý lên trước, đã đóng xuống cuối; trong mỗi nhóm mới đăng lên trước.
+      .sort((a, b) =>
+        (a.status === "closed") - (b.status === "closed") ||
+        new Date(b.createdAt) - new Date(a.createdAt));
   }, [rows, sessionFilter, searchQuery]);
 
   const mentorStats = useMemo(() => mentorRequestStats(summaryRows.open, summaryRows.mine), [summaryRows]);
@@ -1828,9 +1832,13 @@ export function MentorshipRequests() {
                       <div className="flex items-center justify-between gap-3 text-xs">
                         <span className="flex min-w-0 items-center gap-1.5 text-slate-400">
                           <Clock size={13} className="shrink-0 text-[#93f72b]" />
-                          <span className="truncate">{row.availability || "Thời gian linh hoạt"}</span>
-                          <span className="text-slate-600">·</span>
                           <span className="shrink-0">Đăng {date(row.createdAt)}</span>
+                          {row.availability ? (
+                            <>
+                              <span className="text-slate-600">·</span>
+                              <span className="truncate">Giờ mong muốn: {row.availability}</span>
+                            </>
+                          ) : null}
                         </span>
                         <div className="text-right">
                           <span className="text-xs text-slate-400">{"Ngân sách: "}</span>
