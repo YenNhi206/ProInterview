@@ -177,10 +177,9 @@ export const AdminController = {
   // Lấy danh sách mentor (có cả ứng viên chờ duyệt role customer) — admin UI lọc theo ngữ cảnh.
   getAllMentors: async (req, res, next) => {
     try {
-      // Ép hệ thống kiểm tra và tạo hồ sơ mới nếu bạn vừa sửa ở Compass
-      const { ensureMentorProfilesForAllMentorUsers } = await import("../services/mentorProfileService.js");
-      await ensureMentorProfilesForAllMentorUsers();
-
+      // A-02: chỉ đọc. Trước đây gọi `ensureMentorProfilesForAllMentorUsers` ở đây: hàm đó bật lại
+      // `available = true` cho mọi cố vấn, ghi đè việc cố vấn tự tạm ngưng nhận lịch mỗi lần admin mở trang
+      // (trang tự tải lại 45 giây một lần). Thiếu hồ sơ cố vấn thì chạy `npm run sync:mentor-profiles`.
       const mentors = await Mentor.find()
         .populate(
           "userId",
@@ -295,11 +294,15 @@ export const AdminController = {
 
       const currentMentor = await Mentor.findById(id).select("status isVerified lockPending userId").lean();
       if (currentMentor?.status === "closed") return res.status(409).json({ success: false, error: "Hồ sơ đã đóng, không thể mở lại." });
-      // A-03: duyệt hồ sơ mới của tài khoản đang bị khóa thì người đó thành cố vấn nhận lịch mà không đăng nhập được.
-      if (isActive && currentMentor && currentMentor.isVerified !== true && currentMentor.userId) {
-        const owner = await User.findById(currentMentor.userId).select("isActive").lean();
-        if (owner && owner.isActive === false) {
-          return res.status(409).json({ success: false, error: "Tài khoản người dùng của hồ sơ này đang bị khóa. Mở khóa tài khoản trước khi duyệt." });
+      // A-03 / A-02: duyệt hoặc mở lại cố vấn mà tài khoản đăng nhập đang khóa thì người đó nhận lịch mà không vào được.
+      // Duyệt cũng ghi `role: "mentor"`: tài khoản đang là Platform / Company Moderator sẽ mất quyền đó.
+      if (currentMentor?.userId) {
+        const owner = await User.findById(currentMentor.userId).select("isActive role accountClosedAt").lean();
+        if (owner && (owner.isActive === false || owner.accountClosedAt)) {
+          return res.status(409).json({ success: false, error: "Tài khoản người dùng của hồ sơ này đang bị khóa. Mở khóa ở trang Người dùng trước." });
+        }
+        if (owner && !["customer", "mentor"].includes(owner.role)) {
+          return res.status(409).json({ success: false, error: "Tài khoản này đang giữ vai trò khác (Moderator hoặc HR công ty). Thu hồi vai trò đó trước khi duyệt cố vấn." });
         }
       }
       // Mở lại cố vấn đã từng được duyệt (bị khóa) khác với duyệt hồ sơ mới: thông báo khác nhau.
@@ -465,10 +468,17 @@ export const AdminController = {
       if (hasBookingRate) update["pricing.platformFeeRate"] = bookingRate;
       if (hasCourseRate) update["pricing.coursePlatformFeeRate"] = courseRate;
 
-      const mentor = await Mentor.findByIdAndUpdate(id, { $set: update }, { new: true }).lean();
+      const mentor = await Mentor.findOneAndUpdate({ _id: id, status: { $ne: "closed" } }, { $set: update }, { new: true }).lean();
       if (!mentor) {
-        return res.status(404).json({ success: false, error: "Không tìm thấy mentor." });
+        return (await Mentor.exists({ _id: id }))
+          ? res.status(409).json({ success: false, error: "Hồ sơ cố vấn đã đóng." })
+          : res.status(404).json({ success: false, error: "Không tìm thấy mentor." });
       }
+      const pct = (r) => (r == null ? "phí chuẩn" : `${Math.round(r * 1000) / 10}%`);
+      res.locals.auditSummary = [
+        hasBookingRate ? `phí buổi hẹn ${pct(bookingRate)}` : "",
+        hasCourseRate ? `phí khóa học ${pct(courseRate)}` : "",
+      ].filter(Boolean).join(", ").replace(/^./, (c) => `Đặt ${c}`);
       res.json({ success: true, mentor });
     } catch (error) {
       next(error);
@@ -478,12 +488,17 @@ export const AdminController = {
   approveMentorPrice: async (req, res, next) => {
     try {
       const { id } = req.params;
+      if (!mongoose.isValidObjectId(id)) return res.status(400).json({ success: false, error: "Mã cố vấn không hợp lệ." });
       const mentor = await Mentor.findById(id);
       if (!mentor) return res.status(404).json({ success: false, error: "Không tìm thấy mentor." });
       if (!mentor.pendingPricePerHour) {
-        return res.status(400).json({ success: false, error: "Không có yêu cầu đổi giá nào." });
+        return res.status(409).json({ success: false, error: "Không có yêu cầu đổi giá nào." });
+      }
+      if (mentor.status === "closed") {
+        return res.status(409).json({ success: false, error: "Hồ sơ cố vấn đã đóng." });
       }
 
+      const oldPrice = mentor.pricePerHour;
       mentor.pricePerHour = mentor.pendingPricePerHour;
       // Booking tính tiền theo sessionTypes[].price trước pricePerHour: đổi cả hai, nếu không
       // trang mentor hiện giá mới mà ứng viên vẫn bị thu giá cũ.
@@ -497,10 +512,11 @@ export const AdminController = {
           userId: mentor.userId,
           type: "system",
           title: "Yêu cầu đổi giá đã được duyệt",
-          body: `Admin đã chấp thuận mức giá mới của bạn là ${mentor.pricePerHour} VND/giờ.`,
+          body: `Admin đã chấp thuận mức giá mới của bạn là ${Number(mentor.pricePerHour).toLocaleString("vi-VN")}đ/giờ. Lịch đã đặt trước giữ giá cũ.`,
         });
       }
 
+      res.locals.auditSummary = `Duyệt đổi giá ${Number(oldPrice || 0).toLocaleString("vi-VN")}đ → ${Number(mentor.pricePerHour).toLocaleString("vi-VN")}đ/giờ`;
       res.json({ success: true, mentor });
     } catch (error) {
       next(error);
@@ -510,12 +526,15 @@ export const AdminController = {
   rejectMentorPrice: async (req, res, next) => {
     try {
       const { id } = req.params;
+      if (!mongoose.isValidObjectId(id)) return res.status(400).json({ success: false, error: "Mã cố vấn không hợp lệ." });
+      const reason = String(req.body?.reason ?? "").trim().slice(0, 500);
       const mentor = await Mentor.findById(id);
       if (!mentor) return res.status(404).json({ success: false, error: "Không tìm thấy mentor." });
       if (!mentor.pendingPricePerHour) {
-        return res.status(400).json({ success: false, error: "Không có yêu cầu đổi giá nào." });
+        return res.status(409).json({ success: false, error: "Không có yêu cầu đổi giá nào." });
       }
 
+      const proposed = mentor.pendingPricePerHour;
       mentor.pendingPricePerHour = null;
       await mentor.save();
 
@@ -525,10 +544,11 @@ export const AdminController = {
           userId: mentor.userId,
           type: "system",
           title: "Yêu cầu đổi giá bị từ chối",
-          body: `Admin đã từ chối mức giá mới bạn đề xuất. Mức giá hiện tại vẫn được giữ nguyên.`,
+          body: `Admin đã từ chối mức giá mới bạn đề xuất. Mức giá hiện tại vẫn được giữ nguyên.${reason ? ` Lý do: ${reason}` : ""}`,
         });
       }
 
+      res.locals.auditSummary = `Từ chối đổi giá ${Number(proposed).toLocaleString("vi-VN")}đ/giờ${reason ? `. Lý do: ${reason}` : ""}`;
       res.json({ success: true, mentor });
     } catch (error) {
       next(error);
@@ -651,10 +671,12 @@ export const AdminController = {
       }
       if (!user) return res.status(404).json({ success: false, error: "Không tìm thấy người dùng" });
       // Cố vấn đã duyệt bị khóa qua trang Cố vấn: mở tài khoản đăng nhập không tự mở lại cố vấn (mở ở trang Cố vấn,
-      // có thông báo). Hồ sơ cố vấn chưa duyệt đi theo trạng thái tài khoản như trước.
-      if (!shouldBeActive || !mentorDoc?.isVerified) {
-        await Mentor.updateOne({ userId: id, status: { $ne: "closed" } },
-          { $set: { isActive: shouldBeActive, available: shouldBeActive, status: shouldBeActive ? "active" : "suspended" } });
+      // có thông báo). A-02: hồ sơ chưa duyệt vốn `isActive: false`; trước đây mở khóa tài khoản ghi `isActive: true`,
+      // hồ sơ rời trang Duyệt cố vấn và không từ chối được nữa. Mở khóa chỉ gỡ trạng thái `suspended` cũ.
+      if (!shouldBeActive) {
+        await Mentor.updateOne({ userId: id, status: { $ne: "closed" } }, { $set: { isActive: false, available: false, status: "suspended" } });
+      } else if (mentorDoc && !mentorDoc.isVerified) {
+        await Mentor.updateOne({ userId: id, status: "suspended" }, { $set: { status: "active" } });
       }
       const who = currentUser.email || currentUser.name || id;
       res.locals.auditSummary = shouldBeActive ? `Mở khóa tài khoản ${who}` : `Khóa tài khoản ${who}. Lý do: ${reason}`;

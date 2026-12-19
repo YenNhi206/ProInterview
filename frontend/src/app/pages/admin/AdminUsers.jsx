@@ -12,6 +12,7 @@ import { UserOnlineStatus } from "../../components/admin/UserOnlineStatus.jsx";
 import { StatusPill } from "../../components/admin/AdminStatusPill.jsx";
 import { UserLockDialog } from "../../components/admin/UserLockDialog.jsx";
 import { AdminFilterSelect, AdminListFilterBar } from "../../components/admin/AdminListFilters.jsx";
+import { StatCard } from "../../components/admin/AdminTransferKit.jsx";
 import { AdminPageHeader,
   AdminPageToolbar,
   adminGlassTable,
@@ -62,23 +63,6 @@ const isLocked = (u) => !isClosed(u) && u.isActive === false;
 const hasPaidPlan = (u) => u.plan && u.plan !== "free";
 /** Cố vấn đã duyệt, chưa khóa: khóa phải làm ở trang Cố vấn (hủy lịch, hoàn tiền, lộ trình). */
 const activeMentor = (u) => u.mentor && u.mentor.isVerified && u.mentor.isActive && u.mentor.status === "active";
-
-function StatCard({ label, value, icon: Icon, iconTone, hint }) {
-  return (
-    <div
-      title={hint}
-      className="glass-card flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-6 shadow-xl backdrop-blur-md transition-all hover:border-violet-500/30"
-    >
-      <div className="min-w-0">
-        <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</p>
-        <h3 className={`text-3xl font-extrabold tracking-tight text-white sm:text-4xl ${LIGHT_TEXT}`}>{value}</h3>
-      </div>
-      <div className={`flex size-12 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] sm:size-14 ${iconTone}`}>
-        <Icon size={24} strokeWidth={2.2} aria-hidden />
-      </div>
-    </div>
-  );
-}
 
 function UserAvatar({ user }) {
   const [failed, setFailed] = useState(false);
@@ -165,6 +149,8 @@ export function AdminUsers() {
       candidates: users.filter((u) => u.role === "customer" && !isClosed(u)).length,
       paid: users.filter((u) => u.planActive && !isClosed(u)).length,
       locked: users.filter(isLocked).length,
+      online: users.filter((u) => !isClosed(u) && u.isActive !== false && u.isOnline).length,
+      closed: users.filter(isClosed).length,
     }),
     [users],
   );
@@ -211,6 +197,11 @@ export function AdminUsers() {
   };
 
   const hasFilter = Boolean(roleFilter || statusFilter || planFilter);
+  const resetFilters = () => {
+    setRoleFilter("");
+    setStatusFilter("");
+    setPlanFilter("");
+  };
 
   return (
     <div className={adminPageWrap}>
@@ -228,20 +219,16 @@ export function AdminUsers() {
       </motion.div>
 
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className={adminStatGrid4}>
-        <StatCard label="Tổng tài khoản" value={total} icon={Users} iconTone="text-violet-400" />
-        <StatCard label="Ứng viên" value={stats.candidates} icon={UserCheck} iconTone={`text-[#93f72b] ${LIGHT}:text-[#6d28d9]`} />
-        <StatCard label="Pro / Elite còn hạn" value={stats.paid} icon={Crown} iconTone="text-amber-400" />
-        <StatCard label="Đã khóa" value={stats.locked} icon={UserX} iconTone="text-rose-400" />
+        <StatCard label="Tổng tài khoản" value={total} hint={`${stats.online} đang online · ${stats.closed} đã đóng`} icon={Users} tone="text-violet-400" active={!hasFilter} onClick={resetFilters} />
+        <StatCard label="Ứng viên" value={stats.candidates} hint="Chưa tính tài khoản đã đóng" icon={UserCheck} tone={`text-[#93f72b] ${LIGHT}:text-[#6d28d9]`} active={roleFilter === "customer"} onClick={() => setRoleFilter((v) => (v === "customer" ? "" : "customer"))} />
+        <StatCard label="Pro / Elite còn hạn" value={stats.paid} hint="Gói trả phí chưa hết hạn" icon={Crown} tone="text-amber-400" active={planFilter === "paid"} onClick={() => setPlanFilter((v) => (v === "paid" ? "" : "paid"))} />
+        <StatCard label="Đã khóa" value={stats.locked} hint="Admin khóa, mở lại được" icon={UserX} tone="text-rose-400" active={statusFilter === "locked"} onClick={() => setStatusFilter((v) => (v === "locked" ? "" : "locked"))} />
       </motion.div>
 
       <AdminListFilterBar
         countText={`${filtered.length} / ${total} tài khoản${users.length < total ? ` (đang xem ${users.length} mới nhất)` : ""}`}
         showReset={hasFilter}
-        onReset={() => {
-          setRoleFilter("");
-          setStatusFilter("");
-          setPlanFilter("");
-        }}
+        onReset={resetFilters}
       >
         <AdminFilterSelect id="user-role-filter" label="Vai trò" value={roleFilter} onChange={setRoleFilter} options={ROLE_OPTIONS} />
         <AdminFilterSelect id="user-status-filter" label="Trạng thái" value={statusFilter} onChange={setStatusFilter} options={STATUS_OPTIONS} />

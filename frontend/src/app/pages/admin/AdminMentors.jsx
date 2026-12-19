@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { motion } from "motion/react";
-import { CheckCircle, Eye, Hourglass, Lock, TrendingUp, Unlock, UserCheck, UserX, Users } from "lucide-react";
+import { toast } from "sonner";
+import { CheckCircle, Eye, Hourglass, Lock, PauseCircle, TrendingUp, Unlock, UserCheck, UserX, Users } from "lucide-react";
 import { adminApi } from "../../api/adminApi.js";
 import { tryApi } from "../../utils/shared/apiToast.js";
+import { ActionDialog, ROSE_TEXT, StatCard } from "../../components/admin/AdminTransferKit.jsx";
 import { getInitials } from "../../utils/auth/auth.js";
 import { filterPendingMentors } from "../../utils/admin/adminNavCounts.js";
 import { AdminFilterSelect, AdminListFilterBar } from "../../components/admin/AdminListFilters.jsx";
 import { StatusPill } from "../../components/admin/AdminStatusPill.jsx";
 import { UserOnlineStatus } from "../../components/admin/UserOnlineStatus.jsx";
 import { MentorLockDialog } from "../../components/admin/MentorLockDialog.jsx";
-import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 import { AdminPageHeader,
   AdminPageToolbar,
   adminGlassTable,
@@ -50,31 +51,6 @@ function isApprovedMentor(m) {
   return m?.isVerified === true && m?.userId?.role === "mentor" && m?.status !== "closed";
 }
 
-function StatCard({ label, value, icon: Icon, iconTone, hint, to }) {
-  const body = (
-    <>
-      <div className="min-w-0">
-        <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</p>
-        <h3 className={`text-3xl font-extrabold tracking-tight text-white sm:text-4xl ${LIGHT_TEXT}`}>{value}</h3>
-      </div>
-      <div className={`flex size-12 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] sm:size-14 ${iconTone}`}>
-        <Icon size={24} strokeWidth={2.2} aria-hidden />
-      </div>
-    </>
-  );
-  const cls =
-    "glass-card flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-6 shadow-xl backdrop-blur-md transition-all hover:border-violet-500/30";
-  return to ? (
-    <Link to={to} title={hint} className={cls}>
-      {body}
-    </Link>
-  ) : (
-    <div title={hint} className={cls}>
-      {body}
-    </div>
-  );
-}
-
 function MentorAvatar({ mentor }) {
   const [failed, setFailed] = useState(false);
   const avatar = mentor.userId?.avatar;
@@ -97,7 +73,8 @@ export function AdminMentors() {
   const [statusFilter, setStatusFilter] = useState("");
   const [onlineFilter, setOnlineFilter] = useState("");
   const [locking, setLocking] = useState(null);
-  const [busyId, setBusyId] = useState("");
+  const [action, setAction] = useState(null);
+  const navigate = useNavigate();
 
   const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
@@ -125,6 +102,7 @@ export function AdminMentors() {
       active: mentors.filter((m) => m.isActive && !isPendingLock(m)).length,
       pending: mentors.filter(isPendingLock).length,
       locked: mentors.filter((m) => !m.isActive).length,
+      paused: mentors.filter((m) => m.isActive && !isPendingLock(m) && m.available === false).length,
     }),
     [mentors],
   );
@@ -150,25 +128,27 @@ export function AdminMentors() {
       .sort((a, b) => Number(b.isActive) - Number(a.isActive) || Number(b.isOnline) - Number(a.isOnline));
   }, [mentors, statusFilter, onlineFilter, searchTerm]);
 
-  const unlock = async (mentor) => {
+  const unlock = (mentor) => {
     const pending = isPendingLock(mentor);
-    const ok = await confirmDialog({
-      title: pending ? `Hủy lệnh khóa ${mentor.userId?.name || "cố vấn"}?` : `Mở khóa ${mentor.userId?.name || "cố vấn"}?`,
-      message: pending
-        ? "Cố vấn nhận học viên mới trở lại và hiện lại trên trang công khai. Yêu cầu mentor đã mở lại cho ứng viên không tự quay về. Cố vấn sẽ nhận thông báo."
-        : "Cố vấn vào lại được khu vực Mentor, hồ sơ hiện lại trên trang công khai và nhận lịch mới. Cố vấn sẽ nhận thông báo.",
-      confirmLabel: pending ? "Hủy lệnh khóa" : "Mở khóa",
-      tone: "primary",
+    const name = mentor.userId?.name || "cố vấn";
+    setAction({
+      title: pending ? `Hủy lệnh khóa ${name}?` : `Mở lại cố vấn ${name}?`,
+      description: pending
+        ? "Cố vấn nhận học viên mới trở lại và hiện lại trên trang công khai. Yêu cầu mentor đã mở lại cho ứng viên khác không tự quay về. Cố vấn nhận thông báo."
+        : "Cố vấn vào lại khu vực Mentor, hồ sơ hiện trên trang công khai và nhận lịch mới. Cố vấn nhận thông báo.",
+      blocked: !pending && mentor.userId?.isActive === false ? "Tài khoản đăng nhập của cố vấn đang bị khóa. Mở khóa ở trang Người dùng trước." : "",
+      confirmLabel: pending ? "Hủy lệnh khóa" : "Mở lại",
+      onSubmit: async () => {
+        const res = await tryApi(() => adminApi.updateMentorStatus(mentor._id, true), { silent: true });
+        if (!res.success) return res.error || "Không cập nhật được cố vấn.";
+        toast.success(pending ? "Đã hủy lệnh khóa." : "Đã mở lại cố vấn.");
+        setAction(null);
+        void load(true);
+        return "";
+      },
     });
-    if (!ok) return;
-    setBusyId(mentor._id);
-    const res = await tryApi(() => adminApi.updateMentorStatus(mentor._id, true), {
-      fallback: "Không mở khóa được cố vấn.",
-      successMessage: pending ? "Đã hủy lệnh khóa" : "Đã mở khóa cố vấn",
-    });
-    setBusyId("");
-    if (res.success) void load(true);
   };
+  const toggleStatus = (key) => setStatusFilter((cur) => (cur === key ? "" : key));
 
   const hasFilter = Boolean(statusFilter || onlineFilter);
 
@@ -188,17 +168,10 @@ export function AdminMentors() {
       </motion.div>
 
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className={adminStatGrid4}>
-        <StatCard label="Đang hoạt động" value={stats.active} icon={UserCheck} iconTone="text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]" />
-        <StatCard label="Chờ khóa" value={stats.pending} icon={Hourglass} iconTone="text-amber-400" hint="Ngừng nhận học viên mới, đang dạy nốt" />
-        <StatCard label="Đã khóa" value={stats.locked} icon={UserX} iconTone="text-rose-400" />
-        <StatCard
-          label="Hồ sơ chờ duyệt"
-          value={pendingCount}
-          icon={Users}
-          iconTone="text-violet-400"
-          hint="Mở trang Duyệt cố vấn"
-          to="/admin/mentors/pending"
-        />
+        <StatCard label="Đang hoạt động" value={stats.active} hint={`${stats.paused} cố vấn tạm ngưng nhận lịch`} icon={UserCheck} tone="text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]" active={statusFilter === "active"} onClick={() => toggleStatus("active")} />
+        <StatCard label="Chờ khóa" value={stats.pending} hint="Ngừng nhận học viên mới, đang dạy nốt" icon={Hourglass} tone="text-amber-400" active={statusFilter === "pending"} onClick={() => toggleStatus("pending")} />
+        <StatCard label="Đã khóa" value={stats.locked} hint="Không nhận lịch, ẩn khỏi trang công khai" icon={UserX} tone="text-rose-400" active={statusFilter === "locked"} onClick={() => toggleStatus("locked")} />
+        <StatCard label="Hồ sơ chờ duyệt" value={pendingCount} hint="Mở trang Duyệt cố vấn" icon={Users} tone="text-violet-400" onClick={() => navigate("/admin/mentors/pending")} />
       </motion.div>
 
       <AdminListFilterBar
@@ -266,14 +239,13 @@ export function AdminMentors() {
                   const reviewCount = Number(m.stats?.reviewCount) || 0;
                   const noShow = Number(m.stats?.noShowCount) || 0;
                   const upcoming = Number(m.upcomingBookings) || 0;
-                  const busy = busyId === m._id;
                   return (
                     <tr key={m._id} className={`group border-b border-white/[0.06] transition-colors ${m.isActive ? "" : "opacity-75"}`}>
                       <td className={adminTdCell}>
                         <div className="flex items-center gap-3">
                           <MentorAvatar mentor={m} />
                           <div className="min-w-0">
-                            <p className={`truncate font-semibold text-white ${LIGHT_TEXT}`}>{m.userId?.name || "Chưa đặt tên"}</p>
+                            <Link to={`/admin/mentors/${m._id}`} className={`block truncate font-semibold text-white hover:text-violet-300 ${LIGHT_TEXT} [html[data-workspace-theme=light]_&]:hover:text-[#6d28d9]`}>{m.userId?.name || "Chưa đặt tên"}</Link>
                             <p className="truncate text-xs text-slate-400">{m.userId?.email || ""}</p>
                             {m.pendingPricePerHour ? (
                               <Link
@@ -308,6 +280,16 @@ export function AdminMentors() {
                           )}
                           {isPendingLock(m) && Number(m.openLearningPaths) > 0 ? (
                             <span className="text-[11px] font-semibold text-slate-400">{m.openLearningPaths} lộ trình đang dạy nốt</span>
+                          ) : null}
+                          {m.isActive && !isPendingLock(m) && m.available === false ? (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-300 [html[data-workspace-theme=light]_&]:text-amber-700" title="Cố vấn tự tắt nhận lịch trong khu vực Mentor">
+                              <PauseCircle size={12} aria-hidden /> Tạm ngưng nhận lịch
+                            </span>
+                          ) : null}
+                          {m.userId?.isActive === false ? (
+                            <span className={`inline-flex items-center gap-1 text-[11px] font-semibold ${ROSE_TEXT}`}>
+                              <Lock size={12} aria-hidden /> Tài khoản đăng nhập bị khóa
+                            </span>
                           ) : null}
                           {m.isActive ? (
                             <UserOnlineStatus isOnline={Boolean(m.isOnline)} lastSeenAt={m.lastSeenAt} isActive={m.userId?.isActive !== false} />
@@ -344,8 +326,7 @@ export function AdminMentors() {
                             <button
                               type="button"
                               data-button-surface="none"
-                              disabled={busy}
-                              onClick={() => void unlock(m)}
+                              onClick={() => unlock(m)}
                               title="Hủy lệnh chờ khóa"
                               aria-label={`Hủy lệnh chờ khóa ${m.userId?.name || "cố vấn"}`}
                               className={`${ICON_BTN} border-[#93f72b]/40 text-[#93f72b] hover:bg-[#93f72b]/10 [html[data-workspace-theme=light]_&]:border-[#7fd925] [html[data-workspace-theme=light]_&]:text-[#4d7c0f]`}
@@ -368,10 +349,9 @@ export function AdminMentors() {
                             <button
                               type="button"
                               data-button-surface="none"
-                              disabled={busy}
-                              onClick={() => void unlock(m)}
-                              title="Mở khóa cố vấn"
-                              aria-label={`Mở khóa ${m.userId?.name || "cố vấn"}`}
+                              onClick={() => unlock(m)}
+                              title="Mở lại cố vấn"
+                              aria-label={`Mở lại cố vấn ${m.userId?.name || "cố vấn"}`}
                               className={`${ICON_BTN} border-[#93f72b]/40 text-[#93f72b] hover:bg-[#93f72b]/10 [html[data-workspace-theme=light]_&]:border-[#7fd925] [html[data-workspace-theme=light]_&]:text-[#4d7c0f]`}
                             >
                               <Unlock size={15} />
@@ -396,6 +376,7 @@ export function AdminMentors() {
         </div>
       </motion.div>
 
+      <ActionDialog action={action} onClose={() => setAction(null)} />
       {locking ? (
         <MentorLockDialog
           mentor={locking}

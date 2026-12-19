@@ -43,6 +43,9 @@ export async function setRoleByAdmin(adminId, targetUserId, newRole) {
       error: "Không thay đổi role tài khoản quản trị qua API này.",
     };
   }
+  if (target.accountClosedAt) {
+    return { ok: false, status: 409, error: "Tài khoản đã đóng vĩnh viễn." };
+  }
   if (target.role === "company_moderator") {
     return {
       ok: false,

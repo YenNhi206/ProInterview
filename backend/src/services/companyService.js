@@ -201,11 +201,14 @@ export async function setCompanyStatus(id, newStatus) {
     throw err;
   }
 
-  const company = await Company.findByIdAndUpdate(id, { $set: { status: newStatus } }, { new: true });
+  if (!mongoose.isValidObjectId(id)) throw httpError(400, "Mã công ty không hợp lệ.");
+  // A-02: đổi có điều kiện. Khóa công ty đã khóa sẽ chạy lại bước hủy gói luyện và ghi nhật ký sai.
+  const company = await Company.findOneAndUpdate({ _id: id, status: { $ne: newStatus } }, { $set: { status: newStatus } }, { new: true });
   if (!company) {
-    const err = new Error("Không tìm thấy công ty.");
-    err.status = 404;
-    throw err;
+    if (await Company.exists({ _id: id })) {
+      throw httpError(409, newStatus === "suspended" ? "Công ty đã ở trạng thái tạm khóa." : "Công ty đang hoạt động.");
+    }
+    throw httpError(404, "Không tìm thấy công ty.");
   }
   return company;
 }

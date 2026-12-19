@@ -12,6 +12,8 @@ export const AdminAccountController = {
     if (String(req.body?.confirmUserId) !== req.params.id || String(req.body?.reason || "").trim().length < 3)
       return res.status(400).json({ success: false, error: "Cần xác nhận đúng tài khoản và nhập lý do đóng." });
     const result = await closeAccount(req.params.id, { closedBy: req.userId });
+    // Lý do chỉ lưu ở nhật ký thao tác: tài khoản đã ẩn danh nên không gắn lên User.
+    if (result.ok) res.locals.auditSummary = `Đóng tài khoản vĩnh viễn. Lý do: ${String(req.body.reason).trim().slice(0, 500)}`;
     res.status(result.status || 200).json({ ...result, success: result.ok });
   },
   payout: async (req, res) => res.status(201).json({ success: true,

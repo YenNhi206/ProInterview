@@ -177,7 +177,7 @@ describe("CP-09b Q20: khoá công ty huỷ hàng loạt", () => {
     await M.CompanyPractice.updateOne({ _id: done.practiceId }, { $set: { status: "completed" } });
     const keep = await activePractice(other);
 
-    const res = await call(admin, `/api/admin/companies/${company._id}/status`, "PATCH", { status: "suspended" });
+    const res = await call(admin, `/api/admin/companies/${company._id}/status`, "PATCH", { status: "suspended", reason: "Vi phạm điều khoản đối tác" });
     assert.equal(res.status, 200, JSON.stringify(res.body));
     assert.equal(res.body.cancelledPractices.cancelled, 2);
     assert.equal(res.body.cancelledPractices.refundTotal, 1_000_000 + 666_667);

@@ -30,9 +30,10 @@ export const adminApi = {
     authedFetch(`/api/admin/mentors/${id}/approve-price`, {
       method: "POST",
     }),
-  rejectMentorPrice: (id) =>
+  rejectMentorPrice: (id, reason = "") =>
     authedFetch(`/api/admin/mentors/${id}/reject-price`, {
       method: "POST",
+      body: JSON.stringify({ reason }),
     }),
   getUsers: () => authedFetch("/api/admin/users?limit=1000"),
   getUserById: (id) => authedFetch(`/api/admin/users/${encodeURIComponent(id)}`),
