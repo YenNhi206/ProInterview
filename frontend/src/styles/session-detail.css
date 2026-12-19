@@ -248,9 +248,14 @@
   display: block;
   font-size: 15px;
   font-weight: 800;
-  color: #ffffff;
+  color: #93f72b;
 }
-:root[data-workspace-theme="light"] .sd-time-value { color: #1e1b2e; }
+:root[data-workspace-theme="light"] .sd-time-value { color: #3f6212; }
+/* Lime làm điểm nhấn bằng chữ và viền mảnh, không tô khối. */
+.sd-lime-text { color: #93f72b; }
+:root[data-workspace-theme="light"] .sd-lime-text { color: #3f6212; }
+.sd-card.sd-card--prep { border-color: rgba(147, 247, 43, 0.28); }
+:root[data-workspace-theme="light"] .sd-card.sd-card--prep { border-color: rgba(77, 124, 15, 0.35); }
 .sd-card .sd-card-subtitle {
   margin: 22px 0 12px;
   font-size: 13px;

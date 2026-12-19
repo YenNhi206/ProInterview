@@ -1471,7 +1471,8 @@ export function SessionDetail() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-white font-black text-base sm:text-lg tracking-tight">
-                  {sessionKindLabel} {inLiveWindow ? "đang diễn ra" : "sắp bắt đầu"}
+                  {sessionKindLabel}{" "}
+                  <span className="sd-lime-text">{inLiveWindow ? "đang diễn ra" : "sắp bắt đầu"}</span>
                 </p>
                 <p className="text-slate-300 text-xs sm:text-sm mt-0.5">
                   Với {sessionData.mentorName} · {sessionData.time} – {sessionData.endTime}
