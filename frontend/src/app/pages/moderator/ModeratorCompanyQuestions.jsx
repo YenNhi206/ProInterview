@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { CheckCircle2, XCircle, Building2, Briefcase, RefreshCw, Search, PencilLine } from "lucide-react";
 import { companyApi } from "../../api/companyApi.js";
 import { tryApi, toastApiError, toastApiSuccess } from "../../utils/shared/apiToast.js";
@@ -6,7 +6,8 @@ import { useRoleCategories } from "../../hooks/useRoleCategories.js";
 import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 import { ACTION_BTN } from "../../utils/shared/actionButtons.js";
 import { WorkspaceModal } from "../../components/layout/WorkspaceModal.jsx";
-import { AdminListFilterBar } from "../../components/admin/AdminListFilters.jsx";
+import { AdminFilterSelect, AdminListFilterBar } from "../../components/admin/AdminListFilters.jsx";
+import { competenciesApi } from "../../api/competenciesApi.js";
 import { competencyLabel, formatDateTime } from "../../utils/moderator/moderationLabels.js";
 import { ModeratorPageHeader } from "./ModeratorPageHeader.jsx";
 import { btnGhost, card, inputClass } from "./questionBank/shared.jsx";
@@ -23,7 +24,12 @@ const STATUS_TABS = [
 const PAGE_SIZE = 20;
 
 export function ModeratorCompanyQuestions() {
-  const { labelOf } = useRoleCategories();
+  const { labelOf, roleCategories } = useRoleCategories();
+  const [companyFilter, setCompanyFilter] = useState("all");
+  const [roleFilter, setRoleFilter] = useState("all");
+  const [competencyFilter, setCompetencyFilter] = useState("all");
+  const [companies, setCompanies] = useState([]);
+  const [competencies, setCompetencies] = useState([]);
   const [activeTab, setActiveTab] = useState("pending_platform_review");
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
@@ -44,18 +50,60 @@ export function ModeratorCompanyQuestions() {
   const fetchQuestions = useCallback(async () => {
     setLoading(true);
     const res = await tryApi(
-      () => companyApi.listModeratorCompanyQuestions({ status: activeTab, q: query, page, limit: PAGE_SIZE }),
+      () =>
+        companyApi.listModeratorCompanyQuestions({
+          status: activeTab,
+          q: query,
+          companyId: companyFilter === "all" ? "" : companyFilter,
+          roleCategory: roleFilter === "all" ? "" : roleFilter,
+          competencyId: competencyFilter === "all" ? "" : competencyFilter,
+          page,
+          limit: PAGE_SIZE,
+        }),
       { fallback: "Không thể tải danh sách câu hỏi doanh nghiệp." },
     );
     if (res.success) {
       setQuestions(res.questions || []);
       setCounts(res.counts || {});
+      if (Array.isArray(res.companies)) setCompanies(res.companies);
       setTotalPages(res.pagination?.totalPages || 1);
       setTotal(res.pagination?.total ?? null);
     }
     setSelected(new Set());
     setLoading(false);
-  }, [activeTab, query, page]);
+  }, [activeTab, query, page, companyFilter, roleFilter, competencyFilter]);
+
+  useEffect(() => {
+    competenciesApi
+      .getFramework()
+      .then((res) => setCompetencies((res?.framework?.competencies || []).filter((c) => !c.deprecated)))
+      .catch(() => setCompetencies([]));
+  }, []);
+
+  const companyOptions = useMemo(
+    () => [{ id: "all", label: "Tất cả" }, ...companies.map((c) => ({ id: String(c._id), label: c.name }))],
+    [companies],
+  );
+  const roleOptions = useMemo(
+    () => [{ id: "all", label: "Tất cả" }, ...roleCategories.map((r) => ({ id: r.key, label: r.nameVi }))],
+    [roleCategories],
+  );
+  const competencyOptions = useMemo(
+    () => [{ id: "all", label: "Tất cả" }, ...competencies.map((c) => ({ id: c.key, label: c.nameVi }))],
+    [competencies],
+  );
+  const pickFilter = (setter) => (value) => {
+    setter(value);
+    setPage(1);
+  };
+  const filtersActive = search !== "" || companyFilter !== "all" || roleFilter !== "all" || competencyFilter !== "all";
+  const resetFilters = () => {
+    setSearch("");
+    setCompanyFilter("all");
+    setRoleFilter("all");
+    setCompetencyFilter("all");
+    setPage(1);
+  };
 
   useEffect(() => {
     fetchQuestions();
@@ -193,8 +241,8 @@ export function ModeratorCompanyQuestions() {
 
       <AdminListFilterBar
         countText={total !== null ? `${total} câu` : ""}
-        showReset={search !== ""}
-        onReset={() => setSearch("")}
+        showReset={filtersActive}
+        onReset={resetFilters}
       >
         <div className="flex min-w-[16rem] flex-col gap-1">
           <label htmlFor="mcq-search" className="text-[10px] font-black uppercase tracking-widest text-slate-500">Tìm nội dung</label>
@@ -211,6 +259,9 @@ export function ModeratorCompanyQuestions() {
             />
           </div>
         </div>
+        <AdminFilterSelect id="mcq-company" label="Doanh nghiệp" value={companyFilter} options={companyOptions} onChange={pickFilter(setCompanyFilter)} />
+        <AdminFilterSelect id="mcq-role" label="Vị trí" value={roleFilter} options={roleOptions} onChange={pickFilter(setRoleFilter)} />
+        <AdminFilterSelect id="mcq-competency" label="Năng lực" value={competencyFilter} options={competencyOptions} onChange={pickFilter(setCompetencyFilter)} />
       </AdminListFilterBar>
 
       {isPendingTab && selectedIds.length > 0 && (

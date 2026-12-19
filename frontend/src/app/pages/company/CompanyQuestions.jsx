@@ -77,6 +77,7 @@ export function CompanyQuestions() {
   const [selectedStatus, setSelectedStatus] = useState("");
   // "" = mọi job, "none" = câu không gắn job, còn lại = id job (CO-13)
   const [selectedJob, setSelectedJob] = useState("");
+  const [selectedCompetency, setSelectedCompetency] = useState("");
   const [jobs, setJobs] = useState([]);
   const jobTitleById = useMemo(() => new Map(jobs.map((j) => [j.id, j.title])), [jobs]);
 
@@ -152,17 +153,28 @@ export function CompanyQuestions() {
 
   const uploadableJobs = useMemo(() => jobs.filter((j) => ["draft", "published"].includes(j.status)), [jobs]);
 
-  // Client search filter
+  // Lọc phía client: năng lực + từ khoá (khớp cả tên tiếng Việt của vị trí, năng lực).
   const filteredQuestions = useMemo(() => {
-    if (!search.trim()) return questions;
-    const term = search.toLowerCase();
-    return questions.filter(
+    let list = questions;
+    if (selectedCompetency === "none") list = list.filter((q) => !q.competencyId);
+    else if (selectedCompetency) list = list.filter((q) => q.competencyId === selectedCompetency);
+    if (!search.trim()) return list;
+    const term = search.trim().toLowerCase();
+    return list.filter(
       (q) =>
         q.text?.toLowerCase().includes(term) ||
-        q.roleCategory?.toLowerCase().includes(term) ||
-        q.competencyId?.toLowerCase().includes(term)
+        roleLabel(q.roleCategory)?.toLowerCase().includes(term) ||
+        (competencyName.get(q.competencyId) || q.competencyId || "").toLowerCase().includes(term)
     );
-  }, [questions, search]);
+  }, [questions, search, selectedCompetency, competencyName, roleLabel]);
+  const filtersActive = Boolean(search || selectedRole || selectedJob || selectedStatus || selectedCompetency);
+  const resetFilters = () => {
+    setSearch("");
+    setSelectedRole("");
+    setSelectedJob("");
+    setSelectedStatus("");
+    setSelectedCompetency("");
+  };
 
   // Toggle selection
   const handleToggleSelect = (id) => {
@@ -416,6 +428,22 @@ export function CompanyQuestions() {
             ))}
           </FormSelect>
 
+          {/* Năng lực */}
+          <FormSelect
+            value={selectedCompetency}
+            onChange={(e) => setSelectedCompetency(e.target.value)}
+            aria-label="Lọc theo năng lực"
+            className="max-w-[220px] rounded-xl border border-white/10 bg-[#0d081a]/80 px-3 py-2 text-xs text-slate-300 focus:border-[#8037f4] focus:outline-none"
+          >
+            <option value="">Tất cả năng lực</option>
+            <option value="none">Câu chung (không gắn năng lực)</option>
+            {competencies.map((c) => (
+              <option key={c.key} value={c.key}>
+                {c.nameVi}
+              </option>
+            ))}
+          </FormSelect>
+
           {/* Status Filter */}
           <FormSelect
             value={selectedStatus}
@@ -429,6 +457,15 @@ export function CompanyQuestions() {
             ))}
           </FormSelect>
 
+          {filtersActive ? (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="rounded-xl border border-white/10 bg-[#0d081a]/80 px-3 py-2 text-xs font-semibold text-slate-300 hover:text-white transition"
+            >
+              Xoá lọc
+            </button>
+          ) : null}
           <button
             onClick={fetchQuestions}
             title="Làm mới"
