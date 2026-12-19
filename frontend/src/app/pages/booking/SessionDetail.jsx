@@ -1467,7 +1467,7 @@ export function SessionDetail() {
             <div className="sd-card flex items-center gap-4">
               <div className="relative flex size-4 items-center justify-center">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#93f72b] opacity-75 [html[data-workspace-theme=light]_&]:!bg-[#4d7c0f]" />
-                <span className="relative inline-flex size-3.5 rounded-full bg-[#93f72b] shadow-[0_0_12px_rgba(147,247,43,0.75)] [html[data-workspace-theme=light]_&]:!bg-[#4d7c0f] [html[data-workspace-theme=light]_&]:!shadow-none" />
+                <span className="relative inline-flex size-3.5 rounded-full bg-[#93f72b] [html[data-workspace-theme=light]_&]:!bg-[#4d7c0f]" />
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-white font-black text-base sm:text-lg tracking-tight">
@@ -1479,15 +1479,30 @@ export function SessionDetail() {
               </div>
             </div>
 
+            {/* Lời dặn của mentor: trang chuyển sang trạng thái "vào phòng" từ trước giờ hẹn, vẫn phải thấy lời dặn. */}
+            <section className="sd-card sd-card--prep">
+              <h2 className="sd-card-title sd-prep-title">
+                <span className="sd-prep-icon" aria-hidden><ChatText size={16} /></span>
+                Lời dặn từ mentor
+              </h2>
+              {sessionData.mentorPrepNote ? (
+                <div className="sd-prep-note">
+                  <p className="sd-prep-note-text">{sessionData.mentorPrepNote}</p>
+                </div>
+              ) : (
+                <p className="sd-muted text-sm leading-relaxed">Mentor không gửi lời dặn riêng cho buổi này.</p>
+              )}
+            </section>
+
             {/* Join button */}
             {meetingEntry.ok ? (
               <div className="space-y-3">
                 {!inLiveWindow && minutesUntilStart > 0 && (
-                  <div className="rounded-2xl border border-violet-400/25 bg-violet-500/10 px-5 py-4 text-xs sm:text-sm text-violet-200">
+                  <p className="sd-muted px-1 text-xs sm:text-sm leading-relaxed">
                     Còn khoảng <strong>{minutesUntilStart} phút</strong> đến giờ hẹn. Bạn có thể vào
                     thử phòng sớm, trạng thái buổi học chỉ chuyển sang &quot;đang diễn ra&quot; khi
                     đến khung giờ cho phép.
-                  </div>
+                  </p>
                 )}
                 <motion.button
                   data-on-brand
@@ -1495,7 +1510,7 @@ export function SessionDetail() {
                   whileTap={{ scale: 0.98 }}
                   type="button"
                   onClick={() => navigate(`/meeting/${id}`)}
-                  className="w-full flex items-center justify-center gap-3 py-4 sm:py-5 rounded-2xl border border-[#8037f4] bg-[#8037f4] hover:bg-[#6d28d9] !text-white font-extrabold text-base sm:text-lg shadow-[0_8px_28px_rgba(128,55,244,0.4)] transition-all cursor-pointer"
+                  className="w-full flex items-center justify-center gap-3 py-4 sm:py-5 rounded-2xl border border-[#8037f4] bg-[#8037f4] hover:bg-[#6d28d9] !text-white font-extrabold text-base sm:text-lg transition-colors cursor-pointer"
                 >
                   <div className="size-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0 border border-white/30 text-white">
                     <Video className="size-5 text-white" />
@@ -1522,20 +1537,6 @@ export function SessionDetail() {
               <CopyBtn text={sessionData.meetLink} label="Copy" />
             </div>
 
-            {/* Lời dặn của mentor: trang chuyển sang trạng thái "vào phòng" từ trước giờ hẹn, vẫn phải thấy lời dặn. */}
-            <section className="sd-card sd-card--prep">
-              <h2 className="sd-card-title sd-prep-title">
-                <span className="sd-prep-icon" aria-hidden><ChatText size={16} /></span>
-                Lời dặn từ mentor
-              </h2>
-              {sessionData.mentorPrepNote ? (
-                <div className="sd-prep-note">
-                  <p className="sd-prep-note-text">{sessionData.mentorPrepNote}</p>
-                </div>
-              ) : (
-                <p className="sd-muted text-sm leading-relaxed">Mentor không gửi lời dặn riêng cho buổi này.</p>
-              )}
-            </section>
           </div>
 
           {/* Right col, mentor + session info */}
@@ -1560,7 +1561,7 @@ export function SessionDetail() {
                 <div key={r.label}>
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{r.label}</p>
                   {r.label === "Thời gian" ? (
-                    <span className="sd-time-chip mt-1">{r.value}</span>
+                    <span className="sd-time-value mt-1">{r.value}</span>
                   ) : (
                     <p className="text-sm font-bold text-white mt-0.5">{r.value}</p>
                   )}
