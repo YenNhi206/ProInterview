@@ -179,6 +179,11 @@ const toBookingDate = (value) => {
   return y && m && d ? `${d}/${m}/${y}` : "";
 };
 
+/** Ngày / giờ hiện tại theo máy người dùng, dạng giá trị của <input type="date"> và <input type="time">. */
+const pad2 = (n) => String(n).padStart(2, "0");
+const todayInputValue = (now = new Date()) => `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+const nowTimeValue = (now = new Date()) => `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
+
 const money = (value) => `${Number(value || 0).toLocaleString("vi-VN")}₫`;
 const date = (value) => new Date(value).toLocaleDateString("vi-VN");
 
@@ -233,6 +238,8 @@ export function MentorshipRequests() {
   // Search & Filter state
   const [searchQuery, setSearchQuery] = useState("");
   const [sessionFilter, setSessionFilter] = useState("all");
+  /** Ngày buổi đánh giá đang chọn: hôm nay thì giờ bắt đầu không được trước giờ hiện tại. */
+  const [assessmentDate, setAssessmentDate] = useState("");
 
   // Link từ trang lộ trình (`#buoi-danh-gia`): cuộn tới khung buổi đánh giá 0đ sau khi tải xong yêu cầu.
   useEffect(() => {
@@ -460,6 +467,11 @@ export function MentorshipRequests() {
     };
     if (!payload.date || !payload.timeSlot) {
       setError("Chọn ngày và giờ cho buổi đánh giá.");
+      return;
+    }
+    const startsAt = new Date(`${data.get("date")}T${payload.timeSlot}`);
+    if (!(startsAt.getTime() > Date.now())) {
+      setError("Giờ này đã qua. Chọn giờ bắt đầu sau thời điểm hiện tại.");
       return;
     }
     action(
@@ -1305,11 +1317,23 @@ export function MentorshipRequests() {
                       <div className="mr-form-grid">
                         <label>
                           Ngày
-                          <input name="date" type="date" required />
+                          <input
+                            name="date"
+                            type="date"
+                            required
+                            min={todayInputValue()}
+                            value={assessmentDate}
+                            onChange={(e) => setAssessmentDate(e.target.value)}
+                          />
                         </label>
                         <label>
                           Giờ bắt đầu
-                          <input name="timeSlot" type="time" required />
+                          <input
+                            name="timeSlot"
+                            type="time"
+                            required
+                            min={assessmentDate && assessmentDate === todayInputValue() ? nowTimeValue() : undefined}
+                          />
                         </label>
                       </div>
                       <label>
