@@ -522,7 +522,7 @@ export function MentorDashboard() {
       <div className="pointer-events-none absolute top-40 right-10 h-[400px] w-[500px] rounded-full bg-[#93f72b]/05 blur-[150px]" />
 
       {/* 1. Subheader Banner: Chào mừng (phong cách cổng thông tin tối giản chuẩn mẫu) */}
-      <div className="md-welcome w-full px-4 py-2.5 sm:px-6">
+      <div className="md-welcome relative z-10 w-full px-4 pt-5 sm:px-6 lg:px-8">
         <div className="mx-auto flex max-w-7xl items-center">
           <div className="flex items-center gap-2">
             <span className="size-2 rounded-full bg-[#93f72b] shadow-[0_0_8px_rgba(147,247,43,0.6)]" />

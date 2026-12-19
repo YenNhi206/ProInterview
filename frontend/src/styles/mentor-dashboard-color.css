@@ -3,13 +3,10 @@
    luật chung (mentor-workspace-light.css) đổi màu Tailwind thành thẻ trắng, nên màu đặt bằng Tailwind không lên. */
 
 /* ── Dải chào ── */
+/* Dòng "Chào mừng" nằm thẳng trên nền trang: không dải nền, không viền riêng. */
 .md-welcome {
-  border-bottom: 1px solid rgba(128, 55, 244, 0.25);
-  background: linear-gradient(90deg, rgba(128, 55, 244, 0.22) 0%, rgba(18, 10, 34, 0.9) 55%, rgba(147, 247, 43, 0.1) 100%);
-}
-:root[data-workspace-theme="light"] .md-welcome {
-  border-bottom-color: #e4d8fb;
-  background: linear-gradient(90deg, #efe6ff 0%, #fbf9ff 55%, #f1fcdf 100%);
+  background: transparent;
+  border: 0;
 }
 
 /* ── Thẻ thông tin cố vấn: khối tím đặc, điểm nhấn lime ── */
