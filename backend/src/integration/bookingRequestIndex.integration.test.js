@@ -79,7 +79,7 @@ describe("Booking index mentorshipRequestId (LP-02)", () => {
     assert.equal(await Booking.countDocuments({ $or: [{ mentorshipRequestId }, { learningPathId }] }), 6);
   });
 
-  it("2 buổi 0đ cùng request không bị index chặn (giới hạn số buổi làm ở LP-06)", async () => {
+  it("2 buổi 0đ cùng request không bị index chặn", async () => {
     const mentorshipRequestId = oid();
     await insert({ mentorshipRequestId, sessionType: "assessment", status: "no_show" });
     await insert({ mentorshipRequestId, sessionType: "assessment", status: "pending" });

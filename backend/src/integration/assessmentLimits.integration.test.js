@@ -1,8 +1,7 @@
 /**
- * LP-06 (C-06, quyết định 13): giới hạn buổi đánh giá 0đ của ứng viên khi mentor hẹn
- * (`POST /api/mentorship-requests/:id/accept-assessment` → `acceptAssessment`).
- * Xong khi: test đủ 4 trường hợp — (1) 1 buổi chưa xong cùng lúc, (2) 2 buổi / 30 ngày,
- * (3) ứng viên vắng tính đã dùng, (4) mentor vắng không tính và được đặt lại.
+ * Buổi đánh giá 0đ khi mentor hẹn (`POST /api/mentorship-requests/:id/accept-assessment` → `acceptAssessment`).
+ * Bỏ giới hạn LP-06 (19/12/2026): ứng viên hẹn 0đ với nhiều mentor cùng lúc được, không giới hạn theo 30 ngày.
+ * Vẫn chặn: một nhu cầu chỉ 1 buổi đang mở, và buổi trùng giờ với lịch khác của ứng viên.
  */
 import { before, after, describe, it } from "node:test";
 import assert from "node:assert/strict";
@@ -89,47 +88,47 @@ after(async () => {
   if (harness) await stopMongoHarness(harness);
 });
 
-describe("LP-06 giới hạn buổi đánh giá 0đ", () => {
-  it("(1) đang có 1 buổi 0đ chưa xong → mentor khác không hẹn thêm được; xong buổi đó thì hẹn được", async () => {
+describe("Buổi đánh giá 0đ không giới hạn theo ứng viên", () => {
+  it("một ứng viên hẹn 0đ với 3 mentor cùng lúc được, kể cả khi đã có buổi 0đ xong trong 30 ngày", async () => {
     const mentee = await newMentee();
-    const first = await accept(await selectedRequest(mentee, 0), 0);
-    const second = await selectedRequest(mentee, 1);
-    await expectBlocked(second, 1, /chưa diễn ra/);
-    assert.equal(await models.Booking.countDocuments({ userId: mentee._id, sessionType: "assessment" }), 1, "không để lại booking thừa");
-
-    await models.Booking.updateOne({ _id: first.assessmentBookingId }, { $set: { status: "completed" } });
-    const ok = await accept(second, 1);
-    assert.ok(ok.assessmentBookingId);
-  });
-
-  it("(2) đã dùng 2 buổi trong 30 ngày → chặn kèm ngày mở lại; buổi cũ qua 30 ngày thì hẹn được", async () => {
-    const mentee = await newMentee();
-    const ids = [];
-    for (const i of [0, 1]) {
+    const done = await accept(await selectedRequest(mentee, 0), 0);
+    await models.Booking.updateOne({ _id: done.assessmentBookingId }, { $set: { status: "completed" } });
+    for (const i of [0, 1, 2]) {
       const r = await accept(await selectedRequest(mentee, i), i);
-      await models.Booking.updateOne({ _id: r.assessmentBookingId }, { $set: { status: "completed" } });
-      ids.push(r.assessmentBookingId);
+      assert.ok(r.assessmentBookingId);
     }
-    const third = await selectedRequest(mentee, 2);
-    await expectBlocked(third, 2, /2 buổi đánh giá 0đ trong 30 ngày.*từ ngày \d{1,2}\/\d{1,2}\/\d{4}/);
-
-    // Buổi đầu tiên tạo cách đây 31 ngày → chỉ còn 1 lượt trong cửa sổ.
-    await models.Booking.collection.updateOne({ _id: ids[0] }, { $set: { createdAt: new Date(Date.now() - 31 * DAY) } });
-    const ok = await accept(third, 2);
-    assert.ok(ok.assessmentBookingId);
+    const open = await models.Booking.countDocuments({ userId: mentee._id, sessionType: "assessment", status: "confirmed" });
+    assert.equal(open, 3);
   });
 
-  it("(3) ứng viên vắng (no_show không do mentor) vẫn tính là đã dùng", async () => {
+  it("buổi 0đ cũ quá giờ mà mentor chưa chốt không chặn mentor khác hẹn", async () => {
     const mentee = await newMentee();
-    const r1 = await accept(await selectedRequest(mentee, 0), 0);
-    await models.Booking.updateOne({ _id: r1.assessmentBookingId }, { $set: { status: "completed" } });
-    const r2 = await accept(await selectedRequest(mentee, 1), 1);
-    // Chưa có API ghi "ứng viên vắng"; mô phỏng bản ghi no_show do ứng viên (cancelledBy khác "mentor").
-    await models.Booking.updateOne({ _id: r2.assessmentBookingId }, { $set: { status: "no_show", cancelledBy: "user" } });
-    await expectBlocked(await selectedRequest(mentee, 2), 2, /trong 30 ngày/);
+    const stale = await accept(await selectedRequest(mentee, 0), 0);
+    await moveToPast(stale.assessmentBookingId, 72);
+    const r = await accept(await selectedRequest(mentee, 1), 1);
+    assert.ok(r.assessmentBookingId);
   });
 
-  it("(4) mentor vắng (ứng viên báo qua API) không tính; đặt lại được ngay trên cùng yêu cầu", async () => {
+  it("một nhu cầu chỉ 1 buổi đánh giá đang mở", async () => {
+    const mentee = await newMentee();
+    const request = await selectedRequest(mentee, 0);
+    await accept(request, 0);
+    await expectBlocked(request, 0, /đang có buổi đánh giá chưa diễn ra/);
+  });
+
+  it("trùng giờ với buổi 0đ khác của ứng viên thì chặn", async () => {
+    const mentee = await newMentee();
+    const when = slot();
+    await service.acceptAssessment(await actor(mentors[0].user), String((await selectedRequest(mentee, 0))._id), when);
+    const other = await selectedRequest(mentee, 1);
+    await assert.rejects(service.acceptAssessment(await actor(mentors[1].user), String(other._id), when), (err) => {
+      assert.equal(err.status, 409);
+      assert.match(err.message, /trùng khung giờ/);
+      return true;
+    });
+  });
+
+  it("mentor vắng (ứng viên báo qua API): đặt lại được ngay trên cùng yêu cầu", async () => {
     const mentee = await newMentee();
     const r1 = await accept(await selectedRequest(mentee, 0), 0);
     await models.Booking.updateOne({ _id: r1.assessmentBookingId }, { $set: { status: "completed" } });
@@ -147,29 +146,4 @@ describe("LP-06 giới hạn buổi đánh giá 0đ", () => {
     assert.notEqual(String(again.assessmentBookingId), String(r2.assessmentBookingId), "buổi mới thay buổi mentor vắng");
   });
 
-  it("buổi 0đ bị ứng viên hủy trước khi diễn ra không tính lượt", async () => {
-    const mentee = await newMentee();
-    const r1 = await accept(await selectedRequest(mentee, 0), 0);
-    await models.Booking.updateOne({ _id: r1.assessmentBookingId }, { $set: { status: "completed" } });
-
-    const request = await selectedRequest(mentee, 1);
-    const r2 = await accept(request, 1);
-    const cancelled = await call(mentee, `/api/bookings/${r2.assessmentBookingId}`, "DELETE", { reason: "Bận đột xuất" });
-    assert.equal(cancelled.status, 200, cancelled.error);
-    assert.equal((await models.Booking.findById(r2.assessmentBookingId).lean()).status, "cancelled");
-
-    const ok = await accept(await selectedRequest(mentee, 2), 2);
-    assert.ok(ok.assessmentBookingId, "chỉ có 1 lượt đã dùng (buổi completed)");
-  });
-
-  it("hai mentor hẹn cùng lúc cho một ứng viên: chỉ một buổi được tạo", async () => {
-    const mentee = await newMentee();
-    const [a, b] = [await selectedRequest(mentee, 0), await selectedRequest(mentee, 1)];
-    const results = await Promise.allSettled([accept(a, 0), accept(b, 1)]);
-    const okCount = results.filter((r) => r.status === "fulfilled").length;
-    assert.ok(okCount <= 1, "không được tạo 2 buổi 0đ chưa xong");
-    for (const r of results.filter((x) => x.status === "rejected")) assert.equal(r.reason.status, 409);
-    const open = await models.Booking.countDocuments({ userId: mentee._id, sessionType: "assessment", status: { $in: ["pending", "confirmed", "in_progress", "rescheduled"] } });
-    assert.equal(open, okCount);
-  });
 });
