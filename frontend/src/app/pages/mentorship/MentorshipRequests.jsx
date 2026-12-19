@@ -1021,10 +1021,14 @@ export function MentorshipRequests() {
                             </Link>
                             <p>{offer.mentorTitle}</p>
                           </div>
-                          <span className="mr-estimate">
-                            {money(offer.priceEstimate)}
-                            <small>{kindOf(request) === "session" ? "Phí / buổi 60 phút" : "Phí tham khảo / buổi 60 phút"}</small>
-                          </span>
+                          {/* Lộ trình: giá là trọn gói mentor đặt sau buổi đánh giá 0đ, giá một buổi trong hồ sơ dễ hiểu nhầm nên không hiện.
+                              Một buổi: hiện đúng số tiền sẽ trả (ngân sách mentee, thiếu thì giá mentor), như requestCheckoutUrl. */}
+                          {kindOf(request) === "session" ? (
+                            <span className="mr-estimate">
+                              {money(Number(request.budget) > 0 ? request.budget : offer.priceEstimate)}
+                              <small>Phí / buổi 60 phút</small>
+                            </span>
+                          ) : null}
                         </div>
                         <p className="mr-description">{offer.message}</p>
                         {kindOf(request) === "session" && offer.proposedSlots?.length ? (
@@ -1235,7 +1239,7 @@ export function MentorshipRequests() {
                     <p className="mr-muted">
                       {kindOf(request) === "session"
                         ? "Mỗi đề nghị là 1 buổi 60 phút. Mentee chọn một giờ bạn đề xuất rồi thanh toán; giờ đó thành lịch hẹn của bạn."
-                        : "Mentee cần lộ trình. Nếu được chọn, bạn hẹn buổi đánh giá 0đ rồi soạn lộ trình và đặt giá trọn gói. Giá trong đề nghị là giá một buổi trong hồ sơ của bạn, để mentee tham khảo."}
+                        : "Mentee cần lộ trình. Nếu được chọn, bạn hẹn buổi đánh giá 0đ rồi soạn lộ trình và đặt giá trọn gói."}
                     </p>
                     <button data-button-surface="none" className="mr-primary" disabled={busy || (kindOf(request) === "session" && !offerSlots.length)}>
                       {busy ? "Đang gửi…" : canResendOffer ? "Gửi lại đề nghị" : "Gửi đề nghị"}
