@@ -479,7 +479,9 @@ export function MentorshipRequests() {
   // Filtered rows for list view
   const filteredRows = useMemo(() => {
     return (rows || []).filter((row) => {
-      if (sessionFilter !== "all" && row.sessionType !== sessionFilter) return false;
+      // Nhu cầu lộ trình không có loại hỗ trợ (sessionType chỉ là giá trị mặc định backend cần): lọc riêng bằng "Lộ trình".
+      if (sessionFilter === "learning_path" && kindOf(row) !== "learning_path") return false;
+      if (!["all", "learning_path"].includes(sessionFilter) && (kindOf(row) !== "session" || row.sessionType !== sessionFilter)) return false;
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
         const matchPos = (row.position || "").toLowerCase().includes(q);
@@ -1756,6 +1758,7 @@ export function MentorshipRequests() {
               <ListFilter size={15} className="mr-0.5 shrink-0 text-slate-500" aria-label="Lọc theo loại hỗ trợ" />
               {[
                 ["all", "Tất cả"],
+                ["learning_path", "Lộ trình"],
                 ["mock_interview", "Phỏng vấn thử"],
                 ["cv_review", "Review CV"],
                 ["career_consulting", "Tư vấn nghề nghiệp"],
@@ -1805,10 +1808,13 @@ export function MentorshipRequests() {
                       <div className="mb-3 flex items-center justify-between gap-3">
                         <div className="flex min-w-0 items-center gap-2.5">
                           <RequestKindBadge kind={kindOf(row)} />
-                          <span className="mr-card-type inline-flex items-center gap-1.5 truncate text-xs font-semibold text-slate-300">
-                            {isMock ? <Users size={13} /> : isCv ? <FileText size={13} /> : <Briefcase size={13} />}
-                            {sessionLabel}
-                          </span>
+                          {/* Lộ trình không có loại hỗ trợ: sessionType chỉ là mặc định backend cần, không in ra. */}
+                          {kindOf(row) === "session" ? (
+                            <span className="mr-card-type inline-flex items-center gap-1.5 truncate text-xs font-semibold text-slate-300">
+                              {isMock ? <Users size={13} /> : isCv ? <FileText size={13} /> : <Briefcase size={13} />}
+                              {sessionLabel}
+                            </span>
+                          ) : null}
                         </div>
                         <span className="mr-card-status inline-flex shrink-0 items-center gap-1.5 text-[11px] font-semibold text-slate-400">
                           <span className={`h-1.5 w-1.5 rounded-full ${row.status === "closed" ? "bg-slate-400" : "bg-[#93f72b]"}`} />

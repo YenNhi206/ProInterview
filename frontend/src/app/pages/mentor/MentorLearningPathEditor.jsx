@@ -22,7 +22,6 @@ import { canProposeSupplementary } from "../../utils/learningPath/learningPathTi
 import "../../../styles/mentorship-requests.css";
 import "../../../styles/learning-paths.css";
 
-const TYPES = { mock_interview: "Phỏng vấn thử", cv_review: "Review CV", career_consulting: "Tư vấn nghề nghiệp" };
 const ASSESSMENT_STATUS = { pending: "Chờ xác nhận", confirmed: "Đã hẹn", in_progress: "Đang diễn ra", completed: "Đã hoàn thành", cancelled: "Đã hủy", no_show: "Vắng mặt" };
 const EMPTY_STATE = { goal: "", totalAmount: "", sessions: [] };
 const snapshot = (state) => JSON.stringify(toPayload(state));
@@ -424,7 +423,6 @@ export function MentorLearningPathEditor() {
               </div>
               {context.request?.description && <p className="lp-profile-need">{context.request.description}</p>}
               <dl className="mr-detail-dl">
-                <div><dt>Hình thức ban đầu</dt><dd>{TYPES[context.request?.sessionType] || "—"}</dd></div>
                 <div><dt>Buổi đánh giá 0đ</dt><dd>{context.assessment ? `${ASSESSMENT_STATUS[context.assessment.status] || context.assessment.status} · ${context.assessment.timeSlot} ${context.assessment.date}` : editable ? "Chưa hẹn" : "Không có"}</dd></div>
               </dl>
               <div className="lp-docs">
