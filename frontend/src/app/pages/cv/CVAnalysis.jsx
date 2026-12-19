@@ -929,7 +929,7 @@ export function CVAnalysis() {
           <span
             className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold sm:text-[11px] ${
               cvRemaining === 0
-                ? "bg-amber-100 text-amber-800 ring-1 ring-amber-200/80"
+                ? "bg-[#8037f4] text-white"
                 : "bg-[#40305d] text-[#e2d5ff] ring-1 ring-white/10"
             }`}
           >
@@ -1088,7 +1088,7 @@ export function CVAnalysis() {
               )}
 
               {cvRemaining === 0 && (
-                <div className="mx-4 mb-0 mt-3 flex items-center justify-between gap-2 rounded-xl border border-amber-200/90 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 sm:mx-5">
+                <div className="mx-4 mb-0 mt-3 flex items-center justify-between gap-3 rounded-xl bg-[#8037f4] px-4 py-2.5 text-sm font-semibold text-white sm:mx-5">
                   {plans.elitePro ? (
                     // Elite là gói cao nhất — "nâng cấp" không giúp được gì, chỉ có thể chờ reset hàng tháng.
                     <span>
@@ -1100,7 +1100,12 @@ export function CVAnalysis() {
                   ) : (
                     <>
                       <span>{!plans.starterPro ? "Đã hết lượt miễn phí, nâng cấp để tiếp tục" : "Đã hết lượt phân tích trong gói, nâng cấp để tiếp tục"}</span>
-                      <button type="button" onClick={() => navigate("/pricing")} className="font-bold text-[#630ed4] hover:underline">
+                      <button
+                        type="button"
+                        data-button-surface="none"
+                        onClick={() => navigate("/pricing")}
+                        className="cv-quota-cta shrink-0 rounded-lg bg-[#93f72b] px-3.5 py-1.5 text-xs font-bold text-[#142000] transition-[filter] hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#93f72b]"
+                      >
                         Xem gói
                       </button>
                     </>
@@ -1194,16 +1199,13 @@ export function CVAnalysis() {
               </div>
               <h2 className="mb-2 text-xl font-semibold tracking-tight text-[#f5f2ff]">Đang xử lý...</h2>
               <p className="mb-6 max-w-xs text-sm leading-relaxed text-[#c7bfdc]">Đang đối chiếu CV với yêu cầu của bạn. Vui lòng đợi trong giây lát.</p>
-              <div className="mb-3 h-2.5 w-full overflow-hidden rounded-full bg-white/15">
-                <div className="h-full rounded-full transition-all duration-700" style={{ width: `${progress}%`, background: "#b99aff" }} />
+              <div className="cv-loading-track mb-3 h-2.5 w-full overflow-hidden rounded-full bg-white/15">
+                <div className="h-full rounded-full transition-all duration-700" style={{ width: `${progress}%`, background: "#8037f4" }} />
               </div>
               <p className="text-[#c7adff] text-sm font-medium mb-6">{Math.round(progress)}%</p>
-              <div
-                className="w-full rounded-md px-3 py-2.5 text-center text-xs"
-                style={{ background: "rgba(185, 154, 255, 0.08)", color: "#d5c2ff" }}
-              >
+              <p className="cv-loading-tip w-full rounded-lg border border-[#b99aff]/30 px-3 py-2.5 text-center text-xs leading-relaxed text-[#e4d9ff]">
                 {loadingTip}
-              </div>
+              </p>
             </div>
           )}
 

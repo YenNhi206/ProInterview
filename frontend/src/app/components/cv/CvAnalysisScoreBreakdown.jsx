@@ -101,7 +101,7 @@ export function CvAnalysisScoreBreakdown({
           >
             <div className="relative" style={{ width: ring, height: ring }}>
               <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
-                <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255, 255, 255, 0.1)" className="[html[data-workspace-theme=light]_&]:stroke-slate-200" strokeWidth="10" />
+                <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255, 255, 255, 0.1)" className="cvsb-ring-track [html[data-workspace-theme=light]_&]:stroke-slate-200" strokeWidth="10" />
                 <circle
                   cx="50"
                   cy="50"
@@ -110,6 +110,8 @@ export function CvAnalysisScoreBreakdown({
                   stroke="url(#cv-hub-sg)"
                   strokeWidth="10"
                   strokeDasharray={`${dash} 251`}
+                  className="cvsb-ring-fill"
+                  style={{ "--cvsb-dash": dash }}
                   strokeLinecap="round"
                 />
                 <defs>
@@ -174,7 +176,7 @@ export function CvAnalysisScoreBreakdown({
                     : "space-y-2 sm:space-y-2.5"
             }`}
           >
-            {rows.map((row) => {
+            {rows.map((row, rowIndex) => {
               const status = row.status ?? scoreStatusFromValue(row.score, row.max ?? 10);
               const max = row.max ?? 10;
               return (
@@ -196,7 +198,8 @@ export function CvAnalysisScoreBreakdown({
                       {row.criteria}
                     </span>
                     <span
-                      className={`shrink-0 rounded-lg font-bold ${
+                      data-status={status}
+                      className={`cvsb-badge shrink-0 rounded-lg font-bold ${
                         rowsTight
                           ? "px-1 py-0 text-[9px]"
                           : hubPreview
@@ -208,13 +211,15 @@ export function CvAnalysisScoreBreakdown({
                     </span>
                   </div>
                   <div
-                    className={`overflow-hidden rounded-full bg-white/10 [html[data-workspace-theme=light]_&]:bg-slate-200 ${
+                    className={`cvsb-track overflow-hidden rounded-full bg-white/10 [html[data-workspace-theme=light]_&]:bg-slate-200 ${
                       rowsTight ? "h-1" : hubPreview ? "h-1.5 sm:h-2" : "h-1.5 sm:h-2"
                     }`}
                   >
                     <div
-                      className="h-full rounded-full"
+                      data-status={status}
+                      className="cvsb-bar-fill h-full rounded-full"
                       style={{
+                        "--i": rowIndex,
                         width: `${(row.score / max) * 100}%`,
                         background: barColor(status),
                       }}

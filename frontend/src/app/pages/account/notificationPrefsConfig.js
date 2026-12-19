@@ -16,6 +16,7 @@ import {
   AlertTriangle,
   Briefcase,
   ShieldCheck,
+  Flag,
 } from "lucide-react";
 
 /**
@@ -139,6 +140,7 @@ const ADMIN = {
       icon: AlertTriangle,
       items: [
         { id: "booking_stale", label: "Buổi hẹn quá giờ chưa có kết quả", description: "Buổi đã thanh toán quá giờ kết thúc hơn 60 phút mà chưa ghi nhận hoàn thành.", icon: AlertTriangle },
+        { id: "mentor_report_submitted", label: "Báo cáo mentor mới", description: "Khi học viên gửi báo cáo về một mentor, cần xem xét ở trang Hỗ trợ.", icon: Flag },
       ],
     },
   ],

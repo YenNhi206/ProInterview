@@ -158,7 +158,8 @@ Các nhóm endpoint theo phase (bookings, payments, plans, courses, enrollments,
 | ✅ | DELETE | `/api/reviews/:id` | `[AUTH]` | Xóa review (owner / policy) |
 | ✅ | GET | `/api/admin/reviews` | `[AUTH][ADMIN]` | Moderation — `?targetType`, `?visible`, `?limit` |
 | ✅ | PATCH | `/api/admin/reviews/:id/visibility` | `[AUTH][ADMIN]` | Ẩn/hiện + recalc stats |
-| ✅ | POST | `/api/reports` | `[AUTH]` | Báo cáo mentor — modal report |
+| ✅ | POST | `/api/reports` | `[AUTH]` | Báo cáo mentor — modal report; chỉ người có buổi hẹn / lộ trình / khóa học với mentor, 1 báo cáo đang mở mỗi mentor (409), báo admin |
+| ✅ | GET | `/api/reports/mentor-eligibility/:mentorId` | `[AUTH]` | Có được báo cáo mentor không (ẩn nút trên hồ sơ) |
 
 ---
 
