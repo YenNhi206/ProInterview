@@ -217,7 +217,7 @@
 .lp-score-grid > p { grid-column: 1 / -1; }
 .lp-suggest { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-size: 14px; color: #d9b8ff; }
 .lp-suggest strong { color: #f1e8fb; }
-.lp-outcome-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.lp-outcome-choice { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .lp-page .lp-choice { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px; border: 1px solid #ffffff20; border-radius: 12px; background: #ffffff04; color: #e4d7f2; font-size: 14px; font-weight: 600; text-align: left; }
 .lp-page .lp-choice small { font-size: 13px; font-weight: 400; color: var(--lp-muted); }
 .lp-page .lp-choice.is-pass[aria-checked="true"] { border-color: #93f72b; background: #93f72b12; color: #c9fb98; }

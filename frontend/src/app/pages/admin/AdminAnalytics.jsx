@@ -65,11 +65,12 @@ function KpiCard({ label, value, icon: Icon, tone = "violet" }) {
   );
 }
 
-function MiniStat({ label, value, accent }) {
+function MiniStat({ label, value, accent, hint }) {
   return (
     <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-4 shadow-sm backdrop-blur-md">
       <p className={adminStatLabel}>{label}</p>
       <p className={`${adminStatValue} mt-1 text-xl text-white sm:text-2xl ${accent || ""}`}>{value}</p>
+      {hint && <p className="mt-1 text-xs text-slate-400">{hint}</p>}
     </div>
   );
 }
@@ -163,7 +164,12 @@ function RevenueBySource({ revenue, days, onDaysChange, loading }) {
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
               <MiniStat label="Tổng đã thu" value={formatVnd(totals?.grossCollected)} />
               <MiniStat label="Nền tảng giữ" value={formatVnd(totals?.platformRevenue)} accent="text-violet-300 [html[data-workspace-theme=light]_&]:text-[#6d28d9]" />
-              <MiniStat label="Trả mentor" value={formatVnd(totals?.mentorNet)} accent="text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]" />
+              <MiniStat
+                label="Trả mentor"
+                value={formatVnd(totals?.mentorNet)}
+                accent="text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]"
+                hint={totals?.mentorPending > 0 ? `+ ${formatVnd(totals.mentorPending)} buổi lộ trình chưa dạy` : ""}
+              />
               <MiniStat label="Trả công ty" value={formatVnd(totals?.companyNet)} accent="text-sky-300 [html[data-workspace-theme=light]_&]:text-sky-700" />
               <MiniStat label="Giao dịch" value={totals?.count ?? 0} />
             </div>

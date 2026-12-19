@@ -19,7 +19,10 @@ import { LearningPathSession } from "../models/LearningPathSession.js";
 import { Booking } from "../models/Booking.js";
 import { Payment } from "../models/Payment.js";
 import { Mentor } from "../models/Mentor.js";
-import { deliverNotification } from "./notificationDeliveryService.js";
+import { MentorshipRequest, REQUEST_MENTOR_CHOSEN_STATUSES } from "../models/MentorshipRequest.js";
+import { deliverNotification, notifyActiveAdmins } from "./notificationDeliveryService.js";
+import { httpError } from "../utils/apiErrors.js";
+import { learningPathDTO, loadPathForCandidate } from "./learningPathsService.js";
 import { isBookingAtOrPastStart, isBookingPastAutoCompleteGrace } from "../utils/bookingSchedule.js";
 import { computeLearningPathRefund } from "../utils/learningPathMoney.js";
 
@@ -31,6 +34,20 @@ const OPEN_BOOKING_STATUSES = ["pending", "confirmed", "in_progress"];
 export function isLiveLearningPathBooking(booking) {
   if (booking?.status === "in_progress") return true;
   return booking?.status === "confirmed" && isBookingAtOrPastStart(booking) && !isBookingPastAutoCompleteGrace(booking);
+}
+
+const isSupplementary = (s) => Number(s?.attempt) >= 3;
+
+/**
+ * Lộ trình đã xong hoặc đã hủy sau khi thu tiền: đóng nhu cầu mentor (`path_proposed` → `closed`). Trước đây nhu cầu
+ * treo ở "đã đề xuất lộ trình" nên trông như còn đang học, và khi mentor tạm ngừng nhận học viên thì bị trả về `open`.
+ */
+export async function closeRequestOfFinishedPath(path) {
+  if (!path?.mentorshipRequestId) return;
+  await MentorshipRequest.updateOne(
+    { _id: path.mentorshipRequestId, status: { $in: REQUEST_MENTOR_CHOSEN_STATUSES } },
+    { $set: { status: "closed" } },
+  );
 }
 
 const formatVnd = (n) => `${Math.round(Number(n) || 0).toLocaleString("vi-VN")}đ`;
@@ -77,6 +94,13 @@ export async function computeLearningPathCancel(pathId) {
       .lean()
     : [];
   const supplementaryRefund = supplementaryPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+  // Buổi bổ sung chưa trả: giao dịch CK đang chờ phải hủy theo lộ trình, nếu không mã QR vẫn nhận tiền.
+  const unpaidSupplementaryIds = sessions.filter((s) => isSupplementary(s) && s.status === "pending_payment").map((s) => s._id);
+  const pendingSupplementaryPayments = unpaidSupplementaryIds.length
+    ? await Payment.find({ type: "learning_path", referenceModel: "LearningPathSession", referenceId: { $in: unpaidSupplementaryIds }, status: "pending" })
+      .select("providerRef providerResponse")
+      .lean()
+    : [];
 
   return {
     ok: true,
@@ -89,6 +113,8 @@ export async function computeLearningPathCancel(pathId) {
     payment,
     supplementaryPayments,
     supplementaryRefund,
+    pendingSupplementaryPayments,
+    submittedSupplementaryPayment: pendingSupplementaryPayments.find((p) => p.providerResponse?.submittedAt) ?? null,
   };
 }
 
@@ -111,6 +137,9 @@ export async function previewLearningPathCancel(pathId) {
       liveBookings: c.liveBookings.length,
       liveBookingTimes: c.liveBookings.map((b) => ({ date: b.date, timeSlot: b.timeSlot })),
       hasPayment: Boolean(c.payment),
+      /** Mentee đã báo chuyển khoản buổi bổ sung: chưa hủy được tới khi đối soát xong giao dịch đó. */
+      supplementaryTransferSubmitted: Boolean(c.submittedSupplementaryPayment),
+      cancelRequest: c.path.cancelRequest?.requestedAt && !c.path.cancelRequest.rejectedAt ? c.path.cancelRequest : null,
     },
   };
 }
@@ -129,6 +158,9 @@ export async function cancelLearningPathByAdmin(pathId, { adminUserId, reason } 
   if (c.liveBookings.length) {
     const b = c.liveBookings[0];
     return fail(409, `Lộ trình đang có buổi diễn ra (${b.timeSlot} ngày ${b.date}). Chờ buổi kết thúc rồi hủy để mentor được tính tiền buổi này.`);
+  }
+  if (c.submittedSupplementaryPayment) {
+    return fail(409, `Mentee đã báo chuyển khoản buổi bổ sung (mã ${c.submittedSupplementaryPayment.providerRef}). Xác nhận giao dịch đó ở tab «Chờ xác nhận» trước khi hủy lộ trình.`);
   }
 
   const now = new Date();
@@ -165,6 +197,15 @@ export async function cancelLearningPathByAdmin(pathId, { adminUserId, reason } 
     },
     { returnDocument: "after" },
   ).lean();
+
+  if (c.pendingSupplementaryPayments.length) {
+    await Payment.updateMany(
+      { _id: { $in: c.pendingSupplementaryPayments.map((p) => p._id) }, status: "pending" },
+      { $set: { status: "cancelled", failureReason: "learning_path_cancelled" } },
+    );
+  }
+  // Lộ trình kết thúc thì nhu cầu mentor cũng kết thúc (không còn ở "đã đề xuất lộ trình").
+  await closeRequestOfFinishedPath(claimed);
 
   for (const sp of c.supplementaryPayments) {
     await Payment.updateOne(
@@ -243,4 +284,87 @@ async function notifyCancelled(path, refundAmount, reason) {
       metadata: { learningPathId: path._id, actionUrl: `/mentor/learning-paths/${path._id}/edit` },
     }).catch(() => {});
   }
+}
+
+// ---------------------------------------------------------------------------
+// Mentee xin dừng lộ trình đang học. Trước đây mentee chỉ có cách liên hệ Admin ngoài hệ thống; nay gửi yêu cầu kèm
+// lý do, Admin thấy ở tab «Cần xử lý» rồi hủy (LP-15, công thức hoàn như trên) hoặc từ chối kèm ghi chú.
+// ---------------------------------------------------------------------------
+
+const ADMIN_LP_ATTENTION_URL = "/admin/learning-path-payments?tab=attention";
+const CANCEL_REQUEST_MIN_REASON = 10;
+
+const hasOpenCancelRequest = (path) => Boolean(path?.cancelRequest?.requestedAt && !path.cancelRequest.rejectedAt);
+
+/** Mentee xem trước: nếu Admin hủy bây giờ thì được hoàn bao nhiêu. */
+export async function previewCancelForCandidate(actor, pathId) {
+  const path = await loadPathForCandidate(actor, pathId);
+  const c = await computeLearningPathCancel(path._id);
+  if (!c.ok) throw httpError(c.status, c.error);
+  return {
+    totalAmount: c.path.totalAmount,
+    learnedSessions: c.learnedSessionIds.length,
+    learnedShare: c.learnedShare,
+    refundAmount: c.refundAmount,
+    supplementaryRefund: c.supplementaryRefund,
+  };
+}
+
+/** `POST /api/learning-paths/:id/cancel-request`: mentee gửi yêu cầu dừng lộ trình `active`. */
+export async function requestCancelByCandidate(actor, pathId, body = {}) {
+  const path = await loadPathForCandidate(actor, pathId);
+  if (path.status !== "active") throw httpError(409, "Chỉ xin dừng được lộ trình đang học (đã thanh toán).");
+  if (hasOpenCancelRequest(path)) throw httpError(409, "Bạn đã gửi yêu cầu dừng lộ trình. Admin đang xem xét.");
+  const reason = typeof body?.reason === "string" ? body.reason.trim().slice(0, 2000) : "";
+  if (reason.length < CANCEL_REQUEST_MIN_REASON) throw httpError(400, `Nhập lý do (ít nhất ${CANCEL_REQUEST_MIN_REASON} ký tự).`);
+
+  const now = new Date();
+  const claimed = await LearningPath.findOneAndUpdate(
+    {
+      _id: path._id,
+      status: "active",
+      $or: [{ cancelRequest: null }, { "cancelRequest.requestedAt": null }, { "cancelRequest.rejectedAt": { $ne: null } }],
+    },
+    { $set: { cancelRequest: { reason, requestedAt: now, rejectedAt: null, rejectNote: "" } } },
+    { returnDocument: "after" },
+  ).lean();
+  if (!claimed) throw httpError(409, "Lộ trình vừa đổi trạng thái. Vui lòng tải lại trang.");
+
+  await notifyActiveAdmins({
+    type: "system",
+    title: "Mentee xin dừng lộ trình",
+    body: `Một mentee xin dừng lộ trình đang học. Lý do: ${reason.slice(0, 200)}`,
+    metadata: { learningPathId: path._id, actionUrl: ADMIN_LP_ATTENTION_URL },
+  }).catch(() => {});
+  const mentor = await Mentor.findById(path.mentorId).select("userId").lean();
+  if (mentor?.userId) {
+    await deliverNotification(mentor.userId, {
+      type: "learning_path_cancelled",
+      title: "Mentee xin dừng lộ trình",
+      body: "Mentee đã gửi yêu cầu dừng lộ trình. Admin sẽ xem xét; bạn giữ thu nhập các buổi đã dạy nếu lộ trình bị hủy.",
+      mentorPrefKey: "booking_request",
+      metadata: { learningPathId: path._id, actionUrl: `/mentor/learning-paths/${path._id}/edit` },
+    }).catch(() => {});
+  }
+  return { learningPath: await learningPathDTO(claimed) };
+}
+
+/** `POST /api/admin/learning-paths/:id/cancel-request/reject`: Admin từ chối yêu cầu dừng, lộ trình học tiếp. */
+export async function rejectCancelRequestByAdmin(pathId, { note } = {}) {
+  if (!mongoose.isValidObjectId(pathId)) return fail(400, "Mã lộ trình không hợp lệ.");
+  const text = String(note ?? "").trim();
+  if (text.length < 5) return fail(400, "Nhập lý do từ chối (ít nhất 5 ký tự) để mentee biết.");
+  const path = await LearningPath.findOneAndUpdate(
+    { _id: pathId, status: "active", "cancelRequest.requestedAt": { $ne: null }, "cancelRequest.rejectedAt": null },
+    { $set: { "cancelRequest.rejectedAt": new Date(), "cancelRequest.rejectNote": text.slice(0, 1000) } },
+    { returnDocument: "after" },
+  ).lean();
+  if (!path) return fail(409, "Lộ trình không có yêu cầu dừng đang chờ.");
+  await deliverNotification(path.candidateId, {
+    type: "learning_path_cancelled",
+    title: "Admin chưa đồng ý dừng lộ trình",
+    body: `Yêu cầu dừng lộ trình của bạn chưa được chấp nhận. Lý do: ${text}. Lộ trình vẫn tiếp tục.`,
+    metadata: { learningPathId: path._id, actionUrl: `/learning-paths/${path._id}` },
+  }).catch(() => {});
+  return { ok: true, learningPath: path };
 }

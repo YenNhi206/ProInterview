@@ -75,6 +75,20 @@ const learningPathSessionSchema = new Schema(
     paidAt: { type: Date },
     /** Ứng viên khiếu nại đề xuất buổi bổ sung (Report gửi Admin); một buổi chỉ một khiếu nại. */
     disputeReportId: { type: Schema.Types.ObjectId, ref: "Report", default: null },
+    /**
+     * Admin xử lý khiếu nại buổi bổ sung: `waived` = miễn phí (buổi mở, `shareAmount` 0), `kept` = giữ đề xuất, mentee
+     * trả tiền hoặc xin dừng lộ trình. Rỗng khi chưa xử lý.
+     */
+    disputeResolution: { type: String, enum: ["", "waived", "kept"], default: "" },
+    disputeResolvedAt: { type: Date, default: null },
+    /** Mentor ghi kết quả "mentee vắng mặt": buổi tính chưa đạt, theo luật học lại như buổi trượt thường. */
+    candidateAbsent: { type: Boolean, default: false },
+    /**
+     * Buổi chờ mentor (đã dạy mà chưa ghi kết quả, hoặc chưa đạt mà chưa đề xuất buổi bổ sung): mốc đã nhắc mentor
+     * và đã báo Admin (`learningPathFollowUpService`), mỗi mốc một lần.
+     */
+    mentorReminderSentAt: { type: Date, default: null },
+    adminEscalatedAt: { type: Date, default: null },
   },
   { collection: "learning_path_sessions", timestamps: true },
 );

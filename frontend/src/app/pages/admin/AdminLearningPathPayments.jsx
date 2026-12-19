@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router";
 import { AlarmClock, Ban, CheckCircle2, Clock, Route, Search, Send, Undo2, User } from "lucide-react";
 import { motion } from "motion/react";
 import { tryApi } from "../../utils/shared/apiToast.js";
@@ -11,18 +12,20 @@ import { RefreshIconButton } from "../../components/shared/RefreshIconButton.jsx
 
 /**
  * LP-11: đối soát chuyển khoản lộ trình học (trả trọn gói, Payment `learning_path`).
- * API: GET /api/admin/payments/learning-path-transfers?status=pending|expired|paid,
+ * API: GET /api/admin/payments/learning-path-transfers?status=open|paid|refund,
  *      PATCH /api/admin/payments/:id/confirm-learning-path-transfer.
- * - Chờ đối soát: mã còn hạn. Ứng viên đã báo «Đã chuyển» thì admin xác nhận thường; chưa báo thì xác nhận ngoại lệ.
- * - Hết hạn: tiền có thể đến muộn sau cửa sổ CK; chỉ xác nhận ngoại lệ kèm lý do sau khi đối chiếu sao kê.
+ * - Chờ xác nhận: khoản SePay không tự khớp được, gồm mã còn hạn và mã đã hết hạn mà tiền về muộn (một tab, nhãn
+ *   trên từng dòng). Ứng viên đã báo «Đã chuyển» thì xác nhận thường; còn lại xác nhận ngoại lệ kèm lý do đối soát.
  * - LP-15: tab «Đã nhận» có nút hủy lộ trình đang học (hoàn T − phần các buổi đã học); tab «Hủy & hoàn tiền»
  *   để xác nhận đã chuyển khoản hoàn (POST /api/admin/learning-paths/:id/cancel,
  *   PATCH /api/admin/payments/:id/confirm-learning-path-refund).
+ * - Tab «Cần xử lý» (GET /api/admin/learning-paths/attention): mentee xin dừng lộ trình (hủy hoặc từ chối), khiếu nại
+ *   buổi bổ sung (miễn phí hoặc giữ đề xuất), lộ trình kẹt vì mentor không ghi kết quả / không đề xuất buổi bổ sung.
  */
 
 const TABS = [
-  { id: "pending", label: "Chờ đối soát" },
-  { id: "expired", label: "Hết hạn (tiền đến muộn)" },
+  { id: "attention", label: "Cần xử lý" },
+  { id: "open", label: "Chờ xác nhận" },
   { id: "paid", label: "Đã nhận" },
   { id: "refund", label: "Hủy & hoàn tiền" },
 ];
@@ -48,7 +51,9 @@ const thCell = "px-4 py-4 text-[10px] font-black uppercase tracking-widest text-
 const tdCell = "px-4 py-4 sm:px-5 sm:py-5 lg:px-6";
 
 export function AdminLearningPathPayments() {
-  const [activeTab, setActiveTab] = useState("pending");
+  const [searchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState(() => (TABS.some((t) => t.id === searchParams.get("tab")) ? searchParams.get("tab") : "open"));
+  const [attention, setAttention] = useState([]);
   const [rows, setRows] = useState([]);
   const [stats, setStats] = useState({ paidCount: 0, paidTotalAmount: 0, pendingCount: 0, submittedCount: 0 });
   const [loading, setLoading] = useState(true);
@@ -60,6 +65,13 @@ export function AdminLearningPathPayments() {
 
   const load = useCallback(async (tab) => {
     setLoading(true);
+    // Số việc cần xử lý luôn tải lại để hiện trên nhãn tab.
+    const attentionRes = await tryApi(() => adminApi.getLearningPathAttention(), { fallback: "Không tải được việc cần xử lý." });
+    if (attentionRes.success) setAttention(attentionRes.items || []);
+    if (tab === "attention") {
+      setLoading(false);
+      return;
+    }
     const res = await tryApi(() => adminApi.getLearningPathTransfers(tab), {
       fallback: "Không tải được danh sách chuyển khoản lộ trình.",
     });
@@ -159,20 +171,29 @@ export function AdminLearningPathPayments() {
               }`}
             >
               {tab.label}
+              {tab.id === "attention" && attention.length > 0 && (
+                <span className="ml-1.5 rounded-full bg-[#dc2626] px-1.5 py-0.5 text-[10px] text-white">{attention.length}</span>
+              )}
             </button>
           ))}
         </div>
-        <p className="text-xs font-semibold text-slate-500">
-          {rows.length} giao dịch · {formatVnd(totalShown)}
-        </p>
+        {activeTab !== "attention" && (
+          <p className="text-xs font-semibold text-slate-500">
+            {rows.length} giao dịch · {formatVnd(totalShown)}
+          </p>
+        )}
       </div>
 
-      {activeTab === "expired" && (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50/70 px-4 py-3 text-sm leading-relaxed text-rose-900">
-          Mã chuyển khoản đã hết hạn nhưng lộ trình vẫn chờ thanh toán. Chỉ xác nhận khi sao kê có giao dịch đúng mã PI và
-          đúng số tiền, kèm lý do đối soát. Nếu ứng viên đã lấy mã mới thì xác nhận theo dòng ở tab «Chờ đối soát».
-        </div>
-      )}
+      {activeTab === "attention" ? (
+        <AttentionList
+          items={attention}
+          loading={loading}
+          searchTerm={searchTerm}
+          onCancel={(item) => setCancelRow({ ...item, amount: item.totalAmount, defaultReason: item.kind === "cancel_request" ? `Mentee xin dừng: ${item.reason}` : "" })}
+          onChanged={() => load("attention")}
+        />
+      ) : (<>
+
 
       <div className="glass-card min-w-0 max-w-full overflow-hidden border-slate-200/90 [&:hover]:transform-none">
         <div className="max-w-full overflow-x-auto overscroll-x-contain">
@@ -251,7 +272,9 @@ export function AdminLearningPathPayments() {
                             ? `Báo lúc ${formatDateTime(row.submittedAt)}`
                             : row.status === "paid"
                               ? row.confirmedVia === "sepay" ? "SePay tự khớp" : `Admin xác nhận${row.forceConfirm ? " (ngoại lệ)" : ""}`
-                              : `Hạn ${formatDateTime(row.paymentExpiresAt)}`}
+                              : row.status === "expired"
+                                ? `Hết hạn ${formatDateTime(row.paymentExpiresAt)}, chỉ xác nhận khi sao kê đúng mã và số tiền`
+                                : `Hạn ${formatDateTime(row.paymentExpiresAt)}`}
                         </p>
                       </td>
                       <td className={`${tdCell} whitespace-nowrap text-right font-black text-violet-700`}>
@@ -330,6 +353,7 @@ export function AdminLearningPathPayments() {
           </table>
         </div>
       </div>
+      </>)}
 
       {cancelRow && (
         <CancelLearningPathDialog
@@ -358,7 +382,7 @@ export function AdminLearningPathPayments() {
 /** LP-15: xem trước số tiền hoàn rồi hủy lộ trình (bắt buộc lý do ≥ 5 ký tự). */
 function CancelLearningPathDialog({ row, onClose, onDone }) {
   const [preview, setPreview] = useState(null);
-  const [reason, setReason] = useState("");
+  const [reason, setReason] = useState(row.defaultReason ? row.defaultReason.slice(0, 1000) : "");
   const [saving, setSaving] = useState(false);
   const pathId = row.learningPathId;
   const reasonOk = reason.trim().length >= 5;
@@ -414,9 +438,19 @@ function CancelLearningPathDialog({ row, onClose, onDone }) {
           </dl>
         )}
         {liveBooking && (
-          <p role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+          <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
             Lộ trình đang có buổi diễn ra{liveBooking.timeSlot ? ` (${liveBooking.timeSlot} ngày ${liveBooking.date})` : ""}.
             Chờ buổi kết thúc rồi hủy để mentor được tính tiền buổi này.
+          </p>
+        )}
+        {preview?.supplementaryTransferSubmitted && (
+          <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
+            Mentee đã báo chuyển khoản buổi bổ sung. Xác nhận giao dịch đó ở tab «Chờ xác nhận» trước khi hủy.
+          </p>
+        )}
+        {preview?.supplementaryRefund > 0 && (
+          <p className="text-xs text-slate-600">
+            Hoàn thêm {formatVnd(preview.supplementaryRefund)} buổi bổ sung đã trả mà chưa học (giao dịch riêng).
           </p>
         )}
         <div>
@@ -440,7 +474,7 @@ function CancelLearningPathDialog({ row, onClose, onDone }) {
           </button>
           <button
             type="submit"
-            disabled={saving || !preview || !reasonOk || Boolean(liveBooking)}
+            disabled={saving || !preview || !reasonOk || Boolean(liveBooking) || Boolean(preview?.supplementaryTransferSubmitted)}
             data-button-surface="none" className={`${ACTION_BTN.md} ${ACTION_BTN.danger}`}
           >
             {saving ? "Đang hủy…" : "Hủy lộ trình"}
@@ -504,6 +538,164 @@ function ConfirmRefundDialog({ row, onClose, onDone }) {
           </button>
         </div>
       </form>
+    </div>
+  );
+}
+
+const ATTENTION_KIND = {
+  cancel_request: { label: "Mentee xin dừng", tone: "border-violet-200 bg-violet-50 text-violet-800" },
+  supplementary_dispute: { label: "Khiếu nại buổi bổ sung", tone: "border-rose-200 bg-rose-50 text-rose-800" },
+  mentor_stalled: { label: "Mentor chưa xử lý", tone: "border-slate-300 bg-slate-50 text-slate-700" },
+};
+
+/** Tab «Cần xử lý»: mỗi dòng một việc, kèm thao tác tương ứng. */
+function AttentionList({ items, loading, searchTerm, onCancel, onChanged }) {
+  const [rejecting, setRejecting] = useState(null);
+  const [resolving, setResolving] = useState(null);
+  const q = searchTerm.trim().toLowerCase();
+  const shown = q
+    ? items.filter((i) => [i.candidate?.name, i.candidate?.email, i.mentor?.name, i.reason].some((v) => String(v || "").toLowerCase().includes(q)))
+    : items;
+
+  if (loading) return <p className="py-16 text-center text-xs font-bold uppercase tracking-widest text-slate-500">Đang tải…</p>;
+  if (shown.length === 0) {
+    return (
+      <div className="glass-card py-16 text-center [&:hover]:transform-none">
+        <CheckCircle2 className="mx-auto mb-3 h-10 w-10 text-slate-400" />
+        <p className="text-sm font-semibold text-slate-600">Không có lộ trình nào cần xử lý.</p>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <ul className="space-y-3">
+        {shown.map((item) => {
+          const kind = ATTENTION_KIND[item.kind];
+          const key = `${item.kind}-${item.learningPathId}-${item.session?.id || ""}`;
+          return (
+            <li key={key} className="glass-card flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between [&:hover]:transform-none">
+              <div className="min-w-0 space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <StatusPill icon={Route} label={kind.label} toneClass={kind.tone} />
+                  <span className="text-[11px] text-slate-500">{formatDateTime(item.since)}</span>
+                </div>
+                <p className="text-sm font-black text-slate-900">
+                  {item.candidate?.name || "Ứng viên"} <span className="font-medium text-slate-500">với</span> {item.mentor?.name || "Mentor"}
+                </p>
+                <p className="text-xs text-slate-500">
+                  Lộ trình {formatVnd(item.totalAmount)}
+                  {item.session ? ` · Buổi ${item.session.order}${item.session.attempt > 1 ? ` (lần ${item.session.attempt})` : ""}: ${item.session.title}` : ""}
+                  {item.kind === "supplementary_dispute" && item.session ? ` · giá ${formatVnd(item.session.shareAmount)}` : ""}
+                </p>
+                {item.reason && <p className="text-sm leading-relaxed text-slate-700">{item.reason}</p>}
+              </div>
+              <div className="flex shrink-0 flex-wrap gap-2 sm:justify-end">
+                {item.kind === "supplementary_dispute" ? (
+                  <button type="button" onClick={() => setResolving(item)} data-button-surface="none" className={`${ACTION_BTN.sm} ${ACTION_BTN.primary}`}>
+                    Xử lý khiếu nại
+                  </button>
+                ) : null}
+                {item.kind === "cancel_request" && (
+                  <button type="button" onClick={() => setRejecting(item)} data-button-surface="none" className={`${ACTION_BTN.sm} ${ACTION_BTN.secondary}`}>
+                    Từ chối
+                  </button>
+                )}
+                <button type="button" onClick={() => onCancel(item)} data-button-surface="none" className={`${ACTION_BTN.sm} ${ACTION_BTN.danger}`}>
+                  <Ban size={12} /> Hủy lộ trình
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {rejecting && (
+        <NoteDialog
+          title="Từ chối yêu cầu dừng"
+          subtitle={`${rejecting.candidate?.name || "Mentee"} sẽ nhận ghi chú này; lộ trình học tiếp.`}
+          placeholder="Ví dụ: Mentee còn 1 buổi đã đặt, đã trao đổi và mentee đồng ý học nốt."
+          actions={[{ label: "Từ chối yêu cầu", tone: "primary", run: (note) => adminApi.rejectLearningPathCancelRequest(rejecting.learningPathId, note), success: "Đã từ chối yêu cầu dừng." }]}
+          onClose={() => setRejecting(null)}
+          onDone={async () => {
+            setRejecting(null);
+            await onChanged();
+          }}
+        />
+      )}
+      {resolving && (
+        <NoteDialog
+          title="Xử lý khiếu nại buổi bổ sung"
+          subtitle={`Miễn phí: buổi mở đặt lịch, giá 0đ, mentor không nhận thêm. Giữ: mentee trả ${formatVnd(resolving.session?.shareAmount)} hoặc xin dừng lộ trình.`}
+          placeholder="Ghi chú gửi cả mentee và mentor."
+          actions={[
+            { label: "Giữ đề xuất", tone: "secondary", run: (note) => adminApi.resolveLearningPathDispute(resolving.learningPathId, resolving.session.id, "keep", note), success: "Đã giữ đề xuất buổi bổ sung." },
+            { label: "Miễn phí buổi bổ sung", tone: "primary", run: (note) => adminApi.resolveLearningPathDispute(resolving.learningPathId, resolving.session.id, "waive", note), success: "Đã miễn phí buổi bổ sung." },
+          ]}
+          onClose={() => setResolving(null)}
+          onDone={async () => {
+            setResolving(null);
+            await onChanged();
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+/** Hộp nhập ghi chú (≥ 5 ký tự) với một hoặc nhiều nút quyết định. */
+function NoteDialog({ title, subtitle, placeholder, actions, onClose, onDone }) {
+  const [note, setNote] = useState("");
+  const [saving, setSaving] = useState(false);
+  const noteOk = note.trim().length >= 5;
+
+  const run = async (action) => {
+    if (!noteOk) return;
+    setSaving(true);
+    const res = await tryApi(() => action.run(note.trim()), { fallback: "Không lưu được.", successMessage: action.success });
+    setSaving(false);
+    if (res.success) onDone();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
+      <div className="max-h-[90vh] w-full max-w-md space-y-4 overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl">
+        <div>
+          <h3 className="text-lg font-black text-slate-900">{title}</h3>
+          <p className="mt-1 text-xs leading-relaxed text-slate-500">{subtitle}</p>
+        </div>
+        <div>
+          <label htmlFor="lp-attention-note" className="mb-1 block text-xs font-bold text-slate-700">
+            Ghi chú *
+          </label>
+          <textarea
+            id="lp-attention-note"
+            rows={3}
+            maxLength={1000}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder={placeholder}
+            className="w-full rounded-xl border border-slate-200 p-3 text-xs focus:border-violet-500 focus:outline-none"
+          />
+          {note && !noteOk && <p className="mt-1 text-[11px] text-rose-600">Ghi chú ít nhất 5 ký tự.</p>}
+        </div>
+        <div className="flex flex-wrap justify-end gap-2">
+          <button type="button" onClick={onClose} data-button-surface="none" className={`${ACTION_BTN.md} ${ACTION_BTN.secondary}`}>
+            Đóng
+          </button>
+          {actions.map((action) => (
+            <button
+              key={action.label}
+              type="button"
+              disabled={saving || !noteOk}
+              onClick={() => void run(action)}
+              data-button-surface="none"
+              className={`${ACTION_BTN.md} ${ACTION_BTN[action.tone]}`}
+            >
+              {action.label}
+            </button>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

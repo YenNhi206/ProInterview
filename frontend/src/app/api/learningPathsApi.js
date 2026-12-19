@@ -49,3 +49,7 @@ export const checkoutSupplementarySession = (id, sid) => call(sessionPath(id, si
 export const submitSupplementarySessionTransfer = (id, sid) => call(sessionPath(id, sid, "submit-transfer"), "PATCH", {});
 /** reason ≥ 10 ký tự. Tạo báo cáo cho Admin; mỗi buổi khiếu nại một lần. */
 export const disputeSupplementarySession = (id, sid, reason) => call(sessionPath(id, sid, "supplementary/dispute"), "POST", { reason });
+
+/** Mentee xin dừng lộ trình đang học: xem trước tiền hoàn, gửi yêu cầu kèm lý do (Admin xử lý). */
+export const previewLearningPathCancel = (id) => call(`/${encodeURIComponent(id)}/cancel-preview`);
+export const requestLearningPathCancel = (id, reason) => call(`/${encodeURIComponent(id)}/cancel-request`, "POST", { reason });

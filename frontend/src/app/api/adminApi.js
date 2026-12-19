@@ -102,7 +102,7 @@ export const adminApi = {
       body: JSON.stringify(body ?? {}),
     }),
   /** LP-11: chuyển khoản lộ trình — status: pending | expired | paid. */
-  getLearningPathTransfers: (status = "pending") =>
+  getLearningPathTransfers: (status = "open") =>
     authedFetch(`/api/admin/payments/learning-path-transfers?status=${encodeURIComponent(status)}`),
   /** LP-11: body `{ force?, forceNote?, amount? }`; giao dịch đã hết hạn cần `force` + lý do. */
   confirmLearningPathTransfer: (paymentId, body = {}) =>
@@ -115,6 +115,16 @@ export const adminApi = {
   /** LP-15: hủy lộ trình đang học; body `{ reason }` (≥ 5 ký tự). */
   cancelLearningPath: (pathId, reason) =>
     authedFetch(`/api/admin/learning-paths/${pathId}/cancel`, { method: "POST", body: JSON.stringify({ reason }) }),
+  /** Lộ trình cần Admin quyết định: mentee xin dừng, khiếu nại buổi bổ sung, mentor không ghi kết quả. */
+  getLearningPathAttention: () => authedFetch("/api/admin/learning-paths/attention"),
+  rejectLearningPathCancelRequest: (pathId, note) =>
+    authedFetch(`/api/admin/learning-paths/${pathId}/cancel-request/reject`, { method: "POST", body: JSON.stringify({ note }) }),
+  /** `decision`: `waive` (miễn phí buổi bổ sung) | `keep` (giữ đề xuất). */
+  resolveLearningPathDispute: (pathId, sessionId, decision, note) =>
+    authedFetch(`/api/admin/learning-paths/${pathId}/sessions/${sessionId}/dispute/resolve`, {
+      method: "POST",
+      body: JSON.stringify({ decision, note }),
+    }),
   /** LP-15: xác nhận đã chuyển khoản hoàn; body `{ transferRef }`. */
   confirmLearningPathRefund: (paymentId, transferRef) =>
     authedFetch(`/api/admin/payments/${paymentId}/confirm-learning-path-refund`, {

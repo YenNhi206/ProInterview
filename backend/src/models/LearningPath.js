@@ -112,6 +112,24 @@ const learningPathSchema = new Schema(
      * Xóa về null khi mentor gửi lại và khi mentee chấp nhận, để mỗi giai đoạn chờ nhắc đúng 1 lần.
      */
     reminderSentAt: { type: Date, default: null },
+    /** Lúc mentee yêu cầu sửa gần nhất; mốc nhắc mentor (48 giờ) và tự hủy (7 ngày) khi mentor không gửi lại. */
+    revisionRequestedAt: { type: Date, default: null },
+    /**
+     * Mentee xin dừng lộ trình đang học (`POST /api/learning-paths/:id/cancel-request`). Admin hủy qua LP-15 hoặc từ chối
+     * kèm ghi chú (`rejectedAt`, `rejectNote`). `null` khi chưa xin lần nào.
+     */
+    cancelRequest: {
+      type: new Schema(
+        {
+          reason: { type: String, trim: true, default: "", maxlength: 2000 },
+          requestedAt: { type: Date, default: null },
+          rejectedAt: { type: Date, default: null },
+          rejectNote: { type: String, trim: true, default: "", maxlength: 1000 },
+        },
+        { _id: false },
+      ),
+      default: null,
+    },
   },
   { collection: "learning_paths", timestamps: true },
 );

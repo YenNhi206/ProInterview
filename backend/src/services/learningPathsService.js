@@ -213,6 +213,18 @@ export async function learningPathDTO(pathOrId) {
       : null,
     paidAt: path.paidAt ?? null,
     completedAt: path.completedAt ?? null,
+    cancelledAt: path.cancelledAt ?? null,
+    cancelReason: path.cancelReason || "",
+    revisionRequestedAt: path.revisionRequestedAt ?? null,
+    /** Mentee xin dừng lộ trình đang học: chờ Admin (`rejectedAt` null) hoặc Admin đã từ chối kèm ghi chú. */
+    cancelRequest: path.cancelRequest?.requestedAt
+      ? {
+        reason: path.cancelRequest.reason || "",
+        requestedAt: path.cancelRequest.requestedAt,
+        rejectedAt: path.cancelRequest.rejectedAt ?? null,
+        rejectNote: path.cancelRequest.rejectNote || "",
+      }
+      : null,
     createdAt: path.createdAt,
     updatedAt: path.updatedAt,
     /** LP-20: bối cảnh để Mentor soạn lộ trình (hồ sơ ứng viên đầy đủ có ở PR-01). */
@@ -261,6 +273,10 @@ export async function learningPathDTO(pathOrId) {
         /** A-04: buổi bổ sung đã thanh toán lúc nào; ứng viên đã khiếu nại đề xuất chưa. */
         paidAt: s.paidAt ?? null,
         disputed: Boolean(s.disputeReportId),
+        /** Admin đã xử lý khiếu nại: `waived` miễn phí buổi bổ sung, `kept` giữ đề xuất; rỗng khi chưa xử lý. */
+        disputeResolution: s.disputeResolution || "",
+        /** Mentor ghi mentee vắng mặt (buổi tính chưa đạt). */
+        candidateAbsent: Boolean(s.candidateAbsent),
         /** LP-12: true ở đúng một buổi khi lộ trình `active` và mọi buổi trước đã `passed`. */
         canSchedule: String(s._id) === schedulableId,
         booking: booking
@@ -480,7 +496,7 @@ export async function requestLearningPathRevision(actor, pathId, body) {
   }
   const updated = await LearningPath.findOneAndUpdate(
     { _id: path._id, status: "proposed", version: path.version },
-    { $set: { status: "revision_requested", revisionNote: input.note } },
+    { $set: { status: "revision_requested", revisionNote: input.note, revisionRequestedAt: new Date(), reminderSentAt: null } },
     { returnDocument: "after" },
   ).lean();
   if (!updated) throw httpError(409, "Lộ trình vừa đổi trạng thái. Vui lòng tải lại trang.");

@@ -218,6 +218,7 @@ export function AdminDashboard() {
             value={loading ? "..." : formatVnd(platformFinance?.totals?.mentorNet || 0)}
             icon={Users}
             tone="purple"
+            hint={platformFinance?.totals?.mentorPending > 0 ? `Chưa tính ${formatVnd(platformFinance.totals.mentorPending)} của buổi lộ trình chưa dạy` : ""}
           />
           <StatCard
             label={`Trả công ty - ${monthLabel}`}
@@ -260,7 +261,7 @@ export function AdminDashboard() {
   );
 }
 
-function StatCard({ label, value, icon: Icon, tone = "purple" }) {
+function StatCard({ label, value, icon: Icon, tone = "purple", hint }) {
   const iconBoxClass =
     tone === "lime"
       ? "border-[#93f72b]/35 bg-[#93f72b]/12 text-[#93f72b] [html[data-workspace-theme=light]_&]:border-[#7fd925] [html[data-workspace-theme=light]_&]:bg-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#131f00]"
@@ -273,6 +274,7 @@ function StatCard({ label, value, icon: Icon, tone = "purple" }) {
         <h3 className="origin-left text-3xl sm:text-4xl font-extrabold tracking-tight text-white transition-transform group-hover:scale-105">
           {value}
         </h3>
+        {hint && <p className="mt-2 text-xs text-slate-400">{hint}</p>}
       </div>
       <div className={`flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl border ${iconBoxClass}`}>
         <Icon size={28} strokeWidth={2.2} />

@@ -28,6 +28,7 @@ import { LEARNING_PATH_SCHEDULE_BLOCK as BLOCK, checkSessionSchedulable } from "
 import { mentorSlotClosedReason, normalizeBookingDate } from "./bookingsService.js";
 import { expireBookingTransferIfNeeded } from "./transferPaymentExpiryService.js";
 import { candidateConflictMessage, findCandidateBookingConflict } from "./bookingConflictService.js";
+import { closeRequestOfFinishedPath } from "./learningPathCancelService.js";
 import { deliverNotification } from "./notificationDeliveryService.js";
 import { learningPathDTO, loadPathForCandidate, loadPathForMentor } from "./learningPathsService.js";
 import { getFramework, suggestOutcome } from "./competencyFramework.js";
@@ -237,8 +238,24 @@ const supplementaryInput = Joi.object({
   note: Joi.string().trim().max(2000).allow("").default(""),
 });
 
+/**
+ * Mentee vắng mặt (mentor đã vào phòng và kết thúc buổi): buổi tính chưa đạt, theo luật học lại như buổi trượt
+ * (lần đầu học lại 0đ, sau đó buổi bổ sung có phí). Mentor giữ thu nhập buổi đã giữ giờ. Không chấm năng lực
+ * (không có dữ liệu), nhận xét điền sẵn nếu mentor để trống.
+ */
+const ABSENT_SUMMARY = "Mentee vắng mặt buổi học.";
+const ABSENT_IMPROVEMENT = "Tham gia đầy đủ buổi học lại.";
+
+function absentOutcomeBody(body) {
+  const summary = typeof body?.feedback?.summary === "string" && body.feedback.summary.trim().length >= 10
+    ? body.feedback.summary
+    : ABSENT_SUMMARY;
+  return { outcome: "not_passed", feedback: { summary, strengths: [], improvements: [ABSENT_IMPROVEMENT] }, scores: [] };
+}
+
 function validateOutcome(body, session) {
-  const result = outcomeInput.validate(body ?? {}, { abortEarly: true, stripUnknown: true });
+  const candidateAbsent = body?.candidateAbsent === true;
+  const result = outcomeInput.validate(candidateAbsent ? absentOutcomeBody(body) : body ?? {}, { abortEarly: true, stripUnknown: true });
   if (result.error) {
     const field = result.error.details[0]?.path?.join(".") || "";
     throw httpError(400, `Kết quả buổi chưa hợp lệ${field ? ` (trường ${field})` : ""}. Chọn đạt / chưa đạt, nhận xét tối thiểu 10 ký tự, điểm năng lực 0–5.`);
@@ -254,7 +271,7 @@ function validateOutcome(body, session) {
     if (seen.has(row.shrmKey)) throw httpError(400, `Năng lực "${row.shrmKey}" bị chấm hai lần.`);
     seen.add(row.shrmKey);
   }
-  return input;
+  return { ...input, candidateAbsent };
 }
 
 const capitalize = (text) => `${text[0].toUpperCase()}${text.slice(1)}`;
@@ -301,6 +318,7 @@ export async function recordLearningPathSessionOutcome(actor, pathId, sessionId,
       $set: {
         status: "done",
         outcome: input.outcome,
+        candidateAbsent: input.candidateAbsent,
         doneAt: now,
         feedback: {
           summary: input.feedback.summary,
@@ -337,7 +355,13 @@ export async function recordLearningPathSessionOutcome(actor, pathId, sessionId,
       if (error?.code !== 11000) throw error;
     }
   } else if (nextStep === NEXT.COMPLETE_PATH) {
-    await LearningPath.updateOne({ _id: path._id, status: "active" }, { $set: { status: "completed", completedAt: now } });
+    const completed = await LearningPath.findOneAndUpdate(
+      { _id: path._id, status: "active" },
+      { $set: { status: "completed", completedAt: now } },
+      { returnDocument: "after" },
+    ).lean();
+    // Lộ trình xong thì nhu cầu mentor cũng đóng (trước đây treo ở "đã đề xuất lộ trình").
+    if (completed) await closeRequestOfFinishedPath(completed);
   }
 
   await notifyCandidateOfOutcome(path, done, nextStep);
@@ -353,10 +377,11 @@ async function notifyCandidateOfOutcome(path, session, nextStep) {
     [NEXT.FREE_RETAKE]: [`${capitalize(label)} chưa đạt`, `Mentor đã mở buổi học lại miễn phí cho "${session.title}". Xem nhận xét và đặt lịch học lại.`],
     [NEXT.SUPPLEMENTARY_REQUIRED]: [`${capitalize(label)} chưa đạt`, `Buổi học lại miễn phí đã dùng. Mentor sẽ đề xuất buổi bổ sung có phí cho "${session.title}".`],
   }[nextStep];
+  const absentNote = session.candidateAbsent ? "Mentor ghi bạn vắng mặt nên buổi tính chưa đạt. " : "";
   await deliverNotification(path.candidateId, {
     type: "learning_path_session_result",
     title,
-    body,
+    body: `${absentNote}${body}`,
     metadata: { learningPathId: path._id, learningPathSessionId: session._id, actionUrl: `/learning-paths/${path._id}` },
   });
 }

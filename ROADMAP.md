@@ -355,6 +355,10 @@ Job quá `closesAt` tự đóng trong nhịp 20 phút của `bookingStaleSweepJo
 | ✅ | POST | `/api/learning-paths/:id/sessions/:sid/supplementary` | `[AUTH][MENTOR]` đề xuất buổi bổ sung có phí sau khi buổi học lại vẫn chưa đạt (`pending_payment`, LP-13) |
 | ✅ | GET | `/api/admin/payments/learning-path-transfers` | `[AUTH][ADMIN]` đối soát CK lộ trình: chờ / hết hạn / đã nhận (LP-11) |
 | ✅ | PATCH | `/api/admin/payments/:id/confirm-learning-path-transfer` | `[AUTH][ADMIN]` xác nhận tay; tiền đến muộn sau khi mã hết hạn → xác nhận ngoại lệ (LP-11) |
+| ✅ | GET | `/api/learning-paths/:id/cancel-preview` · POST `/api/learning-paths/:id/cancel-request` | `[AUTH]` mentee — xem trước tiền hoàn, xin dừng lộ trình đang học (đề xuất bh) |
+| ✅ | GET | `/api/admin/learning-paths/attention` | `[AUTH][ADMIN]` lộ trình cần xử lý: xin dừng, khiếu nại buổi bổ sung, mentor không ghi kết quả (đề xuất bh) |
+| ✅ | POST | `/api/admin/learning-paths/:id/cancel-request/reject` | `[AUTH][ADMIN]` từ chối yêu cầu dừng (đề xuất bh) |
+| ✅ | POST | `/api/admin/learning-paths/:id/sessions/:sid/dispute/resolve` | `[AUTH][ADMIN]` khiếu nại buổi bổ sung: miễn phí / giữ đề xuất (đề xuất bh) |
 
 FE (LP-11): ✅ `/admin/learning-path-payments` (sidebar admin, nhóm «Đối soát SePay»).
 

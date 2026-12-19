@@ -21,6 +21,7 @@ import * as service from "../services/learningPathsService.js";
 import * as paymentService from "../services/learningPathPaymentService.js";
 import * as sessionsService from "../services/learningPathSessionsService.js";
 import * as supplementaryService from "../services/learningPathSupplementaryService.js";
+import { previewCancelForCandidate, requestCancelByCandidate } from "../services/learningPathCancelService.js";
 import { getPathCompetencyHints } from "../services/learningPathCompetencyHintsService.js";
 
 export const learningPathsRouter = Router();
@@ -124,4 +125,14 @@ learningPathsRouter.patch("/:id/sessions/:sid/submit-transfer", mutationLimit, a
 learningPathsRouter.post("/:id/sessions/:sid/supplementary/dispute", mutationLimit, asyncHandler(async (req, res) => {
   const { learningPath, reportId } = await supplementaryService.disputeSupplementarySession(req.pathActor, req.params.id, req.params.sid, req.body);
   res.status(201).json({ success: true, learningPath, reportId });
+}));
+
+// Mentee xin dừng lộ trình đang học: xem trước tiền hoàn, gửi yêu cầu kèm lý do cho Admin (Admin hủy qua LP-15).
+learningPathsRouter.get("/:id/cancel-preview", asyncHandler(async (req, res) => {
+  res.json({ success: true, preview: await previewCancelForCandidate(req.pathActor, req.params.id) });
+}));
+
+learningPathsRouter.post("/:id/cancel-request", mutationLimit, asyncHandler(async (req, res) => {
+  const { learningPath } = await requestCancelByCandidate(req.pathActor, req.params.id, req.body);
+  res.status(201).json({ success: true, learningPath });
 }));

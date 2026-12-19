@@ -221,11 +221,13 @@ describe("Doanh thu theo nguồn khớp truy vấn tay (N-08)", () => {
     // Phí từng buổi gốc: round(333.333×0,2)×2 + round(333.334×0,2); lộ trình 2: 2 × 75.000 (buổi học lại 0đ không tính).
     assert.equal(bySource.learning_path.platformRevenue, 66_667 * 2 + 66_667 + 150_000);
 
-    for (const s of revenue.sources) assert.equal(s.platformRevenue + s.mentorNet + s.companyNet, s.grossCollected, s.key);
+    // `mentorPending`: phần mentor của buổi lộ trình chưa dạy (đã thu, chưa ghi thu nhập mentor).
+    for (const s of revenue.sources) assert.equal(s.platformRevenue + s.mentorNet + s.mentorPending + s.companyNet, s.grossCollected, s.key);
     const sum = (f) => revenue.sources.reduce((acc, s) => acc + s[f], 0);
     assert.equal(revenue.totals.grossCollected, sum("grossCollected"));
     assert.equal(revenue.totals.platformRevenue, sum("platformRevenue"));
     assert.equal(revenue.totals.mentorNet, sum("mentorNet"));
+    assert.equal(revenue.totals.mentorPending, sum("mentorPending"));
     assert.equal(revenue.totals.companyNet, sum("companyNet"));
     assert.equal(revenue.totals.count, sum("count"));
     assert.equal(Math.round(sum("sharePct")), 100);

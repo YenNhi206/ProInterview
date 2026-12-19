@@ -41,6 +41,8 @@ const ACTIONS = [
   ["PATCH", "/api/admin/payments/:id/confirm-learning-path-transfer", "Xác nhận chuyển khoản lộ trình"],
   ["PATCH", "/api/admin/payments/:id/confirm-learning-path-refund", "Xác nhận hoàn tiền lộ trình"],
   ["POST", "/api/admin/learning-paths/:id/cancel", "Hủy lộ trình học"],
+  ["POST", "/api/admin/learning-paths/:id/cancel-request/reject", "Từ chối yêu cầu dừng lộ trình"],
+  ["POST", "/api/admin/learning-paths/:id/sessions/:id/dispute/resolve", "Xử lý khiếu nại buổi bổ sung"],
   ["PATCH", "/api/admin/payments/:id/confirm-company-practice-transfer", "Xác nhận chuyển khoản gói luyện công ty"],
   ["PATCH", "/api/admin/payments/:id/confirm-company-practice-refund", "Xác nhận hoàn tiền gói luyện công ty"],
   ["POST", "/api/admin/company-practices/:id/cancel", "Hủy gói luyện công ty"],
