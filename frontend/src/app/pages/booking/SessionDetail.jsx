@@ -1308,8 +1308,11 @@ export function SessionDetail() {
 
           <div className="grid min-w-0 gap-6 lg:grid-cols-3 lg:items-start">
             <div className="min-w-0 lg:col-span-2">
-              <section className="sd-card">
-                <h2 className="sd-card-title">Lời dặn từ mentor</h2>
+              <section className="sd-card sd-card--prep">
+                <h2 className="sd-card-title sd-prep-title">
+                  <span className="sd-prep-icon" aria-hidden><ChatText size={16} /></span>
+                  Lời dặn từ mentor
+                </h2>
                 {sessionData.mentorPrepNote ? (
                   <div className="sd-prep-note">
                     <p className="sd-prep-note-text">{sessionData.mentorPrepNote}</p>
@@ -1520,8 +1523,11 @@ export function SessionDetail() {
             </div>
 
             {/* Lời dặn của mentor: trang chuyển sang trạng thái "vào phòng" từ trước giờ hẹn, vẫn phải thấy lời dặn. */}
-            <section className="sd-card">
-              <h2 className="sd-card-title">Lời dặn từ mentor</h2>
+            <section className="sd-card sd-card--prep">
+              <h2 className="sd-card-title sd-prep-title">
+                <span className="sd-prep-icon" aria-hidden><ChatText size={16} /></span>
+                Lời dặn từ mentor
+              </h2>
               {sessionData.mentorPrepNote ? (
                 <div className="sd-prep-note">
                   <p className="sd-prep-note-text">{sessionData.mentorPrepNote}</p>
@@ -1553,7 +1559,11 @@ export function SessionDetail() {
               ].filter((r) => r.value && r.value !== "—").map((r) => (
                 <div key={r.label}>
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{r.label}</p>
-                  <p className="text-sm font-bold text-white mt-0.5">{r.value}</p>
+                  {r.label === "Thời gian" ? (
+                    <span className="sd-time-chip mt-1">{r.value}</span>
+                  ) : (
+                    <p className="text-sm font-bold text-white mt-0.5">{r.value}</p>
+                  )}
                 </div>
               ))}
             </div>

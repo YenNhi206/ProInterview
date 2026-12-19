@@ -231,6 +231,32 @@
   color: #ffffff;
 }
 :root[data-workspace-theme="light"] .sd-card .sd-prep-note .sd-prep-note-text { color: #1e1b2e; }
+/* Thẻ lời dặn: lime làm điểm nhấn (viền + ô icon), chữ giữ màu thường cho dễ đọc. */
+.sd-card.sd-card--prep { border-color: rgba(147, 247, 43, 0.45); }
+:root[data-workspace-theme="light"] .sd-card.sd-card--prep { border-color: #7fd925; }
+.sd-card .sd-prep-title { display: flex; align-items: center; gap: 10px; }
+.sd-prep-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: #93f72b;
+  color: #142000;
+  flex-shrink: 0;
+}
+/* Giờ hẹn: nhãn lime đặc, chữ tối. */
+.sd-time-chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  background: #93f72b;
+  color: #142000;
+  font-size: 14px;
+  font-weight: 800;
+  padding: 4px 12px;
+}
 .sd-card .sd-card-subtitle {
   margin: 22px 0 12px;
   font-size: 13px;
