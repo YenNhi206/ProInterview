@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { AlertTriangle, ArrowDown, ArrowUp, Archive, CheckCircle2, ChevronDown, ChevronUp, Copy, Library, Pencil, Plus, RefreshCw, Send, Trash2, Undo2 } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, Archive, CheckCircle2, ChevronDown, ChevronUp, Copy, Library, Minus, Pencil, Plus, RefreshCw, Send, Trash2, Undo2 } from "lucide-react";
 import { DifficultyChip } from "./questionBank/shared.jsx";
+import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 import { moderatorApi } from "../../api/moderatorApi.js";
 import { toastApiError, tryApi } from "../../utils/shared/apiToast.js";
 import { ModeratorPageHeader } from "./ModeratorPageHeader.jsx";
@@ -10,6 +11,7 @@ import { useRoleCategories } from "../../hooks/useRoleCategories.js";
 import { formatDateTime } from "../../utils/moderator/moderationLabels.js";
 import { QUESTION_TYPE, difficultyLabel, QUESTION_DIFFICULTY, stageLabel } from "../../utils/moderator/questionStructure.js";
 import {
+  MAX_QUESTIONS_PER_STAGE,
   SALARY_BAND,
   SALARY_BANDS,
   SCRIPT_STATUS,
@@ -148,81 +150,179 @@ function QuestionGapsCard({ roleOptions, roleLabel }) {
 
 // ── Sửa phần của kịch bản ────────────────────────────────────────────────────
 
+/** Màu nút chọn độ khó khi đang chọn (cùng tông nhãn độ khó ở chế độ xem). */
+const DIFFICULTY_ACTIVE = {
+  basic: "border-sky-500/40 bg-sky-500/15 text-sky-700",
+  standard: "border-violet-500/40 bg-violet-500/15 text-violet-700",
+  advanced: "border-rose-500/40 bg-rose-500/15 text-rose-700",
+};
+
+/** Thời gian trả lời: chọn theo phút thay vì gõ số giây; giá trị lạ (bản cũ) vẫn hiện để không mất. */
+const ANSWER_TIME_PRESETS = [60, 90, 120, 150, 180, 240, 300];
+function answerTimeOptions(current) {
+  const list = ANSWER_TIME_PRESETS.includes(Number(current)) || !current ? ANSWER_TIME_PRESETS : [...ANSWER_TIME_PRESETS, Number(current)].sort((a, b) => a - b);
+  return list.map((sec) => ({ value: String(sec), label: formatAnswerTime(sec) }));
+}
+
+/** Ô số câu: bấm − / + thay vì gõ (0–5 câu mỗi phần). */
+function Stepper({ label, value, max = MAX_QUESTIONS_PER_STAGE, tone = "text-slate-900", onChange }) {
+  const n = Number(value) || 0;
+  const step = "inline-flex size-8 items-center justify-center text-slate-600 transition-colors hover:bg-violet-500/10 disabled:opacity-30";
+  return (
+    <div>
+      <p className={labelClass}>{label}</p>
+      <div className="mt-1 inline-flex items-center overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <button type="button" data-button-surface="none" className={step} disabled={n <= 0} onClick={() => onChange(n - 1)} aria-label={`Bớt ${label}`}><Minus className="size-3.5" /></button>
+        <span className={`w-8 text-center text-sm font-black tabular-nums ${tone}`}>{n}</span>
+        <button type="button" data-button-surface="none" className={step} disabled={n >= max} onClick={() => onChange(n + 1)} aria-label={`Thêm ${label}`}><Plus className="size-3.5" /></button>
+      </div>
+    </div>
+  );
+}
+
+/** Một câu trong luật độ khó: bấm chọn độ khó; loại câu chọn thêm nếu cần. */
+function SlotEditor({ label, slot, typeOptions, onChange }) {
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <span className="w-14 shrink-0 text-[11px] font-bold text-slate-500">{label}</span>
+      <div className="flex gap-1" role="radiogroup" aria-label={`Độ khó ${label}`}>
+        {Object.entries(QUESTION_DIFFICULTY).map(([v, l]) => {
+          const active = slot.difficulty === v;
+          return (
+            <button
+              key={v}
+              type="button"
+              data-button-surface="none"
+              role="radio"
+              aria-checked={active}
+              onClick={() => onChange({ difficulty: v })}
+              className={`rounded-lg border px-2 py-1 text-[11px] font-bold transition-colors ${active ? DIFFICULTY_ACTIVE[v] : "border-slate-200 text-slate-400 hover:text-slate-700"}`}
+            >
+              {l}
+            </button>
+          );
+        })}
+      </div>
+      {typeOptions.length > 1 ? (
+        <FormSelect className="min-w-[9rem] rounded-lg text-xs" size="compact" value={slot.questionType ?? ""} onChange={(e) => onChange({ questionType: e.target.value || null })} aria-label={`Loại câu ${label}`}>
+          {typeOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </FormSelect>
+      ) : null}
+    </div>
+  );
+}
+
+/** Luật độ khó theo mức lương: mỗi mức lương một khối, câu Free rồi câu Pro hỏi thêm. */
 function DifficultyRuleEditor({ stage, onChange }) {
   const types = slotQuestionTypes(stage.stage);
   const typeOptions = [{ value: "", label: "Loại bất kỳ" }, ...types.map((t) => ({ value: t, label: QUESTION_TYPE[t] ?? t }))];
-  const slotRow = (band, kind, slots) =>
+  const slotRows = (band, kind, slots) =>
     slots.map((slot, j) => (
-      <div key={`${kind}-${j}`} className="flex items-center gap-1.5">
-        <span className={`w-12 shrink-0 text-[10px] font-bold ${kind === "free" ? "text-slate-500" : "text-violet-600"}`}>{kind === "free" ? `Free ${j + 1}` : `Pro +${j + 1}`}</span>
-        <FormSelect className={smallInput} value={slot.difficulty} onChange={(e) => onChange(updateSlot([stage], 0, band, kind, j, { difficulty: e.target.value })[0])} aria-label="Độ khó">
-          {Object.entries(QUESTION_DIFFICULTY).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-        </FormSelect>
-        <FormSelect className={smallInput} value={slot.questionType ?? ""} onChange={(e) => onChange(updateSlot([stage], 0, band, kind, j, { questionType: e.target.value || null })[0])} aria-label="Loại câu">
-          {typeOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </FormSelect>
-      </div>
+      <SlotEditor
+        key={`${kind}-${j}`}
+        label={kind === "free" ? `Free ${j + 1}` : `Pro +${j + 1}`}
+        slot={slot}
+        typeOptions={typeOptions}
+        onChange={(patch) => onChange(updateSlot([stage], 0, band, kind, j, patch)[0])}
+      />
     ));
   return (
-    <div className="mt-3 grid gap-3 md:grid-cols-3">
-      {SALARY_BANDS.map((band) => (
-        <div key={band} className="space-y-1.5 rounded-xl border border-slate-200 bg-white p-2.5">
-          <p className="text-[11px] font-black uppercase tracking-wider text-slate-500">{SALARY_BAND[band]}</p>
-          {slotRow(band, "free", stage.difficultyRule?.[band]?.free ?? [])}
-          {slotRow(band, "proExtra", stage.difficultyRule?.[band]?.proExtra ?? [])}
-        </div>
-      ))}
+    <div className="space-y-3">
+      <p className="text-xs text-slate-500">Chọn độ khó cho từng câu theo mức lương của tin tuyển dụng. Số ô tự đổi theo số câu Free / Pro ở trên.</p>
+      {SALARY_BANDS.map((band) => {
+        const rule = stage.difficultyRule?.[band];
+        return (
+          <div key={band} className="space-y-1.5">
+            <p className="text-[11px] font-black uppercase tracking-widest text-slate-500">{SALARY_BAND[band]}</p>
+            {slotRows(band, "free", rule?.free ?? [])}
+            {slotRows(band, "proExtra", rule?.proExtra ?? [])}
+          </div>
+        );
+      })}
     </div>
   );
 }
 
 function StagesEditor({ stages, onChange }) {
   const missing = missingStages(stages);
+  const [openRule, setOpenRule] = useState(null);
   const setStage = (i, next) => onChange(stages.map((s, k) => (k === i ? next : s)));
+  const setCount = (i, key, n) => onChange(updateStage(stages, i, { questionCount: { [key]: n } }));
+  const iconBtn = "inline-flex size-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40";
   return (
     <div className="space-y-3">
-      {stages.map((s, i) => (
-        <div key={s.stage} className="rounded-2xl border border-slate-200 bg-slate-50/60 p-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-black text-slate-900">{s.order}. {stageLabel(s.stage)}</span>
-            <div className="ml-auto flex gap-1">
-              <button type="button" className={btnIcon} disabled={i === 0} onClick={() => onChange(moveStage(stages, i, -1))} aria-label="Lên"><ArrowUp className="size-3.5" /></button>
-              <button type="button" className={btnIcon} disabled={i === stages.length - 1} onClick={() => onChange(moveStage(stages, i, 1))} aria-label="Xuống"><ArrowDown className="size-3.5" /></button>
-              <button type="button" className={btnIcon} onClick={() => onChange(removeStage(stages, i))} aria-label="Xóa phần"><Trash2 className="size-3.5" /></button>
+      {stages.map((s, i) => {
+        const isCompany = s.stage === "company";
+        const hasRule = needsDifficultyRule(s.stage);
+        const ruleOpen = openRule === s.stage;
+        return (
+          <div key={s.stage} className="rounded-2xl border border-slate-200 p-4">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-violet-500/10 text-xs font-black text-violet-700">{s.order}</span>
+              <span className="text-base font-black text-slate-900">{stageLabel(s.stage)}</span>
+              <div className="ml-auto flex gap-1">
+                <button type="button" className={iconBtn} disabled={i === 0} onClick={() => onChange(moveStage(stages, i, -1))} aria-label="Đưa phần lên" title="Đưa lên"><ArrowUp className="size-4" /></button>
+                <button type="button" className={iconBtn} disabled={i === stages.length - 1} onClick={() => onChange(moveStage(stages, i, 1))} aria-label="Đưa phần xuống" title="Đưa xuống"><ArrowDown className="size-4" /></button>
+                <button
+                  type="button"
+                  className={`${iconBtn} hover:text-red-600`}
+                  onClick={async () => {
+                    if (await confirmDialog({ title: `Xóa phần "${stageLabel(s.stage)}"?`, message: "Phần này bị bỏ khỏi bản nháp. Chưa lưu thì bấm Huỷ để lấy lại.", confirmLabel: "Xóa phần" })) {
+                      onChange(removeStage(stages, i));
+                    }
+                  }}
+                  aria-label="Xóa phần"
+                  title="Xóa phần"
+                >
+                  <Trash2 className="size-4" />
+                </button>
+              </div>
             </div>
+
+            <div className="mt-3 flex flex-wrap items-end gap-x-5 gap-y-3">
+              <Stepper label={isCompany ? "Tối đa · Free" : "Số câu · Free"} value={s.questionCount.free} onChange={(n) => setCount(i, "free", n)} />
+              <Stepper label={isCompany ? "Tối đa · Pro" : "Số câu · Pro"} value={s.questionCount.pro} tone="text-violet-700" onChange={(n) => setCount(i, "pro", n)} />
+              <div className="w-36">
+                <p className={labelClass}>Thời gian mỗi câu</p>
+                <FormSelect className="mt-1 w-full" size="compact" value={String(s.answerTimeSec ?? "")} onChange={(e) => setStage(i, { ...s, answerTimeSec: Number(e.target.value) })} aria-label="Thời gian mỗi câu">
+                  {answerTimeOptions(s.answerTimeSec).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </FormSelect>
+              </div>
+              <div className="min-w-[13rem] flex-1">
+                <p className={labelClass}>Lời dẫn trước phần</p>
+                <FormSelect className="mt-1 w-full" size="compact" value={s.transitionLineKey ?? ""} onChange={(e) => setStage(i, { ...s, transitionLineKey: e.target.value })} aria-label="Lời dẫn trước phần">
+                  {TRANSITION_LINES.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </FormSelect>
+              </div>
+            </div>
+
+            <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3">
+              <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-600">
+                <input type="checkbox" className="size-4" checked={s.scored !== false} onChange={(e) => setStage(i, { ...s, scored: e.target.checked })} />
+                Chấm điểm câu của phần này
+              </label>
+              {hasRule ? (
+                <button
+                  type="button"
+                  aria-expanded={ruleOpen}
+                  onClick={() => setOpenRule(ruleOpen ? null : s.stage)}
+                  className="ml-auto inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-[#6E35E8] hover:bg-violet-500/10"
+                >
+                  Độ khó theo mức lương {ruleOpen ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
+                </button>
+              ) : null}
+            </div>
+
+            {hasRule && ruleOpen ? (
+              <div className="mt-3 border-l-2 border-[#6E35E8]/40 pl-4">
+                <DifficultyRuleEditor stage={s} onChange={(next) => setStage(i, next)} />
+              </div>
+            ) : null}
           </div>
-          <div className="mt-2 grid gap-2 sm:grid-cols-5">
-            <label className={labelClass}>
-              {s.stage === "company" ? "Tối đa (Free)" : "Số câu Free"}
-              <input type="number" min={0} max={5} className={`${smallInput} mt-1`} value={s.questionCount.free}
-                onChange={(e) => onChange(updateStage(stages, i, { questionCount: { free: e.target.value === "" ? "" : Number(e.target.value) } }))} />
-            </label>
-            <label className={labelClass}>
-              {s.stage === "company" ? "Tối đa (Pro)" : "Số câu Pro"}
-              <input type="number" min={0} max={5} className={`${smallInput} mt-1`} value={s.questionCount.pro}
-                onChange={(e) => onChange(updateStage(stages, i, { questionCount: { pro: e.target.value === "" ? "" : Number(e.target.value) } }))} />
-            </label>
-            <label className={labelClass}>
-              Thời gian (giây)
-              <input type="number" min={30} max={600} className={`${smallInput} mt-1`} value={s.answerTimeSec}
-                onChange={(e) => setStage(i, { ...s, answerTimeSec: e.target.value === "" ? "" : Number(e.target.value) })} />
-            </label>
-            <label className={`${labelClass} sm:col-span-2`}>
-              Lời dẫn trước phần
-              <FormSelect className={`${smallInput} mt-1`} value={s.transitionLineKey ?? ""} onChange={(e) => setStage(i, { ...s, transitionLineKey: e.target.value })}>
-                {TRANSITION_LINES.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-              </FormSelect>
-            </label>
-          </div>
-          <label className="mt-2 inline-flex items-center gap-2 text-xs font-semibold text-slate-600">
-            <input type="checkbox" checked={s.scored !== false} onChange={(e) => setStage(i, { ...s, scored: e.target.checked })} />
-            Chấm điểm câu của phần này
-          </label>
-          {needsDifficultyRule(s.stage) ? <DifficultyRuleEditor stage={s} onChange={(next) => setStage(i, next)} /> : null}
-        </div>
-      ))}
+        );
+      })}
       {missing.length ? (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-dashed border-slate-200 p-3">
           <span className="text-xs font-bold text-slate-500">Thêm phần:</span>
           {missing.map((st) => (
             <button key={st} type="button" className={btnGhost} onClick={() => onChange(addStage(stages, st))}><Plus className="size-3.5" /> {stageLabel(st)}</button>
@@ -411,10 +511,13 @@ function ScriptDetail({ id, roleLabel, onChanged, onSelect }) {
   return (
     <div className={`${card} space-y-4 p-5`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div className={editing ? "min-w-[16rem] flex-1" : ""}>
           <p className="text-[11px] font-bold uppercase tracking-wider text-violet-600">{roleLabel(script.roleCategory)} · {script.level} · v{script.version}</p>
           {editing ? (
-            <input className={`${inputClass} mt-1`} value={draft.title} maxLength={200} placeholder="Tên kịch bản" onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
+            <label className={`${labelClass} mt-2`}>
+              Tên kịch bản
+              <input className={`${inputClass} mt-1`} value={draft.title} maxLength={200} placeholder="Ví dụ: Frontend Developer (fresher)" onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
+            </label>
           ) : (
             <h2 className="text-lg font-black text-slate-900">{script.title || "(chưa đặt tên)"}</h2>
           )}
@@ -438,6 +541,13 @@ function ScriptDetail({ id, roleLabel, onChanged, onSelect }) {
 
       {script.reviewNote ? (
         <p className="text-xs text-slate-500"><span className="font-semibold text-slate-600">Ghi chú duyệt:</span> {script.reviewNote}</p>
+      ) : null}
+
+      {editing ? (
+        <p className="flex items-start gap-2 rounded-xl border border-violet-500/30 bg-violet-500/10 px-3 py-2 text-xs text-violet-800">
+          <Pencil className="mt-0.5 size-3.5 shrink-0" />
+          Đang sửa bản nháp. Bấm − / + để đổi số câu, “Độ khó theo mức lương” ở phần Kỹ thuật để chọn độ khó từng câu. Lưu xong mới gửi duyệt được.
+        </p>
       ) : null}
 
       {editing ? <StagesEditor stages={draft.stages} onChange={(stages) => setDraft({ ...draft, stages })} /> : <StagesView stages={script.stages} />}
@@ -464,11 +574,21 @@ function ScriptDetail({ id, roleLabel, onChanged, onSelect }) {
       ) : null}
 
       {mode === null || mode === "edit" ? (
-        <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+        <div className={editing
+          ? "sticky bottom-0 z-10 -mx-5 -mb-5 flex flex-wrap items-center gap-2 rounded-b-2xl border-t border-slate-200 bg-white px-5 py-3 [html:not([data-workspace-theme=light])_&]:!bg-[#1a1342]"
+          : "flex flex-wrap gap-2 border-t border-slate-100 pt-3"}
+        >
           {editing ? (
             <>
-              <button type="button" className={btnPrimary} disabled={busy} onClick={saveDraft}>Lưu bản nháp</button>
+              <button type="button" className={btnPrimary} disabled={busy} onClick={saveDraft}><CheckCircle2 className="size-3.5" /> Lưu bản nháp</button>
               <button type="button" className={btnGhost} onClick={() => { setMode(null); setDraft(null); }}>Huỷ</button>
+              {errors.length ? (
+                <span className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-red-600">
+                  <AlertTriangle className="size-3.5" /> {errors.length} lỗi cần sửa trước khi gửi duyệt
+                </span>
+              ) : (
+                <span className="ml-auto text-xs text-slate-500">Free {sum.free} · Pro {sum.pro} câu chấm</span>
+              )}
             </>
           ) : (
             <>
