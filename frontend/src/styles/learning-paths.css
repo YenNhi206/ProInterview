@@ -372,17 +372,23 @@
 .lp-editor.lp-editor .mr-detail-layout {
   padding: 0; border: 0; background: transparent; box-shadow: none; gap: 24px;
 }
-.lp-editor.lp-editor .mr-detail-main { gap: 20px; }
-.lp-editor.lp-editor .mr-detail-sidebar { padding-left: 0; border-left: 0; gap: 20px; }
-.lp-editor.lp-editor .mr-panel {
-  border: 1px solid #2c2652 !important; border-radius: 22px; background: #15112e; padding: 26px;
+.lp-editor.lp-editor :is(.mr-detail-main, .mr-detail-sidebar) {
+  gap: 0; padding: 4px 28px; border: 1px solid #2c2652; border-radius: 22px; background: #15112e;
 }
+:root[data-workspace-theme="light"] .lp-editor.lp-editor :is(.mr-detail-main, .mr-detail-sidebar) {
+  border-color: #e4def5; background: #ffffff; box-shadow: 0 1px 2px rgba(30, 27, 46, 0.04);
+}
+.lp-editor.lp-editor .mr-detail-sidebar { align-self: start; }
+/* Trong mỗi cột: các phần nối nhau bằng đường kẻ mảnh, không khung riêng. */
+.lp-editor.lp-editor .mr-panel,
 :root[data-workspace-theme="light"] .lp-editor.lp-editor .mr-panel {
-  border-color: #e4def5 !important; background: #ffffff; box-shadow: 0 1px 2px rgba(30, 27, 46, 0.04);
+  border: 0 !important; border-radius: 0; background: transparent; box-shadow: none; padding: 26px 0 !important;
 }
+.lp-editor.lp-editor :is(.mr-detail-main, .mr-detail-sidebar) > .mr-panel + .mr-panel { border-top: 1px solid #2c2652 !important; }
+:root[data-workspace-theme="light"] .lp-editor.lp-editor :is(.mr-detail-main, .mr-detail-sidebar) > .mr-panel + .mr-panel { border-top-color: #ece7f8 !important; }
 
 /* Đầu trang: thẻ thường, tiêu đề lớn; nhãn trạng thái lime nhỏ là điểm nhấn duy nhất. */
-.lp-editor.lp-editor .mr-detail-overview { padding: 26px 28px !important; }
+
 .lp-editor.lp-editor .mr-detail-overview > h2 { font-size: 26px !important; font-weight: 900 !important; letter-spacing: -0.01em; }
 .lp-editor.lp-editor .mr-detail-overview .mr-status {
   background: #93f72b !important; border-color: #93f72b !important; color: #142000 !important; font-weight: 800;
@@ -404,12 +410,7 @@
 :root[data-workspace-theme="light"] .lp-editor .lp-shares strong { color: #5b21b6; }
 
 /* Mỗi buổi là một thẻ con, số buổi trong ô tím đặc. */
-.lp-editor .lp-sessions { gap: 14px; }
-.lp-editor .lp-session,
-.lp-editor .lp-session:first-child {
-  padding: 20px; border: 1px solid #2c2652; border-radius: 18px; background: #1b1638; grid-template-columns: 40px minmax(0, 1fr);
-}
-:root[data-workspace-theme="light"] .lp-editor .lp-session { border-color: #e4def5; background: #faf8ff; }
+.lp-editor .lp-session { grid-template-columns: 40px minmax(0, 1fr); }
 .lp-editor .lp-session-index {
   width: 36px; height: 36px; border: 1.5px solid #8037f4; background: transparent; color: #c4a8ff; font-size: 15px; font-weight: 800;
 }
