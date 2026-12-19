@@ -391,5 +391,29 @@ describe("Giai đoạn 3: Candidate Profile và kho CV (PR-01, PR-02, PR-04, PR-
     // Magic header của PDF: %PDF-
     assert.equal(pdfBuffer.slice(0, 5).toString("utf-8"), "%PDF-");
   });
+
+  // Link tệp chỉ do server tạo sau khi lưu tệp; link client gửi thì best-fit tải từ server (SSRF)
+  // và công ty mở "CV" của đơn ứng tuyển ra trang bất kỳ.
+  it("PR-02: POST /api/cvs không có tệp thì bỏ fileUrl / fileKey trong body", async () => {
+    const user = await User.create({ email: "cv.fileurl@dev.local", name: "Ứng Viên Link", role: "customer" });
+    const res = await fetch(`${http.baseUrl}/api/cvs`, {
+      method: "POST",
+      headers: authHeaders(user._id),
+      body: JSON.stringify({
+        title: "CV link ngoài",
+        fileUrl: "http://169.254.169.254/latest/meta-data/",
+        fileKey: "../../.env",
+        content: { summary: "Nội dung soạn tay." },
+      }),
+    });
+    const body = await res.json();
+
+    assert.equal(res.status, 201);
+    assert.equal(body.cv.fileUrl, "");
+    const inDb = await CVDocument.findById(body.cv.id).lean();
+    assert.equal(inDb.fileUrl, "");
+    assert.equal(inDb.fileKey, "");
+    assert.equal(inDb.content.summary, "Nội dung soạn tay.");
+  });
 });
 
