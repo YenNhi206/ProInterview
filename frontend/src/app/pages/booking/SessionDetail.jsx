@@ -14,7 +14,6 @@ import {
   ExternalLink,
   Timer,
   StickyNote as Notepad,
-  Notebook,
   CheckCircle,
   ChevronRight as CaretRight,
   Chrome as GoogleLogo,
@@ -530,8 +529,12 @@ export function SessionDetail() {
     if (sessionData.refundReceiveAccountHolder) setRefundAccountHolder(sessionData.refundReceiveAccountHolder);
   }, [sessionData?.sessionId]);
 
-  /* ── Notes ── */
-  const [notes, setNotes] = useState("");
+  /** Tên loại buổi cho tiêu đề: buổi đánh giá 0đ và buổi lộ trình không phải buổi phỏng vấn. */
+  const sessionKindLabel = apiBooking?.sessionType === "assessment"
+    ? "Buổi đánh giá đầu vào"
+    : apiBooking?.learningPathSessionId
+      ? "Buổi học lộ trình"
+      : "Buổi phỏng vấn";
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
   const [cancelBusy, setCancelBusy] = useState(false);
@@ -1465,7 +1468,7 @@ export function SessionDetail() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-white font-black text-base sm:text-lg tracking-tight">
-                  Buổi phỏng vấn đang diễn ra
+                  {sessionKindLabel} {inLiveWindow ? "đang diễn ra" : "sắp bắt đầu"}
                 </p>
                 <p className="text-slate-300 text-xs sm:text-sm mt-0.5">
                   Với {sessionData.mentorName} · {sessionData.time} – {sessionData.endTime}
@@ -1516,56 +1519,28 @@ export function SessionDetail() {
               <CopyBtn text={sessionData.meetLink} label="Copy" />
             </div>
 
-            {/* Notes area */}
-            <div className="rounded-3xl border border-white/12 bg-gradient-to-b from-[#1c1745]/90 via-[#141035]/92 to-[#0c0824]/96 shadow-[0_20px_50px_rgba(5,3,20,0.45)] backdrop-blur-2xl overflow-hidden">
-              <div className="px-5 py-4 border-b border-white/10 flex items-center gap-2.5 bg-white/[0.02]">
-                <Notebook className="size-4 text-violet-300" />
-                <span className="font-bold text-white text-sm">Ghi chú trong buổi phỏng vấn</span>
-              </div>
-              <div className="p-5">
-                <textarea
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  className="w-full text-sm text-slate-200 resize-none focus:outline-none leading-relaxed placeholder-slate-500"
-                  style={{ minHeight: "180px", background: "transparent" }}
-                  placeholder="Ghi lại những điểm quan trọng, feedback của mentor, những gì cần cải thiện...&#10;&#10;Ví dụ:&#10;- Câu trả lời về system design cần bổ sung phần scalability&#10;- Nên dùng số liệu cụ thể hơn khi kể về kinh nghiệm&#10;- Mentor gợi ý học thêm về distributed systems"
-                />
-                <div className="flex justify-between items-center pt-3 border-t border-white/10 mt-2">
-                  <p className="text-xs text-slate-400">{notes.length} ký tự</p>
-                  <button
-                    className="text-xs font-bold px-3.5 py-2 rounded-xl border border-violet-400/30 bg-violet-500/20 text-violet-200 hover:bg-violet-500/30 transition-all cursor-pointer"
-                  >
-                    Lưu ghi chú
-                  </button>
+            {/* Lời dặn của mentor: trang chuyển sang trạng thái "vào phòng" từ trước giờ hẹn, vẫn phải thấy lời dặn. */}
+            <section className="sd-card">
+              <h2 className="sd-card-title">Lời dặn từ mentor</h2>
+              {sessionData.mentorPrepNote ? (
+                <div className="sd-prep-note">
+                  <p className="sd-prep-note-text">{sessionData.mentorPrepNote}</p>
                 </div>
-              </div>
-            </div>
-
-            {/* Quick tips live */}
-            <div className="rounded-2xl p-4 flex items-start gap-3 border border-amber-400/25 bg-amber-500/10">
-              <Zap className="size-4 shrink-0 mt-0.5 text-amber-300" />
-              <div className="text-xs sm:text-sm text-amber-200">
-                <p className="font-bold mb-1">Nhớ trong lúc phỏng vấn:</p>
-                <p className="text-amber-200/90 leading-relaxed">Lắng nghe kỹ câu hỏi trước khi trả lời · Hỏi lại nếu không rõ · Ghi chú feedback để xem lại sau</p>
-              </div>
-            </div>
+              ) : (
+                <p className="sd-muted text-sm leading-relaxed">Mentor không gửi lời dặn riêng cho buổi này.</p>
+              )}
+            </section>
           </div>
 
           {/* Right col, mentor + session info */}
           <div className="min-w-0 space-y-5">
             <div className="rounded-3xl border border-white/12 bg-gradient-to-b from-[#18133d]/85 via-[#130f32]/90 to-[#0e0c24]/95 p-6 shadow-[0_20px_50px_rgba(5,3,20,0.45)] backdrop-blur-2xl">
-              <img
-                src={sessionData.mentorAvatar}
-                alt={sessionData.mentorName}
-                className="size-16 rounded-2xl object-cover mb-3.5 ring-2 ring-violet-500/40 shadow-md"
-              />
+              <div className="mb-3.5">
+                <MentorAvatarSafe src={sessionData.mentorAvatar} name={sessionData.mentorName} size="size-16" />
+              </div>
               <p className="text-white font-bold text-base">{sessionData.mentorName}</p>
               <p className="text-slate-400 text-xs">{sessionData.mentorTitle}</p>
               <p className="text-xs font-bold mt-1 text-violet-300">{sessionData.mentorCompany}</p>
-              <div className="mt-4 pt-4 border-t border-white/10 flex items-center gap-2 text-xs font-bold text-[#93f72b] [html[data-workspace-theme=light]_&]:!text-[#365314]">
-                <div className="size-2 rounded-full bg-[#93f72b] shadow-[0_0_8px_rgba(147,247,43,0.75)] [html[data-workspace-theme=light]_&]:!bg-[#4d7c0f] [html[data-workspace-theme=light]_&]:!shadow-none" />
-                Đang trong phòng họp
-              </div>
             </div>
 
             <div className="rounded-3xl border border-white/12 bg-gradient-to-b from-[#18133d]/85 via-[#130f32]/90 to-[#0e0c24]/95 p-6 shadow-[0_20px_50px_rgba(5,3,20,0.45)] backdrop-blur-2xl space-y-3.5">
@@ -1573,7 +1548,7 @@ export function SessionDetail() {
                 { label: "Ngày", value: sessionData.date },
                 { label: "Thời gian", value: `${sessionData.time} – ${sessionData.endTime}` },
                 { label: "Vị trí", value: sessionData.position },
-              ].map((r) => (
+              ].filter((r) => r.value && r.value !== "—").map((r) => (
                 <div key={r.label}>
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{r.label}</p>
                   <p className="text-sm font-bold text-white mt-0.5">{r.value}</p>
