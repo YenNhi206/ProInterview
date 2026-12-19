@@ -218,7 +218,8 @@ export function CVAnalysisResultContent({
       cancelled = true;
     };
   }, [analyzedFileName]);
-  const editCv = () => navigate(vaultCvId ? `/cvs/${vaultCvId}/edit` : "/cvs");
+  const editCv = () =>
+    navigate(vaultCvId ? `/cvs/${vaultCvId}/edit${analysisId ? `?analysisId=${encodeURIComponent(analysisId)}` : ""}` : "/cvs");
   const [feedbackState, setFeedbackState] = useState(null);
   const [feedbackSent, setFeedbackSent] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);

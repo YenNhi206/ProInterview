@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { ArrowDown, ArrowUp, Download, FileText, Loader2, Plus, RefreshCw, Save, Sparkles, Trash2, Wand2 } from "lucide-react";
 import { cvsApi } from "../../api/cvsApi.js";
 import { tryApi, toastApiError, toastApiSuccess } from "../../utils/shared/apiToast.js";
@@ -32,6 +32,9 @@ import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
  */
 export function CvEditor() {
   const { id } = useParams();
+  // Mở từ trang kết quả phân tích: `?analysisId=` chọn sẵn lần phân tích đó trong khung gợi ý.
+  const [searchParams] = useSearchParams();
+  const preferredAnalysisId = searchParams.get("analysisId") || "";
   const [cv, setCv] = useState(null);
   const [saved, setSaved] = useState(null); // nội dung + tiêu đề đã lưu, để biết còn thay đổi chưa lưu
   const [draft, setDraft] = useState(null);
@@ -64,10 +67,11 @@ export function CvEditor() {
     if (analyses.success) {
       const groups = extractBulletSuggestions(analyses.list || analyses.analyses || []);
       setSuggestionGroups(groups);
-      setGroupId((cur) => cur || groups[0]?.analysisId || "");
+      const preferred = groups.find((g) => g.analysisId === preferredAnalysisId);
+      setGroupId((cur) => cur || preferred?.analysisId || groups[0]?.analysisId || "");
     }
     setLoading(false);
-  }, [id]);
+  }, [id, preferredAnalysisId]);
 
   useEffect(() => {
     load();

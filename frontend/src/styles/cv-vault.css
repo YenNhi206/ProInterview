@@ -32,7 +32,7 @@
 .cv-editor-extract { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .cv-editor-extract > div { flex: 1 1 260px; min-width: 0; }
 .cv-editor-extract p { margin: 6px 0 0; }
-.cv-editor-aside { position: sticky; top: 88px; min-width: 0; }
+.cv-editor-aside { position: sticky; top: 96px; min-width: 0; max-height: calc(100vh - 112px); overflow-y: auto; }
 .cv-editor-aside h3 { display: flex; align-items: center; gap: 6px; }
 .cv-editor-aside label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; margin-bottom: 12px; }
 .cv-editor-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
@@ -59,5 +59,5 @@
 .cv-suggestion .mr-secondary { align-self: flex-start; padding: 7px 11px; font-size: 11px; }
 @media (max-width: 1024px) {
   .cv-editor-layout { grid-template-columns: minmax(0, 1fr); }
-  .cv-editor-aside { position: static; }
+  .cv-editor-aside { position: static; max-height: none; overflow: visible; }
 }
