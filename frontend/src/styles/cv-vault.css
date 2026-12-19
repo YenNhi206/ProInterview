@@ -112,3 +112,30 @@
 .cv-editor-bullet-tools { display: flex; gap: 4px; padding-top: 4px; }
 .cv-ai-dot { border-color: #8037f4aa; background: #8037f42e; color: #d9c4ff; }
 :root[data-workspace-theme="light"] .cv-item-badge, :root[data-workspace-theme="light"] .cv-ai-dot { background: #ede7fb; color: #5b21b6; }
+
+/* Kho CV dùng cùng khung với trang Lịch sử phân tích: bỏ khung .mr-page, bo góc thẻ 24px */
+.mr-page.cv-vault-shell { max-width: 80rem; padding: 0; }
+.cv-vault-shell .cv-vault-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.cv-vault-shell .mr-panel,
+.cv-vault-shell .mr-list-item { border-radius: 24px; }
+.cv-vault-shell .mr-list { gap: 16px; }
+@media (min-width: 1100px) { .cv-vault-shell .mr-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 720px) { .cv-vault-shell .mr-list { grid-template-columns: 1fr; } }
+
+/* Ô chọn tệp */
+.cv-drop-wrap { display: flex; flex-direction: column; gap: 6px; }
+.cv-drop-label { font-size: 12px; font-weight: 600; color: #cfc3e4; }
+.mr-page .cv-drop { display: flex; flex-direction: row; align-items: center; gap: 12px; min-height: 64px; padding: 12px 16px; border: 1.5px dashed rgba(196, 172, 232, 0.4); border-radius: 16px; background: rgba(255, 255, 255, 0.03); color: #c4ace8; cursor: pointer; transition: border-color .2s, background .2s; }
+.mr-page .cv-drop:hover, .mr-page .cv-drop.is-drag { border-color: #93f72b; background: rgba(147, 247, 43, 0.06); }
+.mr-page .cv-drop.has-file { border-style: solid; border-color: rgba(147, 247, 43, 0.55); color: #93f72b; }
+.mr-page .cv-drop.has-error { border-color: #fda4af; }
+.cv-drop > span { display: flex; flex-direction: column; min-width: 0; }
+.cv-drop strong { overflow: hidden; color: #f5f0fc; font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.cv-drop small { color: #a89cc0; font-size: 11.5px; }
+:root[data-workspace-theme="light"] .cv-drop-label { color: #5b5772; }
+:root[data-workspace-theme="light"] .mr-page .cv-drop { border-color: #cbbef0; background: #faf8ff; color: #6e35e8; }
+:root[data-workspace-theme="light"] .mr-page .cv-drop:hover,
+:root[data-workspace-theme="light"] .mr-page .cv-drop.is-drag { border-color: #6e35e8; background: #f3eeff; }
+:root[data-workspace-theme="light"] .mr-page .cv-drop.has-file { border-color: #6e35e8; color: #6e35e8; }
+:root[data-workspace-theme="light"] .cv-drop strong { color: #1f1b33; }
+:root[data-workspace-theme="light"] .cv-drop small { color: #6b6684; }
