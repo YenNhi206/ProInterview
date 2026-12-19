@@ -115,6 +115,22 @@
   margin-top: 18px;
 }
 
+/* Tiêu đề nhóm trong thanh bên (mục `{ section }` của admin, moderator): chữ nhỏ in hoa, nhạt hơn mục menu
+   để nhìn ra đâu là nhóm, đâu là trang. Màu giao diện sáng ở mentor-workspace-light.css. */
+.mentor-workspace-nav .mentor-workspace-nav-section-title {
+  padding: 14px 10px 4px;
+  font-size: 0.625rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1.2;
+  color: #8f8ab0;
+}
+
+.mentor-workspace-nav .mentor-workspace-nav-section-title:first-child {
+  padding-top: 2px;
+}
+
 .mentor-workspace-nav-account {
   margin-top: auto;
   padding-top: 20px;
