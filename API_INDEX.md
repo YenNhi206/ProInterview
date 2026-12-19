@@ -46,7 +46,7 @@ Xác nhận từng enrollment thuộc giỏ qua endpoint cũ trả 409. Đơn qu
 Trang `/cart` cho phép xem giỏ, tạo đơn và mở lại `/cart?order=<id>`; sau khi đủ quyền học, trạng thái là `paid`.
 
 Job `bookingStaleSweepJob` chạy ngay khi backend kết nối DB, rồi mỗi 20 phút:
-hủy booking `pending` chưa trả tiền đã quá giờ bắt đầu; với booking đã trả tiền quá giờ kết thúc + 60 phút, ghi `staleFlaggedAt` và gửi thông báo một lần cho học viên/mentor/admin.
+hủy booking `pending` chưa trả tiền đã quá giờ bắt đầu; với booking đã trả tiền quá giờ kết thúc + 60 phút, ghi `staleFlaggedAt` và gửi thông báo một lần cho học viên/mentor/admin; quá giờ kết thúc 24 giờ, mentor đã check-in, không có báo vắng đang mở và không phải buổi lộ trình / đánh giá 0đ thì tự chốt `completed` và ghi thu nhập cho mentor (vẫn giữ 7 ngày, A-03).
 Job không tự phạt, hoàn tiền hoặc đổi trạng thái buổi đã trả tiền. Admin có bộ lọc **Quá giờ cần rà soát**.
 Chi tiết triển khai và kiểm thử: [`docs/CART_BOOKING_PORT.md`](./docs/CART_BOOKING_PORT.md).
 

@@ -26,6 +26,7 @@ import {
   isBookingAtOrPastStart,
   isBookingInLiveWindow,
   isBookingPastAutoCompleteGrace,
+  AUTO_COMPLETE_GRACE_MINUTES,
   isBookingSlotInFuture,
   parseBookingStartMs,
 } from "../utils/bookingSchedule.js";
@@ -1471,12 +1472,16 @@ async function markBookingCompletedUnlessDisputed(bookingId) {
   });
 }
 
-/** Tự đánh dấu completed nếu đã qua giờ buổi + grace và vẫn confirmed/in_progress. */
-async function maybeAutoCompleteStaleBooking(bookingDoc) {
+/**
+ * Tự đánh dấu completed nếu đã qua giờ kết thúc + grace (mặc định 24 giờ, A-03) và vẫn confirmed/in_progress.
+ * Buổi lộ trình và buổi đánh giá 0đ không tự chốt: kết quả buổi do cố vấn ghi (`recordLearningPathSessionOutcome`).
+ */
+async function maybeAutoCompleteStaleBooking(bookingDoc, { graceMinutesAfterEnd = AUTO_COMPLETE_GRACE_MINUTES } = {}) {
   if (!bookingDoc) return false;
   if (!["confirmed", "in_progress"].includes(String(bookingDoc.status || ""))) return false;
   if (String(bookingDoc.paymentStatus || "").toLowerCase() !== "paid") return false;
-  if (!isBookingPastAutoCompleteGrace(bookingDoc)) return false;
+  if (isLearningPathOrAssessmentBooking(bookingDoc)) return false;
+  if (!isBookingPastAutoCompleteGrace(bookingDoc, { graceMinutesAfterEnd })) return false;
   // Tự hoàn thành = ghi tiền cho mentor, nên cần cùng bằng chứng như khi mentor tự bấm hoàn thành: đã check-in.
   // Trước đây chỉ cần ai đó mở trang buổi sau giờ kết thúc là mentor vắng mặt vẫn được ghi tiền. Không check-in
   // thì để nguyên: `bookingStaleSweepJob` gắn cờ cho Admin, học viên vẫn báo no-show được.
@@ -3593,7 +3598,14 @@ export async function settleBookingAfterNoShowDisputeDismissed(rawId) {
   if (!mongoose.isValidObjectId(String(rawId || ""))) return false;
   const booking = await Booking.findById(rawId);
   if (!booking || isLearningPathOrAssessmentBooking(booking)) return false;
-  return maybeAutoCompleteStaleBooking(booking);
+  // Admin đã kết luận cố vấn có mặt: không cần chờ 24 giờ cho học viên báo vắng nữa.
+  return maybeAutoCompleteStaleBooking(booking, { graceMinutesAfterEnd: 30 });
+}
+
+/** A-03: job quét tự chốt buổi quá giờ đủ điều kiện (cùng luật `maybeAutoCompleteStaleBooking`). */
+export async function autoCompleteOverdueBooking(rawId) {
+  if (!mongoose.isValidObjectId(String(rawId || ""))) return false;
+  return maybeAutoCompleteStaleBooking(await Booking.findById(rawId));
 }
 
 /** Admin ghi vắng mặt ở trang Lịch hẹn: đóng luôn báo vắng đang mở của buổi, để không còn treo ở trang Hỗ trợ. */
