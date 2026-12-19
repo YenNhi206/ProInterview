@@ -139,3 +139,18 @@
 :root[data-workspace-theme="light"] .mr-page .cv-drop.has-file { border-color: #6e35e8; color: #6e35e8; }
 :root[data-workspace-theme="light"] .cv-drop strong { color: #1f1b33; }
 :root[data-workspace-theme="light"] .cv-drop small { color: #6b6684; }
+
+/* .mr-page h1/h2 (không nằm trong layer) đè cỡ chữ Tailwind của tiêu đề: trả về đúng kiểu tiêu đề chung như trang Lịch sử */
+.mr-page.cv-vault-shell .cv-vault-header h1 { font-size: revert-layer; font-weight: revert-layer; line-height: revert-layer; letter-spacing: revert-layer; }
+.cv-vault-shell .cv-vault-header { align-items: center; flex-wrap: wrap; }
+.cv-vault-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.cv-vault-actions .mr-secondary { display: inline-flex; align-items: center; gap: 7px; }
+.cv-vault-compare { display: inline-flex; align-items: center; gap: 7px; }
+.cv-vault-compare.is-disabled { opacity: .45; cursor: not-allowed; }
+.cv-vault-hint { margin: -8px 0 20px; color: #b9b4cd; font-size: 13px; }
+.cv-vault-hint strong { color: #e4d7f2; font-weight: 600; }
+:root[data-workspace-theme="light"] .cv-vault-hint { color: #5b5772; }
+:root[data-workspace-theme="light"] .cv-vault-hint strong { color: #442268; }
+/* Nhãn "Tệp CV" cùng màu, cỡ chữ với các nhãn khác của form */
+.cv-drop-label { font-weight: 550; color: #e4d7f2; }
+:root[data-workspace-theme="light"] .cv-drop-label { color: #442268; }
