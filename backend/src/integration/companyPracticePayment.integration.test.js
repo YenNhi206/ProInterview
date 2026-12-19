@@ -171,6 +171,33 @@ describe("CP-06 Admin đối soát tay", () => {
     assert.equal(forced.body.practice.status, "active");
   });
 
+  it("A-04: gói đã thu rồi hủy và hoàn vẫn tính vào Đã nhận; tab Hoàn tiền đưa khoản chờ hoàn lên đầu; số hết hạn", async () => {
+    const list = (status) => call(admin, `/api/admin/payments/company-practice-transfers?status=${status}`);
+    const before = (await list("paid")).body.stats;
+
+    const done = await bought();
+    const pay = (await checkout(done.user, done.practice.id)).body.payment;
+    await webhook(pay.orderRef, PRICE);
+    const cancelled = await call(admin, `/api/admin/company-practices/${done.practice.id}/cancel`, "POST", { reason: "Ứng viên xin hủy gói" });
+    assert.equal(cancelled.status, 200, JSON.stringify(cancelled.body));
+
+    const paid = await list("paid");
+    const row = paid.body.payments.find((p) => p.practiceId === done.practice.id);
+    assert.equal(row?.status, "refund_pending", "khoản đã thu rồi hoàn vẫn nằm ở tab Đã nhận");
+    assert.equal(paid.body.stats.paid.count, before.paid.count + 1);
+    assert.equal(paid.body.stats.paid.amount, before.paid.amount + PRICE);
+    assert.equal(paid.body.stats.refund.count, before.refund.count + 1);
+    assert.equal(paid.body.stats.refund.amount, before.refund.amount + PRICE);
+    assert.equal((await list("refund")).body.payments[0].status, "refund_pending");
+
+    const late = await bought();
+    await checkout(late.user, late.practice.id);
+    await M.Payment.updateOne({ type: "company_practice", referenceId: late.practice.id }, { $set: { paymentExpiresAt: new Date(Date.now() - 60_000) } });
+    const after = (await list("expired")).body;
+    assert.equal(after.stats.expired.count, after.payments.length);
+    assert.ok(after.payments.some((p) => p.practiceId === late.practice.id));
+  });
+
   it("không phải admin → 403", async () => {
     assert.equal((await call(mod, "/api/admin/payments/company-practice-transfers")).status, 403);
   });
