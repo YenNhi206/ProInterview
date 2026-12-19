@@ -179,6 +179,11 @@ const toBookingDate = (value) => {
   return y && m && d ? `${d}/${m}/${y}` : "";
 };
 
+/** Ngày / giờ hiện tại theo máy người dùng, dạng giá trị của <input type="date"> và <input type="time">. */
+const pad2 = (n) => String(n).padStart(2, "0");
+const todayInputValue = (now = new Date()) => `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+const nowTimeValue = (now = new Date()) => `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
+
 const money = (value) => `${Number(value || 0).toLocaleString("vi-VN")}₫`;
 const date = (value) => new Date(value).toLocaleDateString("vi-VN");
 
@@ -233,6 +238,8 @@ export function MentorshipRequests() {
   // Search & Filter state
   const [searchQuery, setSearchQuery] = useState("");
   const [sessionFilter, setSessionFilter] = useState("all");
+  /** Ngày buổi đánh giá đang chọn: hôm nay thì giờ bắt đầu không được trước giờ hiện tại. */
+  const [assessmentDate, setAssessmentDate] = useState("");
 
   // Link từ trang lộ trình (`#buoi-danh-gia`): cuộn tới khung buổi đánh giá 0đ sau khi tải xong yêu cầu.
   useEffect(() => {
@@ -462,6 +469,11 @@ export function MentorshipRequests() {
       setError("Chọn ngày và giờ cho buổi đánh giá.");
       return;
     }
+    const startsAt = new Date(`${data.get("date")}T${payload.timeSlot}`);
+    if (!(startsAt.getTime() > Date.now())) {
+      setError("Giờ này đã qua. Chọn giờ bắt đầu sau thời điểm hiện tại.");
+      return;
+    }
     action(
       () => acceptMentorshipAssessment(request.id, payload),
       "Đã hẹn buổi đánh giá 0đ. Mentee đã nhận thông báo."
@@ -479,7 +491,9 @@ export function MentorshipRequests() {
   // Filtered rows for list view
   const filteredRows = useMemo(() => {
     return (rows || []).filter((row) => {
-      if (sessionFilter !== "all" && row.sessionType !== sessionFilter) return false;
+      // Nhu cầu lộ trình không có loại hỗ trợ (sessionType chỉ là giá trị mặc định backend cần): lọc riêng bằng "Lộ trình".
+      if (sessionFilter === "learning_path" && kindOf(row) !== "learning_path") return false;
+      if (!["all", "learning_path"].includes(sessionFilter) && (kindOf(row) !== "session" || row.sessionType !== sessionFilter)) return false;
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
         const matchPos = (row.position || "").toLowerCase().includes(q);
@@ -1019,10 +1033,14 @@ export function MentorshipRequests() {
                             </Link>
                             <p>{offer.mentorTitle}</p>
                           </div>
-                          <span className="mr-estimate">
-                            {money(offer.priceEstimate)}
-                            <small>{kindOf(request) === "session" ? "Phí / buổi 60 phút" : "Phí tham khảo / buổi 60 phút"}</small>
-                          </span>
+                          {/* Lộ trình: giá là trọn gói mentor đặt sau buổi đánh giá 0đ, giá một buổi trong hồ sơ dễ hiểu nhầm nên không hiện.
+                              Một buổi: hiện đúng số tiền sẽ trả (ngân sách mentee, thiếu thì giá mentor), như requestCheckoutUrl. */}
+                          {kindOf(request) === "session" ? (
+                            <span className="mr-estimate">
+                              {money(Number(request.budget) > 0 ? request.budget : offer.priceEstimate)}
+                              <small>Phí / buổi 60 phút</small>
+                            </span>
+                          ) : null}
                         </div>
                         <p className="mr-description">{offer.message}</p>
                         {kindOf(request) === "session" && offer.proposedSlots?.length ? (
@@ -1233,7 +1251,7 @@ export function MentorshipRequests() {
                     <p className="mr-muted">
                       {kindOf(request) === "session"
                         ? "Mỗi đề nghị là 1 buổi 60 phút. Mentee chọn một giờ bạn đề xuất rồi thanh toán; giờ đó thành lịch hẹn của bạn."
-                        : "Mentee cần lộ trình. Nếu được chọn, bạn hẹn buổi đánh giá 0đ rồi soạn lộ trình và đặt giá trọn gói. Giá trong đề nghị là giá một buổi trong hồ sơ của bạn, để mentee tham khảo."}
+                        : "Mentee cần lộ trình. Nếu được chọn, bạn hẹn buổi đánh giá 0đ rồi soạn lộ trình và đặt giá trọn gói."}
                     </p>
                     <button data-button-surface="none" className="mr-primary" disabled={busy || (kindOf(request) === "session" && !offerSlots.length)}>
                       {busy ? "Đang gửi…" : canResendOffer ? "Gửi lại đề nghị" : "Gửi đề nghị"}
@@ -1299,11 +1317,23 @@ export function MentorshipRequests() {
                       <div className="mr-form-grid">
                         <label>
                           Ngày
-                          <input name="date" type="date" required />
+                          <input
+                            name="date"
+                            type="date"
+                            required
+                            min={todayInputValue()}
+                            value={assessmentDate}
+                            onChange={(e) => setAssessmentDate(e.target.value)}
+                          />
                         </label>
                         <label>
                           Giờ bắt đầu
-                          <input name="timeSlot" type="time" required />
+                          <input
+                            name="timeSlot"
+                            type="time"
+                            required
+                            min={assessmentDate && assessmentDate === todayInputValue() ? nowTimeValue() : undefined}
+                          />
                         </label>
                       </div>
                       <label>
@@ -1756,6 +1786,7 @@ export function MentorshipRequests() {
               <ListFilter size={15} className="mr-0.5 shrink-0 text-slate-500" aria-label="Lọc theo loại hỗ trợ" />
               {[
                 ["all", "Tất cả"],
+                ["learning_path", "Lộ trình"],
                 ["mock_interview", "Phỏng vấn thử"],
                 ["cv_review", "Review CV"],
                 ["career_consulting", "Tư vấn nghề nghiệp"],
@@ -1805,10 +1836,13 @@ export function MentorshipRequests() {
                       <div className="mb-3 flex items-center justify-between gap-3">
                         <div className="flex min-w-0 items-center gap-2.5">
                           <RequestKindBadge kind={kindOf(row)} />
-                          <span className="mr-card-type inline-flex items-center gap-1.5 truncate text-xs font-semibold text-slate-300">
-                            {isMock ? <Users size={13} /> : isCv ? <FileText size={13} /> : <Briefcase size={13} />}
-                            {sessionLabel}
-                          </span>
+                          {/* Lộ trình không có loại hỗ trợ: sessionType chỉ là mặc định backend cần, không in ra. */}
+                          {kindOf(row) === "session" ? (
+                            <span className="mr-card-type inline-flex items-center gap-1.5 truncate text-xs font-semibold text-slate-300">
+                              {isMock ? <Users size={13} /> : isCv ? <FileText size={13} /> : <Briefcase size={13} />}
+                              {sessionLabel}
+                            </span>
+                          ) : null}
                         </div>
                         <span className="mr-card-status inline-flex shrink-0 items-center gap-1.5 text-[11px] font-semibold text-slate-400">
                           <span className={`h-1.5 w-1.5 rounded-full ${row.status === "closed" ? "bg-slate-400" : "bg-[#93f72b]"}`} />

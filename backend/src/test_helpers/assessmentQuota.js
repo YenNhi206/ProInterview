@@ -1,11 +1,10 @@
 /**
- * LP-06: mỗi ứng viên tối đa 1 buổi 0đ chưa xong và 2 buổi 0đ trong 30 ngày.
- * Nhiều test cũ dùng **một** ứng viên để dựng nhiều yêu cầu / lộ trình (mỗi cái một buổi 0đ). Gọi helper này
- * ngay trước khi dựng buổi 0đ mới để các buổi 0đ trước đó của ứng viên không còn tính vào giới hạn:
+ * Trước 19/12/2026 (LP-06) mỗi ứng viên chỉ có 1 buổi 0đ chưa xong và 2 buổi 0đ trong 30 ngày; giới hạn đã bỏ.
+ * Các test cũ vẫn gọi helper này trước khi dựng buổi 0đ mới; giữ lại vì nó cũng gỡ buổi 0đ còn mở của ứng viên,
+ * tránh trùng giờ giữa các lộ trình dựng liên tiếp:
  * - buổi còn mở → `cancelled` (giữ nguyên buổi đã xong);
  * - lùi `createdAt` của mọi buổi 0đ ra ngoài cửa sổ 30 ngày.
  * Ghi thẳng qua driver vì Mongoose không cho `$set` `createdAt` khi bật `timestamps`.
- * Không dùng helper này trong test kiểm tra chính giới hạn LP-06.
  */
 import mongoose from "mongoose";
 
