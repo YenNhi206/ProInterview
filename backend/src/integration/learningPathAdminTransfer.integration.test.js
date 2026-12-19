@@ -93,6 +93,7 @@ describe("Danh sách đối soát CK lộ trình (LP-11)", () => {
     assert.equal((await call(mentor.user, `/api/admin/payments/${payment.paymentId}/confirm-learning-path-transfer`, "PATCH", {})).status, 403);
     assert.equal((await call(null, "/api/admin/payments/learning-path-transfers")).status, 401);
 
+    assert.ok((await list("open")).payments.length >= 1, "mã còn hạn cũng nằm ở tab Chờ xác nhận");
     let res = await list("pending");
     assert.equal(res.status, 200, res.error);
     let row = res.payments.find((p) => p.paymentId === payment.paymentId);
@@ -174,6 +175,8 @@ describe("Admin xác nhận tay (LP-11)", () => {
     assert.equal((await models.Payment.findById(payment.paymentId).lean()).status, "cancelled");
     expired = await list("expired");
     assert.ok(expired.payments.some((p) => p.paymentId === payment.paymentId));
+    // Tab «Chờ xác nhận» (`open`) gộp mã còn hạn và mã hết hạn: dòng này hiện với nhãn hết hạn.
+    assert.equal((await list("open")).payments.find((p) => p.paymentId === payment.paymentId)?.status, "expired");
 
     const normal = await confirm(payment.paymentId, {});
     assert.equal(normal.status, 409);
@@ -186,6 +189,7 @@ describe("Admin xác nhận tay (LP-11)", () => {
     assert.equal(row.failureReason, undefined);
     // Đã thanh toán thì không còn ở bộ lọc expired.
     assert.equal((await list("expired")).payments.some((p) => p.paymentId === payment.paymentId), false);
+    assert.equal((await list("open")).payments.some((p) => p.paymentId === payment.paymentId), false);
   });
 
   it("SePay đã tự xác nhận: danh sách đã nhận ghi confirmedVia sepay; admin bấm thêm thì idempotent", async () => {

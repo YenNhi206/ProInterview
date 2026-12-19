@@ -176,6 +176,8 @@ ensureCollection("learning_paths", {
     totalAmount: num,
     platformFeeRate: num,
     paymentRef: str,
+    // Đề xuất bh: mentee xin dừng lộ trình đang học ({ reason, requestedAt, rejectedAt, rejectNote }), null khi chưa xin
+    cancelRequest: { bsonType: ["object", "null"] },
   },
 }, [
   [{ candidateId: 1, createdAt: -1 }],
@@ -202,6 +204,9 @@ ensureCollection("learning_path_sessions", {
     attempt: num,
     retakeOf: oidOrNull,
     outcome: { enum: ["passed", "not_passed", null] },
+    // Đề xuất bh: Admin xử lý khiếu nại buổi bổ sung ("" khi chưa xử lý), mentee vắng mặt
+    disputeResolution: en("", "waived", "kept"),
+    candidateAbsent: { bsonType: "bool" },
   },
 }, [
   [{ pathId: 1, order: 1, attempt: 1 }, { unique: true }],

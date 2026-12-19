@@ -21,8 +21,10 @@
  *   node src/scripts/seedMentorLearningPathDemo.js --mentor-email <email> --remove   # chỉ xóa dữ liệu demo của mentor
  * Tùy chọn: --candidate-password <mk> (cho phép đăng nhập bằng tài khoản ứng viên mẫu để xem phía ứng viên).
  * DB đích: TARGET_MONGO_URI nếu có, ngược lại MONGO_URI trong backend/.env.
+ *
+ * `seed:demo-staging` gọi `applyMentorLearningPathDemo` cho mentor demo (đã kết nối DB sẵn). `loadEnv` chỉ nạp khi
+ * chạy từ dòng lệnh: nạp ở đầu file thì test import module sẽ bị .env ghi đè biến môi trường.
  */
-import "../config/loadEnv.js";
 import mongoose from "mongoose";
 import bcrypt from "bcrypt";
 import { User } from "../models/User.js";
@@ -418,6 +420,29 @@ async function createScenario(s, { mentor, mentorUser, rate, passwordHash, now }
   return { candidate, path, sessions: sessionCount };
 }
 
+async function createAllScenarios({ mentor, mentorUser, candidatePassword, log = console.log }) {
+  const rate = typeof mentor.pricing?.platformFeeRate === "number" ? mentor.pricing.platformFeeRate : 0.2;
+  const passwordHash = candidatePassword ? await bcrypt.hash(candidatePassword, 10) : "";
+  const now = Date.now();
+  const created = [];
+  for (const s of SCENARIOS) {
+    const r = await createScenario(s, { mentor, mentorUser, rate, passwordHash, now });
+    created.push({ key: s.key, name: s.name, email: r.candidate.email, status: r.path?.status || "ready" });
+    log(`  ✓ ${s.name} <${r.candidate.email}>: ${r.path ? `lộ trình ${r.path.status} (${r.sessions} buổi)` : "yêu cầu sẵn sàng soạn"}`);
+  }
+  return created;
+}
+
+/**
+ * Dùng khi đã kết nối DB (seed:demo-staging): xóa bản demo cũ của mentor rồi tạo lại 6 kịch bản.
+ * Trả danh sách `{ key, name, email, status }` để in tài khoản đăng nhập.
+ */
+export async function applyMentorLearningPathDemo({ mentorEmail, candidatePassword = "", log = console.log }) {
+  const { user: mentorUser, mentor } = await loadMentor(String(mentorEmail || "").trim().toLowerCase());
+  await removeDemo(mentor, { write: true });
+  return createAllScenarios({ mentor, mentorUser, candidatePassword, log });
+}
+
 export async function seedMentorLearningPathDemo(args) {
   if (!args.mentorEmail) throw new Error("Thiếu --mentor-email <email>.");
   const uri = process.env.TARGET_MONGO_URI?.trim() || process.env.MONGO_URI;
@@ -444,13 +469,7 @@ export async function seedMentorLearningPathDemo(args) {
       return;
     }
 
-    const rate = typeof mentor.pricing?.platformFeeRate === "number" ? mentor.pricing.platformFeeRate : 0.2;
-    const passwordHash = args.candidatePassword ? await bcrypt.hash(args.candidatePassword, 10) : "";
-    const now = Date.now();
-    for (const s of SCENARIOS) {
-      const r = await createScenario(s, { mentor, mentorUser, rate, passwordHash, now });
-      console.log(`  ✓ ${s.name}: ${r.path ? `lộ trình ${r.path.status} (${r.sessions} buổi)` : "yêu cầu sẵn sàng soạn"}`);
-    }
+    await createAllScenarios({ mentor, mentorUser, candidatePassword: args.candidatePassword });
     console.log("\nXong. Mở /mentor/learning-paths và bấm Làm mới.");
   } finally {
     await mongoose.disconnect();
@@ -458,7 +477,7 @@ export async function seedMentorLearningPathDemo(args) {
 }
 
 if (process.argv[1] && process.argv[1].endsWith("seedMentorLearningPathDemo.js")) {
-  seedMentorLearningPathDemo(parseArgs(process.argv.slice(2))).catch((err) => {
+  import("../config/loadEnv.js").then(() => seedMentorLearningPathDemo(parseArgs(process.argv.slice(2)))).catch((err) => {
     console.error(`❌ ${err.message}`);
     process.exit(1);
   });

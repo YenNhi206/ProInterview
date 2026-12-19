@@ -64,6 +64,8 @@ function userCancellationFeePercent(hoursUntilStart) {
 }
 
 const MONGO_ERR = "MongoDB chưa kết nối. Kiểm tra MONGO_URI trong .env.";
+/** Buổi lộ trình: mentee hủy khi còn ít hơn số giờ này trước giờ bắt đầu thì bị chặn (xem `cancelMyBooking`). */
+export const LEARNING_PATH_LATE_CANCEL_HOURS = 12;
 /**
  * Ngưỡng mentor hủy (phân nhánh ≥24h vs <24h) — đồng bộ bookingPolicy MENTOR_CANCEL_POLICY_ROWS.
  * Mentor vẫn có thể hủy &lt;24h; HV được hoàn 100% ưu tiên (không chọn đổi lịch/đổi mentor).
@@ -1892,7 +1894,7 @@ export async function completeMentorBooking(mentorUserId, rawId) {
     await notifyMentorBooking(mentorUserId, "payout_update", {
       type: "payment_success",
       title: "Đã ghi nhận thu nhập buổi mentor",
-      body: `+${Math.round(credit.credited).toLocaleString("vi-VN")}₫ đã vào số dư khả dụng.`,
+      body: `+${Math.round(credit.credited).toLocaleString("vi-VN")}₫ vào số dư đang giữ, chuyển sang số dư khả dụng (rút được) sau ${EARNINGS_HOLD_DAYS} ngày nếu buổi không có khiếu nại.`,
       metadata: {
         bookingId: booking._id,
         actionUrl: "/mentor/finance",
@@ -2342,6 +2344,26 @@ export async function cancelMyBooking(userId, rawId, body) {
       error:
         "Buổi hẹn đã tới giờ bắt đầu nên không hủy được nữa. Nếu mentor không tham gia, dùng «Báo mentor vắng mặt» sau 15 phút kể từ giờ bắt đầu.",
     };
+  }
+
+  // Buổi lộ trình: hủy thì buổi mở lại để đặt giờ khác, không mất tiền (LP-22). Trước đây hủy sát giờ bao nhiêu lần
+  // cũng được, mentor mất giờ đã giữ. Nay dưới LEARNING_PATH_LATE_CANCEL_HOURS thì không hủy được (như mức phí hủy
+  // 100% của booking thường); mentee không tham gia thì mentor kết thúc buổi và ghi "mentee vắng mặt".
+  // Ngoại lệ: lần dời lịch gần nhất do mentor (mentee không chọn giờ này).
+  if (booking.learningPathSessionId) {
+    const startAt = parseBookingDateTime(booking.date, booking.timeSlot);
+    const hoursLeft = startAt instanceof Date ? (startAt.getTime() - Date.now()) / 3_600_000 : Number.POSITIVE_INFINITY;
+    const history = Array.isArray(booking.rescheduleHistory) ? booking.rescheduleHistory : [];
+    const movedByMentor = history.length > 0 && history[history.length - 1]?.changedBy === "mentor";
+    if (hoursLeft < LEARNING_PATH_LATE_CANCEL_HOURS && !movedByMentor) {
+      return {
+        ok: false,
+        status: 409,
+        error:
+          `Buổi lộ trình chỉ hủy được trước giờ bắt đầu ít nhất ${LEARNING_PATH_LATE_CANCEL_HOURS} giờ. ` +
+          "Nếu bạn không tham gia, buổi tính là vắng mặt (chưa đạt) và đi theo luật học lại của lộ trình.",
+      };
+    }
   }
 
   if (isLearningPathOrAssessmentBooking(booking)) {

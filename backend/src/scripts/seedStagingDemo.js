@@ -33,6 +33,7 @@ import { upsertSessionReviewItem } from "../services/interviewEvaluationService.
 import { buildFinalEvaluation } from "../services/sessionReviewService.js";
 import { applyToJob, changeCompanyApplicationStatus, withdrawApplication } from "../services/applicationsService.js";
 import { Application } from "../models/Application.js";
+import { applyMentorLearningPathDemo } from "./seedMentorLearningPathDemo.js";
 
 const SALT_ROUNDS = 10;
 const DEMO_PASSWORD = "Password123!";
@@ -1368,6 +1369,21 @@ export async function seedStagingDemo({ shouldDisconnect = false } = {}) {
   }
   const repaired = await ensureDemoLearningPathLinks({ requestId: mReq._id, pathId: lp._id, mentor: createdMentors[0] });
   if (repaired.length) console.log(`  ✓ Nối lại dữ liệu lộ trình demo: ${repaired.join(", ")}`);
+
+  // ── 6b. Kịch bản demo lộ trình (6 mentee mẫu của mentor Tú, đủ trạng thái: sẵn sàng soạn, nháp, yêu cầu sửa,
+  // chờ chấp nhận, đang học, đã kết thúc). Chạy lại thì xóa bản cũ rồi tạo lại. Không tạo Payment, không ghi có ví.
+  // Trang lộ trình chỉ mở cho mentor đã duyệt: mentor seed tạo thẳng bằng Mentor.create mặc định chưa duyệt.
+  await Mentor.updateMany(
+    { _id: { $in: createdMentors.map((m) => m._id) }, isVerified: { $ne: true } },
+    { $set: { isVerified: true, isActive: true, verifiedAt: new Date(), "adminReview.status": "approved", "adminReview.reviewedAt": new Date() } },
+  );
+  const lpDemo = await applyMentorLearningPathDemo({
+    mentorEmail: mentorSeeds[0].email,
+    candidatePassword: DEMO_PASSWORD,
+    log: () => {},
+  });
+  console.log(`  ✓ Demo lộ trình cho ${mentorSeeds[0].email}: ${lpDemo.length} mentee mẫu (mật khẩu ${DEMO_PASSWORD})`);
+  for (const row of lpDemo) console.log(`      ${row.status.padEnd(18)} ${row.email}`);
 
   // ── 7. Buổi phỏng vấn có câu doanh nghiệp FPT đã chấm rubric (JB-07) → trang feedback (JB-14) và chỉ số (JB-19) ──
   await ensureCompanyInterviewSession({ candidate, company: fpt, job: jobFe, rubricId: rubricFpt._id, questionIds: fptQuestionIds });

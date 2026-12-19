@@ -68,10 +68,13 @@ describe("GET /api/admin/companies — tình hình từng công ty", () => {
       { companyId: withHr._id, title: "C (hết hạn)", status: "published", closesAt: new Date(now - 86_400_000) },
       { companyId: withHr._id, title: "D (nháp)", status: "draft", closesAt: null },
     ]);
+    // Mỗi gói một ứng viên + job riêng: index `candidate_job_open_unique` coi hai gói đang mở thiếu cả hai trường là
+    // trùng (cùng null). Index có kịp tạo trước lần chèn hay không tùy thứ tự chạy, nên thiếu thì test lúc hỏng lúc không.
+    const oid = () => new mongoose.Types.ObjectId();
     await db.collection("company_practices").insertMany([
-      { companyId: withHr._id, status: "active" },
-      { companyId: withHr._id, status: "pending_payment" },
-      { companyId: withHr._id, status: "completed" },
+      { companyId: withHr._id, candidateId: oid(), jobPostId: oid(), status: "active" },
+      { companyId: withHr._id, candidateId: oid(), jobPostId: oid(), status: "pending_payment" },
+      { companyId: withHr._id, candidateId: oid(), jobPostId: oid(), status: "completed" },
     ]);
 
     const res = await api("GET", "/api/admin/companies?limit=100");

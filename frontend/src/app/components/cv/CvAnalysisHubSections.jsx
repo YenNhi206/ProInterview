@@ -54,8 +54,10 @@ const HUB_STYLES = `
     overflow: visible; pointer-events: none;
   }
   .cv-hub-underline path {
-    fill: none; stroke: #93f72b; stroke-width: 4; stroke-linecap: round; vector-effect: non-scaling-stroke;
+    fill: none; stroke: #9b5cff; stroke-width: 4; stroke-linecap: round; vector-effect: non-scaling-stroke;
   }
+  /* Nền tối gạch chân tím (chữ đã lime); nền sáng giữ lime. */
+  :root[data-workspace-theme="light"] .cv-hub-underline path { stroke: #93f72b; }
 
   /* Kết quả mẫu tự "chạy": số đếm lên, thanh khớp lấp từng nấc, chip bật ra, vòng điểm vẽ, thanh tiêu chí dài dần. */
   /* Khung kết quả mẫu: màu đặc, không nhạt (chỉ trong trang này, trang kết quả thật giữ nguyên). */
@@ -121,7 +123,7 @@ function MascotSparkle({ className }) {
   );
 }
 
-/** Gạch chân vẽ tay lime, cùng kiểu trang chủ. */
+/** Gạch chân vẽ tay (tím ở nền tối, lime ở nền sáng), cùng kiểu trang chủ. */
 function HandUnderline({ children }) {
   return (
     <span className="cv-hub-mark">

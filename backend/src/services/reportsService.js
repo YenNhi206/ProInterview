@@ -15,6 +15,7 @@ import { Course } from "../models/Course.js";
 import { Notification } from "../models/Notification.js";
 import { Enrollment } from "../models/Enrollment.js";
 import { LearningPath } from "../models/LearningPath.js";
+import { LearningPathSession } from "../models/LearningPathSession.js";
 import { notifyActiveAdmins } from "./notificationDeliveryService.js";
 import { visibleEvaluation } from "../utils/sessionEvaluation.js";
 
@@ -167,7 +168,19 @@ export async function mentorReportEligibility(userId, mentorIdRaw) {
   }
   if (!related) return result("no_relationship");
 
-  const open = await Report.exists({ reportedBy: uid, targetType: "mentor", targetId: mentorId, status: { $in: OPEN_REPORT_STATUSES } });
+  // Khiếu nại buổi bổ sung lộ trình cũng là Report `mentor` nhưng xử lý riêng (Admin miễn phí / giữ đề xuất): không
+  // tính là "báo cáo đang mở", để mentee vẫn báo được chuyện khác về mentor.
+  const pathIds = path ? await LearningPath.find({ candidateId: uid, mentorId }).distinct("_id") : [];
+  const disputeReportIds = pathIds.length
+    ? await LearningPathSession.find({ pathId: { $in: pathIds }, disputeReportId: { $ne: null } }).distinct("disputeReportId")
+    : [];
+  const open = await Report.exists({
+    reportedBy: uid,
+    targetType: "mentor",
+    targetId: mentorId,
+    status: { $in: OPEN_REPORT_STATUSES },
+    ...(disputeReportIds.length ? { _id: { $nin: disputeReportIds } } : {}),
+  });
   return result(open ? "open_report" : null);
 }
 

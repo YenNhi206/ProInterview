@@ -111,15 +111,23 @@ function paidInRange(start, end, fallbackField = "createdAt") {
 }
 
 function emptyBucket() {
-  return { grossCollected: 0, platformRevenue: 0, mentorNet: 0, companyNet: 0, count: 0 };
+  return { grossCollected: 0, platformRevenue: 0, mentorNet: 0, mentorPending: 0, companyNet: 0, count: 0 };
 }
 
-/** Phần còn lại sau phí (`gross − fee`) trả cho mentor, riêng gói luyện công ty trả cho công ty (`companyNet`). */
-function addRow(bucket, { gross, fee }, payee = "mentor") {
+/**
+ * Phần còn lại sau phí (`gross − fee`) trả cho mentor, riêng gói luyện công ty trả cho công ty (`companyNet`).
+ * `unearned`: phần của mentor cho buổi lộ trình chưa dạy (đã thu trọn gói nhưng mentor chưa được ghi thu nhập) →
+ * `mentorPending`, không cộng vào `mentorNet`.
+ */
+function addRow(bucket, { gross, fee, unearned = 0 }, payee = "mentor") {
   bucket.grossCollected += gross;
   bucket.platformRevenue += fee;
   if (payee === "company") bucket.companyNet += gross - fee;
-  else bucket.mentorNet += gross - fee;
+  else {
+    const pending = Math.max(0, Math.min(gross - fee, unearned));
+    bucket.mentorNet += gross - fee - pending;
+    bucket.mentorPending += pending;
+  }
   bucket.count += 1;
 }
 
@@ -165,7 +173,9 @@ export const LEARNING_PATH_PAID_FILTER = Object.freeze({
 /**
  * LP-16: tiền từng Payment lộ trình đã thu. `gross` = số tiền trừ phần hoàn, `fee` = phí nền tảng các buổi gốc
  * (kẹp trong [0, gross]). Đọc LearningPath + buổi gốc một lần cho cả danh sách.
- * @returns {Promise<Array<{ payment: object, gross: number, fee: number }>>}
+ * `unearned`: phần của mentor (share − phí) cho buổi chưa dạy của lộ trình chưa hủy: tiền đã thu nhưng mentor chưa được
+ * ghi thu nhập (LP-14 ghi khi booking `completed`). "Đã dạy" = buổi `done` hoặc booking của buổi đã `completed`.
+ * @returns {Promise<Array<{ payment: object, gross: number, fee: number, unearned: number }>>}
  */
 export async function learningPathRevenueRows(lpPayments) {
   const LearningPath = mongoose.model("LearningPath");
@@ -173,7 +183,7 @@ export async function learningPathRevenueRows(lpPayments) {
   // A-04: Payment buổi bổ sung có phí trỏ LearningPathSession; phí nền tảng = phí của riêng buổi đó.
   const suppPayments = (lpPayments ?? []).filter((p) => p.referenceModel === "LearningPathSession");
   const suppSessions = suppPayments.length
-    ? await LearningPathSession.find({ _id: { $in: suppPayments.map((p) => p.referenceId) } }).select("pathId shareAmount").lean()
+    ? await LearningPathSession.find({ _id: { $in: suppPayments.map((p) => p.referenceId) } }).select("pathId shareAmount status bookingId").lean()
     : [];
   const suppById = new Map(suppSessions.map((s) => [String(s._id), s]));
   const pathIds = [
@@ -183,9 +193,15 @@ export async function learningPathRevenueRows(lpPayments) {
   const [paths, originalSessions] = pathIds.length
     ? await Promise.all([
         LearningPath.find({ _id: { $in: pathIds } }).select("totalAmount platformFeeRate status").lean(),
-        LearningPathSession.find({ pathId: { $in: pathIds }, attempt: 1 }).select("pathId shareAmount status").lean(),
+        LearningPathSession.find({ pathId: { $in: pathIds }, attempt: 1 }).select("pathId shareAmount status bookingId").lean(),
       ])
     : [[], []];
+  const bookingIds = [...suppSessions, ...originalSessions].map((s) => s.bookingId).filter(Boolean);
+  const completedBookingIds = new Set(bookingIds.length
+    ? (await mongoose.model("Booking").find({ _id: { $in: bookingIds }, status: "completed" }).select("_id").lean()).map((b) => String(b._id))
+    : []);
+  const isTaught = (s) => s.status === "done" || (s.bookingId && completedBookingIds.has(String(s.bookingId)));
+  const mentorShareOf = (s, rate) => vndInt(s.shareAmount) - learningPathSessionFee(vndInt(s.shareAmount), rate);
   const pathById = new Map(paths.map((p) => [String(p._id), p]));
   const sessionsByPath = new Map();
   for (const s of originalSessions) {
@@ -198,8 +214,12 @@ export async function learningPathRevenueRows(lpPayments) {
     if (payment.referenceModel === "LearningPathSession") {
       const supp = suppById.get(String(payment.referenceId));
       const suppPath = supp ? pathById.get(String(supp.pathId)) : null;
-      const fee = supp && suppPath ? learningPathSessionFee(vndInt(supp.shareAmount), safeRate(suppPath.platformFeeRate, 0)) : 0;
-      return { payment, gross, fee: Math.max(0, Math.min(gross, fee)) };
+      const rate = safeRate(suppPath?.platformFeeRate, 0);
+      const fee = supp && suppPath ? learningPathSessionFee(vndInt(supp.shareAmount), rate) : 0;
+      const unearned = supp && suppPath && suppPath.status !== "cancelled" && supp.status !== "cancelled" && !isTaught(supp)
+        ? mentorShareOf(supp, rate)
+        : 0;
+      return { payment, gross, fee: Math.max(0, Math.min(gross, fee)), unearned };
     }
     const path = pathById.get(String(payment.referenceId));
     const sessions = sessionsByPath.get(String(payment.referenceId)) || [];
@@ -210,7 +230,11 @@ export async function learningPathRevenueRows(lpPayments) {
       : path.status === "cancelled"
         ? feeSessions.reduce((sum, s) => sum + learningPathSessionFee(vndInt(s.shareAmount), safeRate(path.platformFeeRate, 0)), 0)
         : learningPathPlatformFee(path, feeSessions);
-    return { payment, gross, fee: Math.max(0, Math.min(gross, fee)) };
+    const rate = safeRate(path?.platformFeeRate, 0);
+    const unearned = path && path.status !== "cancelled"
+      ? sessions.filter((s) => s.status !== "cancelled" && !isTaught(s)).reduce((sum, s) => sum + mentorShareOf(s, rate), 0)
+      : 0;
+    return { payment, gross, fee: Math.max(0, Math.min(gross, fee)), unearned };
   });
 }
 
@@ -305,8 +329,8 @@ export async function getRevenueBySource(period) {
     // Gói Pro/Elite không chia mentor: toàn bộ là phần nền tảng giữ.
     record("subscription", p.paidAt ?? p.createdAt, { gross, fee: gross });
   }
-  for (const { payment: p, gross, fee } of lpRows) {
-    record("learning_path", p.paidAt ?? p.createdAt, { gross, fee });
+  for (const { payment: p, gross, fee, unearned } of lpRows) {
+    record("learning_path", p.paidAt ?? p.createdAt, { gross, fee, unearned });
   }
   for (const { payment: p, gross, fee } of practiceRows) {
     record("company_practice", p.paidAt ?? p.createdAt, { gross, fee });
@@ -317,6 +341,7 @@ export async function getRevenueBySource(period) {
     totals.grossCollected += b.grossCollected;
     totals.platformRevenue += b.platformRevenue;
     totals.mentorNet += b.mentorNet;
+    totals.mentorPending += b.mentorPending;
     totals.companyNet += b.companyNet;
     totals.count += b.count;
   }

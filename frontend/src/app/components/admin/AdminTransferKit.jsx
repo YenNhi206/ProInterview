@@ -123,7 +123,7 @@ export function ActionDialog({ action, onClose }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
-    setValue("");
+    setValue(action?.field?.defaultValue ?? "");
     setChoice(action?.choices?.[0] ?? "");
     setError("");
   }, [action]);

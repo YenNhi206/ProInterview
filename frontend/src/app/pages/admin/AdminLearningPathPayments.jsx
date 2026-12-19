@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "motion/react";
+import { useSearchParams } from "react-router";
 import { toast } from "sonner";
-import { Ban, CheckCircle2, Clock, Hourglass, Route, ShieldCheck, Undo2, Wallet } from "lucide-react";
+import { AlertTriangle, Ban, CheckCircle2, Clock, Hourglass, Route, ShieldCheck, Undo2, Wallet } from "lucide-react";
 import { tryApi } from "../../utils/shared/apiToast.js";
 import { adminApi } from "../../api/adminApi.js";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
@@ -24,15 +25,28 @@ import {
 
 /**
  * LP-11 / LP-15 / A-04: xác nhận chuyển khoản lộ trình học (trọn gói và buổi bổ sung có phí).
- * API: GET /api/admin/payments/learning-path-transfers?status=pending|expired|paid|refund,
+ * API: GET /api/admin/payments/learning-path-transfers?status=open|paid|refund,
  *      PATCH /api/admin/payments/:id/confirm-learning-path-transfer,
  *      GET /api/admin/learning-paths/:id/cancel-preview, POST /api/admin/learning-paths/:id/cancel,
  *      PATCH /api/admin/payments/:id/confirm-learning-path-refund.
+ * - Chờ xác nhận (`open`): khoản SePay không tự khớp, gồm mã còn hạn và mã đã hết hạn mà tiền về muộn (một tab,
+ *   nhãn trên từng dòng). Ứng viên đã báo «Đã chuyển» thì xác nhận thường; còn lại cần lý do đối soát.
+ * - Cần xử lý (GET /api/admin/learning-paths/attention): mentee xin dừng lộ trình (hủy hoặc từ chối), khiếu nại
+ *   buổi bổ sung (miễn phí hoặc giữ đề xuất), lộ trình kẹt vì mentor không ghi kết quả / không đề xuất buổi bổ sung.
  */
 
+const TABS = ["attention", "open", "paid", "refund"];
+
+const ATTENTION_KIND = {
+  cancel_request: { label: "Mentee xin dừng", tone: TONE.wait },
+  supplementary_dispute: { label: "Khiếu nại buổi bổ sung", tone: TONE.alert },
+  mentor_stalled: { label: "Mentor chưa xử lý", tone: TONE.muted },
+};
+
+const DISPUTE_CHOICES = { waive: "Miễn phí buổi bổ sung", keep: "Giữ đề xuất, mentee trả phí" };
+
 const EMPTY_TEXT = {
-  pending: "Không có lộ trình nào đang chờ tiền về.",
-  expired: "Không có giao dịch hết hạn cần xem.",
+  open: "Không có giao dịch nào chờ xác nhận.",
   paid: "Chưa nhận khoản nào.",
   refund: "Không có khoản hoàn tiền nào.",
 };
@@ -62,7 +76,7 @@ function statusOf(row) {
   if (row.status === "expired") {
     return {
       pill: { label: "Hết hạn", icon: Hourglass, tone: TONE.muted },
-      sub: `Hết hạn ${fmtDateTime(row.paymentExpiresAt)}${row.submittedAt ? " · đã báo chuyển" : ""}`,
+      sub: `Hết hạn ${fmtDateTime(row.paymentExpiresAt)}${row.submittedAt ? " · đã báo chuyển" : ""} · chỉ xác nhận khi sao kê đúng mã và số tiền`,
     };
   }
   return row.status === "submitted"
@@ -82,8 +96,26 @@ function rowDetails(row) {
   );
 }
 
+/** Dòng mô tả của một việc ở thẻ «Cần xử lý». */
+function attentionDetails(item) {
+  return (
+    <>
+      <p className={`font-semibold ${TEXT_STRONG}`}>
+        {item.candidate?.name || "Ứng viên"} <span className={`font-normal ${TEXT_MUTED}`}>với</span> {item.mentor?.name || "Mentor"}
+      </p>
+      <p className={`text-xs ${TEXT_MUTED}`}>
+        Lộ trình {formatVnd(item.totalAmount)}
+        {item.session ? ` · Buổi ${item.session.order}${item.session.attempt > 1 ? ` (lần ${item.session.attempt})` : ""}: ${item.session.title}` : ""}
+        {item.kind === "supplementary_dispute" && item.session ? ` · giá ${formatVnd(item.session.shareAmount)}` : ""}
+      </p>
+    </>
+  );
+}
+
 export function AdminLearningPathPayments() {
-  const [tab, setTab] = useState("pending");
+  const [searchParams] = useSearchParams();
+  const [tab, setTab] = useState(() => (TABS.includes(searchParams.get("tab")) ? searchParams.get("tab") : "open"));
+  const [attention, setAttention] = useState([]);
   const [rows, setRows] = useState([]);
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -94,11 +126,14 @@ export function AdminLearningPathPayments() {
 
   const load = useCallback(async (status) => {
     setLoading(true);
-    const res = await tryApi(() => adminApi.getLearningPathTransfers(status), {
+    // Việc cần xử lý luôn tải lại để hiện số trên thẻ; tab «Cần xử lý» vẫn cần số liệu giao dịch cho các thẻ khác.
+    const attentionRes = await tryApi(() => adminApi.getLearningPathAttention(), { fallback: "Không tải được việc cần xử lý." });
+    if (attentionRes.success) setAttention(attentionRes.items || []);
+    const res = await tryApi(() => adminApi.getLearningPathTransfers(status === "attention" ? "open" : status), {
       fallback: "Không tải được giao dịch lộ trình.",
     });
     if (res.success) {
-      setRows(res.payments || []);
+      setRows(status === "attention" ? [] : res.payments || []);
       setStats(res.stats || null);
     }
     setLoading(false);
@@ -111,6 +146,12 @@ export function AdminLearningPathPayments() {
     return rows.filter((r) => [r.candidate?.name, r.candidate?.email, r.mentor?.name, r.orderRef]
       .some((v) => String(v || "").toLowerCase().includes(q)));
   }, [rows, search]);
+  const attentionShown = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return attention;
+    return attention.filter((i) => [i.candidate?.name, i.candidate?.email, i.mentor?.name, i.reason]
+      .some((v) => String(v || "").toLowerCase().includes(q)));
+  }, [attention, search]);
 
   const done = (message) => {
     setAction(null);
@@ -142,8 +183,8 @@ export function AdminLearningPathPayments() {
   };
 
   /** LP-15: tính tiền hoàn trước, rồi mới mở hộp hủy. Có buổi đang diễn ra thì chặn (mentor sẽ mất tiền buổi đang dạy). */
-  const cancelPath = async (row) => {
-    setPreviewingId(row.paymentId);
+  const cancelPath = async (row, defaultReason = "") => {
+    setPreviewingId(row.paymentId || row.learningPathId);
     const res = await tryApi(() => adminApi.previewCancelLearningPath(row.learningPathId), { fallback: "Không tính được tiền hoàn." });
     setPreviewingId("");
     if (!res.success) return;
@@ -152,12 +193,15 @@ export function AdminLearningPathPayments() {
     setAction({
       title: "Hủy lộ trình",
       description: `Hoàn cho ứng viên ${formatVnd(p.refundAmount)}: tổng ${formatVnd(p.totalAmount)} trừ ${formatVnd(p.learnedShare)} của ${p.learnedSessions} buổi đã học (mentor giữ).${
-        p.openBookings > 0 ? ` ${p.openBookings} buổi đã đặt lịch chưa học bị hủy, mentor được thông báo.` : ""}`,
+        p.openBookings > 0 ? ` ${p.openBookings} buổi đã đặt lịch chưa học bị hủy, mentor được thông báo.` : ""}${
+        p.supplementaryRefund > 0 ? ` Hoàn thêm ${formatVnd(p.supplementaryRefund)} buổi bổ sung đã trả mà chưa học (giao dịch riêng).` : ""}`,
       details: rowDetails(row),
       blocked: live
         ? `Lộ trình đang có buổi diễn ra${live.timeSlot ? ` (${live.timeSlot} ngày ${live.date})` : ""}. Chờ buổi kết thúc rồi hủy để mentor được tính tiền buổi này.`
-        : "",
-      field: { label: "Lý do hủy (ít nhất 5 ký tự)", placeholder: "VD: Ứng viên xin dừng vì chuyển công tác, đã xác nhận qua email", minLength: 5 },
+        : p.supplementaryTransferSubmitted
+          ? "Mentee đã báo chuyển khoản buổi bổ sung. Xác nhận giao dịch đó ở thẻ «Chờ xác nhận» trước khi hủy."
+          : "",
+      field: { label: "Lý do hủy (ít nhất 5 ký tự)", placeholder: "VD: Ứng viên xin dừng vì chuyển công tác, đã xác nhận qua email", minLength: 5, defaultValue: defaultReason.slice(0, 1000) },
       confirmLabel: "Hủy lộ trình",
       danger: true,
       onSubmit: async (reason) => {
@@ -183,6 +227,36 @@ export function AdminLearningPathPayments() {
     },
   });
 
+  const rejectCancelRequest = (item) => setAction({
+    title: "Từ chối yêu cầu dừng",
+    description: `${item.candidate?.name || "Mentee"} nhận ghi chú này; lộ trình học tiếp.`,
+    details: attentionDetails(item),
+    field: { label: "Ghi chú gửi mentee (ít nhất 5 ký tự)", placeholder: "VD: Mentee còn 1 buổi đã đặt, đã trao đổi và mentee đồng ý học nốt.", minLength: 5 },
+    confirmLabel: "Từ chối yêu cầu",
+    onSubmit: async (note) => {
+      const res = await tryApi(() => adminApi.rejectLearningPathCancelRequest(item.learningPathId, note), { silent: true });
+      if (!res.success) return res.error || "Không lưu được.";
+      done("Đã từ chối yêu cầu dừng.");
+      return "";
+    },
+  });
+
+  const resolveDispute = (item) => setAction({
+    title: "Xử lý khiếu nại buổi bổ sung",
+    description: `Miễn phí: buổi mở đặt lịch, giá 0đ, mentor không nhận thêm. Giữ: mentee trả ${formatVnd(item.session?.shareAmount)} hoặc xin dừng lộ trình.`,
+    details: attentionDetails(item),
+    choices: Object.values(DISPUTE_CHOICES),
+    field: { label: "Ghi chú gửi cả mentee và mentor (ít nhất 5 ký tự)", placeholder: "VD: Mentor đã xác nhận buổi trước bị gián đoạn do mạng.", minLength: 5 },
+    confirmLabel: "Lưu quyết định",
+    onSubmit: async (note, choice) => {
+      const decision = choice === DISPUTE_CHOICES.waive ? "waive" : "keep";
+      const res = await tryApi(() => adminApi.resolveLearningPathDispute(item.learningPathId, item.session.id, decision, note), { silent: true });
+      if (!res.success) return res.error || "Không lưu được.";
+      done(decision === "waive" ? "Đã miễn phí buổi bổ sung." : "Đã giữ đề xuất buổi bổ sung.");
+      return "";
+    },
+  });
+
   const s = stats;
 
   return (
@@ -200,22 +274,25 @@ export function AdminLearningPathPayments() {
 
       <div className={adminStatGrid4}>
         <StatCard
-          label="Chờ tiền về"
-          value={String(s?.pending.count ?? 0)}
-          hint={s?.pending.submitted ? `${s.pending.submitted} đã báo chuyển` : formatVnd(s?.pending.amount ?? 0)}
-          icon={Clock}
-          tone={VIOLET_TEXT}
-          active={tab === "pending"}
-          onClick={() => setTab("pending")}
+          label="Cần xử lý"
+          value={String(attention.length)}
+          hint="Xin dừng, khiếu nại, mentor chưa xử lý"
+          icon={AlertTriangle}
+          tone={attention.length ? ROSE_TEXT : TEXT_MUTED}
+          active={tab === "attention"}
+          onClick={() => setTab("attention")}
         />
         <StatCard
-          label="Hết hạn"
-          value={String(s?.expired.count ?? 0)}
-          hint="Xác nhận cần lý do"
-          icon={Hourglass}
-          tone={TEXT_MUTED}
-          active={tab === "expired"}
-          onClick={() => setTab("expired")}
+          label="Chờ xác nhận"
+          value={String((s?.pending.count ?? 0) + (s?.expired.count ?? 0))}
+          hint={[
+            s?.pending.submitted ? `${s.pending.submitted} đã báo chuyển` : "",
+            s?.expired.count ? `${s.expired.count} mã hết hạn` : "",
+          ].filter(Boolean).join(" · ") || formatVnd(s?.pending.amount ?? 0)}
+          icon={Clock}
+          tone={VIOLET_TEXT}
+          active={tab === "open"}
+          onClick={() => setTab("open")}
         />
         <StatCard
           label="Đã nhận"
@@ -237,6 +314,61 @@ export function AdminLearningPathPayments() {
         />
       </div>
 
+      {tab === "attention" ? (
+        <div className={adminGlassTable}>
+          {!loading && attentionShown.length === 0 ? (
+            <div className="py-12 text-center">
+              <CheckCircle2 className={`mx-auto mb-2 size-8 ${TEXT_MUTED}`} aria-hidden />
+              <p className={`text-sm ${TEXT_MUTED}`}>{attention.length ? "Không có việc phù hợp." : "Không có lộ trình nào cần xử lý."}</p>
+            </div>
+          ) : (
+            <ul>
+              {attentionShown.map((item, index) => {
+                const kind = ATTENTION_KIND[item.kind] || ATTENTION_KIND.mentor_stalled;
+                return (
+                  <li
+                    key={`${item.kind}-${item.learningPathId}-${item.session?.id || ""}`}
+                    className={`flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between ${index ? ROW_BORDER : ""}`}
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <StatusPill icon={Route} label={kind.label} toneClass={kind.tone} />
+                        <span className={`text-xs ${TEXT_MUTED}`}>{fmtDateTime(item.since)}</span>
+                      </div>
+                      {attentionDetails(item)}
+                      {item.reason ? <p className={`text-sm ${TEXT_STRONG}`}>{item.reason}</p> : null}
+                    </div>
+                    <div className="inline-flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
+                      {item.kind === "supplementary_dispute" && (
+                        <button type="button" data-button-surface="none" onClick={() => resolveDispute(item)} className={ROW_BTN}>
+                          <ShieldCheck size={14} aria-hidden /> Xử lý khiếu nại
+                        </button>
+                      )}
+                      {item.kind === "cancel_request" && (
+                        <button type="button" data-button-surface="none" onClick={() => rejectCancelRequest(item)} className={ROW_BTN}>
+                          Từ chối
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        data-button-surface="none"
+                        disabled={previewingId === item.learningPathId}
+                        onClick={() => void cancelPath(
+                          { ...item, amount: item.totalAmount },
+                          item.kind === "cancel_request" ? `Mentee xin dừng: ${item.reason || ""}` : "",
+                        )}
+                        className={`${ROW_BTN} ${ROSE_TEXT} disabled:opacity-50`}
+                      >
+                        <Ban size={14} aria-hidden /> {previewingId === item.learningPathId ? "Đang tính…" : "Hủy lộ trình"}
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      ) : (
       <div className={adminGlassTable}>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[56rem] text-sm">
@@ -285,7 +417,7 @@ export function AdminLearningPathPayments() {
                     </td>
                     <td className={`${adminTdCell} text-right`}>
                       <div className="inline-flex items-center gap-2">
-                        {(tab === "pending" || tab === "expired") && (
+                        {tab === "open" && (
                           <button type="button" data-button-surface="none" onClick={() => confirmTransfer(row)} className={ROW_BTN}>
                             <ShieldCheck size={14} aria-hidden /> Xác nhận
                           </button>
@@ -316,6 +448,7 @@ export function AdminLearningPathPayments() {
           </table>
         </div>
       </div>
+      )}
 
       <ActionDialog action={action} onClose={() => setAction(null)} />
       <SepayStatementDialog paymentId={statementId} onClose={() => setStatementId("")} />

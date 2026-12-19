@@ -250,6 +250,8 @@ erDiagram
         date completedAt
         date cancelledAt
         date reminderSentAt "nhắc mentee 48 giờ, null khi gửi lại / chấp nhận"
+        date revisionRequestedAt "mentee yêu cầu sửa; nhắc mentor 48 giờ, tự hủy 7 ngày (đề xuất bh)"
+        object cancelRequest "mentee xin dừng: reason, requestedAt, rejectedAt, rejectNote (đề xuất bh)"
     }
     LEARNING_PATH_SESSION {
         ObjectId _id PK
@@ -270,6 +272,11 @@ erDiagram
         string paymentRef "mã PI… buổi bổ sung (A-04)"
         date paidAt
         ObjectId disputeReportId FK "→ REPORT, khiếu nại buổi bổ sung (A-04)"
+        enum disputeResolution "''|waived|kept — Admin xử lý khiếu nại (đề xuất bh)"
+        date disputeResolvedAt
+        bool candidateAbsent "mentor ghi mentee vắng mặt (đề xuất bh)"
+        date mentorReminderSentAt "nhắc mentor sau 24 giờ chờ (đề xuất bh)"
+        date adminEscalatedAt "báo Admin sau 72 giờ chờ (đề xuất bh)"
         date proposedAt
     }
 ```

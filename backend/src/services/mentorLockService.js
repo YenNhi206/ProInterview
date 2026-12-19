@@ -82,6 +82,12 @@ export async function releaseMentorPipeline(mentorId, { reason = "" } = {}) {
       requestsKept += 1;
       continue;
     }
+    // Nhu cầu của lộ trình đã thu tiền rồi bị hủy (dữ liệu trước khi hủy lộ trình tự đóng nhu cầu): đóng, không mở lại.
+    if (!path && await LearningPath.exists({ mentorshipRequestId: request._id, paidAt: { $ne: null } })) {
+      await MentorshipRequest.updateOne({ _id: request._id, status: request.status }, { $set: { status: "closed" } });
+      requestsKept += 1;
+      continue;
+    }
     const inFlight = path?.status === "pending_payment" ? await pathPaymentInFlight(path._id) : null;
     if (inFlight) {
       requestsKept += 1;

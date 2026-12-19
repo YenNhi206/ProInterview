@@ -368,7 +368,8 @@ export async function learningPathTransferStatusForUser(userId, orderRef) {
 
 /** Bộ lọc trang đối soát: chờ xác nhận, hết hạn mà lộ trình vẫn chờ thanh toán (có thể tiền đến muộn), đã nhận. */
 /** `refund` (LP-15): lộ trình bị hủy — chờ hoàn tiền / đã hoàn. */
-export const ADMIN_LEARNING_PATH_TRANSFER_FILTERS = ["pending", "expired", "paid", "refund"];
+/** `open` = cần admin xác nhận tay: mã còn hạn (`pending`) và mã hết hạn mà tiền có thể đã về (`expired`). */
+export const ADMIN_LEARNING_PATH_TRANSFER_FILTERS = ["open", "pending", "expired", "paid", "refund"];
 const REFUND_PAYMENT_STATUSES = ["refund_pending", "partial_refund", "refunded"];
 /** Payment đã thu tiền (kể cả sau đó hủy lộ trình và hoàn một phần / toàn bộ). */
 const RECEIVED_PAYMENT_STATUSES = ["success", ...REFUND_PAYMENT_STATUSES];
@@ -395,13 +396,15 @@ export async function listLearningPathTransfersForAdmin({ status = "pending", li
   let query;
   if (filterKey === "paid") query = { ...base, status: { $in: RECEIVED_PAYMENT_STATUSES } };
   else if (filterKey === "refund") query = { ...base, status: { $in: REFUND_PAYMENT_STATUSES } };
-  else if (filterKey === "expired") {
+  else if (filterKey === "open") {
+    query = { ...base, $or: [{ status: "pending" }, { status: "cancelled", failureReason: "payment_timeout" }] };
+  } else if (filterKey === "expired") {
     query = { ...base, $or: [{ status: "cancelled", failureReason: "payment_timeout" }, { status: "pending", paymentExpiresAt: { $lte: now } }] };
   } else query = { ...base, status: "pending", paymentExpiresAt: { $gt: now } };
 
   const rows = await Payment.find(query)
     .sort(filterKey === "paid" ? { paidAt: -1, _id: -1 } : filterKey === "refund" ? { updatedAt: -1, _id: -1 } : { createdAt: -1, _id: -1 })
-    .limit(cap * (filterKey === "expired" ? 2 : 1))
+    .limit(cap * (filterKey === "expired" || filterKey === "open" ? 2 : 1))
     .populate("userId", "name email")
     .lean();
 
@@ -424,7 +427,8 @@ export async function listLearningPathTransfersForAdmin({ status = "pending", li
     const supp = p.referenceModel === "LearningPathSession" ? suppById.get(String(p.referenceId)) : null;
     const path = pathById.get(String(pathIdOf(p)));
     // Hết hạn mà lộ trình (hoặc buổi bổ sung) đã đổi trạng thái thì không còn gì để đối soát.
-    if (filterKey === "expired" && (supp ? supp.status !== "pending_payment" : path?.status !== "pending_payment")) continue;
+    const stillWaiting = supp ? supp.status === "pending_payment" : path?.status === "pending_payment";
+    if ((filterKey === "expired" || (filterKey === "open" && adminRowStatus(p) === "expired")) && !stillWaiting) continue;
     const pr = p.providerResponse && typeof p.providerResponse === "object" ? p.providerResponse : {};
     const mentor = path ? mentorById.get(String(path.mentorId)) : null;
     const user = p.userId && typeof p.userId === "object" ? p.userId : null;

@@ -9,7 +9,8 @@ import { isBookingSlotInFuture } from "../booking/bookingSchedule.js";
 export function sessionBadge(session) {
   if (!session) return { label: "", tone: "muted" };
   if (session.status === "done") {
-    return session.outcome === "passed" ? { label: "Đạt", tone: "ok" } : { label: "Chưa đạt", tone: "bad" };
+    if (session.outcome === "passed") return { label: "Đạt", tone: "ok" };
+    return { label: session.candidateAbsent ? "Vắng mặt" : "Chưa đạt", tone: "bad" };
   }
   if (session.status === "scheduled") return { label: "Đã đặt lịch", tone: "info" };
   if (session.status === "pending_payment") return { label: "Chờ thanh toán", tone: "warn" };
@@ -165,6 +166,8 @@ export function suggestOutcome(scores, keys, passThreshold = 3) {
 
 /** Lỗi của form chấm (trước khi gọi API), rỗng = gửi được. */
 export function outcomeFormErrors(form) {
+  // Mentee vắng mặt: không chấm năng lực, nhận xét tùy chọn (backend điền sẵn).
+  if (form?.outcome === "absent") return [];
   const errors = [];
   if (!["passed", "not_passed"].includes(form?.outcome)) errors.push("Chọn kết quả Đạt hoặc Chưa đạt.");
   if (String(form?.summary || "").trim().length < 10) errors.push("Nhận xét chung cần ít nhất 10 ký tự.");
@@ -176,6 +179,9 @@ export function outcomeFormErrors(form) {
 
 /** State form → body của PATCH .../outcome. Điểm để trống thì không gửi; "null" = chưa đủ dữ liệu. */
 export function toOutcomePayload(form) {
+  if (form?.outcome === "absent") {
+    return { candidateAbsent: true, outcome: "not_passed", feedback: { summary: String(form.summary || "").trim() } };
+  }
   const scores = Object.entries(form?.scores || {})
     .filter(([, v]) => v !== "" && v !== undefined)
     .map(([shrmKey, v]) => ({ shrmKey, score: v === null || v === "null" ? null : Number(v) }));

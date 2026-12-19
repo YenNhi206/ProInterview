@@ -108,6 +108,8 @@ before(async () => {
   await booking({ price: 300_000, totalAmount: 300_000, platformFee: 60_000, paymentMethod: "learning_path", learningPathId: p1._id });
   await booking({ price: 300_000, totalAmount: 300_000, platformFee: 60_000, paymentMethod: "learning_path", learningPathId: p1._id });
   await booking({ price: 0, totalAmount: 0, platformFee: 0, paymentMethod: "learning_path", learningPathId: p1._id });
+  // Lộ trình 1 đã dạy buổi 1 và 2 (mentor đã được ghi thu nhập); buổi 3 chưa dạy.
+  await models.LearningPathSession.updateMany({ pathId: p1._id, attempt: 1, order: { $in: [1, 2] } }, { $set: { status: "done", outcome: "passed" } });
   await booking({ sessionType: "assessment", price: 0, totalAmount: 0, platformFee: 0 });
   // Booking thường: 500.000, phí 150.000.
   await booking({ price: 500_000, totalAmount: 500_000, platformFee: 150_000 });
@@ -129,7 +131,12 @@ describe("LP-16 — doanh thu lộ trình trong báo cáo tài chính admin", ()
     assert.equal(learningPath.count, 2);
     assert.equal(learningPath.grossCollected, 900_000 + 400_000);
     assert.equal(learningPath.platformRevenue, 180_000 + 120_000);
-    assert.equal(learningPath.mentorNet, learningPath.grossCollected - learningPath.platformRevenue);
+    // Phần của mentor cho buổi chưa dạy tách sang `mentorPending`: lộ trình 1 còn buổi 3 (240.000); lộ trình 2 chưa dạy
+    // buổi nào (2 × 240.000 = 480.000, kẹp trong phần còn lại sau hoàn và phí: 400.000 − 120.000 = 280.000).
+    assert.equal(learningPath.mentorPending, 240_000 + 280_000);
+    assert.equal(learningPath.mentorNet, 2 * 240_000);
+    assert.equal(learningPath.mentorNet + learningPath.mentorPending, learningPath.grossCollected - learningPath.platformRevenue);
+    assert.equal(totals.mentorPending, learningPath.mentorPending);
 
     // Truy vấn tay trên Payment
     const rows = await models.Payment.find({ type: "learning_path", status: { $in: ["success", "partial_refund"] }, providerRef: { $not: /^UIMOCK-/i } }).lean();

@@ -74,6 +74,22 @@ describe("QA-05: Seed dữ liệu demo kịch bản 7 bước cho staging", () =
     assert.deepEqual(await counts(), firstRun);
   });
 
+  it("demo lộ trình: mentor Tú đã duyệt, 6 mentee mẫu đăng nhập được, đủ trạng thái", async () => {
+    const tu = await User.findOne({ email: "mentor.tu@prointerview.vn" }).lean();
+    const mentor = await Mentor.findOne({ userId: tu._id }).lean();
+    assert.equal(mentor.isVerified, true, "trang lộ trình chỉ mở cho mentor đã duyệt");
+    const mentees = await User.find({ email: /^lpdemo\./ }).select("_id passwordHash isEmailVerified").lean();
+    assert.equal(mentees.length, 6);
+    for (const m of mentees) {
+      assert.ok(m.passwordHash, "mentee mẫu có mật khẩu để đăng nhập khi demo");
+      assert.equal(m.isEmailVerified, true, "thanh toán lộ trình cần email đã xác minh");
+    }
+    const statuses = (await LearningPath.find({ mentorId: mentor._id, candidateId: { $in: mentees.map((m) => m._id) } }).lean())
+      .map((p) => p.status)
+      .sort();
+    assert.deepEqual(statuses, ["active", "completed", "draft", "proposed", "revision_requested"]);
+  });
+
   it("3 công ty, mỗi công ty 1 Company Moderator, cả 3 đã đồng ý điều khoản CO-02", async () => {
     const companies = await Company.find({}).lean();
     assert.equal(companies.length, 3);

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { CheckCircle2, CircleCheckBig, Loader2, Send, Sparkles, Wallet, XCircle } from "lucide-react";
+import { CheckCircle2, CircleCheckBig, Loader2, Send, Sparkles, UserX, Wallet, XCircle } from "lucide-react";
 import { getLearningPath, proposeSupplementarySession, recordLearningPathSessionOutcome } from "../../api/learningPathsApi.js";
 import { completeMentorBooking } from "../../api/bookingsApi.js";
 import { competenciesApi } from "../../api/competenciesApi.js";
@@ -12,7 +12,7 @@ import { formatVnd } from "../../utils/shared/formatVnd.js";
 import { SessionFeedback } from "./LearningPathTimeline.jsx";
 
 const EMPTY_FORM = { outcome: "", summary: "", strengthsText: "", improvementsText: "", scores: {} };
-const OUTCOME_LABEL = { passed: "Đạt", not_passed: "Chưa đạt" };
+const OUTCOME_LABEL = { passed: "Đạt", not_passed: "Chưa đạt", absent: "Mentee vắng mặt" };
 
 /** Form đề xuất buổi bổ sung có phí (quyết định 2) — chỉ hiện khi buổi học lại mới nhất vẫn chưa đạt. */
 function SupplementaryForm({ path, session, onDone }) {
@@ -141,7 +141,7 @@ export function SessionOutcomeForm({ booking, onBookingChange }) {
 
       {latestSession.status === "done" ? (
         <section className="mr-panel lp-block">
-          <div className="lp-block-heading"><div><span className="mr-eyebrow">Đã chấm</span><h2>Kết quả: {OUTCOME_LABEL[latestSession.outcome]}</h2></div></div>
+          <div className="lp-block-heading"><div><span className="mr-eyebrow">Đã chấm</span><h2>Kết quả: {latestSession.candidateAbsent ? "Chưa đạt (mentee vắng mặt)" : OUTCOME_LABEL[latestSession.outcome]}</h2></div></div>
           <SessionFeedback session={latestSession} framework={framework} />
         </section>
       ) : latestSession.status !== "scheduled" ? (
@@ -158,7 +158,7 @@ export function SessionOutcomeForm({ booking, onBookingChange }) {
         <section className="mr-panel lp-block" aria-labelledby="lp-grade-title">
           <div className="lp-block-heading"><div><span className="mr-eyebrow">Chấm buổi</span><h2 id="lp-grade-title">Mentee đã đạt buổi này chưa?</h2></div></div>
 
-          {keys.length > 0 && (
+          {keys.length > 0 && form.outcome !== "absent" && (
             <div className="lp-score-grid">
               <p className="lp-field-hint">Chấm từng năng lực theo thang 0–5 (tùy chọn). Hệ thống gợi ý kết quả: mọi năng lực ≥ {framework?.passThreshold ?? 3} là đạt. Bạn vẫn là người quyết định.</p>
               {keys.map((k) => (
@@ -183,19 +183,22 @@ export function SessionOutcomeForm({ booking, onBookingChange }) {
             <button type="button" role="radio" data-button-surface="none" aria-checked={form.outcome === "not_passed"} className="lp-choice is-fail" onClick={() => setForm((f) => ({ ...f, outcome: "not_passed" }))}>
               <XCircle size={18} />Chưa đạt<small>{Number(session.attempt) === 1 ? "Hệ thống tạo buổi học lại miễn phí" : "Đã dùng học lại miễn phí — bạn đề xuất buổi bổ sung có phí"}</small>
             </button>
+            <button type="button" role="radio" data-button-surface="none" aria-checked={form.outcome === "absent"} className="lp-choice is-fail" onClick={() => setForm((f) => ({ ...f, outcome: "absent" }))}>
+              <UserX size={18} />Mentee vắng mặt<small>Tính chưa đạt, theo luật học lại như trên. Không cần chấm năng lực.</small>
+            </button>
           </div>
 
-          <label>Nhận xét chung <span className="lp-field-hint">bắt buộc, tối thiểu 10 ký tự — mentee đọc được</span>
-            <textarea rows={4} maxLength={4000} value={form.summary} onChange={(e) => setForm((f) => ({ ...f, summary: e.target.value }))} placeholder="Tóm tắt buổi học và mức độ mentee đạt mục tiêu." />
+          <label>Nhận xét chung <span className="lp-field-hint">{form.outcome === "absent" ? "tùy chọn, trống thì ghi \"Mentee vắng mặt buổi học\"" : "bắt buộc, tối thiểu 10 ký tự — mentee đọc được"}</span>
+            <textarea rows={4} maxLength={4000} value={form.summary} onChange={(e) => setForm((f) => ({ ...f, summary: e.target.value }))} placeholder={form.outcome === "absent" ? "Ví dụ: Chờ 20 phút, nhắn tin không thấy mentee phản hồi." : "Tóm tắt buổi học và mức độ mentee đạt mục tiêu."} />
           </label>
-          <div className="lp-two-col">
+          {form.outcome !== "absent" && <div className="lp-two-col">
             <label>Điểm mạnh <span className="lp-field-hint">mỗi dòng một ý</span>
               <textarea rows={4} value={form.strengthsText} onChange={(e) => setForm((f) => ({ ...f, strengthsText: e.target.value }))} />
             </label>
             <label>Cần cải thiện <span className="lp-field-hint">{form.outcome === "not_passed" ? "bắt buộc khi chưa đạt" : "mỗi dòng một ý"}</span>
               <textarea rows={4} value={form.improvementsText} onChange={(e) => setForm((f) => ({ ...f, improvementsText: e.target.value }))} />
             </label>
-          </div>
+          </div>}
 
           {error && <div className="mr-error" role="alert">{error}</div>}
           <div className="lp-picker-actions">

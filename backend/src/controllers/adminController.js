@@ -1038,15 +1038,18 @@ export const AdminController = {
             return ms >= monthRange.start.getTime() && ms < monthRange.end.getTime();
           })
         : lpPaymentRows;
+      // `mentorPending`: phần của mentor cho buổi chưa dạy (đã thu trọn gói, chưa ghi thu nhập mentor), không tính vào `mentorNet`.
       const learningPath = (await learningPathRevenueRows(lpPaymentRowsFiltered)).reduce(
-        (acc, { gross, fee }) => {
+        (acc, { gross, fee, unearned }) => {
+          const pending = Math.max(0, Math.min(gross - fee, unearned || 0));
           acc.grossCollected += gross;
           acc.platformRevenue += fee;
-          acc.mentorNet += gross - fee;
+          acc.mentorNet += gross - fee - pending;
+          acc.mentorPending += pending;
           acc.count += 1;
           return acc;
         },
-        { grossCollected: 0, platformRevenue: 0, mentorNet: 0, count: 0 },
+        { grossCollected: 0, platformRevenue: 0, mentorNet: 0, mentorPending: 0, count: 0 },
       );
 
       // CP-06: gói luyện công ty thu trọn gói qua Payment `company_practice`; phần sau phí là của công ty (`companyNet`), không cộng vào `mentorNet`.
@@ -1081,6 +1084,7 @@ export const AdminController = {
         grossCollected: booking.grossCollected + course.grossCollected + subscription.grossCollected + learningPath.grossCollected + companyPractice.grossCollected,
         platformRevenue: booking.platformRevenue + course.platformRevenue + subscription.platformRevenue + learningPath.platformRevenue + companyPractice.platformRevenue,
         mentorNet: booking.mentorNet + course.mentorNet + subscription.mentorNet + learningPath.mentorNet,
+        mentorPending: learningPath.mentorPending,
         companyNet: companyPractice.companyNet,
         paidCustomerCount: paidCustomerIds.size,
       };

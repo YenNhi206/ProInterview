@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { CalendarPlus, CheckCircle2, CreditCard, ExternalLink, Layers, MessageSquareWarning, PartyPopper, RefreshCw, Send, Wallet } from "lucide-react";
-import { acceptLearningPath, disputeSupplementarySession, getLearningPath, requestLearningPathRevision } from "../../api/learningPathsApi.js";
+import {
+  acceptLearningPath, disputeSupplementarySession, getLearningPath, previewLearningPathCancel, requestLearningPathCancel, requestLearningPathRevision,
+} from "../../api/learningPathsApi.js";
 import { competenciesApi } from "../../api/competenciesApi.js";
 import { closeMentorshipRequest } from "../../api/mentorshipRequestsApi.js";
 import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
@@ -34,6 +36,10 @@ export function LearningPathDetail() {
   /** A-04 (mục 8): buổi bổ sung đang mở form khiếu nại + lý do. */
   const [disputing, setDisputing] = useState(null);
   const [disputeReason, setDisputeReason] = useState("");
+  /** Xin dừng lộ trình đang học: form mở + lý do + tiền hoàn dự kiến (Admin quyết định). */
+  const [stopOpen, setStopOpen] = useState(false);
+  const [stopReason, setStopReason] = useState("");
+  const [stopPreview, setStopPreview] = useState(null);
 
   const load = useCallback(async (quiet = false) => {
     if (!quiet) setLoading(true);
@@ -123,6 +129,64 @@ export function LearningPathDetail() {
   const originalCount = path.sessions.filter((s) => Number(s.attempt) === 1).length;
   const goCheckout = () => navigate(`/checkout?type=learning_path&pathId=${encodeURIComponent(path.id)}`);
 
+  async function openStopForm() {
+    setStopOpen(true);
+    setStopReason("");
+    setStopPreview(null);
+    try {
+      const { preview } = await previewLearningPathCancel(path.id);
+      setStopPreview(preview);
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+
+  /** Mentee không tự hủy được (hoàn tiền cần Admin chuyển khoản); gửi yêu cầu kèm lý do, Admin hủy hoặc từ chối. */
+  const renderStopRequest = () => {
+    const req = path.cancelRequest;
+    if (req && !req.rejectedAt) {
+      return (
+        <p className="lp-field-hint" role="status">
+          Bạn đã xin dừng lộ trình ngày {new Date(req.requestedAt).toLocaleDateString("vi-VN")}. Admin đang xem xét và sẽ báo qua thông báo.
+        </p>
+      );
+    }
+    if (!stopOpen) {
+      return (
+        <p className="lp-field-hint">
+          {req?.rejectedAt ? `Admin chưa đồng ý yêu cầu dừng trước: ${req.rejectNote}. ` : "Không muốn học tiếp? "}
+          <button type="button" data-button-surface="none" className="mr-text-button" disabled={busy} onClick={openStopForm}>
+            Xin dừng lộ trình
+          </button>
+        </p>
+      );
+    }
+    const refund = stopPreview ? stopPreview.refundAmount + (stopPreview.supplementaryRefund || 0) : null;
+    return (
+      <section className="mr-panel lp-block" aria-labelledby="lp-stop-title">
+        <div className="lp-block-heading"><div><h2 id="lp-stop-title">Xin dừng lộ trình</h2></div></div>
+        <p className="lp-shares">
+          {refund === null
+            ? "Đang tính tiền hoàn…"
+            : `Nếu Admin đồng ý bây giờ, bạn được hoàn ${formatVnd(refund)} (đã học ${stopPreview.learnedSessions} buổi, phần đó mentor giữ). Buổi đã đặt chưa học sẽ bị hủy.`}
+        </p>
+        <div className="lp-revision-form">
+          <label>Lý do <span className="lp-field-hint">10–2000 ký tự, gửi tới Admin</span>
+            <textarea rows={3} maxLength={2000} value={stopReason} onChange={(e) => setStopReason(e.target.value)} placeholder="Ví dụ: Em đã nhận việc, không cần học tiếp các buổi còn lại." />
+          </label>
+          <div className="lp-picker-actions">
+            <button type="button" data-button-surface="none" className="mr-secondary" onClick={() => setStopOpen(false)}>Đóng</button>
+            <button type="button" data-button-surface="none" className="mr-primary" disabled={busy || stopReason.trim().length < 10}
+              onClick={() => run(() => requestLearningPathCancel(path.id, stopReason.trim()), "Đã gửi yêu cầu dừng lộ trình. Admin sẽ xem và báo qua thông báo.")
+                .then((ok) => { if (ok) setStopOpen(false); })}>
+              <Send size={15} />Gửi yêu cầu
+            </button>
+          </div>
+        </div>
+      </section>
+    );
+  };
+
   const renderAction = (s) => {
     if (path.status !== "active") return null;
     if (s.canSchedule) {
@@ -166,7 +230,9 @@ export function LearningPathDetail() {
           <button type="button" data-button-surface="none" className="mr-primary" disabled={busy} onClick={goPaySession}>
             <CreditCard size={15} />Thanh toán {formatVnd(s.shareAmount)}
           </button>
-          {s.disputed ? (
+          {s.disputeResolution === "kept" ? (
+            <span className="lp-field-hint">Admin đã xem khiếu nại và giữ đề xuất. Thanh toán để học tiếp, hoặc xin dừng lộ trình ở cuối trang.</span>
+          ) : s.disputed ? (
             <span className="lp-field-hint">Đã gửi khiếu nại, đang chờ đội hỗ trợ xử lý.</span>
           ) : (
             <button type="button" data-button-surface="none" className="mr-secondary" disabled={busy} onClick={() => { setDisputing(s.id); setDisputeReason(""); }}>
@@ -246,7 +312,7 @@ export function LearningPathDetail() {
       {path.status === "revision_requested" && (
         <div className="lp-revision" role="note">
           <MessageSquareWarning size={16} />
-          <div><strong>Bạn đã yêu cầu sửa — đang chờ mentor gửi lại</strong>{path.revisionNote}</div>
+          <div><strong>Bạn đã yêu cầu sửa — đang chờ mentor gửi lại</strong>{path.revisionNote}<span className="lp-field-hint">Mentor không gửi lại trong 7 ngày thì lộ trình tự hủy (bạn chưa trả tiền nên không mất phí).</span></div>
         </div>
       )}
 
@@ -280,6 +346,10 @@ export function LearningPathDetail() {
         </p>
       )}
 
+      {path.status === "cancelled" && path.cancelReason && (
+        <p className="lp-field-hint" role="status">Lộ trình đã hủy{path.cancelledAt ? ` ngày ${new Date(path.cancelledAt).toLocaleDateString("vi-VN")}` : ""}. Lý do: {path.cancelReason}</p>
+      )}
+
       {path.status === "completed" && (
         <div className="mr-notice lp-done" role="status"><PartyPopper size={18} />Bạn đã hoàn thành lộ trình{path.completedAt ? ` ngày ${new Date(path.completedAt).toLocaleDateString("vi-VN")}` : ""}. Chúc mừng!</div>
       )}
@@ -294,6 +364,8 @@ export function LearningPathDetail() {
         {path.status === "active" && <p className="lp-shares">Học lần lượt: buổi sau chỉ mở khi mentor chấm buổi trước đạt. Chưa đạt lần đầu thì được học lại miễn phí.</p>}
         <LearningPathTimeline path={path} framework={framework} renderAction={renderAction} />
       </section>
+
+      {path.status === "active" && renderStopRequest()}
 
       {path.request && (
         <Link to={`/mentor-requests/${path.mentorshipRequestId}`} className="mr-text-button">Xem yêu cầu mentor ban đầu →</Link>

@@ -14,6 +14,7 @@ import { sweepExpiredCourseTransfers } from "../services/transferPaymentExpirySe
 import { finalizePendingMentorLocks } from "../services/mentorLockService.js";
 import { expireUnbookedSessionRequests } from "../services/mentorshipRequestsService.js";
 import { sweepWaitingLearningPaths } from "../services/learningPathExpiryService.js";
+import { sweepLearningPathFollowUps } from "../services/learningPathFollowUpService.js";
 
 export const STALE_GRACE_MS = 60 * 60 * 1000;
 const INTERVAL_MS = 20 * 60 * 1000;
@@ -139,6 +140,13 @@ export function startBookingStaleSweepJob() {
         if (reminded || expired) console.log(`[bookingStaleSweepJob] Đã nhắc ${reminded} và tự hủy ${expired} lộ trình chờ mentee.`);
       }
     } catch (error) { console.error("[bookingStaleSweepJob] learning paths:", error.message); }
+    // Cùng nhịp, lộ trình đang học kẹt ở bước của mentor (chưa ghi kết quả / chưa đề xuất buổi bổ sung): nhắc rồi báo Admin.
+    try {
+      if (mongoose.connection.readyState === 1) {
+        const { reminded, escalated } = await sweepLearningPathFollowUps();
+        if (reminded || escalated) console.log(`[bookingStaleSweepJob] Lộ trình chờ mentor: nhắc ${reminded}, báo Admin ${escalated}.`);
+      }
+    } catch (error) { console.error("[bookingStaleSweepJob] learning path follow-ups:", error.message); }
     // Cùng nhịp, hủy đơn khóa học CK quá hạn (ghi danh lẻ + đơn giỏ hàng) để không treo "Chờ thanh toán".
     try {
       if (mongoose.connection.readyState === 1) {

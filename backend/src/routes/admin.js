@@ -13,7 +13,9 @@ import { upload } from "../middleware/upload.js";
 import { adminConfirmLearningPathTransfer, listLearningPathTransfersForAdmin } from "../services/learningPathPaymentService.js";
 import { adminConfirmCompanyPracticeTransfer, listCompanyPracticeTransfersForAdmin } from "../services/companyPracticePaymentService.js";
 import * as practiceAdmin from "../services/companyPracticeAdminService.js";
-import { cancelLearningPathByAdmin, confirmLearningPathRefund, previewLearningPathCancel } from "../services/learningPathCancelService.js";
+import { cancelLearningPathByAdmin, confirmLearningPathRefund, previewLearningPathCancel, rejectCancelRequestByAdmin } from "../services/learningPathCancelService.js";
+import { resolveSupplementaryDispute } from "../services/learningPathSupplementaryService.js";
+import { listLearningPathAttention } from "../services/learningPathAttentionService.js";
 import { getRevenueBySource, resolveRevenuePeriod } from "../services/revenueAnalyticsService.js";
 import { listAdminTransactions } from "../services/adminTransactionsService.js";
 import { getSystemSettings, systemSettingsSchema, updateSystemSettings } from "../services/systemSettingsService.js";
@@ -184,6 +186,18 @@ const sendResult = (res, result, extra = (r) => r) => {
 adminRouter.get("/learning-paths/:id/cancel-preview", asyncHandler(async (req, res) => sendResult(res, await previewLearningPathCancel(req.params.id))));
 adminRouter.post("/learning-paths/:id/cancel", asyncHandler(async (req, res) =>
   sendResult(res, await cancelLearningPathByAdmin(req.params.id, { adminUserId: req.userId, reason: req.body?.reason }))));
+// Lộ trình cần Admin quyết định: mentee xin dừng, khiếu nại buổi bổ sung, mentor không ghi kết quả / không đề xuất buổi bổ sung.
+adminRouter.get("/learning-paths/attention", asyncHandler(async (_req, res) => {
+  res.json({ success: true, items: await listLearningPathAttention() });
+}));
+adminRouter.post("/learning-paths/:id/cancel-request/reject", asyncHandler(async (req, res) =>
+  sendResult(res, await rejectCancelRequestByAdmin(req.params.id, { note: req.body?.note }))));
+adminRouter.post("/learning-paths/:id/sessions/:sid/dispute/resolve", asyncHandler(async (req, res) => {
+  const { learningPath } = await resolveSupplementaryDispute(req.params.id, req.params.sid, {
+    decision: req.body?.decision, note: req.body?.note, adminUserId: req.userId,
+  });
+  res.json({ success: true, learningPath });
+}));
 adminRouter.patch("/payments/:id/confirm-learning-path-refund", asyncHandler(async (req, res) =>
   sendResult(res, await confirmLearningPathRefund(req.params.id, { adminUserId: req.userId, transferRef: req.body?.transferRef }))));
 adminRouter.patch("/bookings/:id/status", asyncHandler(AdminController.updateBookingStatus));
