@@ -262,6 +262,29 @@
   background-color: #a779e912;
 }
 
+/* Biến thể có độ mờ (hàng bảng moderator: hover:bg-slate-50/60, đầu bảng bg-slate-50/75) không khớp luật trên:
+   rê chuột vào hàng thì hàng sáng xám, chữ trắng không đọc được. */
+:root:not([data-workspace-theme="light"]) .mentor-workspace :is([class~="hover:bg-slate-50/60"], [class~="hover:bg-slate-50/80"], [class~="hover:bg-violet-50/40"]):hover {
+  background-color: #a779e912;
+}
+
+:root:not([data-workspace-theme="light"]) .mentor-workspace :is([class~="bg-slate-50/75"], [class~="bg-slate-50/60"]) {
+  background-color: #ffffff08;
+}
+
+:root:not([data-workspace-theme="light"]) .mentor-workspace [class~="bg-violet-50/70"] {
+  background-color: #a779e91f;
+}
+
+/* Ô tick / ô chọn theo màu nhấn của khu làm việc thay vì xanh mặc định của trình duyệt. */
+.mentor-workspace :is(input[type="checkbox"], input[type="radio"]):not([class*="accent-"]) {
+  accent-color: #93f72b;
+}
+
+:root[data-workspace-theme="light"] .mentor-workspace :is(input[type="checkbox"], input[type="radio"]):not([class*="accent-"]) {
+  accent-color: #6e35e8;
+}
+
 /* Type hierarchy */
 .mentor-workspace :is(.text-slate-900, .text-slate-800, .text-gray-900, .text-gray-800, .text-zinc-900) {
   color: var(--mw-text);

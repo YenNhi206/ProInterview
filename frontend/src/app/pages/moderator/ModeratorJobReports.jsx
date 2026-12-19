@@ -7,6 +7,8 @@ import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 import { ACTION_BTN } from "../../utils/shared/actionButtons.js";
 import { WorkspaceModal } from "../../components/layout/WorkspaceModal.jsx";
 import { FormSelect } from "../../components/ui/FormSelect.jsx";
+import { ModeratorPageHeader } from "./ModeratorPageHeader.jsx";
+import { btnGhost, card } from "./questionBank/shared.jsx";
 
 /**
  * JB-17: Platform Moderator xử lý báo cáo tin tuyển dụng, tách khỏi hàng đợi phỏng vấn `/moderator/queue`.
@@ -28,40 +30,37 @@ export function ModeratorJobReports() {
   const reload = () => setReloadKey((k) => k + 1);
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-black tracking-tight text-slate-900">Báo cáo tin tuyển dụng</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Xử lý báo cáo của ứng viên về tin tuyển dụng: giữ tin hoặc ẩn tin. Tin bị ẩn không còn hiện ở trang việc làm,
-          doanh nghiệp được thông báo kèm lý do.
-        </p>
-      </div>
+    <div className="space-y-4">
+      <ModeratorPageHeader
+        title="Báo cáo tin tuyển dụng"
+        subtitle="Xử lý báo cáo của ứng viên về tin tuyển dụng: giữ tin hoặc ẩn tin. Tin bị ẩn không còn hiện ở trang việc làm, doanh nghiệp được thông báo kèm lý do."
+        actions={(
+          <button type="button" className={btnGhost} onClick={reload}>
+            <RefreshCw className="size-4" /> Làm mới
+          </button>
+        )}
+      />
 
-      <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-200/80 pb-2">
-        {TABS.map((t) => {
-          const Icon = t.icon;
-          const active = tab === t.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id)}
-              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all ${
-                active ? "bg-[#6E35E8] text-white shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-              }`}
-            >
-              <Icon size={14} />
-              {t.label}
-            </button>
-          );
-        })}
-        <button
-          type="button"
-          onClick={reload}
-          className="ml-auto inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-        >
-          <RefreshCw size={13} /> Làm mới
-        </button>
+      <div className={`${card} p-1.5`}>
+        <div role="tablist" aria-label="Nhóm báo cáo" className="flex flex-wrap gap-1">
+          {TABS.map((t) => {
+            const Icon = t.icon;
+            const active = tab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setTab(t.id)}
+                className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-bold transition-colors ${active ? "bg-[#6E35E8] text-white" : "text-slate-600 hover:bg-slate-100"}`}
+              >
+                <Icon size={15} />
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {tab === "reports" ? (

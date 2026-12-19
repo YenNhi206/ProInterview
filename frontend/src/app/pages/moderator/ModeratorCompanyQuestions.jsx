@@ -1,11 +1,15 @@
 import { useState, useEffect, useCallback } from "react";
-import { CheckCircle2, XCircle, Building2, Briefcase, RefreshCw, Search, Tag, PencilLine } from "lucide-react";
+import { CheckCircle2, XCircle, Building2, Briefcase, RefreshCw, Search, PencilLine } from "lucide-react";
 import { companyApi } from "../../api/companyApi.js";
 import { tryApi, toastApiError, toastApiSuccess } from "../../utils/shared/apiToast.js";
 import { useRoleCategories } from "../../hooks/useRoleCategories.js";
 import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 import { ACTION_BTN } from "../../utils/shared/actionButtons.js";
 import { WorkspaceModal } from "../../components/layout/WorkspaceModal.jsx";
+import { AdminListFilterBar } from "../../components/admin/AdminListFilters.jsx";
+import { competencyLabel, formatDateTime } from "../../utils/moderator/moderationLabels.js";
+import { ModeratorPageHeader } from "./ModeratorPageHeader.jsx";
+import { btnGhost, card, inputClass } from "./questionBank/shared.jsx";
 
 /**
  * CO-16: Platform Moderator duyệt tầng hai câu hỏi doanh nghiệp (`pending_platform_review` → `approved` | `rejected`).
@@ -27,6 +31,7 @@ export function ModeratorCompanyQuestions() {
   const [questions, setQuestions] = useState([]);
   const [counts, setCounts] = useState({});
   const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(null);
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(false);
   const [selected, setSelected] = useState(() => new Set());
@@ -46,6 +51,7 @@ export function ModeratorCompanyQuestions() {
       setQuestions(res.questions || []);
       setCounts(res.counts || {});
       setTotalPages(res.pagination?.totalPages || 1);
+      setTotal(res.pagination?.total ?? null);
     }
     setSelected(new Set());
     setLoading(false);
@@ -60,11 +66,17 @@ export function ModeratorCompanyQuestions() {
     setPage(1);
   };
 
-  const submitSearch = (e) => {
-    e.preventDefault();
-    setPage(1);
-    setQuery(search.trim());
-  };
+  // Gõ tìm kiếm → đợi 300ms rồi mới lọc (như trang Ngân hàng câu hỏi).
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const next = search.trim();
+      if (next !== query) {
+        setPage(1);
+        setQuery(next);
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search, query]);
 
   const toggle = (id) => {
     setSelected((prev) => {
@@ -146,62 +158,64 @@ export function ModeratorCompanyQuestions() {
   const colCount = isPendingTab ? 6 : 5;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-black tracking-tight text-slate-900">Duyệt câu hỏi doanh nghiệp</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Câu hỏi doanh nghiệp đã duyệt phía công ty cần Platform Moderator duyệt lần hai trước khi dùng trong phỏng vấn AI.
-          Ngân hàng câu chung nằm ở trang “Ngân hàng câu hỏi”.
-        </p>
+    <div className="space-y-4">
+      <ModeratorPageHeader
+        title="Duyệt câu hỏi doanh nghiệp"
+        subtitle="Câu hỏi doanh nghiệp đã duyệt phía công ty cần Platform Moderator duyệt lần hai trước khi dùng trong phỏng vấn AI. Ngân hàng câu chung nằm ở trang “Ngân hàng câu hỏi”."
+        actions={(
+          <button type="button" className={btnGhost} onClick={fetchQuestions}>
+            <RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} /> Làm mới
+          </button>
+        )}
+      />
+
+      <div className={`${card} p-1.5`}>
+        <div role="tablist" aria-label="Trạng thái câu hỏi" className="flex flex-wrap gap-1">
+          {STATUS_TABS.map((tab) => {
+            const active = activeTab === tab.id;
+            const n = counts[tab.id] ?? 0;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => changeTab(tab.id)}
+                className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-bold transition-colors ${active ? "bg-[#6E35E8] text-white" : "text-slate-600 hover:bg-slate-100"}`}
+              >
+                {tab.label}
+                <span className={`rounded-md px-1.5 py-0.5 text-[11px] tabular-nums ${active ? "bg-white/20 text-white" : tab.id === "pending_platform_review" && n > 0 ? "bg-amber-500/10 text-amber-800" : "bg-slate-500/10 text-slate-600"}`}>{n}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-200/80 pb-2">
-        {STATUS_TABS.map((tab) => {
-          const active = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => changeTab(tab.id)}
-              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all ${
-                active ? "bg-[#6E35E8] text-white shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-              }`}
-            >
-              <span className={`h-2 w-2 rounded-full ${active ? "bg-white" : tab.dot}`} />
-              <span>{tab.label}</span>
-              <span className={`rounded-full px-1.5 text-[10px] ${active ? "bg-white/20" : "bg-slate-500/10 text-slate-500"}`}>
-                {counts[tab.id] ?? 0}
-              </span>
-            </button>
-          );
-        })}
-
-        <form onSubmit={submitSearch} className="ml-auto flex items-center gap-1.5">
+      <AdminListFilterBar
+        countText={total !== null ? `${total} câu` : ""}
+        showReset={search !== ""}
+        onReset={() => setSearch("")}
+      >
+        <div className="flex min-w-[16rem] flex-col gap-1">
+          <label htmlFor="mcq-search" className="text-[10px] font-black uppercase tracking-widest text-slate-500">Tìm nội dung</label>
           <div className="relative">
-            <Search size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
             <input
+              id="mcq-search"
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm nội dung câu hỏi"
+              placeholder="Nhập từ khoá…"
               maxLength={100}
-              className="w-56 rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-xs focus:border-violet-500 focus:outline-none"
+              className={`${inputClass} h-[42px] pl-9`}
             />
           </div>
-          <button
-            type="button"
-            onClick={fetchQuestions}
-            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-          >
-            <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
-            <span>Làm mới</span>
-          </button>
-        </form>
-      </div>
+        </div>
+      </AdminListFilterBar>
 
       {isPendingTab && selectedIds.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-violet-200 bg-violet-50 px-4 py-2.5 text-xs">
-          <span className="font-bold text-violet-800">Đã chọn {selectedIds.length} câu</span>
+        <div className={`${card} flex flex-wrap items-center gap-2 p-3`}>
+          <span className="text-sm font-semibold text-slate-700">Đã chọn {selectedIds.length} câu</span>
           <button
             type="button"
             disabled={processing}
@@ -218,30 +232,31 @@ export function ModeratorCompanyQuestions() {
           >
             <XCircle size={13} /> Từ chối đã chọn
           </button>
+          <button type="button" className={btnGhost} onClick={() => setSelected(new Set())}>Bỏ chọn</button>
         </div>
       )}
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+      <div className={`${card} overflow-hidden`}>
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-200/80 bg-slate-50/75 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-slate-50 text-[11px] font-black uppercase tracking-widest text-slate-500">
               <tr>
                 {isPendingTab && (
-                  <th className="w-10 px-4 py-3.5">
+                  <th className="w-10 px-4 py-3">
                     <input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="Chọn tất cả" />
                   </th>
                 )}
-                <th className="px-5 py-3.5">Câu hỏi</th>
-                <th className="px-5 py-3.5">Doanh nghiệp &amp; Job</th>
-                <th className="px-5 py-3.5">Vị trí &amp; Năng lực</th>
-                <th className="px-5 py-3.5">{isPendingTab ? "Gửi lúc" : "Duyệt lúc"}</th>
-                <th className="px-5 py-3.5 text-right">{isPendingTab ? "Thao tác" : "Ghi chú"}</th>
+                <th className="px-4 py-3">Câu hỏi</th>
+                <th className="px-4 py-3">Doanh nghiệp &amp; Job</th>
+                <th className="px-4 py-3">Vị trí &amp; Năng lực</th>
+                <th className="px-4 py-3">{isPendingTab ? "Gửi lúc" : "Duyệt lúc"}</th>
+                <th className="px-4 py-3 text-right">{isPendingTab ? "Thao tác" : "Ghi chú"}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
+            <tbody className="text-slate-700">
               {loading ? (
                 <tr>
-                  <td colSpan={colCount} className="py-12 text-center text-slate-400">
+                  <td colSpan={colCount} className="px-4 py-8 text-center text-slate-500">
                     <div className="sticky left-0 w-[min(100%,calc(100vw-4rem))]">
                       Đang tải danh sách câu hỏi...
                     </div>
@@ -249,7 +264,7 @@ export function ModeratorCompanyQuestions() {
                 </tr>
               ) : questions.length === 0 ? (
                 <tr>
-                  <td colSpan={colCount} className="py-12 text-center text-slate-400">
+                  <td colSpan={colCount} className="px-4 py-8 text-center text-slate-500">
                     <div className="sticky left-0 w-[min(100%,calc(100vw-4rem))]">
                       Không có câu hỏi nào trong mục này.
                     </div>
@@ -257,9 +272,9 @@ export function ModeratorCompanyQuestions() {
                 </tr>
               ) : (
                 questions.map((q) => (
-                  <tr key={q._id} className="align-top transition-colors hover:bg-slate-50/60">
+                  <tr key={q._id} className={`border-t border-slate-100 align-top hover:bg-violet-50/40 ${selected.has(q._id) ? "bg-violet-50/70" : ""}`}>
                     {isPendingTab && (
-                      <td className="px-4 py-4">
+                      <td className="px-4 py-3">
                         <input
                           type="checkbox"
                           checked={selected.has(q._id)}
@@ -268,8 +283,8 @@ export function ModeratorCompanyQuestions() {
                         />
                       </td>
                     )}
-                    <td className="max-w-md px-5 py-4">
-                      <p className="text-sm font-semibold leading-relaxed text-slate-900">{q.text}</p>
+                    <td className="max-w-md px-4 py-3">
+                      <p className="font-medium leading-relaxed text-slate-900">{q.text}</p>
                       {q.lastEdit?.previousQuestion && q.lastEdit.previousQuestion !== q.text && (
                         <p className="mt-1.5 flex items-start gap-1 text-[11px] text-slate-400">
                           <PencilLine size={11} className="mt-0.5 shrink-0" />
@@ -279,27 +294,24 @@ export function ModeratorCompanyQuestions() {
                         </p>
                       )}
                     </td>
-                    <td className="px-5 py-4">
-                      <div className="flex items-center gap-1.5 font-bold text-slate-900">
-                        <Building2 size={13} className="text-violet-500" />
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-1.5 font-semibold text-slate-900">
+                        <Building2 size={14} className="shrink-0 text-violet-500" />
                         {q.company?.name || "Công ty đối tác"}
                       </div>
-                      <div className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-500">
-                        <Briefcase size={11} />
+                      <div className="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
+                        <Briefcase size={12} className="shrink-0" />
                         {q.jobPost?.title || "Dùng chung theo vị trí"}
                       </div>
                     </td>
-                    <td className="px-5 py-4">
-                      <span className="inline-flex items-center gap-1 rounded-md bg-slate-500/10 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
-                        <Tag size={11} className="text-slate-400" />
-                        {labelOf(q.roleCategory)}
-                      </span>
-                      <p className="mt-1 font-mono text-[11px] text-slate-500">{q.competencyId}</p>
+                    <td className="px-4 py-3">
+                      <p className="font-semibold text-slate-900">{labelOf(q.roleCategory)}</p>
+                      <p className="mt-1 text-xs text-slate-500">{q.competencyId ? competencyLabel(q.competencyId) : "Chưa gắn năng lực"}</p>
                     </td>
-                    <td className="px-5 py-4 text-[11px] text-slate-400">
-                      {new Date(isPendingTab ? q.updatedAt : q.review?.at || q.updatedAt).toLocaleString("vi-VN")}
+                    <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-700">
+                      {formatDateTime(isPendingTab ? q.updatedAt : q.review?.at || q.updatedAt)}
                     </td>
-                    <td className="px-5 py-4 text-right">
+                    <td className="px-4 py-3 text-right">
                       {isPendingTab ? (
                         <div className="flex items-center justify-end gap-1.5">
                           <button
@@ -322,7 +334,7 @@ export function ModeratorCompanyQuestions() {
                           </button>
                         </div>
                       ) : (
-                        <span className="text-[11px] text-slate-500">{q.review?.note || q.moderation?.reason || "—"}</span>
+                        <span className="text-xs text-slate-500">{q.review?.note || q.moderation?.reason || "—"}</span>
                       )}
                     </td>
                   </tr>
@@ -331,31 +343,16 @@ export function ModeratorCompanyQuestions() {
             </tbody>
           </table>
         </div>
+        {totalPages > 1 ? (
+          <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 text-xs text-slate-600">
+            <span>Trang {page}/{totalPages}</span>
+            <div className="flex gap-2">
+              <button type="button" className={btnGhost} disabled={page <= 1 || loading} onClick={() => setPage((p) => p - 1)}>Trước</button>
+              <button type="button" className={btnGhost} disabled={page >= totalPages || loading} onClick={() => setPage((p) => p + 1)}>Sau</button>
+            </div>
+          </div>
+        ) : null}
       </div>
-
-      {totalPages > 1 && (
-        <div className="flex items-center justify-end gap-2 text-xs">
-          <button
-            type="button"
-            disabled={page <= 1 || loading}
-            onClick={() => setPage((p) => p - 1)}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40"
-          >
-            Trước
-          </button>
-          <span className="text-slate-500">
-            Trang {page}/{totalPages}
-          </span>
-          <button
-            type="button"
-            disabled={page >= totalPages || loading}
-            onClick={() => setPage((p) => p + 1)}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40"
-          >
-            Sau
-          </button>
-        </div>
-      )}
 
       {rejectTarget && (
         <WorkspaceModal>

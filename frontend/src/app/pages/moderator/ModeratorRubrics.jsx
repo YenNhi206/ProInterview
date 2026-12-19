@@ -1,16 +1,11 @@
 import { useState, useEffect, useCallback } from "react";
 import {
-  FileText,
   CheckCircle2,
   XCircle,
   Building2,
-  Clock,
-  Layers,
-  ChevronRight,
   Eye,
   RefreshCw,
   AlertCircle,
-  Tag,
   Sliders,
   Sparkles,
   Loader2,
@@ -22,15 +17,20 @@ import { flagLabel, groupReviewFlags, reviewBadgeText, reviewStatusText } from "
 import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 import { ACTION_BTN } from "../../utils/shared/actionButtons.js";
 import { WorkspaceModal } from "../../components/layout/WorkspaceModal.jsx";
+import { useRoleCategories } from "../../hooks/useRoleCategories.js";
+import { formatDateTime } from "../../utils/moderator/moderationLabels.js";
+import { ModeratorPageHeader } from "./ModeratorPageHeader.jsx";
+import { btnGhost, card } from "./questionBank/shared.jsx";
 
 const STATUS_TABS = [
-  { id: "pending_review", label: "Chờ duyệt", dot: "bg-amber-500" },
-  { id: "approved", label: "Đã duyệt", dot: "bg-emerald-500" },
-  { id: "rejected", label: "Bị từ chối", dot: "bg-rose-500" },
-  { id: "archived", label: "Đã lưu trữ", dot: "bg-slate-400" },
+  { id: "pending_review", label: "Chờ duyệt" },
+  { id: "approved", label: "Đã duyệt" },
+  { id: "rejected", label: "Bị từ chối" },
+  { id: "archived", label: "Đã lưu trữ" },
 ];
 
 export function ModeratorRubrics() {
+  const { labelOf } = useRoleCategories();
   const [activeTab, setActiveTab] = useState("pending_review");
   const [rubrics, setRubrics] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -141,115 +141,103 @@ export function ModeratorRubrics() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Title */}
-      <div>
-        <h1 className="text-2xl font-black tracking-tight text-slate-900">
-          Duyệt Khung năng lực &amp; Rubric công ty
-        </h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Kiểm định chất lượng các bộ tiêu chí phỏng vấn theo khung SHRM/DDI trước khi áp dụng cho ứng viên luyện tập theo Job.
-        </p>
+    <div className="space-y-4">
+      <ModeratorPageHeader
+        title="Duyệt Khung năng lực & Rubric công ty"
+        subtitle="Kiểm định chất lượng các bộ tiêu chí phỏng vấn theo khung SHRM/DDI trước khi áp dụng cho ứng viên luyện tập theo Job."
+        actions={(
+          <button type="button" className={btnGhost} onClick={fetchRubrics}>
+            <RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} /> Làm mới
+          </button>
+        )}
+      />
+
+      <div className={`${card} p-1.5`}>
+        <div role="tablist" aria-label="Trạng thái rubric" className="flex flex-wrap gap-1">
+          {STATUS_TABS.map((tab) => {
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setActiveTab(tab.id)}
+                className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-bold transition-colors ${active ? "bg-[#6E35E8] text-white" : "text-slate-600 hover:bg-slate-100"}`}
+              >
+                {tab.label}
+                {active && !loading ? (
+                  <span className="rounded-md bg-white/20 px-1.5 py-0.5 text-[11px] tabular-nums text-white">{rubrics.length}</span>
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex items-center gap-1.5 border-b border-slate-200/80 pb-2">
-        {STATUS_TABS.map((tab) => {
-          const active = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all ${
-                active
-                  ? "bg-[#6E35E8] text-white shadow-sm"
-                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-              }`}
-            >
-              <span className={`h-2 w-2 rounded-full ${active ? "bg-white" : tab.dot}`} />
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
-
-        <button
-          type="button"
-          onClick={fetchRubrics}
-          className="ml-auto inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-        >
-          <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
-          <span>Làm mới</span>
-        </button>
-      </div>
-
-      {/* Table */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+      <div className={`${card} overflow-hidden`}>
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-200/80 bg-slate-50/75 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-slate-50 text-[11px] font-black uppercase tracking-widest text-slate-500">
               <tr>
-                <th className="px-5 py-3.5">Doanh nghiệp</th>
-                <th className="px-5 py-3.5">Tiêu đề Rubric</th>
-                <th className="px-5 py-3.5">Vị trí &amp; Phiên bản</th>
-                <th className="px-5 py-3.5">Số tiêu chí</th>
-                <th className="px-5 py-3.5">Ngày cập nhật</th>
-                <th className="px-5 py-3.5 text-right">Thao tác</th>
+                <th className="px-4 py-3">Doanh nghiệp</th>
+                <th className="px-4 py-3">Tiêu đề Rubric</th>
+                <th className="px-4 py-3">Vị trí &amp; Phiên bản</th>
+                <th className="px-4 py-3">Số tiêu chí</th>
+                <th className="px-4 py-3">Cập nhật</th>
+                <th className="px-4 py-3 text-right">Thao tác</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
+            <tbody className="text-slate-700">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-slate-400">
-                    Đang tải danh sách rubric...
+                  <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
+                    Đang tải danh sách rubric…
                   </td>
                 </tr>
               ) : rubrics.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-slate-400">
+                  <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
                     Không có rubric nào trong mục này.
                   </td>
                 </tr>
               ) : (
                 rubrics.map((rubric) => (
-                  <tr key={rubric._id} className="hover:bg-slate-50/60 transition-colors">
-                    <td className="px-5 py-4">
+                  <tr key={rubric._id} className="border-t border-slate-100 align-top hover:bg-violet-50/40">
+                    <td className="px-4 py-3">
                       <div className="flex items-center gap-2.5">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-500/10 text-violet-700 font-bold">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-500/10 text-violet-700">
                           <Building2 size={16} />
                         </div>
-                        <span className="font-bold text-slate-900">{rubric.companyId?.name || "Công ty đối tác"}</span>
+                        <span className="font-semibold text-slate-900">{rubric.companyId?.name || "Công ty đối tác"}</span>
                       </div>
                     </td>
 
-                    <td className="px-5 py-4">
-                      <p className="font-bold text-slate-900 text-sm">{rubric.title}</p>
+                    <td className="px-4 py-3">
+                      <p className="font-medium text-slate-900">{rubric.title}</p>
                       {rubric.description && (
-                        <p className="text-[11px] text-slate-400 line-clamp-1 mt-0.5">{rubric.description}</p>
+                        <p className="mt-0.5 line-clamp-1 text-xs text-slate-500">{rubric.description}</p>
                       )}
                     </td>
 
-                    <td className="px-5 py-4">
-                      <span className="inline-flex items-center gap-1 rounded-md bg-slate-500/10 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
-                        <Tag size={11} className="text-slate-400" />
-                        {rubric.roleCategory}
-                      </span>
-                      <span className="ml-1.5 text-[11px] font-mono text-violet-700 font-bold">v{rubric.version}</span>
+                    <td className="px-4 py-3">
+                      <p className="font-semibold text-slate-900">{labelOf(rubric.roleCategory)}</p>
+                      <p className="mt-1 text-xs text-slate-500">Phiên bản {rubric.version}</p>
                     </td>
 
-                    <td className="px-5 py-4">
+                    <td className="px-4 py-3">
                       <span className="inline-flex items-center gap-1 font-semibold text-slate-800">
-                        <Sliders size={13} className="text-violet-500" />
+                        <Sliders size={14} className="text-violet-500" />
                         {rubric.criteria?.length || 0} tiêu chí
                       </span>
                       <ReviewBadge aiReview={rubric.aiReview} />
                     </td>
 
-                    <td className="px-5 py-4 text-slate-400 text-[11px]">
-                      {new Date(rubric.updatedAt).toLocaleDateString("vi-VN")}
+                    <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-700">
+                      {formatDateTime(rubric.updatedAt)}
                     </td>
 
-                    <td className="px-5 py-4 text-right">
+                    <td className="px-4 py-3 text-right">
                       <div className="flex items-center justify-end gap-1.5">
                         <button
                           type="button"
@@ -308,7 +296,7 @@ export function ModeratorRubrics() {
                     {selectedRubric.companyId?.name} • v{selectedRubric.version}
                   </span>
                   <h2 className="text-xl font-black text-slate-900">{selectedRubric.title}</h2>
-                  <p className="text-xs text-slate-500 mt-0.5">Vị trí: {selectedRubric.roleCategory}</p>
+                  <p className="text-xs text-slate-500 mt-0.5">Vị trí: {labelOf(selectedRubric.roleCategory)}</p>
                 </div>
 
                 <div className="text-right">
@@ -337,9 +325,10 @@ export function ModeratorRubrics() {
                       {crit.weight}%
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-500 font-mono">
-                    SHRM key: {crit.shrmKey}
-                    {competencyNames[crit.shrmKey] ? ` (${competencyNames[crit.shrmKey]})` : ""} · {crit.questionIds?.length || 0} câu hỏi áp dụng
+                  <p className="text-xs text-slate-500">
+                    Năng lực: {competencyNames[crit.shrmKey] || crit.shrmKey}
+                    {competencyNames[crit.shrmKey] ? <span className="font-mono text-[11px] text-slate-400"> ({crit.shrmKey})</span> : null}
+                    {" · "}{crit.questionIds?.length || 0} câu hỏi áp dụng
                   </p>
                   <FlagList
                     flags={groupReviewFlags(selectedRubric.aiReview, selectedRubric.criteria.length).byCriterion[idx]}
