@@ -8,6 +8,7 @@ import { PageBreadcrumb } from "../../components/shared/PageBreadcrumb.jsx";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
 import MoneyInput from "../../components/shared/MoneyInput.jsx";
 import { FormSelect } from "../../components/ui/FormSelect.jsx";
+import { toastApiSuccess } from "../../utils/shared/apiToast.js";
 
 const card = "rounded-2xl border border-slate-800 bg-[#120c22]/60 p-5 backdrop-blur-xl";
 const inputCls = "w-full rounded-lg border border-slate-800 bg-[#120c22] px-3 py-2 text-sm text-white focus:border-violet-500 focus:outline-none";
@@ -29,7 +30,7 @@ export function CompanyPracticeProgram() {
   const [rubrics, setRubrics] = useState([]);
   const [otherJobs, setOtherJobs] = useState([]);
   const [copyFrom, setCopyFrom] = useState("");
-  const [state, setState] = useState({ loading: true, saving: false, error: "", notice: "" });
+  const [state, setState] = useState({ loading: true, saving: false, error: "" });
 
   const fromProgram = (p) => ({
     enabled: p.enabled,
@@ -85,21 +86,23 @@ export function CompanyPracticeProgram() {
       blockedDates: form.blockedDates,
     };
     const err = programFormError(payload);
-    if (err) return setState((s) => ({ ...s, error: err, notice: "" }));
-    setState((s) => ({ ...s, saving: true, error: "", notice: "" }));
+    if (err) return setState((s) => ({ ...s, error: err }));
+    setState((s) => ({ ...s, saving: true, error: "" }));
     const res = await companyPracticeApi.saveProgram(id, payload);
     if (!res.success) return setState((s) => ({ ...s, saving: false, error: res.error }));
     setForm(fromProgram(res.program));
-    setState((s) => ({ ...s, saving: false, notice: res.program.enabled ? "Đã lưu và đang mở bán gói luyện." : "Đã lưu (chưa mở bán)." }));
+    setState((s) => ({ ...s, saving: false }));
+    toastApiSuccess(res.program.enabled ? "Đã lưu và đang mở bán gói luyện." : "Đã lưu (chưa mở bán).");
   }
 
   async function copy() {
     if (!copyFrom) return;
-    setState((s) => ({ ...s, saving: true, error: "", notice: "" }));
+    setState((s) => ({ ...s, saving: true, error: "" }));
     const res = await companyPracticeApi.copyProgram(id, copyFrom);
     if (!res.success) return setState((s) => ({ ...s, saving: false, error: res.error }));
     setForm(fromProgram(res.program));
-    setState((s) => ({ ...s, saving: false, notice: "Đã chép quy trình. Bản chép đang tắt bán, xem lại rồi bật." }));
+    setState((s) => ({ ...s, saving: false }));
+    toastApiSuccess("Đã chép quy trình. Bản chép đang tắt bán, xem lại rồi bật.");
   }
 
   return (
@@ -111,7 +114,6 @@ export function CompanyPracticeProgram() {
       </div>
 
       {state.error && <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200" role="alert">{state.error}</div>}
-      {state.notice && <div className="rounded-xl border border-[#93f72b]/40 bg-[#93f72b]/15 p-3 text-sm text-[#93f72b] [html[data-workspace-theme=light]_&]:!border-[#7fd925]/60 [html[data-workspace-theme=light]_&]:!bg-[#ecfccb] [html[data-workspace-theme=light]_&]:!text-[#365314]" role="status">{state.notice}</div>}
 
       <section className={card}>
         <div className="flex flex-wrap items-center justify-between gap-3">
