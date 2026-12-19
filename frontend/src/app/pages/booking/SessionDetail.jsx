@@ -1461,7 +1461,7 @@ export function SessionDetail() {
         <div className="grid min-w-0 gap-6 lg:grid-cols-3">
           <div className="min-w-0 space-y-6 lg:col-span-2">
             {/* Live banner */}
-            <div className="rounded-3xl border border-[#8037f4]/25 bg-gradient-to-r from-[#8037f4]/15 via-[#1a143d]/85 to-[#120e2e]/95 [html[data-workspace-theme=light]_&]:!bg-none [html[data-workspace-theme=light]_&]:!bg-[#faf8ff] [html[data-workspace-theme=light]_&]:!border-[#d6c9fa] p-5 sm:p-6 flex items-center gap-4 shadow-[0_16px_40px_rgba(5,3,20,0.5)] backdrop-blur-2xl">
+            <div className="sd-card flex items-center gap-4">
               <div className="relative flex size-4 items-center justify-center">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#93f72b] opacity-75 [html[data-workspace-theme=light]_&]:!bg-[#4d7c0f]" />
                 <span className="relative inline-flex size-3.5 rounded-full bg-[#93f72b] shadow-[0_0_12px_rgba(147,247,43,0.75)] [html[data-workspace-theme=light]_&]:!bg-[#4d7c0f] [html[data-workspace-theme=light]_&]:!shadow-none" />
@@ -1501,7 +1501,7 @@ export function SessionDetail() {
                 </motion.button>
               </div>
             ) : (
-              <div className="rounded-2xl border border-amber-400/25 bg-amber-500/10 px-5 py-4 text-xs sm:text-sm text-amber-200">
+              <div className="rounded-2xl border border-rose-400/30 bg-rose-500/10 px-5 py-4 text-xs sm:text-sm text-rose-200 [html[data-workspace-theme=light]_&]:!text-rose-700 [html[data-workspace-theme=light]_&]:!border-rose-200 [html[data-workspace-theme=light]_&]:!bg-rose-50">
                 {meetingEntry.message ||
                   "Chưa thể vào phòng. Buổi hẹn cần được xác nhận và thanh toán trước."}
               </div>
@@ -1534,16 +1534,18 @@ export function SessionDetail() {
 
           {/* Right col, mentor + session info */}
           <div className="min-w-0 space-y-5">
-            <div className="rounded-3xl border border-white/12 bg-gradient-to-b from-[#18133d]/85 via-[#130f32]/90 to-[#0e0c24]/95 p-6 shadow-[0_20px_50px_rgba(5,3,20,0.45)] backdrop-blur-2xl">
+            <div className="sd-card">
               <div className="mb-3.5">
                 <MentorAvatarSafe src={sessionData.mentorAvatar} name={sessionData.mentorName} size="size-16" />
               </div>
               <p className="text-white font-bold text-base">{sessionData.mentorName}</p>
-              <p className="text-slate-400 text-xs">{sessionData.mentorTitle}</p>
-              <p className="text-xs font-bold mt-1 text-violet-300">{sessionData.mentorCompany}</p>
+              {sessionData.mentorTitle && sessionData.mentorTitle !== "—" ? <p className="text-slate-400 text-xs">{sessionData.mentorTitle}</p> : null}
+              {sessionData.mentorCompany && sessionData.mentorCompany !== "—" ? (
+                <p className="text-xs font-bold mt-1 text-violet-300">{sessionData.mentorCompany}</p>
+              ) : null}
             </div>
 
-            <div className="rounded-3xl border border-white/12 bg-gradient-to-b from-[#18133d]/85 via-[#130f32]/90 to-[#0e0c24]/95 p-6 shadow-[0_20px_50px_rgba(5,3,20,0.45)] backdrop-blur-2xl space-y-3.5">
+            <div className="sd-card space-y-3.5">
               {[
                 { label: "Ngày", value: sessionData.date },
                 { label: "Thời gian", value: `${sessionData.time} – ${sessionData.endTime}` },
