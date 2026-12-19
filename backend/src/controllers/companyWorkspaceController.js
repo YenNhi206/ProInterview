@@ -439,6 +439,7 @@ export const CompanyWorkspaceController = {
       return res.status(400).json({ success: false, error: COMPETENCY_ERROR });
     }
 
+    const previousJobPostId = question.jobPostId ? String(question.jobPostId) : null;
     // CO-05: đổi job của câu (`null` hoặc "" = bỏ gắn job).
     if (req.body.jobPostId !== undefined) {
       if (!req.body.jobPostId) {
@@ -471,6 +472,12 @@ export const CompanyWorkspaceController = {
     if (roleCategory) question.roleCategory = roleCategory;
     if (competencyId) question.competencyId = competencyId;
     if (contentChanged && question.status === "approved") question.status = COMPANY_APPROVED_STATUS;
+
+    // Bấm lưu mà không đổi gì: không ghi lịch sử, không đổi trạng thái (trước đây vẫn ghi thêm một lần "chỉnh sửa").
+    const jobChanged = (question.jobPostId ? String(question.jobPostId) : null) !== previousJobPostId;
+    if (!contentChanged && !jobChanged) {
+      return res.json({ success: true, unchanged: true, message: "Không có gì thay đổi.", question });
+    }
 
     question.history.push({
       action: "edit",

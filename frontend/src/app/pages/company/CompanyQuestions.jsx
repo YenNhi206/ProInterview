@@ -340,7 +340,13 @@ export function CompanyQuestions() {
     );
     if (res.success) {
       const backToReview = editQuestion.status === "approved" && res.question?.status === "pending_platform_review";
-      toastSuccess(backToReview ? "Đã lưu. Câu đổi nội dung nên cần Platform Moderator duyệt lại." : "Cập nhật câu hỏi thành công.");
+      toastSuccess(
+        res.unchanged
+          ? "Không có gì thay đổi. Câu giữ nguyên trạng thái."
+          : backToReview
+            ? "Đã lưu. Câu đổi nội dung nên cần Platform Moderator duyệt lại."
+            : "Cập nhật câu hỏi thành công.",
+      );
       setEditQuestion(null);
       fetchQuestions();
     }
@@ -591,9 +597,9 @@ export function CompanyQuestions() {
                         <p className="font-medium text-slate-100 leading-snug">
                           {q.text}
                         </p>
-                        {q.history && q.history.length > 1 && (
+                        {q.history?.some((h) => h.action === "edit") && (
                           <span className="mt-1 inline-flex items-center gap-1 text-[10px] text-slate-400">
-                            <History className="size-3" /> {q.history.length} lần chỉnh sửa
+                            <History className="size-3" /> {q.history.filter((h) => h.action === "edit").length} lần chỉnh sửa
                           </span>
                         )}
                       </td>
