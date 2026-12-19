@@ -133,7 +133,7 @@ export function CompanyPracticeProgram() {
         <label className={`${labelCls} mt-4`}>Giá trọn gói
           <MoneyInput min={0} value={String(form.price ?? "")} onValueChange={(digits) => set({ price: digits })} className="mt-1.5 max-w-xs" inputClassName={inputCls} />
         </label>
-        <p className="mt-1 text-xs text-slate-500">Hiện cho ứng viên: {formatVnd(Number(form.price) || 0)}. Nền tảng giữ phí theo từng vòng; phần còn lại vào số dư công ty sau khi vòng có kết quả.</p>
+        <p className="mt-1 text-xs text-slate-500">Hiện cho ứng viên: {formatVnd(Number(form.price) || 0)}. Nền tảng không thu phí: công ty nhận đủ giá gói, chia theo từng vòng. Tiền của mỗi vòng vào số dư công ty sau khi vòng có kết quả và rút được sau 3 ngày.</p>
       </section>
 
       <section className={card}>
