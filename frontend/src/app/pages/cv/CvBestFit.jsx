@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { ArrowRight, CheckCircle2, FileText, Loader2, RefreshCw, Trophy } from "lucide-react";
+import { AlertTriangle, ArrowRight, Check, CheckCircle2, ChevronDown, FileText, Loader2, RefreshCw, Trophy, X } from "lucide-react";
 import { cvsApi } from "../../api/cvsApi.js";
 import { bestFitCvs } from "../../api/cvApi.js";
 import { sortCvs } from "../../utils/cv/cvVault.js";
@@ -37,6 +37,94 @@ async function cvToFile(cv) {
   return new File([text], txtFileName(cv.title), { type: "text/plain" });
 }
 
+/** Mức điểm để tô màu: tốt (≥ 70), khá (≥ 50), thấp. */
+function scoreTone(score) {
+  if (score === null || score === undefined) return "none";
+  if (score >= 70) return "good";
+  if (score >= 50) return "fair";
+  return "low";
+}
+
+/** Một CV trong bảng xếp hạng: CV hợp nhất mở sẵn chi tiết, CV khác bấm để xem. */
+function RankCard({ r, cv, best, opening, onOpen }) {
+  const [open, setOpen] = useState(best);
+  const score = r.score === null || r.score === undefined ? null : Math.round(r.score);
+  const tone = scoreTone(score);
+  const hasDetail = !r.error && (r.reason || r.strengths?.length || r.gaps?.length || r.matchingSkills?.length || r.missingSkills?.length);
+  return (
+    <li className={`mr-panel cv-bf-rank tone-${tone}${best ? " is-best" : ""}`}>
+      <div className="cv-bf-rank-head">
+        <span className="cv-bf-rank-no" aria-label={`Hạng ${r.rank}`}>{best ? <Trophy size={18} aria-hidden /> : r.rank}</span>
+        <div className="cv-bf-rank-title">
+          <div className="cv-bf-rank-name">
+            <h3>{r.title || cv?.title || "CV"}</h3>
+            {best && <span className="cv-bf-badge"><CheckCircle2 size={12} aria-hidden /> Hợp nhất</span>}
+          </div>
+          {(cv?.targetRole || cv?.fileName) && (
+            <span className="cv-bf-rank-sub">{[cv?.targetRole, cv?.fileName].filter(Boolean).join(" · ")}</span>
+          )}
+          <div className="cv-bf-bar" aria-hidden><span style={{ width: `${score ?? 0}%` }} /></div>
+        </div>
+        <span className="cv-bf-score">{score === null ? "—" : score}<small>/100</small></span>
+      </div>
+
+      {r.error && <p className="cv-bf-error">{r.error}</p>}
+
+      {hasDetail && open && (
+        <div className="cv-bf-detail">
+          {r.reason && <p className="cv-bf-reason">{r.reason}</p>}
+          {(r.strengths?.length > 0 || r.gaps?.length > 0) && (
+            <div className="cv-bf-cols">
+              {r.strengths?.length > 0 && (
+                <div className="cv-bf-box is-good">
+                  <h4><Check size={14} aria-hidden /> Điểm mạnh</h4>
+                  <ul>{r.strengths.map((x) => <li key={x}>{x}</li>)}</ul>
+                </div>
+              )}
+              {r.gaps?.length > 0 && (
+                <div className="cv-bf-box is-gap">
+                  <h4><AlertTriangle size={14} aria-hidden /> Còn thiếu</h4>
+                  <ul>{r.gaps.map((x) => <li key={x}>{x}</li>)}</ul>
+                </div>
+              )}
+            </div>
+          )}
+          {r.matchingSkills?.length > 0 && (
+            <div className="cv-bf-skillrow">
+              <span className="cv-bf-skilllabel">Kỹ năng khớp</span>
+              <div className="cv-bf-skills">{r.matchingSkills.map((s) => <span key={`m-${s}`} className="is-match"><Check size={11} aria-hidden /> {s}</span>)}</div>
+            </div>
+          )}
+          {r.missingSkills?.length > 0 && (
+            <div className="cv-bf-skillrow">
+              <span className="cv-bf-skilllabel">Kỹ năng thiếu</span>
+              <div className="cv-bf-skills">{r.missingSkills.map((s) => <span key={`x-${s}`} className="is-missing"><X size={11} aria-hidden /> {s}</span>)}</div>
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="cv-bf-rank-actions">
+        {hasDetail ? (
+          <button type="button" data-button-surface="none" className="cv-bf-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+            <ChevronDown size={15} aria-hidden className={open ? "rotate-180" : ""} /> {open ? "Thu gọn" : "Xem nhận xét"}
+          </button>
+        ) : <span />}
+        <button
+          type="button"
+          data-button-surface="none"
+          className={best ? "mr-primary" : "mr-secondary"}
+          disabled={Boolean(opening) || Boolean(r.error)}
+          onClick={onOpen}
+        >
+          {opening === r.cvId ? <Loader2 size={14} className="cv-spin" /> : null}
+          Phân tích chi tiết <ArrowRight size={14} />
+        </button>
+      </div>
+    </li>
+  );
+}
+
 /**
  * PR-12: chọn 2–5 CV trong kho, dán JD, xếp hạng CV hợp nhất (`POST /api/cv/best-fit`, PR-05),
  * rồi mở phân tích chi tiết CV + JD (`/cv-analysis/jd`) với CV và JD đã điền sẵn.
@@ -70,6 +158,12 @@ export function CvBestFit() {
     });
     return () => { active = false; };
   }, [reload]);
+
+  const resultRef = useRef(null);
+  // Có kết quả thì cuộn xuống để người dùng thấy ngay CV hợp nhất.
+  useEffect(() => {
+    if (result) resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [result]);
 
   const inputError = bestFitInputError(selected, jdText);
   const byId = new Map(cvs.map((c) => [c.id, c]));
@@ -181,60 +275,25 @@ export function CvBestFit() {
           {error && <div className="mr-error" role="alert">{error}</div>}
 
           {result && (
-            <section className="cv-bf-results" aria-labelledby="cv-bf-result-title" aria-live="polite">
-              <h2 id="cv-bf-result-title">Kết quả xếp hạng</h2>
+            <section ref={resultRef} className="cv-bf-results" aria-labelledby="cv-bf-result-title" aria-live="polite">
+              <div className="cv-bf-results-head">
+                <h2 id="cv-bf-result-title"><Trophy size={18} aria-hidden /> Kết quả xếp hạng</h2>
+                <span className="cv-bf-results-meta">{result.ranking.length} CV · điểm trên 100</span>
+              </div>
               {result.mode === "skills" && (
                 <p className="cv-bf-note">AI chưa chấm được lần này, kết quả xếp theo mức khớp kỹ năng.</p>
               )}
               <ol className="cv-bf-ranking">
-                {result.ranking.map((r) => {
-                  const best = r.cvId === result.bestCvId;
-                  return (
-                    <li key={r.cvId} className={`mr-panel cv-bf-rank${best ? " is-best" : ""}`}>
-                      <div className="cv-bf-rank-head">
-                        <span className="cv-bf-rank-no" aria-label={`Hạng ${r.rank}`}>{r.rank}</span>
-                        <div className="cv-bf-rank-title">
-                          <h3>{r.title || byId.get(r.cvId)?.title || "CV"}</h3>
-                          {best && <span className="mr-status selected"><CheckCircle2 size={11} /> Hợp nhất</span>}
-                        </div>
-                        <span className="cv-bf-score">{r.score === null ? "—" : `${Math.round(r.score)}`}<small>/100</small></span>
-                      </div>
-                      {r.error ? (
-                        <p className="cv-bf-error">{r.error}</p>
-                      ) : (
-                        <>
-                          {r.reason && <p className="cv-bf-reason">{r.reason}</p>}
-                          <div className="cv-bf-cols">
-                            {r.strengths?.length > 0 && (
-                              <div><h4>Điểm mạnh</h4><ul>{r.strengths.map((x) => <li key={x}>{x}</li>)}</ul></div>
-                            )}
-                            {r.gaps?.length > 0 && (
-                              <div><h4>Khoảng thiếu</h4><ul>{r.gaps.map((x) => <li key={x}>{x}</li>)}</ul></div>
-                            )}
-                          </div>
-                          {(r.matchingSkills?.length > 0 || r.missingSkills?.length > 0) && (
-                            <div className="cv-bf-skills">
-                              {r.matchingSkills?.map((s) => <span key={`m-${s}`} className="is-match">{s}</span>)}
-                              {r.missingSkills?.map((s) => <span key={`x-${s}`} className="is-missing">{s}</span>)}
-                            </div>
-                          )}
-                        </>
-                      )}
-                      <div className="cv-actions">
-                        <button
-                          type="button"
-                          data-button-surface="none"
-                          className={best ? "mr-primary" : "mr-secondary"}
-                          disabled={Boolean(opening) || Boolean(r.error)}
-                          onClick={() => openDetail(r.cvId)}
-                        >
-                          {opening === r.cvId ? <Loader2 size={14} className="cv-spin" /> : null}
-                          Phân tích chi tiết CV này <ArrowRight size={14} />
-                        </button>
-                      </div>
-                    </li>
-                  );
-                })}
+                {result.ranking.map((r) => (
+                  <RankCard
+                    key={r.cvId}
+                    r={r}
+                    cv={byId.get(r.cvId)}
+                    best={r.cvId === result.bestCvId}
+                    opening={opening}
+                    onOpen={() => openDetail(r.cvId)}
+                  />
+                ))}
               </ol>
             </section>
           )}
