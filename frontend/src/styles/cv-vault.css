@@ -41,7 +41,7 @@
 .cv-editor-item-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
 .cv-editor-item-toolbar > div { display: flex; gap: 4px; }
 .cv-editor-full { display: flex; flex-direction: column; gap: 6px; font-size: 12px; width: 100%; }
-.cv-editor-check { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; }
+.mr-page .cv-editor-check { display: inline-flex; flex-direction: row; align-self: flex-start; align-items: center; gap: 8px; font-size: 12px; }
 .cv-editor-check input { width: auto; }
 .cv-editor-label { font-size: 12px; font-weight: 600; }
 .cv-editor-bullets { display: flex; flex-direction: column; gap: 8px; }
@@ -91,14 +91,24 @@
 .cv-sug-append > div { display: flex; gap: 6px; }
 .cv-sug-append select { flex: 1; min-width: 0; }
 .cv-sug-foot { margin: 0; font-size: 12px; }
-.cv-editor-bullet-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .cv-editor-bullet.has-suggestion textarea { border-color: #8037f4aa !important; }
-.cv-bullet-hint { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; border: 0; background: #8037f426; color: #d9c4ff; border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 700; cursor: pointer; }
 @keyframes cv-flash-kf { 0%, 100% { box-shadow: 0 0 0 0 #93f72b00; } 30% { box-shadow: 0 0 0 4px #93f72b88; } }
 .cv-flash { animation: cv-flash-kf 1.6s ease-out; }
 :root[data-workspace-theme="light"] .cv-sug-progress-text, :root[data-workspace-theme="light"] .cv-sug-status { color: #3f6212; }
 :root[data-workspace-theme="light"] .cv-sug-progress, :root[data-workspace-theme="light"] .cv-sug-tabs { background: #ede7fb; }
 :root[data-workspace-theme="light"] .cv-sug-card { border-color: #e4dcf5; }
 :root[data-workspace-theme="light"] .cv-sug-label.is-ai, :root[data-workspace-theme="light"] .cv-sug-link { color: #6d28d9; }
-:root[data-workspace-theme="light"] .cv-bullet-hint { background: #ede7fb; color: #5b21b6; }
 :root[data-workspace-theme="light"] .cv-sug-tabs button span { background: #ffffff; }
+
+/* Kinh nghiệm gập / mở, ô câu tự co theo chữ */
+.cv-editor-item.is-collapsed { gap: 0; }
+.cv-item-toggle { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 4px 0; color: inherit; text-align: left; cursor: pointer; }
+.cv-item-toggle > span { display: flex; flex-direction: column; min-width: 0; }
+.cv-item-toggle strong { font-size: 14px; }
+.cv-item-toggle small { font-size: 12px; opacity: .65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cv-item-badge { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-style: normal; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: #8037f42e; color: #d9c4ff; white-space: nowrap; }
+.cv-autosize { field-sizing: content; min-height: 40px; resize: none; line-height: 1.5; }
+.cv-editor-bullet { grid-template-columns: 12px minmax(0, 1fr) auto; }
+.cv-editor-bullet-tools { display: flex; gap: 4px; padding-top: 4px; }
+.cv-ai-dot { border-color: #8037f4aa; background: #8037f42e; color: #d9c4ff; }
+:root[data-workspace-theme="light"] .cv-item-badge, :root[data-workspace-theme="light"] .cv-ai-dot { background: #ede7fb; color: #5b21b6; }

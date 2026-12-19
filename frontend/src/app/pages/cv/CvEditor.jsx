@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
-import { ArrowDown, ArrowUp, Download, FileText, Loader2, Plus, RefreshCw, Save, Sparkles, Trash2, Wand2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Download, FileText, Loader2, Plus, RefreshCw, Save, Sparkles, Trash2, Wand2 } from "lucide-react";
 import { cvsApi } from "../../api/cvsApi.js";
 import { tryApi, toastApiError, toastApiSuccess } from "../../utils/shared/apiToast.js";
 import {
@@ -49,6 +49,15 @@ export function CvEditor() {
   // key gợi ý → { expIndex, bulletIndex, previous } (previous = null khi gợi ý được thêm thành câu mới).
   const [applied, setApplied] = useState(() => new Map());
   const [dismissed, setDismissed] = useState(() => new Set());
+  // Mục kinh nghiệm đang mở (mặc định mục đầu); các mục khác gập lại cho trang ngắn.
+  const [openExps, setOpenExps] = useState(() => new Set([0]));
+  const toggleExp = (i) =>
+    setOpenExps((s) => {
+      const next = new Set(s);
+      if (next.has(i)) next.delete(i);
+      else next.add(i);
+      return next;
+    });
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -185,6 +194,8 @@ export function CvEditor() {
 
   /** Cuộn tới một phần tử và nháy viền để người dùng thấy chỗ vừa đổi. */
   const flash = (elementId) => {
+    const bullet = /^cv-bullet-(\d+)-/.exec(elementId);
+    if (bullet) setOpenExps((s) => (s.has(Number(bullet[1])) ? s : new Set(s).add(Number(bullet[1]))));
     setTimeout(() => {
       const el = document.getElementById(elementId);
       if (!el) return;
@@ -355,11 +366,32 @@ export function CvEditor() {
           </section>
 
           <section className="mr-panel">
-            <SectionHeading title="Kinh nghiệm làm việc" onAdd={exps.add} addLabel="Thêm kinh nghiệm" />
+            <SectionHeading
+              title="Kinh nghiệm làm việc"
+              onAdd={() => {
+                setOpenExps((s) => new Set(s).add(draft.experiences.length));
+                exps.add();
+              }}
+              addLabel="Thêm kinh nghiệm"
+            />
             {draft.experiences.length === 0 && <p className="mr-muted">Chưa có kinh nghiệm.</p>}
-            {draft.experiences.map((exp, i) => (
-              <div key={i} className="cv-editor-item">
-                <ItemToolbar label={exp.position || exp.company || `Kinh nghiệm ${i + 1}`} index={i} count={draft.experiences.length} ops={exps} />
+            {draft.experiences.map((exp, i) => {
+              const open = openExps.has(i);
+              const pendingCount = exp.bullets.filter((_, bi) => pendingByBullet.has(`${i}-${bi}`)).length;
+              const dates = [exp.startDate, exp.isCurrent ? "nay" : exp.endDate].filter(Boolean).join(" – ");
+              return (
+              <div key={i} className={`cv-editor-item${open ? "" : " is-collapsed"}`}>
+                <ItemToolbar
+                  label={exp.position || exp.company || `Kinh nghiệm ${i + 1}`}
+                  index={i}
+                  count={draft.experiences.length}
+                  ops={exps}
+                  open={open}
+                  onToggle={() => toggleExp(i)}
+                  summary={[exp.position && exp.company ? exp.company : "", dates, `${exp.bullets.filter((b) => b.trim()).length} câu`].filter(Boolean).join(" · ")}
+                  badge={pendingCount ? `${pendingCount} gợi ý AI` : ""}
+                />
+                {open && (<>
                 <div className="mr-form-grid">
                   <label>Công ty<input value={exp.company} maxLength={150} onChange={(e) => exps.set(i, "company", e.target.value)} /></label>
                   <label>Vị trí<input value={exp.position} maxLength={150} onChange={(e) => exps.set(i, "position", e.target.value)} /></label>
@@ -374,7 +406,7 @@ export function CvEditor() {
                 </label>
                 <label className="cv-editor-full">
                   Mô tả ngắn
-                  <textarea rows={2} maxLength={1000} value={exp.description} onChange={(e) => exps.set(i, "description", e.target.value)} />
+                  <textarea className="cv-autosize" rows={1} maxLength={1000} value={exp.description} onChange={(e) => exps.set(i, "description", e.target.value)} />
                 </label>
                 <div className="cv-editor-bullets">
                   <span className="cv-editor-label">Thành tích / công việc chính</span>
@@ -383,22 +415,24 @@ export function CvEditor() {
                     return (
                       <div key={bi} className={`cv-editor-bullet${pendingKey ? " has-suggestion" : ""}`}>
                         <span aria-hidden="true">•</span>
-                        <div className="cv-editor-bullet-field">
-                          <textarea id={`cv-bullet-${i}-${bi}`} rows={2} maxLength={500} value={b} aria-label={`Bullet ${bi + 1}`} onChange={(e) => setBullet(i, bi, e.target.value)} />
+                        <textarea id={`cv-bullet-${i}-${bi}`} className="cv-autosize" rows={1} maxLength={500} value={b} aria-label={`Bullet ${bi + 1}`} onChange={(e) => setBullet(i, bi, e.target.value)} />
+                        <div className="cv-editor-bullet-tools">
                           {pendingKey ? (
-                            <button type="button" data-button-surface="none" className="cv-bullet-hint" onClick={() => flash(`cv-sug-${pendingKey}`)}>
-                              <Sparkles size={12} /> Có gợi ý AI cho câu này
+                            <button type="button" data-button-surface="none" className="cv-icon-button cv-ai-dot" title="Có gợi ý AI cho câu này — bấm để xem" aria-label="Xem gợi ý AI cho câu này" onClick={() => flash(`cv-sug-${pendingKey}`)}>
+                              <Sparkles size={13} />
                             </button>
                           ) : null}
+                          <button type="button" data-button-surface="none" className="cv-icon-button" aria-label="Xóa bullet" onClick={() => removeBullet(i, bi)}><Trash2 size={13} /></button>
                         </div>
-                        <button type="button" data-button-surface="none" className="cv-icon-button" aria-label="Xóa bullet" onClick={() => removeBullet(i, bi)}><Trash2 size={13} /></button>
                       </div>
                     );
                   })}
-                  <button type="button" data-button-surface="none" className="mr-text-button" onClick={() => addBulletLine(i)}><Plus size={13} /> Thêm bullet</button>
+                  <button type="button" data-button-surface="none" className="mr-text-button" onClick={() => addBulletLine(i)}><Plus size={13} /> Thêm câu</button>
                 </div>
+                </>)}
               </div>
-            ))}
+              );
+            })}
           </section>
 
           <section className="mr-panel">
@@ -493,10 +527,21 @@ function SectionHeading({ title, onAdd, addLabel }) {
   );
 }
 
-function ItemToolbar({ label, index, count, ops }) {
+function ItemToolbar({ label, index, count, ops, open, onToggle, summary, badge }) {
   return (
     <div className="cv-editor-item-toolbar">
-      <strong>{label}</strong>
+      {onToggle ? (
+        <button type="button" data-button-surface="none" className="cv-item-toggle" aria-expanded={open} onClick={onToggle}>
+          {open ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+          <span>
+            <strong>{label}</strong>
+            {summary ? <small>{summary}</small> : null}
+          </span>
+          {badge ? <em className="cv-item-badge"><Sparkles size={11} /> {badge}</em> : null}
+        </button>
+      ) : (
+        <strong>{label}</strong>
+      )}
       <div>
         <button type="button" data-button-surface="none" className="cv-icon-button" aria-label="Chuyển lên" disabled={index === 0} onClick={() => ops.move(index, -1)}><ArrowUp size={13} /></button>
         <button type="button" data-button-surface="none" className="cv-icon-button" aria-label="Chuyển xuống" disabled={index === count - 1} onClick={() => ops.move(index, 1)}><ArrowDown size={13} /></button>
