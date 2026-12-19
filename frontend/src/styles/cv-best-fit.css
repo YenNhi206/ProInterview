@@ -44,3 +44,23 @@
 :root[data-workspace-theme="light"] .cv-bf-rank-no { color: #3f7a0a; }
 :root[data-workspace-theme="light"] .cv-bf-note { color: #a15c07; }
 :root[data-workspace-theme="light"] .cv-bf-error { color: #be123c; }
+
+/* Khung, tiêu đề như Kho CV / Lịch sử; thẻ chọn CV nằm ngang (`.mr-page label` mặc định xếp dọc) */
+.cv-best-fit .cv-bf-form { gap: 16px; }
+.cv-best-fit .cv-bf-form h2 { display: flex; align-items: center; gap: 10px; font-size: 16px; }
+.cv-best-fit .cv-bf-form h2 small { margin-left: auto; font-size: 12px; opacity: .75; }
+.cv-bf-step { display: grid; place-items: center; width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%; background: #8037f4; color: #fff; font-size: 13px; font-weight: 700; }
+.mr-page .cv-bf-option { flex-direction: row; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; }
+.cv-bf-check { display: grid; place-items: center; width: 22px; height: 22px; flex-shrink: 0; border: 1.5px solid rgba(185, 143, 255, .5); border-radius: 50%; color: #93f72b; }
+.cv-bf-option.is-checked .cv-bf-check { border: 0; }
+.cv-bf-option:has(input:focus-visible) { outline: 2px solid #8037f4; outline-offset: 2px; }
+.cv-bf-option-text strong { font-size: 14px; }
+.cv-bf-option-text span { font-size: 12px; }
+.cv-best-fit textarea { border-radius: 16px; padding: 14px 16px; }
+.cv-bf-hint { font-size: 13px; }
+:root[data-workspace-theme="light"] .cv-bf-option { border-color: #e4dcf5; background: #fff; }
+:root[data-workspace-theme="light"] .cv-bf-option:hover { border-color: #cbbef0; }
+:root[data-workspace-theme="light"] .cv-bf-option.is-checked { border-color: #6e35e8; background: #f6f1ff; }
+:root[data-workspace-theme="light"] .cv-bf-check { border-color: #cbbef0; color: #6e35e8; }
+:root[data-workspace-theme="light"] .cv-bf-option-text strong { color: #1f1b33; }
+:root[data-workspace-theme="light"] .cv-bf-option-text span { color: #6b6684; opacity: 1; }

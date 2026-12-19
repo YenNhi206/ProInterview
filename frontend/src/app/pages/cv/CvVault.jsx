@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { ChevronUp, Copy, ExternalLink, FileText, PencilLine, Loader2, Plus, RefreshCw, Scale, Star, Trash2, Upload } from "lucide-react";
+import { ChevronUp, Copy, ExternalLink, FileText, PencilLine, Loader2, Plus, RefreshCw, Star, Trash2, Upload } from "lucide-react";
 import { cvsApi } from "../../api/cvsApi.js";
 import { tryApi } from "../../utils/shared/apiToast.js";
 import { CV_ACCEPT_ATTR, cvFileError, defaultCvTitle, formatFileSize, sortCvs } from "../../utils/cv/cvVault.js";
@@ -79,15 +79,6 @@ export function CvVault() {
           </p>
         </div>
         <div className="cv-vault-actions">
-          {canCompare ? (
-            <Link to="/cv-analysis/best-fit" className="mr-primary cv-vault-compare">
-              <Scale size={15} aria-hidden /> So sánh CV với JD
-            </Link>
-          ) : (
-            <span className="mr-primary cv-vault-compare is-disabled" aria-disabled="true" title="Cần ít nhất 2 CV trong kho để so sánh">
-              <Scale size={15} aria-hidden /> So sánh CV với JD
-            </span>
-          )}
           <button type="button" data-button-surface="none" className="mr-secondary" onClick={() => setUploadOpen(!showUpload)} aria-expanded={showUpload}>
             {showUpload ? <ChevronUp size={15} aria-hidden /> : <Plus size={15} aria-hidden />}
             {showUpload ? "Thu gọn" : "Tải CV mới"}
@@ -98,7 +89,7 @@ export function CvVault() {
         </div>
       </header>
       {!loading && !canCompare && (
-        <p className="cv-vault-hint">Thêm ít nhất 2 CV để dùng <strong>So sánh CV với JD</strong>: hệ thống chọn ra CV hợp với tin tuyển dụng nhất.</p>
+        <p className="cv-vault-hint">Thêm ít nhất 2 CV để dùng tab <strong>So sánh CV</strong>: hệ thống chọn ra CV hợp với tin tuyển dụng nhất.</p>
       )}
 
       {showUpload && <UploadPanel onUploaded={() => setReload((v) => v + 1)} />}

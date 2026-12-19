@@ -16,6 +16,13 @@ import {
 import "../../../styles/mentorship-requests.css";
 import "../../../styles/cv-vault.css";
 import "../../../styles/cv-best-fit.css";
+import { CvHubTabs } from "../../components/cv/CvHubTabs.jsx";
+import { CUSTOMER_SHELL_GUTTER, CUSTOMER_SHELL_MAX } from "../../components/layout/customerShellLayout";
+import {
+  CUSTOMER_PAGE_TITLE_CLASS,
+  CUSTOMER_PAGE_TITLE_BASE,
+  CUSTOMER_PAGE_TITLE_ACCENT,
+} from "../../components/layout/CustomerPageHeader.jsx";
 
 /** Dựng File của CV để đưa sang trang phân tích chi tiết: tệp đã tải lên, hoặc .txt từ CV soạn trên web. */
 async function cvToFile(cv) {
@@ -95,13 +102,19 @@ export function CvBestFit() {
   }
 
   return (
-    <div className="mr-page cv-vault cv-best-fit">
-      <header className="mr-heading">
+    <div className={`${CUSTOMER_SHELL_GUTTER} pb-24 pt-8 sm:pt-12`}>
+    <div className={`${CUSTOMER_SHELL_MAX} mr-page cv-vault cv-vault-shell cv-best-fit`}>
+      <CvHubTabs active="compare" className="mb-5" />
+      <header className="cv-vault-header mb-6">
         <div>
-          <h1>Chọn CV hợp nhất cho JD</h1>
-          <p>Chọn 2–{BEST_FIT_MAX_CVS} CV trong kho và dán mô tả công việc. Hệ thống xếp hạng CV, chỉ ra điểm mạnh và khoảng thiếu; chọn CV hợp nhất để phân tích chi tiết.</p>
+          <h1 className={`font-headline ${CUSTOMER_PAGE_TITLE_CLASS} tracking-tight`}>
+            <span className={CUSTOMER_PAGE_TITLE_BASE}>So sánh</span>{" "}
+            <span className={CUSTOMER_PAGE_TITLE_ACCENT}>CV với JD</span>
+          </h1>
+          <p className="mt-2 text-sm sm:text-base font-medium text-slate-300 [html[data-workspace-theme=light]_&]:text-[#5b5772]">
+            Chọn 2–{BEST_FIT_MAX_CVS} CV, dán JD: hệ thống cho biết CV nào hợp nhất.
+          </p>
         </div>
-        <Link to="/cvs" className="mr-secondary">Kho CV</Link>
       </header>
 
       {loadError && (
@@ -126,7 +139,7 @@ export function CvBestFit() {
       ) : (
         <>
           <section className="mr-panel cv-bf-form" aria-labelledby="cv-bf-step1">
-            <h2 id="cv-bf-step1">1. Chọn CV để so sánh <small>{selected.length}/{BEST_FIT_MAX_CVS}</small></h2>
+            <h2 id="cv-bf-step1"><span className="cv-bf-step">1</span> Chọn CV để so sánh <small>Đã chọn {selected.length}/{BEST_FIT_MAX_CVS}</small></h2>
             <ul className="cv-bf-pick">
               {cvs.map((cv) => {
                 const checked = selected.includes(cv.id);
@@ -134,7 +147,8 @@ export function CvBestFit() {
                 return (
                   <li key={cv.id}>
                     <label className={`cv-bf-option${checked ? " is-checked" : ""}${disabled ? " is-disabled" : ""}`}>
-                      <input type="checkbox" checked={checked} disabled={disabled || running} onChange={() => setSelected((s) => toggleCvSelection(s, cv.id))} />
+                      <input type="checkbox" className="sr-only" checked={checked} disabled={disabled || running} onChange={() => setSelected((s) => toggleCvSelection(s, cv.id))} />
+                      <span className="cv-bf-check" aria-hidden>{checked ? <CheckCircle2 size={20} /> : null}</span>
                       <span className="cv-bf-option-text">
                         <strong>{cv.title}</strong>
                         <span>{cv.targetRole || "Chưa đặt vị trí"} · {cv.fileName || "CV soạn trên ProInterview"}</span>
@@ -145,7 +159,7 @@ export function CvBestFit() {
               })}
             </ul>
 
-            <h2>2. Dán mô tả công việc (JD)</h2>
+            <h2><span className="cv-bf-step">2</span> Dán mô tả công việc (JD)</h2>
             <label className="sr-only" htmlFor="cv-bf-jd">Mô tả công việc</label>
             <textarea
               id="cv-bf-jd"
@@ -226,6 +240,7 @@ export function CvBestFit() {
           )}
         </>
       )}
+    </div>
     </div>
   );
 }

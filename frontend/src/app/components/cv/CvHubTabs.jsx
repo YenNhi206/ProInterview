@@ -1,12 +1,13 @@
 import { Link } from "react-router";
-import { FileText, History } from "lucide-react";
+import { FileText, History, Scale } from "lucide-react";
 
 /**
- * "CV của tôi": Kho CV (/cvs) và Lịch sử phân tích (/cv-analysis/history) là hai tab của cùng một chỗ;
+ * "CV của tôi": Kho CV (/cvs), So sánh CV (/cv-analysis/best-fit) và Lịch sử phân tích (/cv-analysis/history) là các tab của cùng một chỗ;
  * menu tài khoản chỉ còn một mục dẫn vào Kho CV.
  */
 const TABS = [
   { id: "vault", to: "/cvs", label: "Kho CV", icon: FileText },
+  { id: "compare", to: "/cv-analysis/best-fit", label: "So sánh CV", icon: Scale },
   { id: "history", to: "/cv-analysis/history", label: "Lịch sử phân tích", icon: History },
 ];
 
