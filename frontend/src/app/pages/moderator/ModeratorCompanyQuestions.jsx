@@ -5,6 +5,7 @@ import { tryApi, toastApiError, toastApiSuccess } from "../../utils/shared/apiTo
 import { useRoleCategories } from "../../hooks/useRoleCategories.js";
 import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 import { ACTION_BTN } from "../../utils/shared/actionButtons.js";
+import { WorkspaceModal } from "../../components/layout/WorkspaceModal.jsx";
 
 /**
  * CO-16: Platform Moderator duyệt tầng hai câu hỏi doanh nghiệp (`pending_platform_review` → `approved` | `rejected`).
@@ -357,7 +358,8 @@ export function ModeratorCompanyQuestions() {
       )}
 
       {rejectTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
+        <WorkspaceModal>
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
           <div className="max-h-[90vh] overflow-y-auto w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl">
             <h2 className="mb-1 text-lg font-black text-slate-900">
               Từ chối {rejectTarget.ids.length > 1 ? `${rejectTarget.ids.length} câu hỏi` : "câu hỏi"}
@@ -398,6 +400,7 @@ export function ModeratorCompanyQuestions() {
             </form>
           </div>
         </div>
+        </WorkspaceModal>
       )}
     </div>
   );

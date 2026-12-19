@@ -33,21 +33,27 @@ const LAYOUT_CLASS = /^(?:[a-z]+:)*(?:m[trblxy]?-|-m[trblxy]?-|w-|min-w-|max-w-|
  * `onChange({ target: { value } })`, nhưng vẽ bằng AppSelect nên danh sách mở ra theo giao diện
  * sáng / tối của trang thay vì giao diện mặc định của trình duyệt.
  */
-export function FormSelect({ value, onChange, children, className = "", id, disabled, "aria-label": ariaLabel, theme, size = "md" }) {
+export function FormSelect({ value, onChange, children, className = "", id, disabled, "aria-label": ariaLabel, theme, size }) {
   const options = collectOptions(children);
-  const layout = className.split(/\s+/).filter((c) => LAYOUT_CLASS.test(c)).join(" ");
+  const classes = className.split(/\s+/);
+  const layout = classes.filter((c) => LAYOUT_CLASS.test(c));
+  // <select> gốc không có w-* thì rộng theo nội dung; nút AppSelect mặc định w-full nên phải trả lại
+  // w-auto, nếu không các ô lọc nằm cạnh nhau bị đẩy xuống mỗi ô một dòng.
+  if (!layout.some((c) => /^(?:[a-z]+:)*w-/.test(c))) layout.unshift("w-auto");
+  // Ô chữ nhỏ (bộ lọc, ô trong bảng) giữ cỡ nhỏ.
+  const resolvedSize = size ?? (classes.includes("text-xs") ? "compact" : "md");
   const emit = (next) => onChange?.({ target: { value: next }, currentTarget: { value: next } });
   return (
     <AppSelect
       id={id}
       theme={theme}
-      size={size}
+      size={resolvedSize}
       value={value === null || value === undefined ? "" : String(value)}
       onValueChange={emit}
       options={options}
       disabled={disabled}
       aria-label={ariaLabel}
-      triggerClassName={cn("w-full rounded-xl", layout)}
+      triggerClassName={cn("rounded-xl", layout)}
     />
   );
 }

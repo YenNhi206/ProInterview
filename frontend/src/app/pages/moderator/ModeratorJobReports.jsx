@@ -5,6 +5,8 @@ import { tryApi } from "../../utils/shared/apiToast.js";
 import { hideReasonError, isSafeEvidenceUrl, jobReportReasonLabel, JOB_VISIBILITY_LABEL } from "../../utils/moderator/jobReports.js";
 import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 import { ACTION_BTN } from "../../utils/shared/actionButtons.js";
+import { WorkspaceModal } from "../../components/layout/WorkspaceModal.jsx";
+import { FormSelect } from "../../components/ui/FormSelect.jsx";
 
 /**
  * JB-17: Platform Moderator xử lý báo cáo tin tuyển dụng, tách khỏi hàng đợi phỏng vấn `/moderator/queue`.
@@ -331,7 +333,7 @@ function JobsTab({ reloadKey, onHide, onChanged }) {
         }}
         className="flex flex-wrap items-center gap-2"
       >
-        <select
+        <FormSelect
           value={status}
           onChange={(e) => {
             setStatus(e.target.value);
@@ -342,7 +344,7 @@ function JobsTab({ reloadKey, onHide, onChanged }) {
         >
           <option value="published">Đang hiển thị</option>
           <option value="hidden">Đã ẩn</option>
-        </select>
+        </FormSelect>
         <label className="inline-flex items-center gap-1.5 text-xs text-slate-600">
           <input
             type="checkbox"
@@ -468,7 +470,8 @@ function HideJobDialog({ target, onClose, onDone }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
+    <WorkspaceModal>
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
       <div className="max-h-[90vh] overflow-y-auto w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl">
         <h2 className="mb-1 text-lg font-black text-slate-900">Ẩn tin tuyển dụng</h2>
         <p className="mb-4 text-xs text-slate-500">
@@ -509,6 +512,7 @@ function HideJobDialog({ target, onClose, onDone }) {
         </form>
       </div>
     </div>
+    </WorkspaceModal>
   );
 }
 

@@ -21,6 +21,7 @@ import { toastApiError, toastApiSuccess } from "../../utils/shared/apiToast.js";
 import { flagLabel, groupReviewFlags, reviewBadgeText, reviewStatusText } from "../../utils/moderator/rubricReview.js";
 import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 import { ACTION_BTN } from "../../utils/shared/actionButtons.js";
+import { WorkspaceModal } from "../../components/layout/WorkspaceModal.jsx";
 
 const STATUS_TABS = [
   { id: "pending_review", label: "Chờ duyệt", dot: "bg-amber-500" },
@@ -297,7 +298,8 @@ export function ModeratorRubrics() {
 
       {/* Modal xem chi tiết rubric (CO-15) */}
       {showDetailModal && selectedRubric && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+        <WorkspaceModal>
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
           <div className="w-full max-w-2xl max-h-[85vh] flex flex-col rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl">
             <div className="border-b border-slate-100 pb-4 mb-4">
               <div className="flex items-center justify-between">
@@ -393,11 +395,13 @@ export function ModeratorRubrics() {
             </div>
           </div>
         </div>
+        </WorkspaceModal>
       )}
 
       {/* Modal nhập lý do từ chối */}
       {showRejectModal && selectedRubric && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+        <WorkspaceModal>
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
           <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl">
             <h2 className="text-lg font-black text-slate-900 mb-1">Từ chối Rubric</h2>
             <p className="text-xs text-slate-500 mb-4">
@@ -438,6 +442,7 @@ export function ModeratorRubrics() {
             </form>
           </div>
         </div>
+        </WorkspaceModal>
       )}
     </div>
   );

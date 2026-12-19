@@ -47,6 +47,7 @@ import {
   statusBadge,
   targetLabel,
 } from "../../utils/moderator/aiImprovements.js";
+import { WorkspaceModal } from "../../components/layout/WorkspaceModal.jsx";
 
 /**
  * AI-06: Platform Moderator xem, duyệt, từ chối, rollback đề xuất cải tiến AI ("Learning from Reviews").
@@ -408,7 +409,8 @@ function ProposalDialog({ id, competencyNames, onClose, onChanged }) {
   const hasFooter = p && (pending || p.status === "proposed" || actions.rebase || actions.reject || actions.rollback || actions.approve);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4" onClick={() => !busy && onClose()}>
+    <WorkspaceModal>
+    <div className="fixed inset-0 z-[200] flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4" onClick={() => !busy && onClose()}>
       <div
         role="dialog"
         aria-modal="true"
@@ -617,6 +619,7 @@ function ProposalDialog({ id, competencyNames, onClose, onChanged }) {
         ) : null}
       </div>
     </div>
+    </WorkspaceModal>
   );
 }
 

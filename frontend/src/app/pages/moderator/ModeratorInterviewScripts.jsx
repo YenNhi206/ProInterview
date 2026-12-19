@@ -27,6 +27,7 @@ import {
   updateSlot,
   updateStage,
 } from "../../utils/moderator/interviewScripts.js";
+import { FormSelect } from "../../components/ui/FormSelect.jsx";
 
 const card = "rounded-2xl border border-slate-200 bg-white shadow-sm";
 const btn = "inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition-colors disabled:opacity-50";
@@ -153,12 +154,12 @@ function DifficultyRuleEditor({ stage, onChange }) {
     slots.map((slot, j) => (
       <div key={`${kind}-${j}`} className="flex items-center gap-1.5">
         <span className={`w-12 shrink-0 text-[10px] font-bold ${kind === "free" ? "text-slate-500" : "text-violet-600"}`}>{kind === "free" ? `Free ${j + 1}` : `Pro +${j + 1}`}</span>
-        <select className={smallInput} value={slot.difficulty} onChange={(e) => onChange(updateSlot([stage], 0, band, kind, j, { difficulty: e.target.value })[0])} aria-label="Độ khó">
+        <FormSelect className={smallInput} value={slot.difficulty} onChange={(e) => onChange(updateSlot([stage], 0, band, kind, j, { difficulty: e.target.value })[0])} aria-label="Độ khó">
           {Object.entries(QUESTION_DIFFICULTY).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-        </select>
-        <select className={smallInput} value={slot.questionType ?? ""} onChange={(e) => onChange(updateSlot([stage], 0, band, kind, j, { questionType: e.target.value || null })[0])} aria-label="Loại câu">
+        </FormSelect>
+        <FormSelect className={smallInput} value={slot.questionType ?? ""} onChange={(e) => onChange(updateSlot([stage], 0, band, kind, j, { questionType: e.target.value || null })[0])} aria-label="Loại câu">
           {typeOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>
+        </FormSelect>
       </div>
     ));
   return (
@@ -207,9 +208,9 @@ function StagesEditor({ stages, onChange }) {
             </label>
             <label className={`${labelClass} sm:col-span-2`}>
               Lời dẫn trước phần
-              <select className={`${smallInput} mt-1`} value={s.transitionLineKey ?? ""} onChange={(e) => setStage(i, { ...s, transitionLineKey: e.target.value })}>
+              <FormSelect className={`${smallInput} mt-1`} value={s.transitionLineKey ?? ""} onChange={(e) => setStage(i, { ...s, transitionLineKey: e.target.value })}>
                 {TRANSITION_LINES.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-              </select>
+              </FormSelect>
             </label>
           </div>
           <label className="mt-2 inline-flex items-center gap-2 text-xs font-semibold text-slate-600">
@@ -419,10 +420,10 @@ function CreateScriptForm({ roleCategories, scripts, onCancel, onCreated }) {
       <div className="grid gap-3 sm:grid-cols-2">
         <label className={labelClass}>
           Vai trò
-          <select className={`${inputClass} mt-1`} value={roleCategory} onChange={(e) => setRoleCategory(e.target.value)}>
+          <FormSelect className={`${inputClass} mt-1`} value={roleCategory} onChange={(e) => setRoleCategory(e.target.value)}>
             <option value="">Chọn vai trò…</option>
             {roleCategories.map((r) => <option key={r.key} value={r.key}>{r.nameVi}</option>)}
-          </select>
+          </FormSelect>
         </label>
         <label className={labelClass}>
           Tên kịch bản

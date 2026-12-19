@@ -16,6 +16,7 @@ import {
 } from "../../utils/moderator/aiControl.js";
 import { ModeratorPageHeader } from "./ModeratorPageHeader.jsx";
 import { card, btnGhost, sectionTitle } from "./questionBank/shared.jsx";
+import { FormSelect } from "../../components/ui/FormSelect.jsx";
 
 /**
  * Đề xuất bd (REQ PM-06, PM-04): một chỗ trả lời "AI trên hệ thống có phát triển dưới sự kiểm soát của con người không".
@@ -165,7 +166,7 @@ function PromptHistory({ prompts }) {
         </div>
         <label className="text-xs font-bold text-slate-600">
           Prompt
-          <select
+          <FormSelect
             className="ml-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800"
             value={current.key}
             onChange={(e) => setKey(e.target.value)}
@@ -176,7 +177,7 @@ function PromptHistory({ prompts }) {
                 {p.outsideReviewCount ? ` (${p.outsideReviewCount} ngoài luồng)` : ""}
               </option>
             ))}
-          </select>
+          </FormSelect>
         </label>
       </div>
 
