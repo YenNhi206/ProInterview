@@ -367,3 +367,62 @@
 .lp-page .mr-list-item .mr-status { font-size: 13px; padding: 4px 10px; }
 .lp-page .mr-list-item .mr-row-position { font-size: 14px; }
 .lp-page .mr-list-item .mr-list-link { font-size: 14px; }
+
+/* ── Trang soạn lộ trình: mỗi phần là một thẻ riêng, đầu trang khối tím, nhãn bước lime ── */
+.lp-editor.lp-editor .mr-detail-layout {
+  padding: 0; border: 0; background: transparent; box-shadow: none; gap: 24px;
+}
+.lp-editor.lp-editor :is(.mr-detail-main, .mr-detail-sidebar) {
+  gap: 0; padding: 4px 28px; border: 1px solid #2c2652; border-radius: 22px; background: #15112e;
+}
+:root[data-workspace-theme="light"] .lp-editor.lp-editor :is(.mr-detail-main, .mr-detail-sidebar) {
+  border-color: #e4def5; background: #ffffff; box-shadow: 0 1px 2px rgba(30, 27, 46, 0.04);
+}
+.lp-editor.lp-editor .mr-detail-sidebar { align-self: start; }
+/* Trong mỗi cột: các phần nối nhau bằng đường kẻ mảnh, không khung riêng. */
+.lp-editor.lp-editor .mr-panel,
+:root[data-workspace-theme="light"] .lp-editor.lp-editor .mr-panel {
+  border: 0 !important; border-radius: 0; background: transparent; box-shadow: none; padding: 26px 0 !important;
+}
+.lp-editor.lp-editor :is(.mr-detail-main, .mr-detail-sidebar) > .mr-panel + .mr-panel { border-top: 1px solid #2c2652 !important; }
+:root[data-workspace-theme="light"] .lp-editor.lp-editor :is(.mr-detail-main, .mr-detail-sidebar) > .mr-panel + .mr-panel { border-top-color: #ece7f8 !important; }
+
+/* Đầu trang: thẻ thường, tiêu đề lớn; nhãn trạng thái lime nhỏ là điểm nhấn duy nhất. */
+
+.lp-editor.lp-editor .mr-detail-overview > h2 { font-size: 26px !important; font-weight: 900 !important; letter-spacing: -0.01em; }
+.lp-editor.lp-editor .mr-detail-overview .mr-status {
+  background: #93f72b !important; border-color: #93f72b !important; color: #142000 !important; font-weight: 800;
+}
+.lp-editor.lp-editor .mr-detail-overview .mr-status .mr-status-dot { background: #142000 !important; }
+
+/* Nhãn bước: chữ tím nhỏ, gọn; không tô viên màu. */
+.lp-editor .lp-block-heading .mr-eyebrow { display: inline-flex; align-items: center; gap: 5px; margin-bottom: 4px; color: #b794ff; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; }
+:root[data-workspace-theme="light"] .lp-editor .lp-block-heading .mr-eyebrow { color: #6d28d9; }
+.lp-editor .lp-block-heading h2 { font-size: 19px !important; font-weight: 800 !important; }
+.lp-editor .lp-counter {
+  border-radius: 9999px; border: 1px solid #3a3366; padding: 5px 12px; font-weight: 700; color: #e7e3f5;
+}
+:root[data-workspace-theme="light"] .lp-editor .lp-counter { border-color: #d6cdee; color: #1e1b2e; }
+
+/* Giá trọn gói: số to, dễ thấy. */
+.lp-editor .lp-price-input input { font-size: 18px !important; font-weight: 800; }
+.lp-editor .lp-shares strong { color: #93f72b; font-weight: 800; }
+:root[data-workspace-theme="light"] .lp-editor .lp-shares strong { color: #5b21b6; }
+
+/* Mỗi buổi là một thẻ con, số buổi trong ô tím đặc. */
+.lp-editor .lp-session { grid-template-columns: 40px minmax(0, 1fr); }
+.lp-editor .lp-session-index {
+  width: 36px; height: 36px; border: 1.5px solid #8037f4; background: transparent; color: #c4a8ff; font-size: 15px; font-weight: 800;
+}
+:root[data-workspace-theme="light"] .lp-editor .lp-session-index { border-color: #8037f4; background: #ffffff; color: #6d28d9; }
+
+/* Thêm buổi: nút viền đứt nổi rõ. */
+.lp-editor .lp-add-session { padding: 14px; font-size: 15px; font-weight: 700; }
+:root[data-workspace-theme="light"] .lp-editor .lp-add-session {
+  border-color: #8037f4; background: transparent; color: #6d28d9;
+}
+:root[data-workspace-theme="light"] .lp-editor .lp-add-session:hover:not(:disabled) { background: #f5f0ff; }
+
+/* Lỗi: đỏ rõ ràng, không lẫn với thông báo thường. */
+.lp-editor .mr-error { background: #3b1420; border: 1px solid #f87171; color: #fecaca; font-size: 14px; font-weight: 600; }
+:root[data-workspace-theme="light"] .lp-editor .mr-error { background: #ffffff; border: 1.5px solid #dc2626; color: #b91c1c; }
