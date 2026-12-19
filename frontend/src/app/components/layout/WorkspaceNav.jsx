@@ -16,6 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
 import { SelectThemeContext } from "../ui/AppSelect";
+import { WORKSPACE_MODAL_ROOT_ID } from "./WorkspaceModal.jsx";
 import "../../../styles/mentor-workspace.css";
 import "../../../styles/mentor-workspace-light.css";
 
@@ -395,6 +396,8 @@ export function WorkspaceShell({ nav, children, themeable = false, onNotificatio
           <SelectThemeContext.Provider value={light ? "light" : "dark"}>
             {nav}
 
+            {/* Chỗ đặt hộp thoại của trang (WorkspaceModal): ngoài <main> để nổi trên thanh bên và thanh trên. */}
+            <div id={WORKSPACE_MODAL_ROOT_ID} />
             <main className="mentor-workspace-main relative z-[1] min-h-0 flex-1">
               <WorkspaceTopBar
                 onToggleSidebar={toggleSidebar}

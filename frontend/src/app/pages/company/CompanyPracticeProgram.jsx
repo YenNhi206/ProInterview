@@ -7,6 +7,7 @@ import { programFormError } from "../../utils/practice/practiceView.js";
 import { PageBreadcrumb } from "../../components/shared/PageBreadcrumb.jsx";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
 import MoneyInput from "../../components/shared/MoneyInput.jsx";
+import { FormSelect } from "../../components/ui/FormSelect.jsx";
 
 const card = "rounded-2xl border border-slate-800 bg-[#120c22]/60 p-5 backdrop-blur-xl";
 const inputCls = "w-full rounded-lg border border-slate-800 bg-[#120c22] px-3 py-2 text-sm text-white focus:border-violet-500 focus:outline-none";
@@ -121,10 +122,10 @@ export function CompanyPracticeProgram() {
           <div className="flex flex-wrap gap-2">
             {otherJobs.length > 0 && (
               <div className="flex items-center gap-2">
-                <select value={copyFrom} onChange={(e) => setCopyFrom(e.target.value)} className={`${inputCls} w-56 py-1.5 text-xs`} aria-label="Chép quy trình từ tin khác">
+                <FormSelect value={copyFrom} onChange={(e) => setCopyFrom(e.target.value)} className={`${inputCls} w-56 py-1.5 text-xs`} aria-label="Chép quy trình từ tin khác">
                   <option value="">Chép quy trình từ tin khác…</option>
                   {otherJobs.map((j) => <option key={j.id} value={j.id}>{j.title}</option>)}
-                </select>
+                </FormSelect>
                 <button type="button" className={btn} disabled={!copyFrom || state.saving} onClick={copy}><Copy className="size-3" />Chép</button>
               </div>
             )}
@@ -158,10 +159,10 @@ export function CompanyPracticeProgram() {
                 <input type="number" min={15} max={240} step={5} value={r.durationMinutes} onChange={(e) => setRound(i, { durationMinutes: e.target.value })} className={inputCls} aria-label="Thời lượng (phút)" />
               </div>
               <textarea rows={2} maxLength={2000} value={r.description} onChange={(e) => setRound(i, { description: e.target.value })} placeholder="Nội dung vòng, ứng viên cần chuẩn bị gì" className={`${inputCls} mt-2`} />
-              <select value={r.rubricId} onChange={(e) => setRound(i, { rubricId: e.target.value })} className={`${inputCls} mt-2`} aria-label="Rubric chấm vòng">
+              <FormSelect value={r.rubricId} onChange={(e) => setRound(i, { rubricId: e.target.value })} className={`${inputCls} mt-2`} aria-label="Rubric chấm vòng">
                 <option value="">Không chấm theo rubric</option>
                 {rubrics.map((x) => <option key={String(x._id)} value={String(x._id)}>{x.title} (v{x.version})</option>)}
-              </select>
+              </FormSelect>
             </li>
           ))}
         </ol>

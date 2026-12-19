@@ -34,6 +34,8 @@ import {
 import { PageBreadcrumb } from "../../components/shared/PageBreadcrumb.jsx";
 import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
 import { ACTION_BTN, ACTION_BTN_DARK } from "../../utils/shared/actionButtons.js";
+import { WorkspaceModal } from "../../components/layout/WorkspaceModal.jsx";
+import { FormSelect } from "../../components/ui/FormSelect.jsx";
 
 const PAGE_SIZE = 20;
 const STATUS_STYLE = {
@@ -122,7 +124,7 @@ export function CompanyApplications() {
           })}
         </div>
         <div className="flex items-center gap-2">
-          <select
+          <FormSelect
             value={jobPostId}
             onChange={(e) => { setJobPostId(e.target.value); setPage(1); }}
             aria-label="Lọc theo tin tuyển dụng"
@@ -130,7 +132,7 @@ export function CompanyApplications() {
           >
             <option value="">Tất cả tin tuyển dụng</option>
             {jobs.map((j) => <option key={j.id} value={j.id}>{j.title}</option>)}
-          </select>
+          </FormSelect>
           <button onClick={fetchApps} title="Làm mới" aria-label="Làm mới" className="rounded-xl border border-slate-800 bg-[#0b0716] p-2 text-slate-400 transition hover:text-white">
             <RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} />
           </button>
@@ -452,7 +454,8 @@ function AnswersSection({ answers }) {
 function RejectDialog({ name, busy, onCancel, onConfirm }) {
   const [note, setNote] = useState("");
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-labelledby="reject-title">
+    <WorkspaceModal>
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-labelledby="reject-title">
       <div className="max-h-[90vh] overflow-y-auto w-full max-w-md rounded-2xl border border-slate-800 bg-[#120c22] p-5">
         <div className="flex items-start justify-between gap-3">
           <h2 id="reject-title" className="text-base font-bold text-white">Từ chối đơn của {name || "ứng viên"}?</h2>
@@ -475,6 +478,7 @@ function RejectDialog({ name, busy, onCancel, onConfirm }) {
         </div>
       </div>
     </div>
+    </WorkspaceModal>
   );
 }
 
