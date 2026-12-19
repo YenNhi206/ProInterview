@@ -16,8 +16,8 @@ const inputClass = "w-full rounded-xl border border-slate-200 bg-white px-3 py-2
 const chip = "inline-flex whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-bold";
 
 const CV_ACTIONS = [
-  { id: "confirm_ai_error", label: "Xác nhận AI sai" },
-  { id: "dismiss", label: "Bác bỏ (kết quả đúng)" },
+  { id: "confirm_ai_error", label: "Xác nhận AI sai", hint: "Ứng viên nhận nhận xét của bạn; lỗi được tính vào tỉ lệ sai của phân tích CV trên trang Kiểm soát AI." },
+  { id: "dismiss", label: "Bác bỏ (kết quả đúng)", hint: "Kết quả phân tích giữ nguyên; ứng viên được báo đã xem xét." },
 ];
 const MODE = { jd: "So CV với JD", field: "Theo lĩnh vực" };
 
@@ -57,6 +57,15 @@ export function CvReportDetail({ data, onResolved }) {
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
       <div className="space-y-4">
+        {report ? (
+          <section className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-5">
+            <p className={label}>Ứng viên báo</p>
+            <p className="mt-2 text-base font-bold text-slate-900">{REASON_CODE[report.reasonCode] ?? report.reasonCode}</p>
+            {report.description ? <p className="mt-1 whitespace-pre-line text-sm text-slate-700">“{report.description}”</p> : null}
+            <p className="mt-2 text-xs text-slate-500">{report.reportedBy?.name || "Ứng viên"}</p>
+          </section>
+        ) : null}
+
         <section className={card}>
           <p className={label}>Kết quả AI lúc bị báo</p>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-700">
@@ -94,15 +103,6 @@ export function CvReportDetail({ data, onResolved }) {
           </div>
         </section>
 
-        {report ? (
-          <section className={card}>
-            <p className={label}>Báo cáo của ứng viên</p>
-            <p className="mt-2 text-sm text-slate-800">
-              <b>{REASON_CODE[report.reasonCode] ?? report.reasonCode}</b> — {report.reportedBy?.name || "Ứng viên"}
-            </p>
-            {report.description ? <p className="mt-1 whitespace-pre-line text-sm text-slate-600">{report.description}</p> : null}
-          </section>
-        ) : null}
       </div>
 
       {closed ? (
@@ -115,8 +115,8 @@ export function CvReportDetail({ data, onResolved }) {
           <p className="mt-1 text-xs text-slate-500">{formatDateTime(item.resolution?.at)}</p>
         </div>
       ) : (
-        <div className={`${card} space-y-4`}>
-          <p className={label}>Xử lý</p>
+        <div className={`${card} space-y-4 self-start lg:sticky lg:top-4`}>
+          <p className={label}>Bạn quyết định</p>
           <div className="grid grid-cols-2 gap-2">
             {CV_ACTIONS.map((a) => (
               <button
@@ -129,9 +129,7 @@ export function CvReportDetail({ data, onResolved }) {
               </button>
             ))}
           </div>
-          <p className="text-xs text-slate-600">
-            Xác nhận AI sai được tính vào tỉ lệ lỗi của phân tích CV trên trang Kiểm soát AI, theo phiên bản prompt ở trên.
-          </p>
+          <p className="text-xs text-slate-500">{CV_ACTIONS.find((a) => a.id === action)?.hint}</p>
           <label className="block text-xs font-bold text-slate-600">
             {needsNote ? "AI sai ở đâu (bắt buộc, gửi kèm thông báo cho ứng viên)" : "Ghi chú cho ứng viên (không bắt buộc)"}
             <textarea className={`${inputClass} mt-1`} rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
