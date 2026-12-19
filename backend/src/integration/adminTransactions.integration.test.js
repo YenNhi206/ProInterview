@@ -3,6 +3,8 @@
  * - Tiền vào lấy từ Payment, tiền ra từ PayoutRequest; booking không có Payment (buổi 0đ, buổi lộ trình) không thành giao dịch.
  * - Việc còn treo (chờ chuyển khoản, rút tiền chờ duyệt) luôn hiện dù lọc thời gian.
  * - Thẻ tổng không đổi theo bộ lọc loại / trạng thái; tìm theo email và mã thanh toán.
+ * - Chuyển khoản quá hạn không còn là "chờ chuyển khoản"; khoảng thời gian xét theo ngày nhận / hoàn tiền.
+ * - "Đã nhận" là tổng tiền về (kể cả khoản sau này hoàn), "thực thu" = đã nhận − đã hoàn trong cùng khoảng.
  */
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -47,6 +49,11 @@ before(async () => {
   await pay({ type: "booking", amount: 300000, status: "cancelled", providerRef: "PI333", createdAt: ago(2) });
   await pay({ type: "learning_path", amount: 1500000, status: "success", providerRef: "PI444", paidAt: ago(90), createdAt: ago(90) });
 
+  await pay({ type: "course", amount: 70000, status: "pending", providerRef: "PI555", createdAt: ago(40), paymentExpiresAt: ago(39) });
+  await pay({ type: "booking", amount: 800000, status: "success", providerRef: "PI666", createdAt: ago(40), paidAt: ago(2) });
+  await pay({ type: "booking", amount: 600000, status: "refunded", refundAmount: 600000, providerRef: "PI777", createdAt: ago(80), paidAt: ago(80), refundedAt: ago(3) });
+  await pay({ type: "course", amount: 500000, status: "partial_refund", refundAmount: 200000, providerRef: "PI888", createdAt: ago(5), paidAt: ago(5), refundedAt: ago(4) });
+
   const payout = (o) =>
     PayoutRequest.collection.insertOne({
       mentorId: mentor._id,
@@ -76,9 +83,9 @@ describe("GET /api/admin/transactions", () => {
   it("tiền vào từ Payment, tiền ra từ PayoutRequest; booking không có Payment không tính", async () => {
     const res = await list("stage=all");
     assert.equal(res.status, 200);
-    assert.equal(res.body.total, 6);
+    assert.equal(res.body.total, 10);
     const kinds = res.body.transactions.map((t) => t.kind).sort();
-    assert.deepEqual(kinds, ["booking", "course", "learning_path", "payout", "payout", "subscription"]);
+    assert.deepEqual(kinds, ["booking", "booking", "booking", "course", "course", "course", "learning_path", "payout", "payout", "subscription"]);
     const sub = res.body.transactions.find((t) => t.kind === "subscription");
     assert.equal(sub.description, "Gói Pro");
     assert.equal(sub.direction, "in");
@@ -86,17 +93,30 @@ describe("GET /api/admin/transactions", () => {
     const out = res.body.transactions.find((t) => t.kind === "payout" && t.status === "paid");
     assert.equal(out.direction, "out");
     assert.equal(out.party.name, "Cố Vấn Rút");
-    assert.equal(res.body.summary.received.amount, 99000 + 1500000);
+    assert.equal(res.body.summary.received.amount, 99000 + 1500000 + 800000 + 600000 + 500000, "tổng tiền về, kể cả khoản đã hoàn");
+    assert.equal(res.body.summary.refunds.amount, 600000 + 200000);
+    assert.equal(res.body.summary.received.net, 3499000 - 800000);
     assert.equal(res.body.summary.paidOut.amount, 250000);
   });
 
   it("lọc 30 ngày vẫn giữ việc còn treo cũ hơn 30 ngày", async () => {
     const res = await list(`stage=open&from=${from(30)}`);
     const ids = res.body.transactions.map((t) => `${t.kind}:${t.status}`).sort();
-    assert.deepEqual(ids, ["course:pending", "payout:paid", "payout:pending", "subscription:success"]);
-    assert.equal(res.body.summary.awaitingTransfer.count, 1);
+    assert.deepEqual(ids, ["booking:refunded", "booking:success", "course:partial_refund", "course:pending", "payout:paid", "payout:pending", "subscription:success"]);
+    assert.equal(res.body.summary.awaitingTransfer.count, 1, "chuyển khoản quá hạn không tính là đang chờ");
     assert.equal(res.body.summary.payoutWaiting.amount, 400000);
-    assert.equal(res.body.summary.received.amount, 99000, "lộ trình trả 90 ngày trước nằm ngoài khoảng");
+    assert.equal(res.body.summary.received.amount, 99000 + 800000 + 500000, "theo ngày nhận tiền; khoản trả 80, 90 ngày trước nằm ngoài khoảng");
+    assert.equal(res.body.summary.refunds.amount, 600000 + 200000, "hoàn 3 ngày trước dù khoản trả từ 80 ngày trước");
+    assert.equal(res.body.summary.received.net, 1399000 - 800000, "thực thu = tiền về − tiền hoàn ra trong khoảng");
+  });
+
+  it("chuyển khoản quá hạn thuộc nhóm đã đóng", async () => {
+    const closed = await list("stage=closed");
+    const late = closed.body.transactions.find((t) => t.paymentRef === "PI555");
+    assert.ok(late);
+    assert.equal(late.stage, "closed");
+    const waiting = await list("stage=waiting&kind=course");
+    assert.deepEqual(waiting.body.transactions.map((t) => t.paymentRef), ["PI222"]);
   });
 
   it("mặc định bỏ giao dịch đã hủy; lọc theo loại không làm đổi thẻ tổng", async () => {
@@ -104,12 +124,12 @@ describe("GET /api/admin/transactions", () => {
     assert.ok(!open.body.transactions.some((t) => t.status === "cancelled"));
     const onlyPayout = await list("kind=payout&stage=all");
     assert.equal(onlyPayout.body.total, 2);
-    assert.equal(onlyPayout.body.summary.received.amount, 99000 + 1500000);
+    assert.equal(onlyPayout.body.summary.received.amount, 3499000);
   });
 
   it("tìm theo email người trả và theo mã thanh toán", async () => {
     const byEmail = await list(`stage=all&q=${encodeURIComponent(buyer.email)}`);
-    assert.equal(byEmail.body.total, 4);
+    assert.equal(byEmail.body.total, 8);
     assert.ok(byEmail.body.transactions.every((t) => t.direction === "in"));
     const byRef = await list("stage=all&q=PI222");
     assert.equal(byRef.body.total, 1);

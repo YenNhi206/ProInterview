@@ -341,3 +341,44 @@ it("lịch sử thanh toán trả mã PI của đơn (giỏ hàng và khóa lẻ
   assert.equal(row.providerRef, enrolled.orderNum);
   assert.equal(row.cartOrderId, null);
 });
+
+it("A-04: trang admin Khóa học gộp đơn giỏ hàng thành một dòng, phân biệt SePay / admin, bỏ ghi danh mẫu", async () => {
+  const admin = await models.User.create({ name: "Course admin", email: `course-admin-${Math.random()}@test.local`, role: "admin" });
+  const list = (status) => request(admin, `/api/admin/payments/course-transfers?status=${status}`);
+  const before = (await list("paid")).stats.paid;
+
+  const bySepay = await fixture([100000, 200000]);
+  const sepayOrder = await checkout(bySepay);
+  const byAdmin = await fixture([150000]);
+  const adminOrder = await checkout(byAdmin);
+  const demo = await fixture([500000]);
+  await models.Enrollment.create({ userId: demo.customer._id, courseId: demo.courses[0]._id, pricePaid: 500000, paymentMethod: "transfer",
+    paymentStatus: "paid", paidAt: new Date(), paymentRef: "ui-mentor-courses-demo-abc123" });
+
+  const pending = await list("pending");
+  const sepayRow = pending.payments.find((r) => r.id === sepayOrder.id);
+  assert.equal(sepayRow.kind, "cart");
+  assert.equal(sepayRow.items.length, 2);
+  assert.equal(sepayRow.amount, sepayOrder.totalAmount);
+  assert.equal(pending.payments.filter((r) => r.orderRef === sepayOrder.orderRef).length, 1, "một đơn chỉ một dòng");
+
+  await webhook(sepayOrder, sepayOrder.totalAmount, `a04-${sepayOrder.id}`);
+  assert.equal((await request(admin, `/api/admin/cart-orders/${adminOrder.id}/confirm-transfer`, "POST",
+    { force: true, forceNote: "Đối chiếu sao kê MB", amount: adminOrder.totalAmount })).status, 200);
+
+  const paid = await list("paid");
+  assert.equal(paid.payments.find((r) => r.id === sepayOrder.id).confirmedVia, "sepay");
+  const adminRow = paid.payments.find((r) => r.id === adminOrder.id);
+  assert.equal(adminRow.confirmedVia, "admin");
+  assert.equal(adminRow.note, "Đối chiếu sao kê MB");
+  assert.ok(!paid.payments.some((r) => r.orderRef.startsWith("ui-mentor-courses-demo")), "bỏ ghi danh mẫu");
+  assert.equal(paid.stats.paid.count, before.count + 2, "đơn giỏ hàng đếm là một lần trả");
+  assert.equal(paid.stats.paid.amount, before.amount + sepayOrder.totalAmount + adminOrder.totalAmount);
+});
+
+it("A-04: confirmedVia của học phí khóa: ghi chú webhook → sepay, ghi chú admin → admin, không ghi gì → rỗng", async () => {
+  const { confirmedViaOf } = await import("../services/adminCoursePaymentsService.js");
+  assert.equal(confirmedViaOf({ note: "SePay webhook #60025866 amount=10000", force: true }), "sepay");
+  assert.equal(confirmedViaOf({ note: "SePay CK PI831293", force: true }), "admin");
+  assert.equal(confirmedViaOf({ note: "" }), "");
+});

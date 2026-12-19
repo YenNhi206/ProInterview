@@ -1,6 +1,5 @@
 import React from "react";
 import {
-  adminPageKicker,
   adminPageSubtitle,
   adminPageTitle,
 } from "../../components/admin/AdminPageShell.jsx";
@@ -10,7 +9,6 @@ export function AdminPanel({ title, description, bullets = [], children }) {
   return (
     <div className="space-y-6">
       <div className="glass-card border-slate-200/90 px-6 py-5">
-        <p className={`mb-1 ${adminPageKicker}`}>Admin Workspace</p>
         <h1 className={adminPageTitle}>{title}</h1>
         {description && <p className={`mt-2 max-w-3xl ${adminPageSubtitle}`}>{description}</p>}
       </div>

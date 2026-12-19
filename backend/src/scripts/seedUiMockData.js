@@ -136,15 +136,17 @@ async function seedPayouts({ mentor, adminId }) {
       updatedAt: row.reviewedAt || row.requestedAt,
     })),
   );
+  // Ví phải khớp yêu cầu chưa xong (pending/approved), nếu không admin không duyệt hay ghi đã chi được (payoutService).
+  return rows.filter((row) => ["pending", "approved"].includes(row.status)).reduce((sum, row) => sum + row.amount, 0);
 }
 
-async function updateMentorFinanceSnapshot(mentorId) {
+async function updateMentorFinanceSnapshot(mentorId, pendingBalance) {
   await Mentor.updateOne(
     { _id: mentorId },
     {
       $set: {
         "finance.availableBalance": 1800000,
-        "finance.pendingBalance": 300000,
+        "finance.pendingBalance": pendingBalance,
         "finance.totalEarned": 5200000,
         "finance.bankAccount.bankName": "Vietcombank",
         "finance.bankAccount.accountNumber": "1234567890",
@@ -164,8 +166,8 @@ async function main() {
   const mentor = await ensureMentorProfile(mentorUser);
 
   await seedBookings({ customerId: customer._id, mentorId: mentor._id });
-  await seedPayouts({ mentor, adminId: admin._id });
-  await updateMentorFinanceSnapshot(mentor._id);
+  const openPayoutAmount = await seedPayouts({ mentor, adminId: admin._id });
+  await updateMentorFinanceSnapshot(mentor._id, openPayoutAmount);
 
   console.log("Da seed du lieu UI mock thanh cong.");
   console.log("- Admin: admin@dev.local / Dev123456");

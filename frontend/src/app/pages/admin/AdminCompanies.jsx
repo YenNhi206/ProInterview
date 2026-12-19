@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router";
 import { motion } from "motion/react";
+import { toast } from "sonner";
 import {
   Building2,
   CheckCircle,
@@ -14,13 +15,13 @@ import {
   UserX,
 } from "lucide-react";
 import { companyApi } from "../../api/companyApi.js";
-import { toastApiSuccess, tryApi } from "../../utils/shared/apiToast.js";
-import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
+import { tryApi } from "../../utils/shared/apiToast.js";
+import { ActionDialog, StatCard } from "../../components/admin/AdminTransferKit.jsx";
 import { AdminFilterSelect, AdminListFilterBar } from "../../components/admin/AdminListFilters.jsx";
 import { StatusPill } from "../../components/admin/AdminStatusPill.jsx";
 import { CompanyFormDialog } from "../../components/admin/CompanyFormDialog.jsx";
 import { CompanyInviteDialog } from "../../components/admin/CompanyInviteDialog.jsx";
-import {
+import { AdminPageHeader,
   AdminPageToolbar,
   adminGlassTable,
   adminHeaderRow,
@@ -56,23 +57,6 @@ const ICON_BTN = "inline-flex size-8 items-center justify-center rounded-lg bord
 const BTN_NEUTRAL = `${ICON_BTN} border-white/15 text-slate-300 hover:bg-white/10 hover:text-white ${LIGHT}:border-[#ddd3f5] ${LIGHT}:text-[#6d28d9] ${LIGHT}:hover:bg-[#efe9fc]`;
 const BTN_DANGER = `${ICON_BTN} border-rose-400/40 text-rose-300 hover:bg-rose-500/10 ${LIGHT}:border-rose-200 ${LIGHT}:text-rose-600 ${LIGHT}:hover:bg-rose-50`;
 const BTN_OK = `${ICON_BTN} border-[#93f72b]/40 text-[#93f72b] hover:bg-[#93f72b]/10 ${LIGHT}:border-[#7fd925] ${LIGHT}:text-[#4d7c0f]`;
-
-function StatCard({ label, value, icon: Icon, iconTone, hint }) {
-  return (
-    <div
-      title={hint}
-      className="glass-card flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-6 shadow-xl backdrop-blur-md transition-all hover:border-violet-500/30"
-    >
-      <div className="min-w-0">
-        <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</p>
-        <h3 className={`text-3xl font-extrabold tracking-tight text-white sm:text-4xl ${LIGHT_TEXT}`}>{value}</h3>
-      </div>
-      <div className={`flex size-12 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] sm:size-14 ${iconTone}`}>
-        <Icon size={24} strokeWidth={2.2} aria-hidden />
-      </div>
-    </div>
-  );
-}
 
 function CompanyLogo({ company }) {
   const [failed, setFailed] = useState(false);
@@ -155,7 +139,7 @@ export function AdminCompanies() {
   const [hrFilter, setHrFilter] = useState("");
   const [editing, setEditing] = useState(undefined); // undefined: đóng · null: thêm mới · object: sửa
   const [inviting, setInviting] = useState(null);
-  const [busyId, setBusyId] = useState("");
+  const [action, setAction] = useState(null);
   const focusRow = useRef(null);
 
   // Tìm trên server, đợi người dùng gõ xong.
@@ -190,28 +174,30 @@ export function AdminCompanies() {
     if (focusId && focusRow.current) focusRow.current.scrollIntoView({ block: "center", behavior: "smooth" });
   }, [focusId, companies]);
 
-  const toggleStatus = async (company) => {
+  const toggleStatus = (company) => {
     const locking = company.status === "active";
-    const ok = await confirmDialog({
+    setAction({
       title: locking ? `Tạm khóa ${company.name}?` : `Mở khóa ${company.name}?`,
-      message: locking
+      description: locking
         ? companyLockConsequences(company).join(" ")
         : "HR vào lại được khu vực công ty, tin tuyển dụng còn hạn hiện lại. Gói luyện đã hủy khi khóa không tự khôi phục.",
+      field: locking
+        ? { label: "Lý do tạm khóa (ghi vào nhật ký thao tác)", placeholder: "Ví dụ: vi phạm điều khoản đối tác, chờ ký lại hợp đồng", minLength: 5 }
+        : null,
       confirmLabel: locking ? "Tạm khóa" : "Mở khóa",
-      tone: locking ? "danger" : "primary",
+      danger: locking,
+      onSubmit: async (reason) => {
+        const res = await tryApi(() => companyApi.toggleCompanyStatus(company._id, locking ? "suspended" : "active", reason), { silent: true });
+        if (!res.success) return res.error || (locking ? "Không khóa được công ty." : "Không mở khóa được công ty.");
+        // Thông báo của server nêu số gói luyện đã hủy.
+        toast.success(res.message || "Đã cập nhật trạng thái công ty.");
+        setAction(null);
+        void load();
+        return "";
+      },
     });
-    if (!ok) return;
-    setBusyId(company._id);
-    const res = await tryApi(() => companyApi.toggleCompanyStatus(company._id, locking ? "suspended" : "active"), {
-      fallback: locking ? "Không khóa được công ty." : "Không mở khóa được công ty.",
-    });
-    setBusyId("");
-    if (res.success) {
-      // Thông báo của server nêu số gói luyện đã hủy.
-      toastApiSuccess(res.message || "Đã cập nhật trạng thái công ty.");
-      void load();
-    }
   };
+  const toggleStatusFilter = (key) => setStatusFilter((cur) => (cur === key ? "" : key));
 
   const visible = companies.filter((c) => matchHr(c, hrFilter));
   const hasFilter = Boolean(statusFilter || hrFilter);
@@ -220,9 +206,7 @@ export function AdminCompanies() {
     <div className={adminPageWrap}>
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={adminHeaderRow}>
         <div className="min-w-0 flex-1">
-          <h2 className={`font-headline text-3xl font-black uppercase tracking-tighter text-white ${LIGHT_TEXT}`}>
-            <span className="admin-title-accent text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">Đối tác doanh nghiệp</span>
-          </h2>
+          <AdminPageHeader title="Đối tác doanh nghiệp" />
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <AdminPageToolbar
@@ -243,15 +227,17 @@ export function AdminCompanies() {
       </motion.div>
 
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className={adminStatGrid4}>
-        <StatCard label="Tổng đối tác" value={summary?.total ?? "—"} icon={Building2} iconTone="text-violet-400" />
-        <StatCard label="Đang hoạt động" value={summary?.active ?? "—"} icon={CheckCircle} iconTone={`text-[#93f72b] ${LIGHT}:text-[#6d28d9]`} />
-        <StatCard label="Tạm khóa" value={summary?.suspended ?? "—"} icon={Lock} iconTone="text-rose-400" />
+        <StatCard label="Tổng đối tác" value={summary?.total ?? "—"} hint="Mọi công ty đã thêm" icon={Building2} tone="text-violet-400" active={!hasFilter} onClick={() => { setStatusFilter(""); setHrFilter(""); }} />
+        <StatCard label="Đang hoạt động" value={summary?.active ?? "—"} hint="HR vào được, tin tuyển hiển thị" icon={CheckCircle} tone={`text-[#93f72b] ${LIGHT}:text-[#6d28d9]`} active={statusFilter === "active"} onClick={() => toggleStatusFilter("active")} />
+        <StatCard label="Tạm khóa" value={summary?.suspended ?? "—"} hint="Ẩn tin tuyển, HR không vào được" icon={Lock} tone="text-rose-400" active={statusFilter === "suspended"} onClick={() => toggleStatusFilter("suspended")} />
         <StatCard
           label="Chưa có HR"
           value={summary?.withoutModerator ?? "—"}
+          hint="Chưa soạn câu hỏi, rubric hay đăng tin được"
           icon={UserX}
-          iconTone="text-amber-400"
-          hint="Công ty chưa có Company Moderator đang hoạt động: chưa soạn câu hỏi, rubric hay đăng tin được"
+          tone="text-amber-400"
+          active={hrFilter === "none"}
+          onClick={() => setHrFilter((v) => (v === "none" ? "" : "none"))}
         />
       </motion.div>
 
@@ -313,7 +299,6 @@ export function AdminCompanies() {
               ) : (
                 visible.map((c) => {
                   const active = c.status === "active";
-                  const busy = busyId === c._id;
                   const size = formatCompanySize(c.size);
                   const focused = focusId && String(focusId) === String(c._id);
                   return (
@@ -342,13 +327,13 @@ export function AdminCompanies() {
                           </div>
                         </div>
                       </td>
-                      <td className={`${adminTdCell} min-w-[11rem] max-w-[14rem]`}>
+                      <td className={`${adminTdCell} min-w-[10rem] max-w-[13rem]`}>
                         <p className={`line-clamp-2 font-medium text-slate-200 ${LIGHT_TEXT}`}>
                           {c.industry || <span className="italic text-slate-400">Chưa cập nhật</span>}
                         </p>
                         {size ? <p className="text-xs text-slate-400">{size}</p> : null}
                       </td>
-                      <td className={`${adminTdCell} min-w-[10rem] max-w-[13rem]`}>
+                      <td className={`${adminTdCell} min-w-[10rem] max-w-[12rem]`}>
                         <HrCell company={c} />
                       </td>
                       <td className={`${adminTdCell} text-center font-bold tabular-nums text-white ${LIGHT_TEXT}`}>{c.openJobs || 0}</td>
@@ -386,8 +371,7 @@ export function AdminCompanies() {
                           <button
                             type="button"
                             data-button-surface="none"
-                            disabled={busy}
-                            onClick={() => void toggleStatus(c)}
+                            onClick={() => toggleStatus(c)}
                             title={active ? "Tạm khóa công ty" : "Mở khóa công ty"}
                             aria-label={`${active ? "Tạm khóa" : "Mở khóa"} ${c.name}`}
                             className={active ? BTN_DANGER : BTN_OK}
@@ -415,6 +399,7 @@ export function AdminCompanies() {
           }}
         />
       ) : null}
+      <ActionDialog action={action} onClose={() => setAction(null)} />
       {inviting ? <CompanyInviteDialog company={inviting} onClose={() => setInviting(null)} onChanged={() => void load()} /> : null}
     </div>
   );

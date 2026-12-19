@@ -1,282 +1,245 @@
-import React, { useState, useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
+import { animate, motion, useReducedMotion } from "motion/react";
 import {
-  Users,
-  GraduationCap,
-  Calendar,
-  Crown,
-  LineChart,
-  Star,
-  MessageSquare,
-  UserPlus,
-  Banknote,
-  Activity,
+  AlarmClock,
   ArrowRight,
-  BookOpen,
-  UserCheck,
+  Banknote,
   Building2,
+  Calendar,
+  CheckCircle2,
+  CircleAlert,
+  GraduationCap,
+  LifeBuoy,
+  Lock,
+  RotateCcw,
+  Scale,
+  Send,
+  Sparkles,
+  UserPlus,
+  Users,
 } from "lucide-react";
 import { adminApi } from "../../api/adminApi.js";
-import { toastApiError } from "../../utils/shared/apiToast.js";
+import { tryApi } from "../../utils/shared/apiToast.js";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
-import { AppSelect } from "../../components/ui/AppSelect.jsx";
+import { getUser } from "../../utils/auth/auth.js";
+import { RevenueTicker } from "../../components/admin/RevenueTicker.jsx";
+import { RefreshIconButton } from "../../components/shared/RefreshIconButton.jsx";
+import { AdminPageHeader, adminHeaderRow, adminPageWrap } from "../../components/admin/AdminPageShell.jsx";
 
-/** Cùng thứ tự ưu tiên với sidebar admin */
-const TILES = [
-  { to: "/admin/bookings", label: "Lịch hẹn & thanh toán", icon: Calendar, desc: "Lịch mentor, xác nhận CK SePay" },
-  { to: "/admin/support", label: "Hỗ trợ", icon: MessageSquare, desc: "Khiếu nại, báo cáo mentor" },
-  { to: "/admin/mentors/pending", label: "Duyệt cố vấn", icon: UserPlus, desc: "Hồ sơ chờ phê duyệt" },
-  {
-    to: "/admin/subscription-payments",
-    label: "Gói Pro/Elite",
-    icon: Crown,
-    desc: "CK nâng cấp gói — SePay tự kích hoạt",
-  },
-  {
-    to: "/admin/course-payments",
-    label: "Học phí khóa",
-    icon: BookOpen,
-    desc: "Mua khóa CK — SePay mở khóa",
-  },
-  { to: "/admin/payouts", label: "Rút tiền cố vấn", icon: Banknote, desc: "Duyệt và chi trả mentor" },
-  { to: "/admin/users", label: "Người dùng", icon: Users, desc: "Danh sách và chi tiết user" },
-  { to: "/admin/mentors", label: "Cố vấn", icon: GraduationCap, desc: "Danh sách cố vấn" },
-  // Duyệt khóa học đã chuyển sang /moderator/courses — admin không còn quyền kiểm duyệt.
-  { to: "/admin/reviews", label: "Đánh giá", icon: Star, desc: "Review mentor & khóa học" },
-  { to: "/admin/analytics", label: "Phân tích", icon: LineChart, desc: "Báo cáo và biểu đồ" },
+const LIGHT = "[html[data-workspace-theme=light]_&]";
+const TEXT_STRONG = `text-white ${LIGHT}:text-slate-900`;
+const TEXT_MUTED = `text-slate-400 ${LIGHT}:text-slate-500`;
+const VIOLET_TEXT = `text-violet-300 ${LIGHT}:text-[#6d28d9]`;
+const LIME_TEXT = `text-[#93f72b] ${LIGHT}:text-[#3f6212]`;
+const PANEL = `rounded-2xl border border-white/10 bg-white/[0.03] shadow-xl backdrop-blur-md ${LIGHT}:border-slate-200 ${LIGHT}:bg-white`;
+
+const EASE = [0.16, 1, 0.3, 1];
+const listVariants = { hidden: {}, show: { transition: { staggerChildren: 0.05 } } };
+const itemVariants = {
+  hidden: { opacity: 0, y: 14, scale: 0.98 },
+  show: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.45, ease: EASE } },
+};
+const sectionMotion = (delay) => ({
+  initial: { opacity: 0, y: 16 },
+  animate: { opacity: 1, y: 0 },
+  transition: { duration: 0.5, delay, ease: EASE },
+});
+
+/** Số chạy từ giá trị cũ tới giá trị mới (tắt khi người dùng chọn giảm chuyển động). */
+function CountUp({ value, format = (n) => String(Math.round(n)) }) {
+  const reduce = useReducedMotion();
+  const from = useRef(0);
+  const [display, setDisplay] = useState(reduce ? value : 0);
+  useEffect(() => {
+    if (reduce) {
+      from.current = value;
+      setDisplay(value);
+      return undefined;
+    }
+    const controls = animate(from.current, value, {
+      duration: 1,
+      ease: EASE,
+      onUpdate: (v) => {
+        from.current = v;
+        setDisplay(v);
+      },
+    });
+    return () => controls.stop();
+  }, [value, reduce]);
+  return format(display);
+}
+
+
+function Skeleton({ className = "" }) {
+  return <span className={`block animate-pulse rounded-md bg-white/10 ${LIGHT}:bg-slate-200 ${className}`} />;
+}
+
+/**
+ * Việc đang chờ admin, theo thứ tự ưu tiên (tiền của người dùng trước).
+ * `value(todo)` trả về { count, hint }; count = 0 thì thẻ mờ đi.
+ */
+const TODO_ITEMS = [
+  { key: "refunds", label: "Hoàn tiền chờ chuyển", icon: RotateCcw, to: "/admin/transactions", value: (t) => ({ count: t.refunds.count, hint: formatVnd(t.refunds.amount) }) },
+  { key: "submittedTransfers", label: "Đã báo chuyển, chưa khớp", icon: Send, to: "/admin/transactions", value: (t) => ({ count: t.submittedTransfers.count, hint: formatVnd(t.submittedTransfers.amount) }) },
+  { key: "payouts", label: "Rút tiền cần xử lý", icon: Banknote, to: "/admin/payouts", value: (t) => ({ count: t.payouts.count, hint: formatVnd(t.payouts.amount) }) },
+  { key: "held", label: "Tiền tạm giữ", icon: Lock, to: "/admin/finance/operations", value: (t) => ({ count: t.held.count, hint: formatVnd(t.held.amount) }) },
+  { key: "wallets", label: "Ví lệch / giải phóng lỗi", icon: Scale, to: "/admin/finance/operations", value: (t) => ({ count: t.walletMismatches + t.failedClearances, hint: "Đối chiếu số dư" }) },
+  { key: "unmatchedSepay", label: "Tiền về không khớp đơn", icon: CircleAlert, to: null, value: (t) => ({ count: t.unmatchedSepay.count, hint: `${formatVnd(t.unmatchedSepay.amount)} · chưa có trang xử lý` }) },
+  { key: "openReports", label: "Báo cáo chưa xử lý", icon: LifeBuoy, to: "/admin/support", value: (t) => ({ count: t.openReports, hint: "Hỗ trợ" }) },
+  { key: "pendingMentors", label: "Hồ sơ cố vấn chờ duyệt", icon: UserPlus, to: "/admin/mentors/pending", value: (t) => ({ count: t.pendingMentors, hint: "Duyệt cố vấn" }) },
+  { key: "staleBookings", label: "Lịch hẹn quá giờ", icon: AlarmClock, to: "/admin/bookings", value: (t) => ({ count: t.staleBookings, hint: "Cần rà soát trạng thái" }) },
 ];
 
-const VIETNAMESE_MONTHS = [
-  { value: "01", label: "Tháng 1" },
-  { value: "02", label: "Tháng 2" },
-  { value: "03", label: "Tháng 3" },
-  { value: "04", label: "Tháng 4" },
-  { value: "05", label: "Tháng 5" },
-  { value: "06", label: "Tháng 6" },
-  { value: "07", label: "Tháng 7" },
-  { value: "08", label: "Tháng 8" },
-  { value: "09", label: "Tháng 9" },
-  { value: "10", label: "Tháng 10" },
-  { value: "11", label: "Tháng 11" },
-  { value: "12", label: "Tháng 12" },
-];
-
-export function AdminDashboard() {
-  const [stats, setStats] = useState(null);
-  const [platformFinance, setPlatformFinance] = useState(null);
-  const [selectedMonth, setSelectedMonth] = useState(() => new Date().toISOString().slice(0, 7));
-  const [loading, setLoading] = useState(true);
-  const isAllTime = !selectedMonth;
-  const monthLabel = selectedMonth || "Tất cả thời gian";
-  const currentMonth = new Date().toISOString().slice(0, 7);
-  const currentYear = Number(currentMonth.slice(0, 4));
-  const currentMonthPart = currentMonth.slice(5, 7);
-  const selectedYear = selectedMonth ? selectedMonth.slice(0, 4) : String(currentYear);
-  const selectedMonthPart = selectedMonth ? selectedMonth.slice(5, 7) : currentMonthPart;
-  const yearOptions = Array.from({ length: 6 }, (_, idx) => String(currentYear - idx));
-
-  function updateMonthValue(nextYear, nextMonthPart) {
-    const clampedMonthPart = nextYear === String(currentYear) && nextMonthPart > currentMonthPart
-      ? currentMonthPart
-      : nextMonthPart;
-    setSelectedMonth(`${nextYear}-${clampedMonthPart}`);
-  }
-
-  useEffect(() => {
-    adminApi
-      .getStats()
-      .then((statsRes) => {
-        if (statsRes.success) setStats(statsRes.stats);
-        else toastApiError(statsRes.error, "Không tải được thống kê admin.");
-      })
-      .catch(() => {
-        toastApiError("Lỗi kết nối khi tải dashboard admin.");
-      });
-  }, []);
-
-  useEffect(() => {
-    setLoading(true);
-    adminApi
-      .getPlatformFinanceSummary({ month: selectedMonth })
-      .then((financeRes) => {
-        if (financeRes.success) setPlatformFinance(financeRes.platformFinance || null);
-        else {
-          toastApiError(financeRes.error, "Không tải được tổng quan tài chính nền tảng.");
-          setPlatformFinance(null);
-        }
-      })
-      .catch(() => {
-        toastApiError("Lỗi kết nối khi tải tổng quan tài chính nền tảng.");
-        setPlatformFinance(null);
-      })
-      .finally(() => {
-        setLoading(false);
-      });
-  }, [selectedMonth]);
-
+function TodoCard({ label, icon: Icon, to, count, hint }) {
+  const active = count > 0;
+  const body = (
+    <>
+      <span
+        className={`relative flex size-11 shrink-0 items-center justify-center rounded-xl border transition-transform duration-300 group-hover:scale-110 ${active ? `border-violet-400/40 bg-violet-500/15 ${VIOLET_TEXT} ${LIGHT}:border-[#ddd3f5] ${LIGHT}:bg-[#efe9fc]` : `border-white/10 bg-white/[0.04] ${TEXT_MUTED} ${LIGHT}:border-slate-200 ${LIGHT}:bg-slate-50`}`}
+      >
+        <Icon size={19} strokeWidth={2.2} aria-hidden />
+        {active ? (
+          <span className="absolute -right-1 -top-1 flex size-2.5">
+            <span className="absolute inline-flex size-full animate-ping rounded-full bg-violet-400 opacity-60 motion-reduce:animate-none" />
+            <span className={`relative inline-flex size-2.5 rounded-full bg-violet-400 ${LIGHT}:bg-[#6d28d9]`} />
+          </span>
+        ) : null}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className={`truncate text-sm font-semibold ${active ? TEXT_STRONG : TEXT_MUTED}`}>{label}</p>
+        <p className={`truncate text-xs ${TEXT_MUTED}`}>{hint}</p>
+      </div>
+      <span className={`text-2xl font-extrabold tabular-nums ${active ? VIOLET_TEXT : TEXT_MUTED}`}>
+        <CountUp value={count} />
+      </span>
+      {to ? (
+        <ArrowRight size={15} className={`shrink-0 -translate-x-1 opacity-0 transition duration-300 group-hover:translate-x-0 group-hover:opacity-100 ${VIOLET_TEXT}`} aria-hidden />
+      ) : null}
+    </>
+  );
+  const cls = `group relative flex h-full items-center gap-3 overflow-hidden p-4 transition-colors duration-300 ${PANEL} ${active ? "" : "opacity-55"} ${to ? `hover:border-violet-500/50 ${LIGHT}:hover:border-[#c4b5fd]` : ""}`;
+  const glow = active ? (
+    <span
+      aria-hidden
+      className="pointer-events-none absolute -left-12 -top-12 size-36 rounded-full opacity-70 transition-opacity duration-300 group-hover:opacity-100"
+      style={{ background: "radial-gradient(circle, rgba(139, 92, 246, 0.18), transparent 70%)" }}
+    />
+  ) : null;
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <div>
-        <p className="admin-kicker mb-1 text-[11px] font-bold uppercase tracking-[0.22em] text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">
-          ProInterview Command Center
-        </p>
-        <h1 className="font-headline text-[clamp(1.75rem,3.2vw,2.5rem)] font-extrabold leading-[1.15] tracking-tight text-white [html[data-workspace-theme=light]_&]:text-[#1a1b23]">
-          Xin chào, <span className="admin-title-accent text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">Admin!</span>
-        </h1>
-        <p className="mt-1.5 text-sm font-medium text-slate-400 [html[data-workspace-theme=light]_&]:text-[#5b5772]">
-          Trung tâm điều hành toàn bộ hệ thống ProInterview.
-        </p>
-      </div>
+    <motion.div layout variants={itemVariants} whileHover={to ? { y: -3 } : undefined} transition={{ type: "spring", stiffness: 320, damping: 26 }}>
+      {to ? (
+        <Link to={to} className={cls}>{glow}{body}</Link>
+      ) : (
+        <div className={cls}>{glow}{body}</div>
+      )}
+    </motion.div>
+  );
+}
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-        <StatCard
-          label="Tổng người dùng"
-          value={loading ? "..." : stats?.users || 0}
-          icon={Users}
-          tone="purple"
-        />
-        <StatCard
-          label="Tổng cố vấn"
-          value={loading ? "..." : stats?.mentors || 0}
-          icon={GraduationCap}
-          tone="lime"
-        />
-        <StatCard
-          label="Lượt lịch hẹn"
-          value={loading ? "..." : stats?.bookings || 0}
-          icon={Activity}
-          tone="purple"
-        />
+function TodoSkeleton() {
+  return (
+    <div className={`flex items-center gap-3 p-4 ${PANEL}`}>
+      <Skeleton className="size-11 rounded-xl" />
+      <div className="flex-1 space-y-2">
+        <Skeleton className="h-3.5 w-2/3" />
+        <Skeleton className="h-3 w-1/3" />
       </div>
-
-      <div className="glass-card space-y-6 p-5 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-[11px] font-black uppercase tracking-[0.18em] text-slate-500">Doanh thu theo thời gian</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {!isAllTime && (
-              <div className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700">
-                <AppSelect
-                  size="sm"
-                  value={selectedMonthPart}
-                  onValueChange={(v) => updateMonthValue(selectedYear, v)}
-                  options={VIETNAMESE_MONTHS.map((m) => ({
-                    value: m.value,
-                    label: m.label,
-                    disabled: selectedYear === String(currentYear) && m.value > currentMonthPart,
-                  }))}
-                />
-                <AppSelect
-                  size="sm"
-                  value={selectedYear}
-                  onValueChange={(v) => updateMonthValue(v, selectedMonthPart)}
-                  options={yearOptions.map((year) => ({ value: year, label: year }))}
-                />
-              </div>
-            )}
-            <button
-              type="button"
-              onClick={() => setSelectedMonth(currentMonth)}
-              className={`rounded-full border px-4 py-2 text-xs font-bold uppercase tracking-wide transition ${
-                !isAllTime
-                  ? "border-violet-300 bg-violet-100 text-violet-700"
-                  : "border-slate-300 bg-white text-slate-700 hover:border-violet-300 hover:text-violet-700"
-              }`}
-            >
-              Theo tháng
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelectedMonth("")}
-              className={`rounded-full border px-4 py-2 text-xs font-bold uppercase tracking-wide transition ${
-                isAllTime
-                  ? "border-violet-300 bg-violet-100 text-violet-700"
-                  : "border-slate-300 bg-white text-slate-700 hover:border-violet-300 hover:text-violet-700"
-              }`}
-            >
-              Tất cả thời gian
-            </button>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-          <StatCard
-            label={`Tổng thu - ${monthLabel}`}
-            value={loading ? "..." : formatVnd(platformFinance?.totals?.grossCollected || 0)}
-            icon={Banknote}
-            tone="purple"
-          />
-          <StatCard
-            label={`Khách hàng đã trả phí - ${monthLabel}`}
-            value={loading ? "..." : (platformFinance?.totals?.paidCustomerCount ?? 0)}
-            icon={UserCheck}
-            tone="lime"
-          />
-          <StatCard
-            label={`Chia mentor - ${monthLabel}`}
-            value={loading ? "..." : formatVnd(platformFinance?.totals?.mentorNet || 0)}
-            icon={Users}
-            tone="purple"
-          />
-          <StatCard
-            label={`Trả công ty - ${monthLabel}`}
-            value={loading ? "..." : formatVnd(platformFinance?.totals?.companyNet || 0)}
-            icon={Building2}
-            tone="lime"
-          />
-          <StatCard
-            label={`Lợi nhuận nền tảng - ${monthLabel}`}
-            value={loading ? "..." : formatVnd(platformFinance?.totals?.platformRevenue || 0)}
-            icon={Activity}
-            tone="purple"
-          />
-        </div>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {TILES.map(({ to, label, icon: Icon, desc, highlight }) => (
-          <Link
-            key={to}
-            to={to}
-            className={`admin-glow-card group glass-card rounded-2xl border border-white/10 bg-white/[0.03] p-6 transition-all hover:border-violet-500/40 hover:bg-white/[0.06] ${
-              highlight
-                ? "ring-2 ring-[#93f72b]/45 border-[#93f72b]/50 bg-[#93f72b]/10 [html[data-workspace-theme=light]_&]:ring-[#7fd925] [html[data-workspace-theme=light]_&]:border-[#7fd925] [html[data-workspace-theme=light]_&]:bg-[#93f72b]/15"
-                : ""
-            }`}
-          >
-            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-violet-400 transition-all group-hover:border-[#93f72b]/60 group-hover:bg-[#93f72b]/20 group-hover:text-[#93f72b] [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-[#efe9fc] [html[data-workspace-theme=light]_&]:text-[#6d28d9] [html[data-workspace-theme=light]_&]:group-hover:border-[#7fd925] [html[data-workspace-theme=light]_&]:group-hover:bg-[#93f72b] [html[data-workspace-theme=light]_&]:group-hover:text-[#131f00]">
-              <Icon size={24} strokeWidth={2} />
-            </div>
-            <h2 className="flex items-center gap-2 text-base font-bold text-white group-hover:text-violet-300">
-              {label}{" "}
-              <ArrowRight size={14} className="opacity-0 transition-all group-hover:opacity-100 group-hover:translate-x-0.5" />
-            </h2>
-            <p className="mt-2 text-xs font-medium leading-relaxed text-slate-400">{desc}</p>
-          </Link>
-        ))}
-      </div>
+      <Skeleton className="h-7 w-8" />
     </div>
   );
 }
 
-function StatCard({ label, value, icon: Icon, tone = "purple" }) {
-  const iconBoxClass =
-    tone === "lime"
-      ? "border-[#93f72b]/35 bg-[#93f72b]/12 text-[#93f72b] [html[data-workspace-theme=light]_&]:border-[#7fd925] [html[data-workspace-theme=light]_&]:bg-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#131f00]"
-      : "border-violet-400/30 bg-violet-500/12 text-[#8037f4] [html[data-workspace-theme=light]_&]:border-[#ddd3f5] [html[data-workspace-theme=light]_&]:bg-[#efe9fc] [html[data-workspace-theme=light]_&]:text-[#6d28d9]";
+function ScaleItem({ label, value, icon: Icon }) {
+  return (
+    <motion.div
+      variants={itemVariants}
+      whileHover={{ y: -3 }}
+      transition={{ type: "spring", stiffness: 320, damping: 26 }}
+      className={`group flex items-center gap-3 p-4 ${PANEL}`}
+    >
+      <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl border border-violet-400/30 bg-violet-500/10 transition-transform duration-300 group-hover:rotate-6 group-hover:scale-110 ${VIOLET_TEXT} ${LIGHT}:border-[#ddd3f5] ${LIGHT}:bg-[#efe9fc]`}>
+        <Icon size={18} aria-hidden />
+      </span>
+      <div className="min-w-0">
+        <p className={`text-xs ${TEXT_MUTED}`}>{label}</p>
+        {value == null ? (
+          <Skeleton className="mt-1 h-6 w-12" />
+        ) : (
+          <p className={`text-xl font-extrabold tabular-nums ${TEXT_STRONG}`}><CountUp value={value} /></p>
+        )}
+      </div>
+    </motion.div>
+  );
+}
+
+export function AdminDashboard() {
+  const name = getUser()?.name || "Admin";
+  const [overview, setOverview] = useState(null);
+  const [loadingOverview, setLoadingOverview] = useState(true);
+
+  const loadOverview = useCallback(async () => {
+    setLoadingOverview(true);
+    const res = await tryApi(() => adminApi.getOverview(), { fallback: "Không tải được việc cần xử lý." });
+    if (res.success) setOverview(res.overview);
+    setLoadingOverview(false);
+  }, []);
+  useEffect(() => { void loadOverview(); }, [loadOverview]);
+
+  const todo = overview?.todo;
+  const items = todo ? TODO_ITEMS.map((item) => ({ ...item, ...item.value(todo) })) : [];
+  const pendingTotal = items.filter((i) => i.count > 0).length;
+  const today = new Date().toLocaleDateString("vi-VN", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
   return (
-    <div className="admin-glow-card glass-card flex items-center justify-between p-6 sm:p-8 rounded-2xl border border-white/10 bg-white/[0.03] shadow-xl backdrop-blur-md group transition-all hover:border-violet-500/30">
-      <div>
-        <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</p>
-        <h3 className="origin-left text-3xl sm:text-4xl font-extrabold tracking-tight text-white transition-transform group-hover:scale-105">
-          {value}
-        </h3>
-      </div>
-      <div className={`flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl border ${iconBoxClass}`}>
-        <Icon size={28} strokeWidth={2.2} />
-      </div>
+    <div className={adminPageWrap}>
+      <motion.div {...sectionMotion(0)} className={adminHeaderRow}>
+        <AdminPageHeader title={`Xin chào, ${name}`} subtitle={today.charAt(0).toUpperCase() + today.slice(1)} />
+        <RefreshIconButton onClick={() => void loadOverview()} loading={loadingOverview} />
+      </motion.div>
+
+      <motion.section {...sectionMotion(0.08)} className="space-y-3">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className={`text-base font-black ${TEXT_STRONG}`}>Cần xử lý</h2>
+          {todo && (
+            <motion.p
+              key={pendingTotal}
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${pendingTotal ? `border-violet-400/30 bg-violet-500/10 ${VIOLET_TEXT} ${LIGHT}:border-[#ddd3f5] ${LIGHT}:bg-[#efe9fc]` : `border-[#93f72b]/30 bg-[#93f72b]/10 ${LIME_TEXT} ${LIGHT}:border-[#bef264] ${LIGHT}:bg-[#f7fee7]`}`}
+            >
+              {pendingTotal ? <><Sparkles size={13} aria-hidden /> {pendingTotal} việc đang chờ</> : <><CheckCircle2 size={13} aria-hidden /> Không còn việc chờ</>}
+            </motion.p>
+          )}
+        </div>
+        {!todo ? (
+          loadingOverview ? (
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {TODO_ITEMS.map((item) => <TodoSkeleton key={item.key} />)}
+            </div>
+          ) : (
+            <p className={`text-sm ${TEXT_MUTED}`}>Không tải được.</p>
+          )
+        ) : (
+          <motion.div variants={listVariants} initial="hidden" animate="show" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {[...items].sort((a, b) => (b.count > 0) - (a.count > 0)).map((item) => <TodoCard key={item.key} {...item} />)}
+          </motion.div>
+        )}
+      </motion.section>
+
+      <motion.section {...sectionMotion(0.16)} className={`${PANEL} p-5`}>
+        <RevenueTicker CountUp={CountUp} />
+      </motion.section>
+
+      <motion.section {...sectionMotion(0.24)} className="space-y-3">
+        <h2 className={`text-base font-black ${TEXT_STRONG}`}>Quy mô nền tảng</h2>
+        <motion.div variants={listVariants} initial="hidden" animate="show" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <ScaleItem label="Ứng viên" value={overview?.platform.customers} icon={Users} />
+          <ScaleItem label="Cố vấn đã duyệt" value={overview?.platform.mentors} icon={GraduationCap} />
+          <ScaleItem label="Công ty đối tác" value={overview?.platform.companies} icon={Building2} />
+          <ScaleItem label="Lịch hẹn" value={overview?.platform.bookings} icon={Calendar} />
+        </motion.div>
+      </motion.section>
     </div>
   );
 }

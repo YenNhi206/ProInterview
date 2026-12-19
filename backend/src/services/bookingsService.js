@@ -1264,6 +1264,14 @@ export async function confirmBankRefundByAdmin(bookingId, options = {}) {
   if (refundVnd <= 0) {
     return { ok: false, status: 400, error: "Không có số tiền hoàn trên booking." };
   }
+  // A-03: admin chỉ ghi "đã hoàn" sau khi chuyển vào tài khoản học viên khai báo; chưa có thì chưa có chỗ để chuyển.
+  if (!isValidRefundDestination({
+    bank: String(existing.refundReceiveBankName || ""),
+    acct: String(existing.refundReceiveAccountNumber || ""),
+    holder: String(existing.refundReceiveAccountHolder || ""),
+  })) {
+    return { ok: false, status: 409, error: "Học viên chưa khai báo tài khoản nhận hoàn. Chờ học viên điền trên trang buổi hẹn rồi mới chuyển." };
+  }
 
   const payRow = await Payment.findOne({
     type: "booking",
@@ -3454,4 +3462,146 @@ export async function getMentorBookedSlots(mentorKey) {
   }
 
   return { ok: true, booked };
+}
+
+/** A-03: trạng thái cuối, admin không đổi tiếp qua thao tác trạng thái. */
+const ADMIN_TERMINAL_STATUSES = new Set(["completed", "cancelled", "no_show"]);
+
+/**
+ * Admin hủy một buổi (thay cho `booking.status = "cancelled"` trần ở route trạng thái cũ, vốn giữ `paid`,
+ * không hoàn tiền và không trả buổi lộ trình về `planned`). Cùng quy tắc với `cancelBookingsOfSuspendedMentor`:
+ * - buổi lộ trình / đánh giá 0đ → `closeLearningPathOrAssessmentBooking` (không hoàn riêng, buổi mở đặt lại);
+ * - buổi đã trả → hoàn 100% (`refund_pending`, học viên điền tài khoản nhận hoàn);
+ * - chưa trả → `failed`; học viên đã báo chuyển khoản mà tiền chưa khớp → chặn, đối soát trước.
+ */
+export async function cancelBookingByAdmin(rawId, { reason = "", adminUserId = null } = {}) {
+  if (!isMongoReady()) return { ok: false, status: 503, error: MONGO_ERR };
+  if (!mongoose.isValidObjectId(rawId)) return { ok: false, status: 400, error: "id booking không hợp lệ." };
+  const note = String(reason || "").trim().slice(0, 500);
+  if (note.length < 5) return { ok: false, status: 400, error: "Cần lý do hủy (tối thiểu 5 ký tự) để gửi cho học viên và cố vấn." };
+
+  const booking = await Booking.findById(rawId);
+  if (!booking) return { ok: false, status: 404, error: "Không tìm thấy lịch hẹn." };
+  if (ADMIN_TERMINAL_STATUSES.has(booking.status)) {
+    return { ok: false, status: 409, error: "Lịch hẹn đã kết thúc (hoàn thành, đã hủy hoặc vắng mặt), không hủy được nữa." };
+  }
+  const payStatus = String(booking.paymentStatus || "").toLowerCase();
+  if (payStatus === "pending" && booking.transferSubmittedAt) {
+    return {
+      ok: false,
+      status: 409,
+      error: "Học viên đã báo chuyển khoản cho buổi này. Đối soát sao kê (xác nhận hoặc chờ SePay) trước khi hủy.",
+    };
+  }
+  const cancelReason = `Admin hủy buổi. Lý do: ${note}`;
+  const mentorLean = await Mentor.findById(booking.mentorId).select("userId").lean();
+  const notifyMentor = (body) => notifyMentorBooking(mentorLean?.userId, "booking_change", {
+    type: "booking_cancelled",
+    title: "Admin đã hủy một buổi hẹn",
+    body,
+    metadata: { bookingId: booking._id, actionUrl: `/mentor/meeting-detail/${booking._id}` },
+  });
+
+  if (isLearningPathOrAssessmentBooking(booking)) {
+    const closed = await closeLearningPathOrAssessmentBooking(booking, { cancelledBy: "system", reason: cancelReason });
+    if (!closed) return { ok: false, status: 409, error: "Lịch hẹn vừa đổi trạng thái. Vui lòng tải lại trang." };
+    await notifyBookingOwner(closed.booking.userId, {
+      type: "booking_cancelled",
+      title: "Buổi hẹn đã bị hủy",
+      body: `Buổi ${closed.booking.date} lúc ${closed.booking.timeSlot} đã bị Admin hủy. Lý do: ${note}. ${learningPathCancelNotice(closed.booking)}`,
+      metadata: { bookingId: closed.booking._id, actionUrl: `/session/${closed.booking._id}` },
+    });
+    await notifyMentor(`Buổi ${closed.booking.date} lúc ${closed.booking.timeSlot} đã bị Admin hủy. Lý do: ${note}.`);
+    return { ok: true, booking: closed.booking, refundAmountVnd: 0, learningPathSessionReopened: closed.sessionReopened };
+  }
+
+  const paidTotal = Math.round(Number(booking.totalAmount ?? booking.price ?? 0));
+  const paidBooking = payStatus === "paid" && paidTotal > 0;
+  const settlement = await applyUserCancellationLedger(booking, 100);
+  if (settlement.ledger === "refund_already_requested") {
+    return { ok: false, status: 409, error: "Buổi này đã có yêu cầu hoàn tiền." };
+  }
+  const set = { status: "cancelled", cancelledBy: "system", cancelReason, cancelledAt: new Date() };
+  if (paidBooking) {
+    Object.assign(set, {
+      cancelRefundPercent: 100,
+      cancelRefundAmountVnd: settlement.refundAmountVnd,
+      cancelRetainedAmountVnd: settlement.retainedAmountVnd,
+      paymentStatus: deriveBookingPaymentStatusAfterUserCancel(settlement, { paymentStatus: payStatus }),
+    });
+  } else if (payStatus === "pending") {
+    set.paymentStatus = "failed";
+  }
+  const updated = await Booking.findOneAndUpdate(
+    { _id: booking._id, status: booking.status, paymentStatus: booking.paymentStatus },
+    { $set: set },
+    { returnDocument: "after" },
+  );
+  if (!updated) return { ok: false, status: 409, error: "Lịch hẹn vừa đổi trạng thái. Vui lòng tải lại trang." };
+
+  const refundVnd = Math.round(Number(updated.cancelRefundAmountVnd) || 0);
+  await notifyBookingOwner(updated.userId, {
+    type: "booking_cancelled",
+    title: "Buổi hẹn đã bị hủy",
+    body: refundVnd > 0
+      ? `Buổi ${updated.date} lúc ${updated.timeSlot} đã bị Admin hủy. Lý do: ${note}. Bạn được hoàn 100% (${refundVnd.toLocaleString("vi-VN")}₫): vào trang buổi hẹn để điền tài khoản nhận hoàn.`
+      : `Buổi ${updated.date} lúc ${updated.timeSlot} đã bị Admin hủy. Lý do: ${note}. Bạn chưa thanh toán nên không phát sinh chi phí.`,
+    metadata: { bookingId: updated._id, actionUrl: `/session/${updated._id}`, refundAmountVnd: refundVnd },
+  });
+  if (["confirmed", "in_progress"].includes(booking.status)) {
+    await notifyMentor(`Buổi ${updated.date} lúc ${updated.timeSlot} đã bị Admin hủy. Lý do: ${note}.`);
+  }
+  return { ok: true, booking: updated, refundAmountVnd: refundVnd };
+}
+
+/**
+ * Admin chốt "Hoàn thành" (ghi tiền mentor). Trước đây route trạng thái cho chốt cả buổi chưa diễn ra, buổi lộ trình
+ * (không ghi kết quả LearningPathSession) và buổi đang có báo vắng.
+ */
+export async function completeBookingByAdmin(rawId) {
+  if (!isMongoReady()) return { ok: false, status: 503, error: MONGO_ERR };
+  if (!mongoose.isValidObjectId(rawId)) return { ok: false, status: 400, error: "id booking không hợp lệ." };
+  const booking = await Booking.findById(rawId);
+  if (!booking) return { ok: false, status: 404, error: "Không tìm thấy lịch hẹn." };
+  if (!ACTIVE_SESSION_STATUSES.includes(booking.status)) {
+    return { ok: false, status: 409, error: "Chỉ chốt hoàn thành buổi đã xác nhận hoặc đang diễn ra." };
+  }
+  if (isLearningPathOrAssessmentBooking(booking)) {
+    return { ok: false, status: 409, error: "Buổi lộ trình và buổi đánh giá do cố vấn ghi kết quả trên trang lộ trình, Admin không chốt thay." };
+  }
+  const payGate = assertBookingPaidBeforeActiveStatus(booking, "completed");
+  if (!payGate.ok) return payGate;
+  if (!isBookingAtOrPastStart(booking)) {
+    return { ok: false, status: 409, error: "Buổi chưa tới giờ bắt đầu, chưa chốt hoàn thành được." };
+  }
+  const marked = await markBookingCompletedUnlessDisputed(booking._id);
+  if (!marked.ok) {
+    return marked.reason === "disputed"
+      ? { ok: false, status: 409, error: "Học viên đang báo cố vấn vắng mặt ở buổi này. Xử lý báo cáo ở trang Hỗ trợ trước." }
+      : { ok: false, status: 409, error: "Lịch hẹn vừa đổi trạng thái. Vui lòng tải lại trang." };
+  }
+  const credit = await tryCreditMentorForCompletedBooking(booking._id);
+  if (!credit.ok) console.error("[completeBookingByAdmin] mentor earnings:", credit.error || credit);
+  return { ok: true, booking: await Booking.findById(booking._id) };
+}
+
+/**
+ * Đóng tranh chấp vắng mặt khi Admin kết luận cố vấn CÓ mặt: chốt hoàn thành nếu buổi đã qua giờ tự hoàn thành
+ * (cùng điều kiện `maybeAutoCompleteStaleBooking`); chưa qua thì để cố vấn tự kết thúc như thường.
+ */
+export async function settleBookingAfterNoShowDisputeDismissed(rawId) {
+  if (!mongoose.isValidObjectId(String(rawId || ""))) return false;
+  const booking = await Booking.findById(rawId);
+  if (!booking || isLearningPathOrAssessmentBooking(booking)) return false;
+  return maybeAutoCompleteStaleBooking(booking);
+}
+
+/** Admin ghi vắng mặt ở trang Lịch hẹn: đóng luôn báo vắng đang mở của buổi, để không còn treo ở trang Hỗ trợ. */
+export async function closeNoShowDisputes(bookingId, adminUserId, resolution) {
+  if (!mongoose.isValidObjectId(String(bookingId || ""))) return 0;
+  const res = await Report.updateMany(
+    { targetType: "booking", targetId: bookingId, reason: "no_show", status: { $in: OPEN_REPORT_STATUSES } },
+    { $set: { status: "resolved", resolution, resolvedAt: new Date(), ...(mongoose.isValidObjectId(String(adminUserId || "")) ? { resolvedBy: adminUserId } : {}) } },
+  );
+  return res.modifiedCount;
 }

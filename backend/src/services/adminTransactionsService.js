@@ -49,9 +49,55 @@ const DETAIL_PATH = {
 
 const MAX_ROWS = 2000;
 
-/** Trạng thái còn cần admin hoặc người dùng xử lý. */
-const OPEN_PAYMENT_STATUSES = ["pending", "refund_pending", "held_inactive_account"];
+/** Trạng thái còn cần admin hoặc người dùng xử lý. `pending` chỉ tính khi chưa quá hạn chuyển khoản. */
+const OPEN_PAYMENT_STATUSES = ["refund_pending", "held_inactive_account"];
 const OPEN_PAYOUT_STATUSES = ["pending", "approved", "processing"];
+
+/**
+ * Chuyển khoản `pending` đã quá hạn: không job nào tự đổi sang `cancelled` (chỉ hủy khi có người chạm tới),
+ * nên coi như đã đóng, không tính là "chờ chuyển khoản".
+ */
+const livePending = (now) => ({ status: "pending", $or: [{ paymentExpiresAt: null }, { paymentExpiresAt: { $gt: now } }] });
+const expiredPending = (now) => ({ status: "pending", paymentExpiresAt: { $lte: now } });
+
+function paymentStage(p, now) {
+  if (p.status === "pending" && p.paymentExpiresAt && new Date(p.paymentExpiresAt) <= now) return "closed";
+  return PAYMENT_STAGE[p.status] || "closed";
+}
+
+/** Điều kiện Payment theo nhóm trạng thái (tính cả chuyển khoản quá hạn). */
+function paymentStageClause(stages, now) {
+  const or = [];
+  for (const st of stages) {
+    if (st === "waiting") or.push(livePending(now));
+    else if (st === "closed") or.push({ status: { $in: PAYMENT_STATUSES_BY_STAGE.closed } }, expiredPending(now));
+    else or.push({ status: { $in: PAYMENT_STATUSES_BY_STAGE[st] } });
+  }
+  return { $or: or };
+}
+
+/**
+ * Khoảng thời gian xét theo ngày tiền thực sự đi (khớp cột Thời gian): đã nhận → `paidAt`, đã hoàn → `refundedAt`,
+ * chưa trả / hủy → `createdAt`. Việc còn treo luôn hiện.
+ */
+function paymentDateClause(range, now) {
+  return { $or: [
+    { status: "success", paidAt: range },
+    { status: { $in: ["refunded", "partial_refund"] }, refundedAt: range },
+    { status: { $in: ["failed", "cancelled"] }, createdAt: range },
+    { ...expiredPending(now), createdAt: range },
+    livePending(now),
+    { status: { $in: OPEN_PAYMENT_STATUSES } },
+  ] };
+}
+
+function payoutDateClause(range) {
+  return { $or: [
+    { status: "paid", paidAt: range },
+    { status: "rejected", $or: [{ reviewedAt: range }, { reviewedAt: null, createdAt: range }] },
+    { status: { $in: OPEN_PAYOUT_STATUSES } },
+  ] };
+}
 
 function escapeRegExp(s) {
   return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -109,13 +155,13 @@ async function describePayments(payments) {
   };
 }
 
-function paymentRow(p, describe) {
+function paymentRow(p, describe, now) {
   const refunded = Number(p.refundAmount) || 0;
   return {
     id: String(p._id),
     kind: p.type,
     direction: "in",
-    stage: PAYMENT_STAGE[p.status] || "closed",
+    stage: paymentStage(p, now),
     status: p.status,
     amount: Number(p.amount) || 0,
     refundAmount: refunded,
@@ -185,17 +231,20 @@ export async function listAdminTransactions(query = {}) {
   }
   const qRe = q ? new RegExp(escapeRegExp(q), "i") : null;
 
-  const paymentFilter = {};
-  if (kind && kind !== "payout") paymentFilter.type = kind;
-  if (stages) paymentFilter.status = { $in: stages.flatMap((s) => PAYMENT_STATUSES_BY_STAGE[s]) };
-  // Việc còn treo (chờ chuyển khoản, chờ hoàn, tạm giữ) luôn hiện, không bị bộ lọc thời gian giấu đi.
-  if (Object.keys(dateRange).length) paymentFilter.$and = [{ $or: [{ createdAt: dateRange }, { status: { $in: OPEN_PAYMENT_STATUSES } }] }];
-  if (q) paymentFilter.$or = [{ userId: { $in: userIds } }, { providerRef: qRe }];
+  const now = new Date();
+  const hasRange = Object.keys(dateRange).length > 0;
+  const searchPayment = q ? { $or: [{ userId: { $in: userIds } }, { providerRef: qRe }] } : null;
+  const searchPayout = q ? { $or: [{ mentorId: { $in: mentorIds } }, { companyId: { $in: companyIds } }, { transferRef: qRe }] } : null;
+  const and = (parts) => {
+    const list = parts.filter(Boolean);
+    return list.length ? { $and: list } : {};
+  };
+  // Phần chung (thời gian + tìm kiếm): dùng cho cả danh sách và thẻ tổng.
+  const basePayment = [hasRange && paymentDateClause(dateRange, now), searchPayment];
+  const basePayout = [hasRange && payoutDateClause(dateRange), searchPayout];
 
-  const payoutFilter = {};
-  if (stages) payoutFilter.status = { $in: stages.flatMap((s) => PAYOUT_STATUSES_BY_STAGE[s]) };
-  if (Object.keys(dateRange).length) payoutFilter.$and = [{ $or: [{ createdAt: dateRange }, { status: { $in: OPEN_PAYOUT_STATUSES } }] }];
-  if (q) payoutFilter.$or = [{ mentorId: { $in: mentorIds } }, { companyId: { $in: companyIds } }, { transferRef: qRe }];
+  const paymentFilter = and([...basePayment, kind && kind !== "payout" && { type: kind }, stages && paymentStageClause(stages, now)]);
+  const payoutFilter = and([...basePayout, stages && { status: { $in: stages.flatMap((s) => PAYOUT_STATUSES_BY_STAGE[s]) } }]);
 
   const [payments, payouts] = await Promise.all([
     wantPayments
@@ -211,30 +260,57 @@ export async function listAdminTransactions(query = {}) {
   ]);
 
   const describe = await describePayments(payments);
-  const all = [...payments.map((p) => paymentRow(p, describe)), ...payouts.map(payoutRow)].sort(
+  const all = [...payments.map((p) => paymentRow(p, describe, now)), ...payouts.map(payoutRow)].sort(
     (a, b) => new Date(b.at).getTime() - new Date(a.at).getTime(),
   );
 
-  // Thẻ tổng chỉ theo thời gian + tìm kiếm, không theo loại / trạng thái: bấm thẻ để lọc thì các thẻ khác không đổi.
-  if ((kind || stages) && !query._summaryOnly) {
-    const { summary } = await listAdminTransactions({ ...query, kind: "", stage: "all", _summaryOnly: true });
-    return { transactions: all.slice(0, limit), total: all.length, truncated: all.length > limit, summary };
-  }
-  const sum = (rows) => rows.reduce((s, r) => s + r.amount, 0);
-  const inbound = all.filter((r) => r.direction === "in");
-  const outbound = all.filter((r) => r.direction === "out");
-  const summary = {
-    received: { count: inbound.filter((r) => r.stage === "done").length, amount: sum(inbound.filter((r) => r.stage === "done")) },
-    awaitingTransfer: { count: inbound.filter((r) => r.stage === "waiting").length, amount: sum(inbound.filter((r) => r.stage === "waiting")) },
-    refunds: {
-      count: inbound.filter((r) => r.stage === "refund").length,
-      pending: inbound.filter((r) => r.status === "refund_pending").length,
-      amount: inbound.filter((r) => r.stage === "refund").reduce((s, r) => s + (r.refundAmount || (r.status === "refund_pending" ? 0 : r.amount)), 0),
-    },
-    held: { count: inbound.filter((r) => r.stage === "held").length, amount: sum(inbound.filter((r) => r.stage === "held")) },
-    paidOut: { count: outbound.filter((r) => r.stage === "done").length, amount: sum(outbound.filter((r) => r.stage === "done")) },
-    payoutWaiting: { count: outbound.filter((r) => r.stage === "waiting").length, amount: sum(outbound.filter((r) => r.stage === "waiting")) },
-  };
-
+  // Thẻ tổng tính bằng aggregate trên toàn bộ (không bị cắt ở MAX_ROWS), chỉ theo thời gian + tìm kiếm:
+  // bấm thẻ để lọc loại / trạng thái thì các thẻ không đổi.
+  const summary = await buildSummary({ paymentMatch: and(basePayment), payoutMatch: and(basePayout), searchPayment, range: hasRange ? dateRange : null, now });
   return { transactions: all.slice(0, limit), total: all.length, truncated: all.length > limit, summary };
+}
+
+/** Trạng thái của khoản tiền đã thực sự về tài khoản (kể cả khoản sau này hoàn lại). */
+const MONEY_IN_STATUSES = ["success", "refund_pending", "refunded", "partial_refund"];
+
+async function buildSummary({ paymentMatch, payoutMatch, searchPayment, range, now }) {
+  const withSearch = (clause) => (searchPayment ? { $and: [clause, searchPayment] } : clause);
+  const sumOne = async (match, field) => {
+    const [row] = await Payment.aggregate([{ $match: match }, { $group: { _id: null, count: { $sum: 1 }, total: { $sum: field } } }]);
+    return { count: row?.count || 0, total: row?.total || 0 };
+  };
+  // Bản ghi "đã hoàn" cũ không ghi `refundAmount` thì coi như hoàn đủ.
+  const refundedMoney = { $cond: [{ $gt: [{ $ifNull: ["$refundAmount", 0] }, 0] }, "$refundAmount", { $cond: [{ $eq: ["$status", "refunded"] }, "$amount", 0] }] };
+  const refundDone = { status: { $in: ["refunded", "partial_refund"] }, ...(range && { refundedAt: range }) };
+  const [gross, refundedAll, refundedOfReceived, payGroups, payoutGroups] = await Promise.all([
+    // Đã nhận: theo ngày tiền về (`paidAt`), kể cả khoản sau này hoàn — khớp dòng tiền vào trên sao kê.
+    sumOne(withSearch({ status: { $in: MONEY_IN_STATUSES }, paidAt: range || { $ne: null } }), "$amount"),
+    // Hoàn tiền: theo ngày chuyển trả (`refundedAt`), khớp dòng tiền ra trên sao kê.
+    sumOne(withSearch(refundDone), refundedMoney),
+    // Thực thu chỉ trừ khoản hoàn của tiền đã tính vào "Đã nhận" (khoản tạm giữ hoàn lại không có `paidAt`).
+    sumOne(withSearch({ ...refundDone, paidAt: { $ne: null } }), refundedMoney),
+    Payment.aggregate([
+      { $match: paymentMatch },
+      { $group: {
+        _id: { status: "$status", expired: { $and: [{ $eq: ["$status", "pending"] }, { $ne: [{ $ifNull: ["$paymentExpiresAt", null] }, null] }, { $lte: ["$paymentExpiresAt", now] }] } },
+        count: { $sum: 1 }, amount: { $sum: "$amount" },
+      } },
+    ]),
+    PayoutRequest.aggregate([{ $match: payoutMatch }, { $group: { _id: "$status", count: { $sum: 1 }, amount: { $sum: "$amount" } } }]),
+  ]);
+  const pick = (rows, test) => rows.filter(test).reduce((a, r) => ({ count: a.count + r.count, amount: a.amount + r.amount }), { count: 0, amount: 0 });
+  const inStage = (st) => (r) => !r._id.expired && PAYMENT_STAGE[r._id.status] === st;
+  const waiting = pick(payGroups, inStage("waiting"));
+  const refund = pick(payGroups, inStage("refund"));
+  const held = pick(payGroups, inStage("held"));
+  const paidOut = pick(payoutGroups, (r) => PAYOUT_STAGE[r._id] === "done");
+  const payoutWaiting = pick(payoutGroups, (r) => PAYOUT_STAGE[r._id] === "waiting");
+  return {
+    received: { count: gross.count, amount: gross.total, net: gross.total - refundedOfReceived.total },
+    awaitingTransfer: { count: waiting.count, amount: waiting.amount },
+    refunds: { count: refund.count, pending: pick(payGroups, (r) => r._id.status === "refund_pending").count, amount: refundedAll.total },
+    held: { count: held.count, amount: held.amount },
+    paidOut: { count: paidOut.count, amount: paidOut.amount },
+    payoutWaiting: { count: payoutWaiting.count, amount: payoutWaiting.amount },
+  };
 }

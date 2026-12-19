@@ -221,7 +221,7 @@ describe("CP-15 Q17 và Q20", () => {
     const mod = await newCompanyMod();
     const job = await declareProgram(mod);
     const { practice } = await buyAndPay(job);
-    assert.equal((await call(admin, `/api/admin/companies/${mod.company._id}/status`, "PATCH", { status: "suspended" })).status, 200);
+    assert.equal((await call(admin, `/api/admin/companies/${mod.company._id}/status`, "PATCH", { status: "suspended", reason: "Vi phạm điều khoản đối tác" })).status, 200);
     assert.equal((await M.CompanyPractice.findById(practice.id).lean()).status, "cancelled");
     const { user, cv } = await newCandidate();
     assert.equal((await call(user, `/api/jobs/${job._id}/practice`, "POST", { cvId: String(cv._id), consent: true })).status, 404);

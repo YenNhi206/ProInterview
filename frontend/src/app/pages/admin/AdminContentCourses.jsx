@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { AdminFilterSelect, AdminListFilterBar } from "../../components/admin/AdminListFilters.jsx";
 import { AdminLessonVideoPlayer } from "../../components/admin/AdminLessonVideoPlayer.jsx";
-import {
+import { AdminPageHeader,
   AdminPageToolbar,
   adminGlassTable,
   adminHeaderRow,
@@ -968,9 +968,7 @@ export function AdminContentCourses() {
     <div className={adminPageWrap}>
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={adminHeaderRow}>
         <div className="min-w-0 flex-1">
-          <h2 className="font-headline text-3xl font-black uppercase tracking-tighter text-white [html[data-workspace-theme=light]_&]:text-slate-900">
-            <span className="admin-title-accent text-[#93f72b] [html[data-workspace-theme=light]_&]:text-[#6d28d9]">Khóa</span> học
-          </h2>
+          <AdminPageHeader title="Khóa học" />
         </div>
         <AdminPageToolbar
           loading={loading}

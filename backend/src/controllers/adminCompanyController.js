@@ -40,11 +40,20 @@ export const AdminCompanyController = {
 
   async toggleStatus(req, res) {
     const { status } = req.body;
+    // A-02: khóa công ty hủy gói luyện và hoàn tiền ứng viên, nên bắt buộc lý do để đối soát về sau.
+    const reason = String(req.body?.reason ?? "").trim();
+    if (status === "suspended" && reason.length < 5) {
+      return res.status(400).json({ success: false, error: "Nhập lý do tạm khóa công ty (ít nhất 5 ký tự)." });
+    }
+    if (reason.length > 500) return res.status(400).json({ success: false, error: "Lý do tối đa 500 ký tự." });
     const company = await companyService.setCompanyStatus(req.params.id, status);
     // CP-09b (Q20): khoá công ty thì huỷ mọi gói luyện đang chạy, hoàn phần các vòng chưa xong.
     const practices = status === "suspended"
       ? await cancelPracticesOfSuspendedCompany(company._id, { adminUserId: req.userId })
       : { cancelled: 0, refundTotal: 0 };
+    res.locals.auditSummary = status === "suspended"
+      ? `Tạm khóa ${company.name}${practices.cancelled ? `, hủy ${practices.cancelled} gói luyện` : ""}. Lý do: ${reason}`
+      : `Mở khóa ${company.name}${reason ? `. Ghi chú: ${reason}` : ""}`;
     return res.json({
       success: true,
       message: status === "suspended"

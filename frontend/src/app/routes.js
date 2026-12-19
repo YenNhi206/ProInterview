@@ -77,7 +77,6 @@ import { ProtectedOutlet } from "./components/auth/ProtectedOutlet.jsx";
 import { requireAuthLoader, requireCustomerAuthLoader } from "./utils/auth/requireAuthLoader.js";
 import {
   AdminUserDetail,
-  AdminFinance,
   AdminTransactions,
   AdminPayouts,
   AdminSystemSettings,
@@ -268,7 +267,8 @@ export const router = createBrowserRouter([
       { path: "mentors/pending", Component: AdminMentorsPending },
       { path: "mentors/:id", Component: AdminMentorDetail },
       { path: "mentors", Component: AdminMentors },
-      { path: "finance", Component: AdminFinance },
+      // "Tổng quan tài chính" đã gộp vào trang Giao dịch.
+      { path: "finance", loader: () => redirect("/admin/transactions") },
       { path: "transactions", Component: AdminTransactions },
       { path: "finance/operations", Component: AdminFinanceOperations },
       { path: "audit-log", Component: AdminAuditLog },

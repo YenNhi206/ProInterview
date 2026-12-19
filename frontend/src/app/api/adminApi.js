@@ -3,6 +3,8 @@ import { authedFetch, ERROR_MESSAGES, normalizeApiError } from "./authedJson.js"
 
 export const adminApi = {
   getStats: () => authedFetch("/api/admin/stats"),
+  /** Trang tổng quan: việc đang chờ admin (`todo`) + quy mô nền tảng (`platform`). */
+  getOverview: () => authedFetch("/api/admin/overview"),
   getMentors: () => authedFetch("/api/admin/mentors"),
   getMentorById: (id) => authedFetch(`/api/admin/mentors/${encodeURIComponent(id)}`),
   /**
@@ -28,9 +30,10 @@ export const adminApi = {
     authedFetch(`/api/admin/mentors/${id}/approve-price`, {
       method: "POST",
     }),
-  rejectMentorPrice: (id) =>
+  rejectMentorPrice: (id, reason = "") =>
     authedFetch(`/api/admin/mentors/${id}/reject-price`, {
       method: "POST",
+      body: JSON.stringify({ reason }),
     }),
   getUsers: () => authedFetch("/api/admin/users?limit=1000"),
   getUserById: (id) => authedFetch(`/api/admin/users/${encodeURIComponent(id)}`),
@@ -50,6 +53,8 @@ export const adminApi = {
     }),
 
   getBookings: () => authedFetch("/api/admin/bookings"),
+  /** A-03: ảnh check-in webcam của mentor (`checkIns`, `total`) + buổi đã tới giờ chưa check-in (`missing`). */
+  getBookingCheckIns: () => authedFetch("/api/admin/bookings/check-ins"),
   getBookingById: (id) => authedFetch(`/api/admin/bookings/${encodeURIComponent(id)}`),
   getSystemOverview: () => authedFetch("/api/admin/system/overview"),
   /** IV-18: cấu hình Admin chỉnh được → `{ settings, schema }`. */
@@ -74,6 +79,9 @@ export const adminApi = {
       body: JSON.stringify({}),
     }),
   getCoursePaymentEnrollments: () => authedFetch("/api/admin/enrollments/course-payments"),
+  /** A-04: chuyển khoản khóa học theo lần trả (mua lẻ / đơn giỏ hàng) — status: pending | paid. */
+  getCourseTransfers: (status = "pending") =>
+    authedFetch(`/api/admin/payments/course-transfers?status=${encodeURIComponent(status)}`),
   getCourseFinanceSummary: () => authedFetch("/api/admin/finance/courses"),
   getSubscriptionFinanceSummary: () => authedFetch("/api/admin/finance/subscriptions"),
   getPlatformFinanceSummary: (params = {}) => {
@@ -95,7 +103,13 @@ export const adminApi = {
       method: "POST",
       body: JSON.stringify(body ?? {}),
     }),
-  getPendingSubscriptionPayments: () => authedFetch("/api/admin/payments/subscription-pending"),
+  /** A-04: sao kê SePay của một Payment (đã khớp hoặc cùng mã PI). */
+  /** A-04: sao kê SePay theo mã PI (trang không có Payment theo dòng, vd. ghi danh khóa học). */
+  getSepayEventsByRef: (ref) => authedFetch(`/api/admin/sepay-events?ref=${encodeURIComponent(ref)}`),
+  getPaymentSepayEvents: (paymentId) => authedFetch(`/api/admin/payments/${encodeURIComponent(paymentId)}/sepay-events`),
+  /** A-04: chuyển khoản gói Pro/Elite — status: pending | expired | paid. */
+  getSubscriptionTransfers: (status = "pending") =>
+    authedFetch(`/api/admin/payments/subscription-transfers?status=${encodeURIComponent(status)}`),
   confirmSubscriptionTransferPayment: (paymentId, body = {}) =>
     authedFetch(`/api/admin/payments/${paymentId}/confirm-subscription-transfer`, {
       method: "PATCH",

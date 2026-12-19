@@ -23,10 +23,11 @@ export const companyApi = {
       method: "PATCH",
       body: JSON.stringify(data),
     }),
-  toggleCompanyStatus: (id, status) =>
+  /** Tạm khóa (`suspended`) bắt buộc `reason` ≥ 5 ký tự; đổi sang trạng thái đang có → 409. */
+  toggleCompanyStatus: (id, status, reason = "") =>
     authedFetch(`/api/admin/companies/${id}/status`, {
       method: "PATCH",
-      body: JSON.stringify({ status }),
+      body: JSON.stringify({ status, reason }),
     }),
   inviteModerator: (companyId, email) =>
     authedFetch(`/api/admin/companies/${companyId}/invites`, {
