@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { AlertTriangle, ArrowDown, ArrowUp, Archive, CheckCircle2, Copy, Library, Pencil, Plus, RefreshCw, Send, Trash2, Undo2 } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, Archive, CheckCircle2, ChevronDown, ChevronUp, Copy, Library, Pencil, Plus, RefreshCw, Send, Trash2, Undo2 } from "lucide-react";
+import { DifficultyChip } from "./questionBank/shared.jsx";
 import { moderatorApi } from "../../api/moderatorApi.js";
 import { toastApiError, tryApi } from "../../utils/shared/apiToast.js";
 import { ModeratorPageHeader } from "./ModeratorPageHeader.jsx";
@@ -234,36 +235,122 @@ function StagesEditor({ stages, onChange }) {
 
 // ── Xem kịch bản ─────────────────────────────────────────────────────────────
 
+/** 150 → "2 phút 30s", 120 → "2 phút". */
+function formatAnswerTime(sec) {
+  const s = Number(sec) || 0;
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return r ? `${m} phút ${r}s` : `${m} phút`;
+}
+
+/** Ô số liệu tóm tắt (cùng kiểu ô ở tab "Theo kịch bản" của Ngân hàng câu hỏi). */
+function SummaryTile({ label, value, tone = "text-slate-900" }) {
+  return (
+    <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5">
+      <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">{label}</p>
+      <p className={`mt-0.5 text-2xl font-black tabular-nums ${tone}`}>{value}</p>
+    </div>
+  );
+}
+
+/** Một ô câu trong luật độ khó: nhãn độ khó có màu, loại câu (nếu có) để ở chú thích khi rê chuột. */
+function SlotChip({ slot }) {
+  const type = slot.questionType ? QUESTION_TYPE[slot.questionType] ?? slot.questionType : "";
+  return (
+    <span title={type ? `Loại câu: ${type}` : undefined}>
+      <DifficultyChip difficulty={slot.difficulty} />
+    </span>
+  );
+}
+
+/** Luật độ khó của phần kỹ thuật: mỗi mức lương một dòng, câu Free và câu Pro thêm dạng nhãn màu. */
+function DifficultyRuleView({ rule }) {
+  return (
+    <div className="grid gap-x-4 gap-y-2 text-xs sm:grid-cols-[auto_1fr_1fr]">
+      <span className="hidden text-[10px] font-black uppercase tracking-widest text-slate-400 sm:block">Mức lương</span>
+      <span className="hidden text-[10px] font-black uppercase tracking-widest text-slate-400 sm:block">Free</span>
+      <span className="hidden text-[10px] font-black uppercase tracking-widest text-slate-400 sm:block">Pro hỏi thêm</span>
+      {SALARY_BANDS.map((band) => (
+        <React.Fragment key={band}>
+          <span className="font-semibold text-slate-700">{SALARY_BAND[band]}</span>
+          <span className="flex flex-wrap gap-1">
+            {(rule?.[band]?.free ?? []).length ? rule[band].free.map((slot, i) => <SlotChip key={i} slot={slot} />) : <span className="text-slate-400">—</span>}
+          </span>
+          <span className="flex flex-wrap gap-1">
+            {(rule?.[band]?.proExtra ?? []).length ? rule[band].proExtra.map((slot, i) => <SlotChip key={i} slot={slot} />) : <span className="text-slate-400">—</span>}
+          </span>
+        </React.Fragment>
+      ))}
+    </div>
+  );
+}
+
+/** Các phần của kịch bản dạng bảng: mỗi phần một dòng, số câu Free / Pro và thời gian thành cột để đọc dọc. */
 function StagesView({ stages }) {
   const sorted = [...(stages ?? [])].sort((a, b) => a.order - b.order);
+  const [openRule, setOpenRule] = useState(null);
   return (
-    <div className="space-y-2">
-      {sorted.map((s) => (
-        <div key={s.stage} className="rounded-xl border border-slate-200 p-3">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-            <span className="text-sm font-black text-slate-900">{s.order}. {stageLabel(s.stage)}</span>
-            <span className="text-slate-600">{s.stage === "company" ? "Tối đa" : "Số câu"}: Free {s.questionCount?.free} · Pro {s.questionCount?.pro}</span>
-            <span className="text-slate-600">{s.answerTimeSec} giây/câu</span>
-            {s.scored === false ? <span className="rounded bg-slate-500/10 px-1.5 py-0.5 font-bold text-slate-500">Không chấm điểm</span> : null}
-            {s.transitionLineKey ? <span className="text-slate-400">Lời dẫn: {TRANSITION_LINES.find((t) => t.value === s.transitionLineKey)?.label ?? s.transitionLineKey}</span> : null}
-          </div>
-          {s.difficultyRule ? (
-            <div className="mt-2 grid gap-2 md:grid-cols-3">
-              {SALARY_BANDS.map((band) => {
-                const rule = s.difficultyRule[band];
-                const fmt = (slot) => `${difficultyLabel(slot.difficulty)}${slot.questionType ? ` (${QUESTION_TYPE[slot.questionType] ?? slot.questionType})` : ""}`;
-                return (
-                  <div key={band} className="rounded-lg bg-slate-50 px-2.5 py-2 text-[11px] text-slate-600">
-                    <p className="font-black uppercase tracking-wider text-slate-500">{SALARY_BAND[band]}</p>
-                    <p>Free: {(rule?.free ?? []).map(fmt).join(", ") || "—"}</p>
-                    <p className="text-violet-700">Pro thêm: {(rule?.proExtra ?? []).map(fmt).join(", ") || "—"}</p>
-                  </div>
-                );
-              })}
-            </div>
-          ) : null}
-        </div>
-      ))}
+    <div className="overflow-hidden rounded-xl border border-slate-200">
+      <table className="w-full text-left text-sm">
+        <thead className="bg-slate-50 text-[11px] font-black uppercase tracking-widest text-slate-500">
+          <tr>
+            <th className="px-3 py-2.5">Phần</th>
+            <th className="w-px whitespace-nowrap px-3 py-2.5 text-center">Free</th>
+            <th className="w-px whitespace-nowrap px-3 py-2.5 text-center">Pro</th>
+            <th className="w-px whitespace-nowrap px-3 py-2.5">Mỗi câu</th>
+            <th className="w-px px-3 py-2.5" />
+          </tr>
+        </thead>
+        <tbody>
+          {sorted.map((s) => {
+            const transition = s.transitionLineKey ? TRANSITION_LINES.find((t) => t.value === s.transitionLineKey)?.label ?? s.transitionLineKey : "";
+            const isOpen = openRule === s.stage;
+            const isCompany = s.stage === "company";
+            return (
+              <React.Fragment key={s.stage}>
+                <tr className="border-t border-slate-100 align-middle">
+                  <td className="px-3 py-2.5">
+                    <div className="flex items-center gap-2.5">
+                      <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-violet-500/10 text-xs font-black text-violet-700">{s.order}</span>
+                      <div className="min-w-0">
+                        <p className="flex flex-wrap items-center gap-1.5 font-semibold text-slate-900">
+                          {stageLabel(s.stage)}
+                          {s.scored === false ? <span className="rounded-md bg-slate-500/10 px-1.5 py-0.5 text-[10px] font-bold text-slate-500">Không chấm</span> : null}
+                          {isCompany ? <span className="rounded-md bg-slate-500/10 px-1.5 py-0.5 text-[10px] font-bold text-slate-500">Tối đa</span> : null}
+                        </p>
+                        {transition ? <p className="mt-0.5 text-xs text-slate-400">{transition}</p> : null}
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-3 py-2.5 text-center font-bold tabular-nums text-slate-900">{s.questionCount?.free ?? 0}</td>
+                  <td className="px-3 py-2.5 text-center font-bold tabular-nums text-violet-700">{s.questionCount?.pro ?? 0}</td>
+                  <td className="whitespace-nowrap px-3 py-2.5 text-xs text-slate-600">{formatAnswerTime(s.answerTimeSec)}</td>
+                  <td className="whitespace-nowrap px-3 py-2.5 text-right">
+                    {s.difficultyRule ? (
+                      <button
+                        type="button"
+                        aria-expanded={isOpen}
+                        onClick={() => setOpenRule(isOpen ? null : s.stage)}
+                        className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-[#6E35E8] hover:bg-violet-500/10"
+                      >
+                        Độ khó {isOpen ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
+                      </button>
+                    ) : null}
+                  </td>
+                </tr>
+                {isOpen ? (
+                  <tr>
+                    <td colSpan={5} className="border-l-2 border-[#6E35E8]/40 px-4 py-3">
+                      <DifficultyRuleView rule={s.difficultyRule} />
+                    </td>
+                  </tr>
+                ) : null}
+              </React.Fragment>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -332,23 +419,26 @@ function ScriptDetail({ id, roleLabel, onChanged, onSelect }) {
             <h2 className="text-lg font-black text-slate-900">{script.title || "(chưa đặt tên)"}</h2>
           )}
           <p className="mt-1 text-xs text-slate-500">
-            Cập nhật {formatDateTime(script.updatedAt)}
-            {script.approvedAt ? ` · Duyệt ${formatDateTime(script.approvedAt)}` : ""}
-            {script.archivedAt ? ` · Lưu trữ ${formatDateTime(script.archivedAt)}` : ""}
+            {script.archivedAt
+              ? `Lưu trữ ${formatDateTime(script.archivedAt)}`
+              : script.approvedAt
+                ? `Duyệt ${formatDateTime(script.approvedAt)}`
+                : `Cập nhật ${formatDateTime(script.updatedAt)}`}
           </p>
         </div>
         <StatusBadge status={script.status} />
       </div>
 
-      {script.reviewNote ? (
-        <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">Ghi chú: {script.reviewNote}</p>
-      ) : null}
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+        <SummaryTile label="Câu chấm · Free" value={sum.free} />
+        <SummaryTile label="Câu chấm · Pro" value={sum.pro} tone="text-violet-700" />
+        <SummaryTile label="Không chấm" value={sum.unscored} tone="text-slate-500" />
+        <SummaryTile label="Câu doanh nghiệp" value={sum.companyMax ? `≤ ${sum.companyMax}` : 0} tone="text-slate-500" />
+      </div>
 
-      <p className="text-xs text-slate-600">
-        Câu chấm điểm: <b>Free {sum.free}</b> · <b>Pro {sum.pro}</b>
-        {sum.unscored ? ` · ${sum.unscored} câu không chấm` : ""}
-        {sum.companyMax ? ` · tối đa ${sum.companyMax} câu doanh nghiệp` : ""}
-      </p>
+      {script.reviewNote ? (
+        <p className="text-xs text-slate-500"><span className="font-semibold text-slate-600">Ghi chú duyệt:</span> {script.reviewNote}</p>
+      ) : null}
 
       {editing ? <StagesEditor stages={draft.stages} onChange={(stages) => setDraft({ ...draft, stages })} /> : <StagesView stages={script.stages} />}
 
@@ -499,7 +589,11 @@ export function ModeratorInterviewScripts() {
                     <span className="text-sm font-bold text-slate-900">{roleLabel(s.roleCategory)} <span className="font-mono text-xs text-violet-700">v{s.version}</span></span>
                     <StatusBadge status={s.status} />
                   </div>
-                  <p className="mt-0.5 truncate text-xs text-slate-500">{s.title || "(chưa đặt tên)"} · Free {sum.free} · Pro {sum.pro} câu</p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    <span className="font-semibold tabular-nums text-slate-700">{sum.free}</span> câu Free
+                    <span className="mx-1.5 text-slate-300">·</span>
+                    <span className="font-semibold tabular-nums text-violet-700">{sum.pro}</span> câu Pro
+                  </p>
                 </button>
               );
             })
