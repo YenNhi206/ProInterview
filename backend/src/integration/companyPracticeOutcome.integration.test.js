@@ -110,6 +110,24 @@ describe("CP-08 ghi kết quả vòng", () => {
     assert.equal((await M.CompanyPractice.findById(other.practiceId).lean()).cvSnapshot, undefined);
   });
 
+  it("CV soạn trên web, không có tệp: công ty thấy nội dung (không kèm số điện thoại), cả sau khi ứng viên xóa CV", async () => {
+    const s = await setup();
+    await M.CVDocument.updateOne({ _id: s.cv._id }, { $set: {
+      title: "CV web", fileUrl: "", skills: ["Node.js"],
+      content: { summary: "Backend 2 năm", personalInfo: { phone: "0900000000" }, experiences: [{ position: "Dev", company: "ACME", bullets: ["Viết API"] }] },
+    } });
+    const open = async () => (await call(s.mod, `/api/company/practices/${s.practiceId}`)).body.practice.cv;
+    const cv = await open();
+    assert.equal(cv.fileUrl, "");
+    assert.deepEqual(cv.skills, ["Node.js"]);
+    assert.equal(cv.content.summary, "Backend 2 năm");
+    assert.deepEqual(cv.content.experiences[0].bullets, ["Viết API"]);
+    assert.equal(JSON.stringify(cv).includes("0900000000"), false);
+
+    assert.equal((await call(s.user, `/api/cvs/${s.cv._id}`, "DELETE")).status, 200);
+    assert.deepEqual(await open(), cv);
+  });
+
   it("chưa tới giờ / thiếu kết quả / thiếu nhận xét / thiếu người phỏng vấn → 409/400", async () => {
     const s = await setup();
     const bad = [
