@@ -25,7 +25,7 @@ import { isBookingAtOrPastStart, parseBookingEndMs, parseBookingStartMs } from "
 /** Chờ sau giờ bắt đầu trước khi công ty ghi ứng viên vắng (03/12/2026: 5 phút như phỏng vấn thật; booking mentor vẫn 15 phút). */
 export const CANDIDATE_NO_SHOW_GRACE_MINUTES = 5;
 export const CANDIDATE_NO_SHOW_GRACE_MS = CANDIDATE_NO_SHOW_GRACE_MINUTES * 60 * 1000;
-import { resolveStoredUploadUrl } from "../utils/resolveStoredUploadUrl.js";
+import { cvVaultFileUrl } from "../utils/cloudinaryRawFile.js";
 import { companyNetFromRound, tryCreditCompanyForRound } from "./companyPracticeEarningsService.js";
 import { notifyCompanyPractice } from "./companyPracticeNotify.js";
 import { actorNameOf, formatEventTime, joinedCurrentSlot, logRoundEvent } from "./companyPracticeRoundEvents.js";
@@ -161,7 +161,7 @@ export async function getCompanyPractice(companyId, practiceId) {
   const rubricIds = [...new Set(rounds.map((r) => r.rubricId).filter(Boolean).map(String))];
   const rubrics = rubricIds.length ? await CompanyRubric.find({ _id: { $in: rubricIds } }).select("title criteria").lean() : [];
   const cv = cvDoc
-    ? { id: String(cvDoc._id), title: cvDoc.title || "", fileName: cvDoc.fileName || "", fileUrl: resolveStoredUploadUrl(cvDoc.fileUrl || ""), targetRole: cvDoc.targetRole || "" }
+    ? { id: String(cvDoc._id), title: cvDoc.title || "", fileName: cvDoc.fileName || "", fileUrl: cvVaultFileUrl(cvDoc.fileUrl || ""), targetRole: cvDoc.targetRole || "" }
     : null;
   return companyPracticeDTO(practice, rounds, candidate, { cv, rubrics });
 }

@@ -6,6 +6,7 @@ import { MentorshipRequest } from "../models/MentorshipRequest.js";
 import { CVAnalysis, CV_ANALYSIS_DONE_FILTER } from "../models/CVAnalysis.js";
 import { Booking } from "../models/Booking.js";
 import { httpError } from "../utils/apiErrors.js";
+import { signedRawFileUrl, CV_ATTACHMENT_FOLDERS } from "../utils/cloudinaryRawFile.js";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const uploadRoot = fileURLToPath(new URL("../../public/uploads/", import.meta.url));
@@ -68,7 +69,7 @@ async function readStoredFile(url, fileId, kind) {
   const resource = parsed.pathname.slice(prefix.length).replace(/^v\d+\//, "");
   if (!resource.startsWith(`prointerview/${kind}-files/`)) throw errorMissing();
   let response;
-  try { response = await fetch(parsed.href, { redirect: "error", signal: AbortSignal.timeout(10000) }); } catch { throw errorMissing(); }
+  try { response = await fetch(signedRawFileUrl(parsed.href, CV_ATTACHMENT_FOLDERS), { redirect: "error", signal: AbortSignal.timeout(10000) }); } catch { throw errorMissing(); }
   if (!response.ok || !response.body) throw errorMissing();
   const reader = response.body.getReader(), chunks = [];
   let size = 0;

@@ -280,7 +280,7 @@ export function CvBestFit() {
                 <h2 id="cv-bf-result-title"><Trophy size={18} aria-hidden /> Kết quả xếp hạng</h2>
                 <span className="cv-bf-results-meta">{result.ranking.length} CV · điểm trên 100</span>
               </div>
-              {result.mode === "skills" && (
+              {result.mode === "skills" && result.bestCvId && (
                 <p className="cv-bf-note">AI chưa chấm được lần này, kết quả xếp theo mức khớp kỹ năng.</p>
               )}
               <ol className="cv-bf-ranking">

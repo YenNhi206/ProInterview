@@ -32,7 +32,7 @@ import { companyMetricsSnapshot } from "./companyMetricsService.js";
 import { deliverNotification } from "./notificationDeliveryService.js";
 import { httpError } from "../utils/apiErrors.js";
 import { logger } from "../config/logger.js";
-import { resolveStoredUploadUrl } from "../utils/resolveStoredUploadUrl.js";
+import { cvVaultFileUrl } from "../utils/cloudinaryRawFile.js";
 
 export const APPLICATION_NOTE_MAX = 1000;
 export const COMPANY_APPLICATIONS_PAGE_MAX = 50;
@@ -282,10 +282,10 @@ function companyListItemDTO(app) {
   };
 }
 
-/** Đường dẫn file CV trong snapshot: `/uploads/...` (lưu đĩa) đổi sang URL mở được từ trình duyệt công ty. */
+/** Đường dẫn file CV trong snapshot đổi sang URL mở được từ trình duyệt công ty (tệp Cloudinary: link có chữ ký, có hạn). */
 function snapshotWithFileUrl(snapshot) {
   if (!snapshot?.cv?.fileUrl) return snapshot ?? null;
-  return { ...snapshot, cv: { ...snapshot.cv, fileUrl: resolveStoredUploadUrl(snapshot.cv.fileUrl) } };
+  return { ...snapshot, cv: { ...snapshot.cv, fileUrl: cvVaultFileUrl(snapshot.cv.fileUrl) } };
 }
 
 /**
