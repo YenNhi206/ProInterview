@@ -1,3 +1,4 @@
+import { warmAnalyzer } from "../services/cvAnalyzerWake.js";
 import {
   listUserCvs,
   getCvById,
@@ -15,6 +16,7 @@ import { CVDocument } from "../models/CVDocument.js";
 export const CVDocumentController = {
   // PR-02: Danh sách kho CV của user
   async listCvs(req, res) {
+    warmAnalyzer(); // Kho CV và So sánh CV gọi danh sách lúc mở
     const cvs = await listUserCvs(req.userId);
     return res.json({
       success: true,

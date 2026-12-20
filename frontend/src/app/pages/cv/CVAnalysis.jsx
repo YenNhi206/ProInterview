@@ -139,7 +139,7 @@ const FIELD_OPTIONS = [
   { label: "Biên - Phiên dịch / Ngoại ngữ", available: true },
 ];
 
-const FILE_FORMAT_HINT = "Hỗ trợ .pdf, .doc, .docx, .txt · tối đa 10MB";
+const FILE_FORMAT_HINT = "Hỗ trợ .pdf, .docx, .txt · tối đa 10MB";
 
 const UPLOAD_PICK_BTN =
   "mt-2.5 inline-flex items-center justify-center rounded-lg border border-white/20 bg-[#332747] px-4 py-1.5 text-sm font-semibold text-[#e2d5ff] shadow-none transition hover:border-violet-400 hover:bg-[#41315c]";
@@ -1114,8 +1114,8 @@ export function CVAnalysis() {
               )}
 
               {/* Hidden inputs */}
-              <input ref={cvInputRef} type="file" accept=".pdf,.doc,.docx,.txt" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) handleCVFile(f); }} />
-              <input ref={jdInputRef} type="file" accept=".pdf,.doc,.docx,.txt" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) handleJDFile(f); }} />
+              <input ref={cvInputRef} type="file" accept=".pdf,.docx,.txt" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) handleCVFile(f); }} />
+              <input ref={jdInputRef} type="file" accept=".pdf,.docx,.txt" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) handleJDFile(f); }} />
 
               <div
                 className={

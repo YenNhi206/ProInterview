@@ -14,6 +14,7 @@ import { CVDocument } from "../models/CVDocument.js";
 import { findPublicJob } from "./publicJobsService.js";
 import { requiredCompetencyRows } from "./jobPostsService.js";
 import { httpError } from "../utils/apiErrors.js";
+import { analyzerUnavailable, ensureAnalyzerAwake, markAnalyzerDown, ANALYZER_WAKING_MESSAGE } from "./cvAnalyzerWake.js";
 import { signedRawFileUrl, CV_VAULT_FOLDERS } from "../utils/cloudinaryRawFile.js";
 import { logger } from "../config/logger.js";
 
@@ -21,7 +22,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const UPLOAD_ROOT = path.resolve(__dirname, "../../public/uploads");
 
 export const BEST_FIT_LIMITS = Object.freeze({ minCvs: 2, maxCvs: 5, minJd: 30, maxJd: 20_000 });
-const PYTHON_TIMEOUT_MS = 60_000;
+const PYTHON_TIMEOUT_MS = 55_000; // cộng 60 giây chờ dịch vụ thức vẫn dưới 120 giây của Vercel
 const REMOTE_FILE_TIMEOUT_MS = 15_000;
 const FILE_MISSING_MESSAGE = "Không tải được tệp CV gốc. Vui lòng thử lại, hoặc tải lại tệp lên kho CV.";
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
@@ -97,24 +98,33 @@ async function callPython(jdText, items, files) {
   form.append("items", JSON.stringify(items));
   for (const f of files) form.append("files", new Blob([f.buffer], { type: f.mimeType || "application/octet-stream" }), f.name);
 
+  if (!(await ensureAnalyzerAwake())) throw analyzerUnavailable(ANALYZER_WAKING_MESSAGE);
   let res;
   try {
     res = await fetch(`${analyzerUrl()}/best-fit`, { method: "POST", body: form, signal: AbortSignal.timeout(PYTHON_TIMEOUT_MS) });
   } catch (err) {
     logger.error("cv_best_fit_python_unreachable", { error: err?.message });
-    if (err?.name === "TimeoutError") throw httpError(504, "Dịch vụ phân tích CV phản hồi quá lâu, vui lòng thử lại.");
-    throw httpError(503, "Không kết nối được dịch vụ phân tích CV, vui lòng thử lại sau.");
+    markAnalyzerDown();
+    if (err?.name === "TimeoutError") throw analyzerUnavailable("Dịch vụ phân tích CV phản hồi quá lâu, vui lòng thử lại.");
+    throw analyzerUnavailable("Không kết nối được dịch vụ phân tích CV, vui lòng thử lại sau.");
   }
   const text = await res.text();
   let data;
   try {
     data = text ? JSON.parse(text) : {};
   } catch {
-    throw httpError(502, "Dịch vụ phân tích CV trả về dữ liệu không hợp lệ.");
+    // Trang HTML của Render: dịch vụ đang khởi động lại hoặc vừa sập.
+    logger.error("cv_best_fit_python_non_json", { status: res.status, body: text.slice(0, 200) });
+    markAnalyzerDown();
+    throw analyzerUnavailable(ANALYZER_WAKING_MESSAGE);
   }
   if (!res.ok) {
     const detail = typeof data?.detail === "string" ? data.detail : "";
-    throw httpError(res.status >= 500 ? 502 : 400, detail || "Dịch vụ phân tích CV không xử lý được yêu cầu.");
+    if (res.status >= 500) {
+      logger.error("cv_best_fit_python_failed", { status: res.status, detail: detail.slice(0, 300) });
+      throw analyzerUnavailable("Dịch vụ phân tích CV gặp lỗi, vui lòng thử lại sau ít phút.");
+    }
+    throw httpError(400, detail || "Dịch vụ phân tích CV không xử lý được yêu cầu.");
   }
   if (!Array.isArray(data?.ranking)) throw httpError(502, "Dịch vụ phân tích CV trả về dữ liệu không hợp lệ.");
   return data;

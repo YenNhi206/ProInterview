@@ -995,6 +995,8 @@ export function CVAnalysisResultContent({
             jdFileUrl={jdFileUrl}
             cvFileName={cvFile?.name ?? cvFileName}
             jdFileName={jdFile?.name ?? jdFileName}
+            cvText={analysisResult?.cvText}
+            jdText={analysisResult?.jdText}
             matchedKws={cvDisplayKWs}
             missingKws={missingKws}
           />

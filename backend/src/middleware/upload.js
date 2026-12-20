@@ -26,13 +26,14 @@ const storage = multer.diskStorage({
   },
 });
 
-const ALLOWED_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp", ".pdf", ".doc", ".docx", ".mp4", ".mov", ".webm"]);
+const ALLOWED_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp", ".pdf", ".doc", ".docx", ".txt", ".mp4", ".mov", ".webm"]);
 const ALLOWED_MIMES = new Set([
   "image/jpeg",
   "image/png",
   "image/webp",
   "application/pdf",
   "application/msword",
+  "text/plain", // JD dán chữ ở So sánh CV được đóng thành jd.txt
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   "video/mp4",
   "video/quicktime",

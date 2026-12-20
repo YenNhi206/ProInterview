@@ -17,6 +17,7 @@ export function DocPanel({
   icon,
   accentGradient,
   file,
+  text = "",
   matchedKws,
   missingKws,
   showHeader = true,
@@ -32,6 +33,9 @@ export function DocPanel({
   const containerRef = useCallback((node) => {
     if (node) setWidth(node.getBoundingClientRect().width);
   }, []);
+
+  // Tệp Word / TXT: react-pdf không mở được, hiện phần chữ đã đọc.
+  const showText = Boolean(text) && !/\.pdf$/i.test(fileName || "");
 
   const zoomIn = () => setZoom((z) => Math.min(ZOOM_MAX, +(z + ZOOM_STEP).toFixed(2)));
   const zoomOut = () => setZoom((z) => Math.max(ZOOM_MIN, +(z - ZOOM_STEP).toFixed(2)));
@@ -69,7 +73,9 @@ export function DocPanel({
         className="flex-1 overflow-auto bg-[#0a081a]/90 p-2"
         style={{ minHeight: 400, maxHeight }}
       >
-        {file && width ? (
+        {showText ? (
+          <p className="whitespace-pre-wrap break-words p-4 text-sm leading-relaxed text-slate-200">{text}</p>
+        ) : file && width ? (
           <Document
             file={file}
             onLoadSuccess={({ numPages: total }) => {
@@ -107,7 +113,7 @@ export function DocPanel({
         )}
       </div>
 
-      {showHeader && file && width && (
+      {showHeader && file && width && !showText && (
         <div className="flex items-center justify-between gap-3 px-3 py-2 border-t border-white/10 bg-[#14122e]/95 backdrop-blur-md flex-shrink-0">
           <div className="flex items-center gap-1.5 bg-white/[0.06] rounded-xl p-1 border border-white/10">
             <button
@@ -168,6 +174,8 @@ export function CVDocumentPreview({
   jdFileUrl,
   cvFileName,
   jdFileName,
+  cvText = "",
+  jdText = "",
   matchedKws = [],
   missingKws = [],
 }) {
@@ -183,6 +191,7 @@ export function CVDocumentPreview({
           icon={<FileText className="w-4 h-4 text-white" />}
           accentGradient="bg-gradient-to-r from-violet-600 via-indigo-600 to-violet-700"
           file={cvSource}
+          text={cvText}
           matchedKws={matchedKws}
           missingKws={missingKws}
         />
@@ -192,6 +201,7 @@ export function CVDocumentPreview({
           icon={<Briefcase className="w-4 h-4 text-white" />}
           accentGradient="bg-gradient-to-r from-indigo-700 via-purple-700 to-fuchsia-700"
           file={jdSource}
+          text={jdText}
           matchedKws={matchedKws}
           missingKws={missingKws}
         />
