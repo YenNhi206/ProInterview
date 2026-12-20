@@ -1,5 +1,6 @@
 import { Router } from "express";
 import multer from "multer";
+import { UPLOAD_MULTER_CHARSET } from "../utils/uploadFileName.js";
 import { authJwt } from "../middleware/authJwt.js";
 import { asyncHandler } from "../middleware/asyncHandler.js";
 import { cvAnalyzeLimiter } from "../middleware/rateLimiters.js";
@@ -10,7 +11,7 @@ import { bestFitCvs } from "../services/cvBestFitService.js";
 
 export const cvMatchRouter = Router();
 
-const upload = multer({ storage: multer.memoryStorage() });
+const upload = multer({ storage: multer.memoryStorage(), ...UPLOAD_MULTER_CHARSET });
 
 const CV_ANALYZER_URL = process.env.CV_ANALYZER_URL || "http://localhost:8000";
 
