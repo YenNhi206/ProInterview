@@ -2,6 +2,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { CVDocument } from "../models/CVDocument.js";
+import { CompanyPractice } from "../models/CompanyPractice.js";
 import { CandidateProfile } from "../models/CandidateProfile.js";
 import { cvVaultFileUrl } from "../utils/cloudinaryRawFile.js";
 import { validateCvFile } from "./cvValidator.js";
@@ -253,6 +254,13 @@ export async function deleteCv(userId, cvId) {
 
   const cv = await CVDocument.findOne({ _id: cvId, userId });
   if (!cv) throw httpError(404, "Không tìm thấy CV.");
+
+  // Gói luyện đọc CV theo `cvId`: chụp lại trước khi xóa, nếu không công ty mất CV ứng viên đã đồng ý chia sẻ khi mua.
+  // (Đơn ứng tuyển đã có `snapshot` riêng từ lúc nộp.) Không xóa tệp trên Cloudinary vì hai nơi này còn dùng.
+  await CompanyPractice.updateMany(
+    { candidateId: userId, cvId: cv._id, status: { $ne: "cancelled" } },
+    { $set: { cvSnapshot: { title: cv.title, targetRole: cv.targetRole, fileName: cv.fileName, fileUrl: cv.fileUrl } } },
+  );
 
   const wasDefault = Boolean(cv.isDefault);
   await CVDocument.deleteOne({ _id: cv._id });

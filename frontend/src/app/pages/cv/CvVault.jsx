@@ -57,7 +57,7 @@ export function CvVault() {
     const extra = cv.isDefault && cvs.length > 1 ? " CV mới cập nhật gần nhất sẽ thành CV mặc định." : "";
     if (!(await confirmDialog({
       title: "Xóa CV?",
-      message: `"${cv.title}" sẽ bị xóa khỏi kho CV, không khôi phục được.${extra}`,
+      message: `"${cv.title}" sẽ bị xóa khỏi kho CV, không khôi phục được.${extra} Doanh nghiệp bạn đã nộp đơn hoặc mua gói luyện vẫn xem được CV này.`,
       confirmLabel: "Xóa CV",
       tone: "danger",
     }))) return;

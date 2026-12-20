@@ -268,6 +268,7 @@ ensureCollection("company_practices", {
     companyId: oid,
     jobPostId: oid,
     cvId: oid,
+    cvSnapshot: { bsonType: "object" },
     consent: { bsonType: "object" },
     roundsSnapshot: { bsonType: "array", minItems: 1, maxItems: 10 },
     totalAmount: num,
