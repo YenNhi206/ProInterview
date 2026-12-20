@@ -72,6 +72,9 @@ const cvSnapshotSchema = new Schema(
     targetRole: { type: String, default: "" },
     fileName: { type: String, default: "" },
     fileUrl: { type: String, default: "" },
+    skills: { type: [String], default: [] },
+    /** Nội dung soạn trên web, cùng shape `CVDocument.content`. */
+    content: { type: Schema.Types.Mixed, default: null },
   },
   { _id: false },
 );

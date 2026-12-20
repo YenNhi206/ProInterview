@@ -259,7 +259,10 @@ export async function deleteCv(userId, cvId) {
   // (Đơn ứng tuyển đã có `snapshot` riêng từ lúc nộp.) Không xóa tệp trên Cloudinary vì hai nơi này còn dùng.
   await CompanyPractice.updateMany(
     { candidateId: userId, cvId: cv._id, status: { $ne: "cancelled" } },
-    { $set: { cvSnapshot: { title: cv.title, targetRole: cv.targetRole, fileName: cv.fileName, fileUrl: cv.fileUrl } } },
+    { $set: { cvSnapshot: {
+      title: cv.title, targetRole: cv.targetRole, fileName: cv.fileName, fileUrl: cv.fileUrl,
+      skills: cv.skills, content: cv.toObject().content ?? null,
+    } } },
   );
 
   const wasDefault = Boolean(cv.isDefault);
