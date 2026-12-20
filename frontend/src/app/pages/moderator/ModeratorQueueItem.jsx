@@ -27,10 +27,10 @@ const btnPrimary = `${btn} bg-[#6E35E8] text-white hover:bg-[#5b2bc4]`;
 const inputClass = "w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-[#6E35E8] focus:outline-none";
 
 const ACTIONS = [
-  { id: "override_score", label: "Chấm lại điểm" },
-  { id: "edit_question", label: "Sửa câu hỏi", needsQuestion: true },
-  { id: "deprecate_question", label: "Ngừng dùng câu hỏi", needsQuestion: true },
-  { id: "dismiss", label: "Bác bỏ (giữ nguyên)" },
+  { id: "override_score", label: "Chấm lại điểm", hint: "Điểm bạn chấm thay điểm AI; ứng viên được báo kết quả mới." },
+  { id: "edit_question", label: "Sửa câu hỏi", needsQuestion: true, hint: "Sửa nội dung câu trong ngân hàng; buổi sau dùng bản mới." },
+  { id: "deprecate_question", label: "Ngừng dùng câu hỏi", needsQuestion: true, hint: "Câu không còn được chọn vào buổi phỏng vấn. Bắt buộc ghi lý do." },
+  { id: "dismiss", label: "Bác bỏ (giữ nguyên)", hint: "Báo cáo không đúng; giữ nguyên điểm và câu hỏi." },
 ];
 
 function ScoreSliders({ scores, onChange }) {
@@ -114,8 +114,8 @@ function ActionPanel({ data, onResolved }) {
   }
 
   return (
-    <div className={`${card} space-y-4`}>
-      <p className={label}>Xử lý</p>
+    <div className={`${card} space-y-4 self-start lg:sticky lg:top-4`}>
+      <p className={label}>Bạn quyết định</p>
       {/* Không có bước "Nhận xử lý": chỉ 1 Platform Moderator (DECISIONS.md #15); resolve tự ghi người xử lý. */}
       {assignedToOther ? (
         <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">Mục này đang được {item.assignee?.name || "moderator khác"} xử lý.</p>
@@ -133,6 +133,7 @@ function ActionPanel({ data, onResolved }) {
           </button>
         ))}
       </div>
+      <p className="text-xs text-slate-500">{ACTIONS.find((a) => a.id === action)?.hint}</p>
 
       {action === "override_score" ? (
         <div className="space-y-3">
@@ -141,13 +142,17 @@ function ActionPanel({ data, onResolved }) {
             <span className="font-semibold text-slate-700">Tổng (trung bình)</span>
             <span className="font-bold tabular-nums text-[#6E35E8]">{overall.toFixed(1)}/5</span>
           </div>
-          <AppSelect value={shrmLevel} onValueChange={setShrmLevel} options={SHRM_LEVELS.map((l) => ({ value: l.id, label: l.label }))} aria-label="Mức SHRM" />
+          <div>
+            <p className="mb-1 text-xs font-bold text-slate-600">Mức năng lực</p>
+            <AppSelect value={shrmLevel} onValueChange={setShrmLevel} options={SHRM_LEVELS.map((l) => ({ value: l.id, label: l.label }))} aria-label="Mức năng lực" />
+          </div>
         </div>
       ) : null}
 
       {action === "edit_question" ? (
         <div className="space-y-2">
-          <textarea className={inputClass} rows={4} value={edit.text} maxLength={500} onChange={(e) => setEdit((v) => ({ ...v, text: e.target.value }))} />
+          <p className="text-xs font-bold text-slate-600">Nội dung mới và năng lực</p>
+          <textarea className={inputClass} rows={4} value={edit.text} maxLength={500} onChange={(e) => setEdit((v) => ({ ...v, text: e.target.value }))} aria-label="Nội dung câu hỏi" />
           <AppSelect
             value={edit.competencyId}
             onValueChange={(v) => setEdit((s) => ({ ...s, competencyId: v }))}
@@ -211,6 +216,15 @@ export function ModeratorQueueItem() {
       ) : (
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
         <div className="space-y-4">
+          {report ? (
+            <section className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-5">
+              <p className={label}>Người dùng báo</p>
+              <p className="mt-2 text-base font-bold text-slate-900">{REASON_CODE[report.reasonCode] ?? report.reasonCode}</p>
+              {report.description ? <p className="mt-1 whitespace-pre-line text-sm text-slate-700">“{report.description}”</p> : null}
+              <p className="mt-2 text-xs text-slate-500">{report.reportedBy?.name || "Người dùng"} · {formatDateTime(report.createdAt ?? item.createdAt)}</p>
+            </section>
+          ) : null}
+
           <section className={card}>
             <p className={label}>Câu hỏi</p>
             <p className="mt-2 text-[15px] font-semibold text-slate-900">{item.snapshot?.questionText || "—"}</p>
@@ -227,7 +241,7 @@ export function ModeratorQueueItem() {
           </section>
 
           <section className={card}>
-            <p className={label}>Điểm AI {ai?.promptVersion ? `(${ai.promptVersion})` : ""}</p>
+            <p className={label}>Điểm AI đã chấm {ai?.promptVersion ? <span className="font-mono normal-case tracking-normal text-slate-400">· {ai.promptVersion}</span> : null}</p>
             {ai ? (
               <table className="mt-2 w-full text-sm">
                 <tbody>
@@ -236,7 +250,7 @@ export function ModeratorQueueItem() {
                       <td className="py-1.5 text-slate-600">{d.label}</td>
                       <td className="py-1.5 text-right font-semibold tabular-nums text-slate-900">
                         {ai.scores?.[d.id] ?? "—"}
-                        {ai.incompleteFields?.includes(d.id) ? <span className="ml-2 text-xs font-normal text-amber-700">(thiếu — fallback 3)</span> : null}
+                        {ai.incompleteFields?.includes(d.id) ? <span className="ml-2 text-xs font-normal text-amber-700">(AI không chấm được, tạm tính 3)</span> : null}
                       </td>
                     </tr>
                   ))}
@@ -251,15 +265,6 @@ export function ModeratorQueueItem() {
             )}
           </section>
 
-          {report ? (
-            <section className={card}>
-              <p className={label}>Báo cáo của người dùng</p>
-              <p className="mt-2 text-sm text-slate-800">
-                <b>{REASON_CODE[report.reasonCode] ?? report.reasonCode}</b> — {report.reportedBy?.name || "Người dùng"}
-              </p>
-              {report.description ? <p className="mt-1 whitespace-pre-line text-sm text-slate-600">{report.description}</p> : null}
-            </section>
-          ) : null}
         </div>
 
         <ActionPanel key={`${item._id}-${item.status}-${item.assignee?._id ?? ""}`} data={data} onResolved={load} />

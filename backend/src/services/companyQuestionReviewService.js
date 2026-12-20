@@ -11,6 +11,7 @@
 import mongoose from "mongoose";
 import { QuestionBank } from "../models/QuestionBank.js";
 import { User } from "../models/User.js";
+import { Company } from "../models/Company.js";
 import { deliverNotification } from "./notificationDeliveryService.js";
 import { logger } from "../config/logger.js";
 import {
@@ -96,6 +97,7 @@ export async function listCompanyQuestionsForReview({
   companyId,
   jobPostId,
   roleCategory,
+  competencyId,
   q,
   page = 1,
   limit = 20,
@@ -108,6 +110,7 @@ export async function listCompanyQuestionsForReview({
   if (companyId) scope.orgId = new mongoose.Types.ObjectId(String(companyId));
   if (jobPostId) scope.jobPostId = new mongoose.Types.ObjectId(String(jobPostId));
   if (roleCategory) scope.roleCategory = String(roleCategory);
+  if (competencyId) scope.competencyId = String(competencyId);
   if (q) scope.text = { $regex: escapeRegex(String(q).slice(0, 100)), $options: "i" };
 
   const p = Math.max(1, Number(page) || 1);
@@ -116,7 +119,7 @@ export async function listCompanyQuestionsForReview({
   // status `rejected` (lastAction "deprecate" hoặc trống ở dữ liệu cũ) nhưng không phải quyết định của Platform Mod.
   const filter = { ...scope, status, ...(status === "rejected" ? PLATFORM_REJECTED_FILTER : {}) };
 
-  const [questions, total, countRows] = await Promise.all([
+  const [questions, total, countRows, companyIds] = await Promise.all([
     QuestionBank.find(filter)
       .select("text roleCategory competencyId layer seniority status orgId jobPostId moderation review history createdAt updatedAt")
       // Chờ duyệt: cũ nhất trước (xếp hàng); tab khác: mới cập nhật trước.
@@ -139,7 +142,13 @@ export async function listCompanyQuestionsForReview({
       },
       { $group: { _id: "$status", n: { $sum: 1 } } },
     ]),
+    // Ô lọc công ty: chỉ công ty có câu doanh nghiệp, không phụ thuộc bộ lọc đang chọn.
+    QuestionBank.distinct("orgId", COMPANY_QUESTION_FILTER),
   ]);
+  const companies = await Company.find({ _id: { $in: companyIds.filter(Boolean) } })
+    .select("name")
+    .sort({ name: 1 })
+    .lean();
 
   const counts = Object.fromEntries(COMPANY_QUESTION_REVIEW_TABS.map((s) => [s, 0]));
   for (const row of countRows) counts[row._id] = row.n;
@@ -154,6 +163,7 @@ export async function listCompanyQuestionsForReview({
       lastEdit: [...(history ?? [])].reverse().find((h) => h.action === "edit") ?? null,
     })),
     counts,
+    companies: companies.map((c) => ({ _id: c._id, name: c.name })),
     pagination: { page: p, limit: l, total, totalPages: Math.max(1, Math.ceil(total / l)) },
   };
 }

@@ -44,3 +44,79 @@
 :root[data-workspace-theme="light"] .cv-bf-rank-no { color: #3f7a0a; }
 :root[data-workspace-theme="light"] .cv-bf-note { color: #a15c07; }
 :root[data-workspace-theme="light"] .cv-bf-error { color: #be123c; }
+
+/* Khung, tiêu đề như Kho CV / Lịch sử; thẻ chọn CV nằm ngang (`.mr-page label` mặc định xếp dọc) */
+.cv-best-fit .cv-bf-form { gap: 16px; }
+.cv-best-fit .cv-bf-form h2 { display: flex; align-items: center; gap: 10px; font-size: 16px; }
+.cv-best-fit .cv-bf-form h2 small { margin-left: auto; font-size: 12px; opacity: .75; }
+.cv-bf-step { display: grid; place-items: center; width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%; background: #8037f4; color: #fff; font-size: 13px; font-weight: 700; }
+.mr-page .cv-bf-option { flex-direction: row; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; }
+.cv-bf-check { display: grid; place-items: center; width: 22px; height: 22px; flex-shrink: 0; border: 1.5px solid rgba(185, 143, 255, .5); border-radius: 50%; color: #93f72b; }
+.cv-bf-option.is-checked .cv-bf-check { border: 0; }
+.cv-bf-option:has(input:focus-visible) { outline: 2px solid #8037f4; outline-offset: 2px; }
+.cv-bf-option-text strong { font-size: 14px; }
+.cv-bf-option-text span { font-size: 12px; }
+.cv-best-fit textarea { border-radius: 16px; padding: 14px 16px; }
+.cv-bf-hint { font-size: 13px; }
+:root[data-workspace-theme="light"] .cv-bf-option { border-color: #e4dcf5; background: #fff; }
+:root[data-workspace-theme="light"] .cv-bf-option:hover { border-color: #cbbef0; }
+:root[data-workspace-theme="light"] .cv-bf-option.is-checked { border-color: #6e35e8; background: #f6f1ff; }
+:root[data-workspace-theme="light"] .cv-bf-check { border-color: #cbbef0; color: #6e35e8; }
+:root[data-workspace-theme="light"] .cv-bf-option-text strong { color: #1f1b33; }
+:root[data-workspace-theme="light"] .cv-bf-option-text span { color: #6b6684; opacity: 1; }
+
+/* Kết quả xếp hạng: thanh điểm theo màu, CV hợp nhất nổi bật, nhận xét thu gọn được */
+.cv-bf-results { scroll-margin-top: 110px; }
+.cv-bf-results-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.cv-best-fit .cv-bf-results h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 20px; font-weight: 650; }
+.cv-bf-results-meta { font-size: 13px; opacity: .7; }
+.cv-best-fit .cv-bf-rank { gap: 16px; padding: 22px 24px; }
+.cv-bf-rank { --tone: #a89cc0; }
+.cv-bf-rank.tone-good { --tone: #93f72b; }
+.cv-bf-rank.tone-fair { --tone: #f7c948; }
+.cv-bf-rank.tone-low { --tone: #fb7185; }
+.cv-bf-rank.is-best { border-color: #93f72b88; box-shadow: 0 0 0 1px #93f72b33, 0 16px 40px rgba(0, 0, 0, .3); }
+.cv-bf-rank-head { align-items: flex-start; gap: 16px; }
+.cv-bf-rank-no { width: 40px; height: 40px; font-size: 16px; border-color: rgba(185, 143, 255, .4); color: #c4ace8; }
+.cv-bf-rank.is-best .cv-bf-rank-no { border: 0; background: #93f72b; color: #1a1033; }
+.cv-bf-rank-title { flex-direction: column; align-items: stretch; gap: 4px; }
+.cv-bf-rank-name { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cv-best-fit .cv-bf-rank-title h3 { font-size: 17px; font-weight: 650; }
+.cv-bf-rank-sub { font-size: 12.5px; opacity: .7; }
+.cv-bf-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; background: rgba(147, 247, 43, .14); color: #b9ee8c; font-size: 11.5px; font-weight: 600; }
+.cv-bf-bar { height: 6px; margin-top: 6px; max-width: 420px; border-radius: 999px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+.cv-bf-bar span { display: block; height: 100%; border-radius: inherit; background: var(--tone); transition: width .6s ease; }
+.cv-bf-score { font-size: 30px; line-height: 1; color: var(--tone); }
+.cv-bf-detail { display: flex; flex-direction: column; gap: 14px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, .08); }
+.cv-bf-reason { font-size: 14px; }
+.cv-bf-box { padding: 14px 16px; border-radius: 14px; border: 1px solid; }
+.cv-bf-box.is-good { border-color: #93f72b33; background: #93f72b0a; }
+.cv-bf-box.is-gap { border-color: #f7c94833; background: #f7c9480a; }
+.cv-best-fit .cv-bf-cols h4 { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 13px; opacity: 1; }
+.cv-bf-box.is-good h4 { color: #b9ee8c; }
+.cv-bf-box.is-gap h4 { color: #f7d27a; }
+.cv-best-fit .cv-bf-cols ul { font-size: 13px; }
+.cv-bf-skillrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.cv-bf-skilllabel { min-width: 104px; font-size: 12.5px; font-weight: 600; opacity: .75; }
+.cv-bf-skills span { display: inline-flex; align-items: center; gap: 3px; padding: 3px 10px; font-size: 12px; }
+.cv-bf-rank-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cv-bf-rank-actions .mr-primary, .cv-bf-rank-actions .mr-secondary { display: inline-flex; align-items: center; gap: 6px; }
+.cv-bf-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 6px 4px; background: none; border: 0; color: #c4ace8; font-size: 13px; font-weight: 600; cursor: pointer; }
+.cv-bf-toggle svg { transition: transform .2s; }
+
+:root[data-workspace-theme="light"] .cv-bf-rank.tone-good { --tone: #4d9a0c; }
+:root[data-workspace-theme="light"] .cv-bf-rank.tone-fair { --tone: #c2780a; }
+:root[data-workspace-theme="light"] .cv-bf-rank.tone-low { --tone: #e11d48; }
+:root[data-workspace-theme="light"] .cv-bf-rank.is-best { border-color: #6e35e8; box-shadow: 0 0 0 1px #6e35e833, 0 16px 40px rgba(110, 53, 232, .08); }
+:root[data-workspace-theme="light"] .cv-bf-rank-no { border-color: #cbbef0; color: #6e35e8; }
+:root[data-workspace-theme="light"] .cv-bf-rank.is-best .cv-bf-rank-no { background: #6e35e8; color: #fff; }
+:root[data-workspace-theme="light"] .cv-bf-badge { background: #efe7ff; color: #6e35e8; }
+:root[data-workspace-theme="light"] .cv-bf-bar { background: #eee8fa; }
+:root[data-workspace-theme="light"] .cv-bf-detail { border-top-color: #eee8fa; }
+:root[data-workspace-theme="light"] .cv-bf-box.is-good { border-color: #cfeab3; background: #f5fbef; }
+:root[data-workspace-theme="light"] .cv-bf-box.is-good h4 { color: #3f7a0a; }
+:root[data-workspace-theme="light"] .cv-bf-box.is-gap { border-color: #f6dfb0; background: #fffaf0; }
+:root[data-workspace-theme="light"] .cv-bf-box.is-gap h4 { color: #a15c07; }
+:root[data-workspace-theme="light"] .cv-bf-toggle { color: #6e35e8; }
+:root[data-workspace-theme="light"] .cv-bf-skills .is-match { background: #f5fbef; border-color: #cfeab3; }
+:root[data-workspace-theme="light"] .cv-bf-skills .is-missing { background: #fff1f3; border-color: #fbc8d1; }

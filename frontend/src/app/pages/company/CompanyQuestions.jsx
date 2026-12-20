@@ -30,6 +30,8 @@ import { tryApi, toastApiSuccess as toastSuccess } from "../../utils/shared/apiT
 import { useRoleCategories } from "../../hooks/useRoleCategories.js";
 import { parseQuestionUploadText, QUESTION_UPLOAD_MAX } from "../../utils/company/questionUpload.js";
 import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
+import { WorkspaceModal } from "../../components/layout/WorkspaceModal.jsx";
+import { FormSelect } from "../../components/ui/FormSelect.jsx";
 
 // Vòng đời câu doanh nghiệp (quyết định CO-16): nháp → công ty duyệt → chờ Platform Moderator → đang dùng.
 const STATUS_FILTERS = [
@@ -75,6 +77,7 @@ export function CompanyQuestions() {
   const [selectedStatus, setSelectedStatus] = useState("");
   // "" = mọi job, "none" = câu không gắn job, còn lại = id job (CO-13)
   const [selectedJob, setSelectedJob] = useState("");
+  const [selectedCompetency, setSelectedCompetency] = useState("");
   const [jobs, setJobs] = useState([]);
   const jobTitleById = useMemo(() => new Map(jobs.map((j) => [j.id, j.title])), [jobs]);
 
@@ -150,17 +153,28 @@ export function CompanyQuestions() {
 
   const uploadableJobs = useMemo(() => jobs.filter((j) => ["draft", "published"].includes(j.status)), [jobs]);
 
-  // Client search filter
+  // Lọc phía client: năng lực + từ khoá (khớp cả tên tiếng Việt của vị trí, năng lực).
   const filteredQuestions = useMemo(() => {
-    if (!search.trim()) return questions;
-    const term = search.toLowerCase();
-    return questions.filter(
+    let list = questions;
+    if (selectedCompetency === "none") list = list.filter((q) => !q.competencyId);
+    else if (selectedCompetency) list = list.filter((q) => q.competencyId === selectedCompetency);
+    if (!search.trim()) return list;
+    const term = search.trim().toLowerCase();
+    return list.filter(
       (q) =>
         q.text?.toLowerCase().includes(term) ||
-        q.roleCategory?.toLowerCase().includes(term) ||
-        q.competencyId?.toLowerCase().includes(term)
+        roleLabel(q.roleCategory)?.toLowerCase().includes(term) ||
+        (competencyName.get(q.competencyId) || q.competencyId || "").toLowerCase().includes(term)
     );
-  }, [questions, search]);
+  }, [questions, search, selectedCompetency, competencyName, roleLabel]);
+  const filtersActive = Boolean(search || selectedRole || selectedJob || selectedStatus || selectedCompetency);
+  const resetFilters = () => {
+    setSearch("");
+    setSelectedRole("");
+    setSelectedJob("");
+    setSelectedStatus("");
+    setSelectedCompetency("");
+  };
 
   // Toggle selection
   const handleToggleSelect = (id) => {
@@ -326,7 +340,13 @@ export function CompanyQuestions() {
     );
     if (res.success) {
       const backToReview = editQuestion.status === "approved" && res.question?.status === "pending_platform_review";
-      toastSuccess(backToReview ? "Đã lưu. Câu đổi nội dung nên cần Platform Moderator duyệt lại." : "Cập nhật câu hỏi thành công.");
+      toastSuccess(
+        res.unchanged
+          ? "Không có gì thay đổi. Câu giữ nguyên trạng thái."
+          : backToReview
+            ? "Đã lưu. Câu đổi nội dung nên cần Platform Moderator duyệt lại."
+            : "Cập nhật câu hỏi thành công.",
+      );
       setEditQuestion(null);
       fetchQuestions();
     }
@@ -386,7 +406,7 @@ export function CompanyQuestions() {
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Role Filter */}
-          <select
+          <FormSelect
             value={selectedRole}
             onChange={(e) => setSelectedRole(e.target.value)}
             className="rounded-xl border border-white/10 bg-[#0d081a]/80 px-3 py-2 text-xs text-slate-300 focus:border-[#8037f4] focus:outline-none"
@@ -396,10 +416,10 @@ export function CompanyQuestions() {
                 {role.label}
               </option>
             ))}
-          </select>
+          </FormSelect>
 
           {/* Job Filter (CO-13) */}
-          <select
+          <FormSelect
             value={selectedJob}
             onChange={(e) => setSelectedJob(e.target.value)}
             aria-label="Lọc theo tin tuyển dụng"
@@ -412,10 +432,26 @@ export function CompanyQuestions() {
                 {j.title}
               </option>
             ))}
-          </select>
+          </FormSelect>
+
+          {/* Năng lực */}
+          <FormSelect
+            value={selectedCompetency}
+            onChange={(e) => setSelectedCompetency(e.target.value)}
+            aria-label="Lọc theo năng lực"
+            className="max-w-[220px] rounded-xl border border-white/10 bg-[#0d081a]/80 px-3 py-2 text-xs text-slate-300 focus:border-[#8037f4] focus:outline-none"
+          >
+            <option value="">Tất cả năng lực</option>
+            <option value="none">Câu chung (không gắn năng lực)</option>
+            {competencies.map((c) => (
+              <option key={c.key} value={c.key}>
+                {c.nameVi}
+              </option>
+            ))}
+          </FormSelect>
 
           {/* Status Filter */}
-          <select
+          <FormSelect
             value={selectedStatus}
             onChange={(e) => setSelectedStatus(e.target.value)}
             className="rounded-xl border border-white/10 bg-[#0d081a]/80 px-3 py-2 text-xs text-slate-300 focus:border-[#8037f4] focus:outline-none"
@@ -425,8 +461,17 @@ export function CompanyQuestions() {
                 {s.label}
               </option>
             ))}
-          </select>
+          </FormSelect>
 
+          {filtersActive ? (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="rounded-xl border border-white/10 bg-[#0d081a]/80 px-3 py-2 text-xs font-semibold text-slate-300 hover:text-white transition"
+            >
+              Xoá lọc
+            </button>
+          ) : null}
           <button
             onClick={fetchQuestions}
             title="Làm mới"
@@ -552,9 +597,9 @@ export function CompanyQuestions() {
                         <p className="font-medium text-slate-100 leading-snug">
                           {q.text}
                         </p>
-                        {q.history && q.history.length > 1 && (
+                        {q.history?.some((h) => h.action === "edit") && (
                           <span className="mt-1 inline-flex items-center gap-1 text-[10px] text-slate-400">
-                            <History className="size-3" /> {q.history.length} lần chỉnh sửa
+                            <History className="size-3" /> {q.history.filter((h) => h.action === "edit").length} lần chỉnh sửa
                           </span>
                         )}
                       </td>
@@ -674,7 +719,8 @@ export function CompanyQuestions() {
 
       {/* Modal: AI sinh bộ câu nháp (CO-04) */}
       {showGenerateModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in">
+        <WorkspaceModal>
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in">
           <div className="max-h-[90vh] overflow-y-auto w-full max-w-md rounded-2xl border border-white/10 bg-[#140d28] p-6 shadow-2xl">
             <div className="flex items-center gap-3">
               <div className="flex size-10 items-center justify-center rounded-xl bg-[#8037f4]/15 text-[#c4b5fd] [html[data-workspace-theme=light]_&]:!bg-[#efe9fc] [html[data-workspace-theme=light]_&]:!text-[#6d28d9]">
@@ -691,7 +737,7 @@ export function CompanyQuestions() {
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
                   Chọn vị trí cần sinh câu hỏi
                 </label>
-                <select
+                <FormSelect
                   value={starterRole}
                   onChange={(e) => setStarterRole(e.target.value)}
                   className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#0d081a] px-3.5 py-2.5 text-sm text-white focus:border-[#8037f4] focus:outline-none"
@@ -701,14 +747,14 @@ export function CompanyQuestions() {
                       {r.label}
                     </option>
                   ))}
-                </select>
+                </FormSelect>
               </div>
 
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
                   Số câu cần sinh
                 </label>
-                <select
+                <FormSelect
                   value={generateCount}
                   onChange={(e) => setGenerateCount(Number(e.target.value))}
                   className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#0d081a] px-3.5 py-2.5 text-sm text-white focus:border-[#8037f4] focus:outline-none"
@@ -718,7 +764,7 @@ export function CompanyQuestions() {
                       {n} câu
                     </option>
                   ))}
-                </select>
+                </FormSelect>
               </div>
 
               <div className="rounded-xl bg-[#8037f4]/10 border border-[#8037f4]/25 p-3 text-xs text-[#c4b5fd] [html[data-workspace-theme=light]_&]:!bg-[#efe9fc] [html[data-workspace-theme=light]_&]:!border-[#d6c9fa] [html[data-workspace-theme=light]_&]:!text-[#5b5772]">
@@ -757,11 +803,13 @@ export function CompanyQuestions() {
             </div>
           </div>
         </div>
+        </WorkspaceModal>
       )}
 
       {/* Modal: Tải câu lên theo job (CO-05, CO-13) */}
       {showUploadModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in">
+        <WorkspaceModal>
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in">
           <div className="max-h-[90vh] overflow-y-auto w-full max-w-xl rounded-2xl border border-white/10 bg-[#140d28] p-6 shadow-2xl">
             <h3 className="font-bold text-white text-base flex items-center gap-2">
               <Upload className="size-5 text-[#8037f4] [html[data-workspace-theme=light]_&]:!text-[#6d28d9]" />
@@ -782,7 +830,7 @@ export function CompanyQuestions() {
                     <label htmlFor="upload-job" className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
                       Tin tuyển dụng *
                     </label>
-                    <select
+                    <FormSelect
                       id="upload-job"
                       required
                       value={uploadForm.jobPostId}
@@ -797,13 +845,13 @@ export function CompanyQuestions() {
                           {j.title} · {roleLabel(j.roleCategory)}
                         </option>
                       ))}
-                    </select>
+                    </FormSelect>
                   </div>
                   <div>
                     <label htmlFor="upload-competency" className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
                       Năng lực đánh giá
                     </label>
-                    <select
+                    <FormSelect
                       id="upload-competency"
                       value={uploadForm.competencyId}
                       onChange={(e) => setUploadForm({ ...uploadForm, competencyId: e.target.value })}
@@ -815,7 +863,7 @@ export function CompanyQuestions() {
                           {c.nameVi}
                         </option>
                       ))}
-                    </select>
+                    </FormSelect>
                   </div>
                 </div>
 
@@ -884,11 +932,13 @@ export function CompanyQuestions() {
             )}
           </div>
         </div>
+        </WorkspaceModal>
       )}
 
       {/* Modal: Thêm câu hỏi mới */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in">
+        <WorkspaceModal>
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in">
           <div className="max-h-[90vh] overflow-y-auto w-full max-w-lg rounded-2xl border border-white/10 bg-[#140d28] p-6 shadow-2xl">
             <h3 className="font-bold text-white text-base flex items-center gap-2">
               <Plus className="size-5 text-[#8037f4] [html[data-workspace-theme=light]_&]:!text-[#6d28d9]" />
@@ -918,7 +968,7 @@ export function CompanyQuestions() {
                   <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
                     Vị trí
                   </label>
-                  <select
+                  <FormSelect
                     value={createForm.roleCategory}
                     disabled={Boolean(createForm.jobPostId)}
                     title={createForm.jobPostId ? "Vị trí lấy theo job đã chọn" : undefined}
@@ -930,14 +980,14 @@ export function CompanyQuestions() {
                         {r.label}
                       </option>
                     ))}
-                  </select>
+                  </FormSelect>
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
                     Gắn với job
                   </label>
-                  <select
+                  <FormSelect
                     value={createForm.jobPostId}
                     onChange={(e) => setCreateForm({ ...createForm, jobPostId: e.target.value })}
                     className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#0d081a] px-3 py-2 text-xs text-white focus:border-[#8037f4] focus:outline-none"
@@ -948,7 +998,7 @@ export function CompanyQuestions() {
                         {j.title}
                       </option>
                     ))}
-                  </select>
+                  </FormSelect>
                 </div>
               </div>
 
@@ -972,11 +1022,13 @@ export function CompanyQuestions() {
             </form>
           </div>
         </div>
+        </WorkspaceModal>
       )}
 
       {/* Modal: Chỉnh sửa câu hỏi */}
       {editQuestion && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in">
+        <WorkspaceModal>
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in">
           <div className="max-h-[90vh] overflow-y-auto w-full max-w-lg rounded-2xl border border-white/10 bg-[#140d28] p-6 shadow-2xl">
             <h3 className="font-bold text-white text-base flex items-center gap-2">
               <Edit3 className="size-5 text-[#8037f4] [html[data-workspace-theme=light]_&]:!text-[#6d28d9]" />
@@ -1010,7 +1062,7 @@ export function CompanyQuestions() {
                   <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
                     Vị trí
                   </label>
-                  <select
+                  <FormSelect
                     value={editQuestion.roleCategory || "software_engineer"}
                     onChange={(e) => setEditQuestion({ ...editQuestion, roleCategory: e.target.value })}
                     className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#0d081a] px-3 py-2 text-xs text-white focus:border-[#8037f4] focus:outline-none"
@@ -1020,14 +1072,14 @@ export function CompanyQuestions() {
                         {r.label}
                       </option>
                     ))}
-                  </select>
+                  </FormSelect>
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
                     Gắn với job
                   </label>
-                  <select
+                  <FormSelect
                     value={editQuestion.jobPostId ? String(editQuestion.jobPostId) : ""}
                     onChange={(e) => setEditQuestion({ ...editQuestion, jobPostId: e.target.value })}
                     className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#0d081a] px-3 py-2 text-xs text-white focus:border-[#8037f4] focus:outline-none"
@@ -1038,7 +1090,7 @@ export function CompanyQuestions() {
                         {j.title}
                       </option>
                     ))}
-                  </select>
+                  </FormSelect>
                 </div>
               </div>
 
@@ -1073,11 +1125,13 @@ export function CompanyQuestions() {
             </form>
           </div>
         </div>
+        </WorkspaceModal>
       )}
 
       {/* Modal: Xem lịch sử thay đổi */}
       {viewHistoryQuestion && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in">
+        <WorkspaceModal>
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in">
           <div className="max-h-[90vh] overflow-y-auto w-full max-w-lg rounded-2xl border border-white/10 bg-[#140d28] p-6 shadow-2xl">
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-white text-base flex items-center gap-2">
@@ -1127,6 +1181,7 @@ export function CompanyQuestions() {
             </div>
           </div>
         </div>
+        </WorkspaceModal>
       )}
     </div>
   );

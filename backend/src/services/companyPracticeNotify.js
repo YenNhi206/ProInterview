@@ -33,7 +33,7 @@ async function admins() {
 
 async function sendAll(userIds, payload, ctx) {
   for (const id of userIds) {
-    await deliverNotification(id, payload).catch((err) =>
+    await deliverNotification(id, { companyPrefKey: "practice_activity", ...payload }).catch((err) =>
       logger.warn("company_practice_notify_failed", { ...ctx, userId: String(id), error: err?.message }),
     );
   }

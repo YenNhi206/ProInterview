@@ -15,6 +15,19 @@ import {
 } from "../utils/resolveStoredUploadUrl.js";
 import * as courseMentorInsights from "../services/courseMentorInsightsService.js";
 import { PRESCREEN_RULES, ruleFlags, schedulePrescreen } from "../services/coursePrescreenService.js";
+import { notifyPlatformModerators } from "../services/moderatorNotifyService.js";
+
+/** Báo Platform Moderator có khóa học (hoặc bản cập nhật) chờ duyệt. */
+function notifyCourseSubmitted(course, isUpdate) {
+  notifyPlatformModerators({
+    type: "moderation_course",
+    title: isUpdate ? "Bản cập nhật khóa học chờ duyệt" : "Khóa học mới chờ duyệt",
+    body: `"${course.title || "Khóa học"}" vừa được mentor gửi duyệt.`,
+    actionUrl: "/moderator/courses",
+    metadata: { courseId: course._id },
+    groupKey: `course:${course._id}`,
+  });
+}
 import {
   getCourseArchiveEligibility,
   removeArchivedCourseFromCarts,
@@ -284,6 +297,7 @@ export const CoursesController = {
         course.status = "pending_update";
         await course.save();
         schedulePrescreen(course._id, req.userId); // AI-08
+        notifyCourseSubmitted(course, true);
         return res.json({
           success: true,
           course: serializeCourseForApi(course),
@@ -347,10 +361,11 @@ export const CoursesController = {
         course.status = "pending_update";
         await course.save();
         schedulePrescreen(course._id, req.userId); // AI-08
+        notifyCourseSubmitted(course, true);
         return res.json({
           success: true,
           course,
-          message: "Đã gửi bản cập nhật khóa học để admin duyệt.",
+          message: "Đã gửi bản cập nhật khóa học để kiểm duyệt viên duyệt.",
         });
       }
 
@@ -365,8 +380,9 @@ export const CoursesController = {
       course.publishedAt = null;
       await course.save();
       schedulePrescreen(course._id, req.userId); // AI-08
+      notifyCourseSubmitted(course, false);
 
-      return res.json({ success: true, course, message: "Đã gửi khóa học để admin duyệt." });
+      return res.json({ success: true, course, message: "Đã gửi khóa học để kiểm duyệt viên duyệt." });
     } catch (error) {
       next(error);
     }

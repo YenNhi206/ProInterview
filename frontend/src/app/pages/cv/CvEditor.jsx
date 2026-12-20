@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router";
-import { ArrowDown, ArrowUp, Download, FileText, Loader2, Plus, RefreshCw, Save, Sparkles, Trash2, Wand2 } from "lucide-react";
+import { Link, useParams, useSearchParams } from "react-router";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Download, FileText, Loader2, Plus, RefreshCw, Save, Sparkles, Trash2, Wand2 } from "lucide-react";
 import { cvsApi } from "../../api/cvsApi.js";
 import { tryApi, toastApiError, toastApiSuccess } from "../../utils/shared/apiToast.js";
 import {
@@ -32,6 +32,9 @@ import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
  */
 export function CvEditor() {
   const { id } = useParams();
+  // Mở từ trang kết quả phân tích: `?analysisId=` chọn sẵn lần phân tích đó trong khung gợi ý.
+  const [searchParams] = useSearchParams();
+  const preferredAnalysisId = searchParams.get("analysisId") || "";
   const [cv, setCv] = useState(null);
   const [saved, setSaved] = useState(null); // nội dung + tiêu đề đã lưu, để biết còn thay đổi chưa lưu
   const [draft, setDraft] = useState(null);
@@ -43,7 +46,18 @@ export function CvEditor() {
   const [extracting, setExtracting] = useState(false);
   const [suggestionGroups, setSuggestionGroups] = useState([]);
   const [groupId, setGroupId] = useState("");
-  const [appliedKeys, setAppliedKeys] = useState(() => new Set());
+  // key gợi ý → { expIndex, bulletIndex, previous } (previous = null khi gợi ý được thêm thành câu mới).
+  const [applied, setApplied] = useState(() => new Map());
+  const [dismissed, setDismissed] = useState(() => new Set());
+  // Mục kinh nghiệm đang mở (mặc định mục đầu); các mục khác gập lại cho trang ngắn.
+  const [openExps, setOpenExps] = useState(() => new Set([0]));
+  const toggleExp = (i) =>
+    setOpenExps((s) => {
+      const next = new Set(s);
+      if (next.has(i)) next.delete(i);
+      else next.add(i);
+      return next;
+    });
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -64,10 +78,11 @@ export function CvEditor() {
     if (analyses.success) {
       const groups = extractBulletSuggestions(analyses.list || analyses.analyses || []);
       setSuggestionGroups(groups);
-      setGroupId((cur) => cur || groups[0]?.analysisId || "");
+      const preferred = groups.find((g) => g.analysisId === preferredAnalysisId);
+      setGroupId((cur) => cur || preferred?.analysisId || groups[0]?.analysisId || "");
     }
     setLoading(false);
-  }, [id]);
+  }, [id, preferredAnalysisId]);
 
   useEffect(() => {
     load();
@@ -177,10 +192,63 @@ export function CvEditor() {
 
   const group = suggestionGroups.find((g) => g.analysisId === groupId) || null;
 
-  const applySuggestion = (item, key, target) => {
-    setDraft((d) => (target.bulletIndex == null ? appendBullet(d, target.expIndex, item.rewritten) : applyBulletSuggestion(d, target, item.rewritten)));
-    setAppliedKeys((s) => new Set(s).add(key));
+  /** Cuộn tới một phần tử và nháy viền để người dùng thấy chỗ vừa đổi. */
+  const flash = (elementId) => {
+    const bullet = /^cv-bullet-(\d+)-/.exec(elementId);
+    if (bullet) setOpenExps((s) => (s.has(Number(bullet[1])) ? s : new Set(s).add(Number(bullet[1]))));
+    setTimeout(() => {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.remove("cv-flash");
+      void el.offsetWidth;
+      el.classList.add("cv-flash");
+      setTimeout(() => el.classList.remove("cv-flash"), 1800);
+    }, 60);
   };
+
+  const applySuggestion = (item, key, target) => {
+    const exp = draft.experiences[target.expIndex];
+    if (!exp) return;
+    const bulletIndex = target.bulletIndex ?? exp.bullets.length;
+    const previous = target.bulletIndex == null ? null : exp.bullets[target.bulletIndex] ?? "";
+    setDraft((d) => (target.bulletIndex == null ? appendBullet(d, target.expIndex, item.rewritten) : applyBulletSuggestion(d, target, item.rewritten)));
+    setApplied((m) => new Map(m).set(key, { expIndex: target.expIndex, bulletIndex, previous }));
+    flash(`cv-bullet-${target.expIndex}-${bulletIndex}`);
+  };
+
+  const undoSuggestion = (key) => {
+    const entry = applied.get(key);
+    if (!entry) return;
+    if (entry.previous == null) removeBullet(entry.expIndex, entry.bulletIndex);
+    else setBullet(entry.expIndex, entry.bulletIndex, entry.previous);
+    setApplied((m) => {
+      const next = new Map(m);
+      next.delete(key);
+      return next;
+    });
+  };
+
+  const toggleDismiss = (key) =>
+    setDismissed((s) => {
+      const next = new Set(s);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+
+  // Câu trong CV còn gợi ý chưa xử lý: "expIndex-bulletIndex" → key gợi ý (để gắn nhãn cạnh câu).
+  const pendingByBullet = useMemo(() => {
+    const map = new Map();
+    if (!group || !draft) return map;
+    group.items.forEach((item, idx) => {
+      const key = `${group.analysisId}-${idx}`;
+      if (applied.has(key) || dismissed.has(key)) return;
+      const m = findBulletMatches(draft, item.original)[0];
+      if (m && !map.has(`${m.expIndex}-${m.bulletIndex}`)) map.set(`${m.expIndex}-${m.bulletIndex}`, key);
+    });
+    return map;
+  }, [group, draft, applied, dismissed]);
 
   if (loading) {
     return (
@@ -298,11 +366,32 @@ export function CvEditor() {
           </section>
 
           <section className="mr-panel">
-            <SectionHeading title="Kinh nghiệm làm việc" onAdd={exps.add} addLabel="Thêm kinh nghiệm" />
+            <SectionHeading
+              title="Kinh nghiệm làm việc"
+              onAdd={() => {
+                setOpenExps((s) => new Set(s).add(draft.experiences.length));
+                exps.add();
+              }}
+              addLabel="Thêm kinh nghiệm"
+            />
             {draft.experiences.length === 0 && <p className="mr-muted">Chưa có kinh nghiệm.</p>}
-            {draft.experiences.map((exp, i) => (
-              <div key={i} className="cv-editor-item">
-                <ItemToolbar label={exp.position || exp.company || `Kinh nghiệm ${i + 1}`} index={i} count={draft.experiences.length} ops={exps} />
+            {draft.experiences.map((exp, i) => {
+              const open = openExps.has(i);
+              const pendingCount = exp.bullets.filter((_, bi) => pendingByBullet.has(`${i}-${bi}`)).length;
+              const dates = [exp.startDate, exp.isCurrent ? "nay" : exp.endDate].filter(Boolean).join(" – ");
+              return (
+              <div key={i} className={`cv-editor-item${open ? "" : " is-collapsed"}`}>
+                <ItemToolbar
+                  label={exp.position || exp.company || `Kinh nghiệm ${i + 1}`}
+                  index={i}
+                  count={draft.experiences.length}
+                  ops={exps}
+                  open={open}
+                  onToggle={() => toggleExp(i)}
+                  summary={[exp.position && exp.company ? exp.company : "", dates, `${exp.bullets.filter((b) => b.trim()).length} câu`].filter(Boolean).join(" · ")}
+                  badge={pendingCount ? `${pendingCount} gợi ý AI` : ""}
+                />
+                {open && (<>
                 <div className="mr-form-grid">
                   <label>Công ty<input value={exp.company} maxLength={150} onChange={(e) => exps.set(i, "company", e.target.value)} /></label>
                   <label>Vị trí<input value={exp.position} maxLength={150} onChange={(e) => exps.set(i, "position", e.target.value)} /></label>
@@ -317,21 +406,33 @@ export function CvEditor() {
                 </label>
                 <label className="cv-editor-full">
                   Mô tả ngắn
-                  <textarea rows={2} maxLength={1000} value={exp.description} onChange={(e) => exps.set(i, "description", e.target.value)} />
+                  <textarea className="cv-autosize" rows={1} maxLength={1000} value={exp.description} onChange={(e) => exps.set(i, "description", e.target.value)} />
                 </label>
                 <div className="cv-editor-bullets">
                   <span className="cv-editor-label">Thành tích / công việc chính</span>
-                  {exp.bullets.map((b, bi) => (
-                    <div key={bi} className="cv-editor-bullet">
-                      <span aria-hidden="true">•</span>
-                      <textarea rows={2} maxLength={500} value={b} aria-label={`Bullet ${bi + 1}`} onChange={(e) => setBullet(i, bi, e.target.value)} />
-                      <button type="button" data-button-surface="none" className="cv-icon-button" aria-label="Xóa bullet" onClick={() => removeBullet(i, bi)}><Trash2 size={13} /></button>
-                    </div>
-                  ))}
-                  <button type="button" data-button-surface="none" className="mr-text-button" onClick={() => addBulletLine(i)}><Plus size={13} /> Thêm bullet</button>
+                  {exp.bullets.map((b, bi) => {
+                    const pendingKey = pendingByBullet.get(`${i}-${bi}`);
+                    return (
+                      <div key={bi} className={`cv-editor-bullet${pendingKey ? " has-suggestion" : ""}`}>
+                        <span aria-hidden="true">•</span>
+                        <textarea id={`cv-bullet-${i}-${bi}`} className="cv-autosize" rows={1} maxLength={500} value={b} aria-label={`Bullet ${bi + 1}`} onChange={(e) => setBullet(i, bi, e.target.value)} />
+                        <div className="cv-editor-bullet-tools">
+                          {pendingKey ? (
+                            <button type="button" data-button-surface="none" className="cv-icon-button cv-ai-dot" title="Có gợi ý AI cho câu này — bấm để xem" aria-label="Xem gợi ý AI cho câu này" onClick={() => flash(`cv-sug-${pendingKey}`)}>
+                              <Sparkles size={13} />
+                            </button>
+                          ) : null}
+                          <button type="button" data-button-surface="none" className="cv-icon-button" aria-label="Xóa bullet" onClick={() => removeBullet(i, bi)}><Trash2 size={13} /></button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                  <button type="button" data-button-surface="none" className="mr-text-button" onClick={() => addBulletLine(i)}><Plus size={13} /> Thêm câu</button>
                 </div>
+                </>)}
               </div>
-            ))}
+              );
+            })}
           </section>
 
           <section className="mr-panel">
@@ -394,39 +495,23 @@ export function CvEditor() {
         </div>
 
         <aside className="cv-editor-aside">
-          <section className="mr-panel">
-            <h3><Sparkles size={15} /> Gợi ý AI cho bullet</h3>
-            {suggestionGroups.length === 0 ? (
-              <p className="mr-muted">
-                Chưa có gợi ý. <Link to="/cv-analysis" className="mr-text-button">Phân tích CV</Link> để AI đề xuất cách viết lại từng bullet.
-              </p>
-            ) : (
-              <>
-                <label>
-                  Lần phân tích
-                  <select value={groupId} onChange={(e) => setGroupId(e.target.value)}>
-                    {suggestionGroups.map((g) => (
-                      <option key={g.analysisId} value={g.analysisId}>
-                        {g.label} · {g.createdAt ? new Date(g.createdAt).toLocaleDateString("vi-VN") : ""}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <div className="cv-suggestions">
-                  {group?.items.map((item, idx) => (
-                    <SuggestionCard
-                      key={`${group.analysisId}-${idx}`}
-                      item={item}
-                      draft={draft}
-                      applied={appliedKeys.has(`${group.analysisId}-${idx}`)}
-                      onApply={(target) => applySuggestion(item, `${group.analysisId}-${idx}`, target)}
-                    />
-                  ))}
-                </div>
-                <p className="mr-muted">Áp dụng chỉ đổi bản đang sửa; bấm Lưu để giữ lại.</p>
-              </>
-            )}
-          </section>
+          <SuggestionPanel
+            groups={suggestionGroups}
+            groupId={groupId}
+            onGroupChange={setGroupId}
+            group={group}
+            draft={draft}
+            applied={applied}
+            dismissed={dismissed}
+            needsContent={isContentEmpty(draft)}
+            canExtract={Boolean(cv?.fileUrl)}
+            extracting={extracting}
+            onExtract={fillFromFile}
+            onApply={applySuggestion}
+            onUndo={undoSuggestion}
+            onDismiss={toggleDismiss}
+            onLocate={flash}
+          />
         </aside>
       </div>
     </div>
@@ -442,10 +527,21 @@ function SectionHeading({ title, onAdd, addLabel }) {
   );
 }
 
-function ItemToolbar({ label, index, count, ops }) {
+function ItemToolbar({ label, index, count, ops, open, onToggle, summary, badge }) {
   return (
     <div className="cv-editor-item-toolbar">
-      <strong>{label}</strong>
+      {onToggle ? (
+        <button type="button" data-button-surface="none" className="cv-item-toggle" aria-expanded={open} onClick={onToggle}>
+          {open ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+          <span>
+            <strong>{label}</strong>
+            {summary ? <small>{summary}</small> : null}
+          </span>
+          {badge ? <em className="cv-item-badge"><Sparkles size={11} /> {badge}</em> : null}
+        </button>
+      ) : (
+        <strong>{label}</strong>
+      )}
       <div>
         <button type="button" data-button-surface="none" className="cv-icon-button" aria-label="Chuyển lên" disabled={index === 0} onClick={() => ops.move(index, -1)}><ArrowUp size={13} /></button>
         <button type="button" data-button-surface="none" className="cv-icon-button" aria-label="Chuyển xuống" disabled={index === count - 1} onClick={() => ops.move(index, 1)}><ArrowDown size={13} /></button>
@@ -478,37 +574,200 @@ function ListInput({ value, onChange, placeholder, label }) {
   );
 }
 
-function SuggestionCard({ item, draft, applied, onApply }) {
+/**
+ * Khung "Gợi ý AI": mỗi gợi ý là một câu trong CV kèm câu AI đề xuất. Thay / thêm / bỏ qua từng câu, hoàn tác được;
+ * chỉ đổi bản nháp, bấm Lưu mới ghi.
+ */
+function SuggestionPanel({
+  groups,
+  groupId,
+  onGroupChange,
+  group,
+  draft,
+  applied,
+  dismissed,
+  needsContent,
+  canExtract,
+  extracting,
+  onExtract,
+  onApply,
+  onUndo,
+  onDismiss,
+  onLocate,
+}) {
+  const [view, setView] = useState("todo");
+  const items = (group?.items || []).map((item, idx) => ({ item, key: `${group.analysisId}-${idx}` }));
+  const isDone = ({ key }) => applied.has(key) || dismissed.has(key);
+  const todo = items.filter((x) => !isDone(x));
+  const done = items.filter(isDone);
+  const shown = view === "todo" ? todo : done;
+  const percent = items.length ? Math.round((done.length / items.length) * 100) : 0;
+
+  return (
+    <section className="mr-panel cv-sug-panel">
+      <div className="cv-sug-head">
+        <h3><Sparkles size={15} /> Gợi ý AI</h3>
+        {items.length > 0 && <span className="cv-sug-progress-text">{done.length}/{items.length} đã xử lý</span>}
+      </div>
+
+      {groups.length === 0 ? (
+        <div className="cv-sug-empty">
+          <p>Chưa có gợi ý cho CV này.</p>
+          <p className="mr-muted">Phân tích CV với một mô tả công việc, AI sẽ đề xuất cách viết lại từng câu kinh nghiệm.</p>
+          <Link to="/cv-analysis" className="mr-secondary">Phân tích CV</Link>
+        </div>
+      ) : (
+        <>
+          {items.length > 0 && (
+            <div className="cv-sug-progress" aria-hidden="true"><span style={{ width: `${percent}%` }} /></div>
+          )}
+          {groups.length > 1 ? (
+            <label className="cv-sug-source">
+              Gợi ý từ lần phân tích
+              <select value={groupId} onChange={(e) => onGroupChange(e.target.value)}>
+                {groups.map((g) => (
+                  <option key={g.analysisId} value={g.analysisId}>
+                    {g.label}{g.createdAt ? ` · ${new Date(g.createdAt).toLocaleDateString("vi-VN")}` : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <p className="cv-sug-source-text mr-muted">Từ: {group?.label}</p>
+          )}
+
+          {needsContent && (
+            <div className="cv-sug-step">
+              <strong>Bước 1: lấy nội dung CV</strong>
+              <p>AI cần biết từng câu trong CV để thay đúng chỗ. Lấy nội dung từ tệp gốc trước, rồi bấm “Thay câu này” ở từng gợi ý.</p>
+              {canExtract ? (
+                <button type="button" data-button-surface="none" className="mr-primary" disabled={extracting} onClick={onExtract}>
+                  {extracting ? <Loader2 size={14} className="cv-spin" /> : <FileText size={14} />}
+                  {extracting ? "Đang lấy nội dung…" : "Lấy nội dung CV"}
+                </button>
+              ) : (
+                <p className="mr-muted">Thêm kinh nghiệm ở cột bên trái trước.</p>
+              )}
+            </div>
+          )}
+
+          <div className="cv-sug-tabs" role="tablist" aria-label="Lọc gợi ý">
+            {[
+              { id: "todo", label: "Cần xem", n: todo.length },
+              { id: "done", label: "Đã xử lý", n: done.length },
+            ].map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={view === t.id}
+                data-button-surface="none"
+                className={view === t.id ? "is-active" : ""}
+                onClick={() => setView(t.id)}
+              >
+                {t.label} <span>{t.n}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="cv-sug-list">
+            {shown.length === 0 ? (
+              <p className="mr-muted cv-sug-none">
+                {view === "todo" ? "Đã xem hết gợi ý. Bấm Lưu để giữ thay đổi." : "Chưa xử lý gợi ý nào."}
+              </p>
+            ) : (
+              shown.map(({ item, key }) => (
+                <SuggestionCard
+                  key={key}
+                  cardKey={key}
+                  item={item}
+                  draft={draft}
+                  appliedEntry={applied.get(key)}
+                  isDismissed={dismissed.has(key)}
+                  needsContent={needsContent}
+                  onApply={(target) => onApply(item, key, target)}
+                  onUndo={() => onUndo(key)}
+                  onDismiss={() => onDismiss(key)}
+                  onLocate={onLocate}
+                />
+              ))
+            )}
+          </div>
+          <p className="mr-muted cv-sug-foot">Thay đổi chỉ nằm trong bản đang sửa. Bấm <b>Lưu</b> để giữ lại.</p>
+        </>
+      )}
+    </section>
+  );
+}
+
+function SuggestionCard({ cardKey, item, draft, appliedEntry, isDismissed, needsContent, onApply, onUndo, onDismiss, onLocate }) {
   const matches = useMemo(() => findBulletMatches(draft, item.original), [draft, item.original]);
   const [expIndex, setExpIndex] = useState(0);
   const match = matches[0];
+  const expName = (i) => draft.experiences[i]?.position || draft.experiences[i]?.company || `Kinh nghiệm ${i + 1}`;
 
   return (
-    <article className={`cv-suggestion${applied ? " is-applied" : ""}`}>
-      {item.original && <p className="cv-suggestion-before">{item.original}</p>}
-      <p className="cv-suggestion-after">{item.rewritten}</p>
-      {item.reasoning && <p className="mr-muted">{item.reasoning}</p>}
-      {applied ? (
-        <span className="mr-status selected">Đã áp dụng</span>
-      ) : match ? (
-        <button type="button" data-button-surface="none" className="mr-secondary" onClick={() => onApply(match)}>
-          <Wand2 size={13} /> Thay bullet ở “{draft.experiences[match.expIndex]?.position || draft.experiences[match.expIndex]?.company || `kinh nghiệm ${match.expIndex + 1}`}”
-        </button>
-      ) : draft.experiences.length ? (
-        <div className="cv-suggestion-append">
-          <span className="mr-muted">Không tìm thấy câu gốc trong CV.</span>
-          <select value={expIndex} onChange={(e) => setExpIndex(Number(e.target.value))} aria-label="Chọn kinh nghiệm để thêm bullet">
-            {draft.experiences.map((e, i) => (
-              <option key={i} value={i}>{e.position || e.company || `Kinh nghiệm ${i + 1}`}</option>
-            ))}
-          </select>
-          <button type="button" data-button-surface="none" className="mr-secondary" onClick={() => onApply({ expIndex, bulletIndex: null })}>
-            <Plus size={13} /> Thêm thành bullet mới
+    <article id={`cv-sug-${cardKey}`} className={`cv-sug-card${appliedEntry ? " is-applied" : ""}${isDismissed ? " is-dismissed" : ""}`}>
+      <div className="cv-sug-label">
+        <span>Câu hiện tại</span>
+        {match && !appliedEntry ? (
+          <button type="button" data-button-surface="none" className="cv-sug-link" onClick={() => onLocate(`cv-bullet-${match.expIndex}-${match.bulletIndex}`)}>
+            Xem trong CV
           </button>
-        </div>
-      ) : (
-        <span className="mr-muted">Thêm một kinh nghiệm để áp dụng gợi ý.</span>
-      )}
+        ) : null}
+      </div>
+      <p className="cv-sug-before">{item.original || "Câu mới (CV chưa có)"}</p>
+
+      <div className="cv-sug-label is-ai"><Sparkles size={12} /> AI đề xuất</div>
+      <p className="cv-sug-after">{item.rewritten}</p>
+
+      {item.reasoning ? (
+        <details className="cv-sug-why">
+          <summary>Vì sao nên sửa?</summary>
+          <p>{item.reasoning}</p>
+        </details>
+      ) : null}
+
+      <div className="cv-sug-actions">
+        {appliedEntry ? (
+          <>
+            <span className="cv-sug-status">✓ Đã đưa vào “{expName(appliedEntry.expIndex)}”</span>
+            <button type="button" data-button-surface="none" className="cv-sug-link" onClick={() => onLocate(`cv-bullet-${appliedEntry.expIndex}-${appliedEntry.bulletIndex}`)}>Xem</button>
+            <button type="button" data-button-surface="none" className="cv-sug-link" onClick={onUndo}>Hoàn tác</button>
+          </>
+        ) : isDismissed ? (
+          <>
+            <span className="cv-sug-status is-muted">Đã bỏ qua</span>
+            <button type="button" data-button-surface="none" className="cv-sug-link" onClick={onDismiss}>Xem lại</button>
+          </>
+        ) : needsContent ? (
+          <span className="mr-muted">Lấy nội dung CV (bước 1) để áp dụng.</span>
+        ) : match ? (
+          <>
+            <button type="button" data-button-surface="none" className="mr-primary cv-sug-main" onClick={() => onApply(match)}>
+              <Wand2 size={13} /> Thay câu này
+            </button>
+            <button type="button" data-button-surface="none" className="cv-sug-link" onClick={onDismiss}>Bỏ qua</button>
+          </>
+        ) : draft.experiences.length ? (
+          <div className="cv-sug-append">
+            <span className="mr-muted">Câu gốc không có trong CV. Thêm làm câu mới vào:</span>
+            <div>
+              <select value={expIndex} onChange={(e) => setExpIndex(Number(e.target.value))} aria-label="Chọn kinh nghiệm để thêm câu">
+                {draft.experiences.map((_, i) => (
+                  <option key={i} value={i}>{expName(i)}</option>
+                ))}
+              </select>
+              <button type="button" data-button-surface="none" className="mr-secondary" onClick={() => onApply({ expIndex, bulletIndex: null })}>
+                <Plus size={13} /> Thêm
+              </button>
+            </div>
+            <button type="button" data-button-surface="none" className="cv-sug-link" onClick={onDismiss}>Bỏ qua</button>
+          </div>
+        ) : (
+          <span className="mr-muted">Thêm một kinh nghiệm ở cột trái để áp dụng.</span>
+        )}
+      </div>
     </article>
   );
 }

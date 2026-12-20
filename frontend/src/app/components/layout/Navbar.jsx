@@ -310,11 +310,7 @@ function CustomerNavbar() {
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => navigate("/cvs")}>
                     <FileText className="mr-2.5 size-4 text-violet-400" />
-                    Kho CV của tôi
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => navigate("/cv-analysis/history")}>
-                    <FileText className="mr-2.5 size-4 text-violet-400" />
-                    Lịch sử phân tích CV
+                    CV của tôi
                   </DropdownMenuItem>
 
                   <DropdownMenuSeparator />

@@ -3,6 +3,7 @@ import { Building2 } from "lucide-react";
 import { companyApi } from "../../api/companyApi.js";
 import { tryApi } from "../../utils/shared/apiToast.js";
 import { COMPANY_SIZE_OPTIONS } from "../../utils/admin/companyDisplay.js";
+import { AppSelect } from "../ui/AppSelect.jsx";
 import {
   AdminDialogShell,
   DIALOG_BTN_GHOST,
@@ -63,13 +64,16 @@ export function CompanyFormDialog({ company = null, onClose, onSaved }) {
           </div>
           <div>
             <label htmlFor="company-size" className={DIALOG_LABEL}>Quy mô</label>
-            <select id="company-size" value={form.size} onChange={set("size")} className={DIALOG_INPUT}>
-              {sizeOptions.map((o) => (
-                <option key={o.id || "none"} value={o.id} className="bg-[#1a1530] text-white [html[data-workspace-theme=light]_&]:bg-white [html[data-workspace-theme=light]_&]:text-slate-900">
-                  {o.label}
-                </option>
-              ))}
-            </select>
+            {/* AppSelect thay <select> gốc: danh sách mở ra theo theme của hộp thoại, không dùng giao diện mặc định của trình duyệt. */}
+            <AppSelect
+              id="company-size"
+              theme="dark"
+              size="md"
+              value={form.size}
+              onValueChange={(size) => setForm((f) => ({ ...f, size }))}
+              options={sizeOptions.map((o) => ({ value: o.id, label: o.label }))}
+              triggerClassName="mt-1.5 w-full rounded-xl"
+            />
           </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">

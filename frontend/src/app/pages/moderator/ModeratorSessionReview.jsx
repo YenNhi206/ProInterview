@@ -5,6 +5,7 @@ import { tryApi } from "../../utils/shared/apiToast.js";
 import { getUser } from "../../utils/auth/auth.js";
 import { PageBreadcrumb } from "../../components/shared/PageBreadcrumb.jsx";
 import { formatDateTime } from "../../utils/moderator/moderationLabels.js";
+import { stageLabel } from "../../utils/moderator/questionStructure.js";
 import {
   REVIEW_MODE,
   RESPONSE_STATUS_LABEL,
@@ -62,8 +63,8 @@ function QuestionReview({ q, row, setRow, mode, editable }) {
           Câu {q.questionIndex + 1}. {q.question}
         </h3>
         <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
-          {q.stage ? <span className="rounded-full bg-slate-500/10 px-2 py-0.5 text-slate-600">{q.stage}</span> : null}
-          {q.company ? <span className="rounded-full bg-teal-50 px-2 py-0.5 text-teal-700">{q.company.name || "Câu doanh nghiệp"}</span> : null}
+          {q.stage ? <span className="rounded-full bg-slate-500/10 px-2 py-0.5 text-slate-600">{stageLabel(q.stage)}</span> : null}
+          {q.company ? <span className="rounded-full bg-teal-500/10 px-2 py-0.5 text-teal-700">{q.company.name || "Câu doanh nghiệp"}</span> : null}
           {q.responseStatus ? (
             <span className={`rounded-full px-2 py-0.5 ${answered ? "bg-lime-500/10 text-lime-800" : "bg-amber-500/10 text-amber-800"}`}>
               {RESPONSE_STATUS_LABEL[q.responseStatus] ?? q.responseStatus}
@@ -73,7 +74,7 @@ function QuestionReview({ q, row, setRow, mode, editable }) {
       </div>
 
       {q.answerGuide?.keyPoints?.length || q.answerGuide?.redFlags?.length ? (
-        <div className="mt-3 grid gap-3 rounded-xl bg-slate-50 p-3 text-xs text-slate-700 sm:grid-cols-2">
+        <div className="mt-3 grid gap-3 rounded-xl border border-slate-200 p-3 text-xs text-slate-700 sm:grid-cols-2">
           {q.answerGuide.keyPoints?.length ? (
             <div>
               <p className={label}>Ý chính cần có</p>
@@ -112,7 +113,7 @@ function QuestionReview({ q, row, setRow, mode, editable }) {
       ) : null}
 
       {showAi ? (
-        <div className="mt-3 rounded-xl border border-violet-100 bg-violet-50/50 p-3 text-xs text-slate-700">
+        <div className="mt-3 rounded-xl border border-violet-500/20 bg-violet-500/5 p-3 text-xs text-slate-700">
           <p className={label}>Bản nháp AI</p>
           <p className="mt-1">
             Điểm: <b className="tabular-nums">{draft.overall5 ?? "–"}</b>/5
@@ -237,6 +238,9 @@ export function ModeratorSessionReview() {
   if (loading && !data) return <p className="text-sm text-slate-300">Đang tải…</p>;
   if (!data) return <p className="text-sm text-slate-300">Không tìm thấy buổi cần duyệt.</p>;
   const { session, questions } = data;
+  const scoredQuestions = questions.filter((q) => q.scored);
+  const scoredTotal = scoredQuestions.length;
+  const scoredDone = scoredQuestions.filter((q) => Number.isInteger(form?.perQuestion?.[q.questionIndex]?.overall)).length;
   const setRow = (index) => (row) => setForm((f) => ({ ...f, perQuestion: { ...f.perQuestion, [index]: row } }));
 
   return (
@@ -257,9 +261,14 @@ export function ModeratorSessionReview() {
             <button type="button" className={btnPrimary} disabled={busy} onClick={claim}>Nhận buổi này</button>
           ) : null}
         </div>
-        {heldByOther ? <p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs text-amber-800">Buổi này đang do moderator khác duyệt. Bạn chỉ xem được.</p> : null}
+        {item.status === "open" ? (
+          <p className="mt-3 rounded-xl border border-violet-500/30 bg-violet-500/10 p-3 text-xs text-violet-800">
+            Bấm <b>Nhận buổi này</b> để bắt đầu chấm. Trước khi nhận, bạn chỉ xem được câu trả lời và bản nháp của AI.
+          </p>
+        ) : null}
+        {heldByOther ? <p className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-800">Buổi này đang do moderator khác duyệt. Bạn chỉ xem được.</p> : null}
         {closed ? (
-          <p className="mt-3 rounded-xl bg-lime-50 p-3 text-xs text-lime-900">
+          <p className="mt-3 rounded-xl border border-lime-500/30 bg-lime-500/10 p-3 text-xs text-lime-900">
             Đã chốt {formatDateTime(session.finalEvaluation?.reviewedAt)} · điểm tổng {session.finalEvaluation?.overallScore}/100 ·{" "}
             {REVIEW_MODE[session.finalEvaluation?.mode] ?? ""}
           </p>
@@ -278,7 +287,7 @@ export function ModeratorSessionReview() {
         ) : null}
 
         {form.mode === "ai_assisted" && session.aiOverallComment && !closed ? (
-          <div className="mt-4 rounded-xl border border-violet-100 bg-violet-50/50 p-3 text-xs text-slate-700">
+          <div className="mt-4 rounded-xl border border-violet-500/20 bg-violet-500/5 p-3 text-xs text-slate-700">
             <p className={label}>Nhận xét tổng của AI ({session.promptVersion || "không rõ prompt"})</p>
             <p className="mt-1 whitespace-pre-wrap">{session.aiOverallComment}</p>
           </div>
@@ -314,16 +323,21 @@ export function ModeratorSessionReview() {
             </div>
           </div>
           {showErrors && errors.length ? (
-            <ul className="mt-3 list-disc space-y-0.5 rounded-xl bg-amber-50 p-3 pl-7 text-xs text-amber-900" role="alert">
+            <ul className="mt-3 list-disc space-y-0.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 pl-7 text-xs text-amber-900" role="alert">
               {errors.map((e) => <li key={e}>{e}</li>)}
             </ul>
           ) : null}
-          {editable ? (
-            <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
-              <span className="text-xs text-slate-600">Điểm tổng: <b className="tabular-nums">{average === null ? "–" : `${average}/5`}</b></span>
-              <button type="button" className={btnPrimary} disabled={busy} onClick={finalize}>Chốt đánh giá</button>
-            </div>
-          ) : null}
+        </div>
+      ) : null}
+
+      {editable ? (
+        <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-3 shadow-sm [html:not([data-workspace-theme=light])_&]:!bg-[#1a1342]">
+          <span className="text-sm text-slate-700">
+            Đã chấm <b className="tabular-nums">{scoredDone}/{scoredTotal}</b> câu
+          </span>
+          <span className="text-sm text-slate-700">Điểm tổng: <b className="tabular-nums">{average === null ? "–" : `${average}/5`}</b></span>
+          {showErrors && errors.length ? <span className="text-xs font-semibold text-amber-700">{errors.length} chỗ cần sửa (xem cuối trang)</span> : null}
+          <button type="button" className={`${btnPrimary} ml-auto`} disabled={busy} onClick={finalize}>Chốt đánh giá</button>
         </div>
       ) : null}
     </div>

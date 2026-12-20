@@ -52,6 +52,8 @@ import {
   workModeLabel,
 } from "../../utils/company/jobPostEditor.js";
 import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
+import { WorkspaceModal } from "../../components/layout/WorkspaceModal.jsx";
+import { FormSelect } from "../../components/ui/FormSelect.jsx";
 
 const STATUS_STYLE = {
   draft: "bg-slate-700/50 text-slate-300",
@@ -190,7 +192,7 @@ export function CompanyJobs() {
           })}
         </div>
         <div className="flex items-center gap-2">
-          <select
+          <FormSelect
             value={roleFilter}
             onChange={(e) => { setRoleFilter(e.target.value); setPage(1); }}
             aria-label="Lọc theo vị trí"
@@ -198,7 +200,7 @@ export function CompanyJobs() {
           >
             <option value="">Tất cả vị trí</option>
             {roles.options.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
-          </select>
+          </FormSelect>
           <button onClick={fetchJobs} title="Làm mới" aria-label="Làm mới" className="rounded-xl border border-slate-800 bg-[#0b0716] p-2 text-slate-400 transition hover:text-white">
             <RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} />
           </button>
@@ -386,7 +388,8 @@ function JobEditorModal({ job, framework, defaultRole, onClose, onSaved }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+    <WorkspaceModal>
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
       <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-slate-800 bg-[#120c22] p-6 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="job-editor-title">
         <div className="flex items-start justify-between gap-3">
           <h3 id="job-editor-title" className="flex items-center gap-2 text-lg font-bold text-white">
@@ -410,9 +413,9 @@ function JobEditorModal({ job, framework, defaultRole, onClose, onSaved }) {
           <div className="grid gap-3 sm:grid-cols-2">
             <label className={labelCls}>
               Nhóm vị trí *
-              <select className={fieldCls} value={form.roleCategory} onChange={(e) => changeRole(e.target.value)}>
+              <FormSelect className={fieldCls} value={form.roleCategory} onChange={(e) => changeRole(e.target.value)}>
                 {roleChoices.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
-              </select>
+              </FormSelect>
               {staleRole && (
                 <span className="mt-1 block normal-case tracking-normal text-[11px] font-normal text-amber-400">
                   Vị trí này đã ngừng dùng. Tin vẫn lưu được; nếu đổi sang vị trí khác thì không chọn lại được vị trí cũ.
@@ -421,21 +424,21 @@ function JobEditorModal({ job, framework, defaultRole, onClose, onSaved }) {
             </label>
             <label className={labelCls}>
               Cấp độ *
-              <select className={fieldCls} value={form.level} onChange={(e) => set({ level: e.target.value })}>
+              <FormSelect className={fieldCls} value={form.level} onChange={(e) => set({ level: e.target.value })}>
                 {JOB_LEVELS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
-              </select>
+              </FormSelect>
             </label>
             <label className={labelCls}>
               Hình thức
-              <select className={fieldCls} value={form.employmentType} onChange={(e) => set({ employmentType: e.target.value })}>
+              <FormSelect className={fieldCls} value={form.employmentType} onChange={(e) => set({ employmentType: e.target.value })}>
                 {EMPLOYMENT_TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
-              </select>
+              </FormSelect>
             </label>
             <label className={labelCls}>
               Nơi làm việc
-              <select className={fieldCls} value={form.workMode} onChange={(e) => set({ workMode: e.target.value })}>
+              <FormSelect className={fieldCls} value={form.workMode} onChange={(e) => set({ workMode: e.target.value })}>
                 {WORK_MODES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
-              </select>
+              </FormSelect>
             </label>
             <label className={labelCls}>
               Địa điểm
@@ -493,16 +496,16 @@ function JobEditorModal({ job, framework, defaultRole, onClose, onSaved }) {
                   const stale = c.shrmKey && selectableKeys && !selectableKeys.has(c.shrmKey);
                   return (
                     <div key={idx} className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-800 bg-[#0b0716]/70 p-2.5">
-                      <select className={`${inputCls} min-w-[14rem] flex-1`} aria-label={`Năng lực ${idx + 1}`} value={c.shrmKey} onChange={(e) => setCompetency(idx, { shrmKey: e.target.value })}>
+                      <FormSelect className={`${inputCls} min-w-[14rem] flex-1`} aria-label={`Năng lực ${idx + 1}`} value={c.shrmKey} onChange={(e) => setCompetency(idx, { shrmKey: e.target.value })}>
                         <option value="">{framework ? "Chọn năng lực…" : "Đang tải bộ tiêu chí…"}</option>
                         {stale && <option value={c.shrmKey}>{shrmLabel(c.shrmKey, framework)} (không còn dùng)</option>}
                         {options.map((o) => (
                           <option key={o.key} value={o.key} disabled={o.key !== c.shrmKey && form.requiredCompetencies.some((x) => x.shrmKey === o.key)}>{o.label}</option>
                         ))}
-                      </select>
-                      <select className={`${inputCls} w-auto`} aria-label={`Mức tối thiểu năng lực ${idx + 1}`} value={c.minLevel} onChange={(e) => setCompetency(idx, { minLevel: Number(e.target.value) })}>
+                      </FormSelect>
+                      <FormSelect className={`${inputCls} w-auto`} aria-label={`Mức tối thiểu năng lực ${idx + 1}`} value={c.minLevel} onChange={(e) => setCompetency(idx, { minLevel: Number(e.target.value) })}>
                         {MIN_LEVEL_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                      </select>
+                      </FormSelect>
                       <button type="button" data-button-surface="none" aria-label={`Xóa năng lực ${idx + 1}`} onClick={() => set({ requiredCompetencies: form.requiredCompetencies.filter((_, i) => i !== idx) })} className="cursor-pointer p-1 text-slate-500 hover:text-rose-400">
                         <Trash2 className="size-4" />
                       </button>
@@ -545,11 +548,11 @@ function JobEditorModal({ job, framework, defaultRole, onClose, onSaved }) {
           <div className="grid gap-3 border-t border-slate-800 pt-4 sm:grid-cols-2">
             <label className={labelCls}>
               Rubric áp dụng
-              <select className={fieldCls} value={form.rubricId} onChange={(e) => set({ rubricId: e.target.value })}>
+              <FormSelect className={fieldCls} value={form.rubricId} onChange={(e) => set({ rubricId: e.target.value })}>
                 <option value="">Không gắn rubric</option>
                 {staleRubric && <option value={form.rubricId}>Rubric hiện tại (không còn hợp lệ)</option>}
                 {rubricChoices.map((r) => <option key={r._id} value={String(r._id)}>{r.title} · v{r.version}</option>)}
-              </select>
+              </FormSelect>
               <span className="mt-1 block normal-case tracking-normal text-[11px] font-normal text-slate-500">
                 {rubricChoices.length ? "Chỉ rubric đã duyệt cùng nhóm vị trí." : "Chưa có rubric đã duyệt cho vị trí này (soạn ở trang Rubric)."}
               </span>
@@ -606,6 +609,7 @@ function JobEditorModal({ job, framework, defaultRole, onClose, onSaved }) {
         </div>
       </div>
     </div>
+    </WorkspaceModal>
   );
 }
 
@@ -623,7 +627,8 @@ function JobDetailModal({ job, framework, onClose }) {
     ["Rubric", job.rubric ? `${job.rubric.title} · v${job.rubric.version}` : "Không gắn"],
   ];
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+    <WorkspaceModal>
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
       <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-slate-800 bg-[#120c22] p-6 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="job-detail-title">
         <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-4">
           <h3 id="job-detail-title" className="text-lg font-bold text-white">{job.title}</h3>
@@ -672,5 +677,6 @@ function JobDetailModal({ job, framework, onClose }) {
         </div>
       </div>
     </div>
+    </WorkspaceModal>
   );
 }

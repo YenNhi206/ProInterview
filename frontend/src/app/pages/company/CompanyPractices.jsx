@@ -4,6 +4,7 @@ import {
   AlertTriangle, CalendarClock, CheckCircle2, ClipboardCheck, Copy, FileText, Link2, Loader2, Presentation, RefreshCw, Send, UserX, Video,
 } from "lucide-react";
 import { companyPracticeApi } from "../../api/companyPracticesApi.js";
+import { toastApiSuccess } from "../../utils/shared/apiToast.js";
 import { PRACTICE_STATUS, ROUND_OUTCOME, ROUND_STATUS, candidateNoShowAllowed, canJoinRound, formatPracticeDay, roundStarted } from "../../utils/practice/practiceView.js";
 import { PageBreadcrumb } from "../../components/shared/PageBreadcrumb.jsx";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
@@ -209,7 +210,7 @@ export function CompanyPracticeDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [practice, setPractice] = useState(null);
-  const [state, setState] = useState({ loading: true, error: "", notice: "" });
+  const [state, setState] = useState({ loading: true, error: "" });
   const [grading, setGrading] = useState(null);
   const [scheduling, setScheduling] = useState(null);
   const [links, setLinks] = useState({});
@@ -222,8 +223,8 @@ export function CompanyPracticeDetail() {
   }, [id]);
   useEffect(() => { load(); }, [load]);
 
-  const done = (next, notice) => { setPractice(next); setGrading(null); setState((s) => ({ ...s, notice, error: "" })); };
-  const afterSchedule = (notice) => { setScheduling(null); setState((s) => ({ ...s, notice, error: "" })); load(); };
+  const done = (next, notice) => { setPractice(next); setGrading(null); setState((s) => ({ ...s, error: "" })); if (notice) toastApiSuccess(notice); };
+  const afterSchedule = (notice) => { setScheduling(null); setState((s) => ({ ...s, error: "" })); if (notice) toastApiSuccess(notice); load(); };
 
   async function guestLink(round) {
     setBusy(true);
@@ -261,7 +262,6 @@ export function CompanyPracticeDetail() {
         <p className="text-sm text-slate-400">{PRACTICE_STATUS[practice.status]} · {formatVnd(practice.totalAmount)} trọn gói · Công ty nhận {formatVnd(practice.companyNetTotal)}</p>
       </div>
       {state.error && <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200" role="alert">{state.error}</div>}
-      {state.notice && <div className="rounded-xl border border-[#93f72b]/40 bg-[#93f72b]/15 p-3 text-sm text-[#93f72b] [html[data-workspace-theme=light]_&]:!border-[#7fd925]/60 [html[data-workspace-theme=light]_&]:!bg-[#ecfccb] [html[data-workspace-theme=light]_&]:!text-[#365314]" role="status"><CheckCircle2 className="mr-1 inline size-4" />{state.notice}</div>}
 
       <section className={card}>
         <h2 className="mb-2 font-bold text-white">Ứng viên đã đồng ý chia sẻ</h2>

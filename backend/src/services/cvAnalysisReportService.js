@@ -15,6 +15,7 @@ import { Report, CV_ANALYSIS_REPORT_TARGET_TYPE, CV_ANALYSIS_REPORT_REASON_CODES
 import { ModerationItem, CV_ANALYSIS_REPORT_ITEM_TYPE } from "../models/ModerationItem.js";
 import { deliverNotification } from "./notificationDeliveryService.js";
 import { logger } from "../config/logger.js";
+import { notifyPlatformModerators } from "./moderatorNotifyService.js";
 
 export const CV_REPORT_ACTIONS = ["dismiss", "confirm_ai_error"];
 
@@ -84,6 +85,12 @@ export async function createCvAnalysisReport(uid, body) {
     await Report.deleteOne({ _id: report._id }).catch(() => {});
     throw err;
   }
+  notifyPlatformModerators({
+    type: "moderation_report",
+    title: "Ứng viên báo cáo kết quả phân tích CV",
+    body: "Có báo cáo mới trong hàng đợi kiểm định, cần bạn xem xét.",
+    actionUrl: "/moderator/queue",
+  });
   logger.info("cv_analysis_reported", { analysisId: targetId, reasonCode, promptVersion: analysis.meta?.promptVersion ?? "" });
   return { ok: true, reportId: String(report._id), moderationItemId: String(item._id) };
 }

@@ -37,6 +37,8 @@ import {
   totalWeight,
 } from "../../utils/company/rubricEditor.js";
 import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
+import { WorkspaceModal } from "../../components/layout/WorkspaceModal.jsx";
+import { FormSelect } from "../../components/ui/FormSelect.jsx";
 
 const STATUS_STYLE = {
   approved: "border border-[#93f72b]/40 bg-[#93f72b]/15 text-[#93f72b] [html[data-workspace-theme=light]_&]:!border-[#7fd925]/60 [html[data-workspace-theme=light]_&]:!bg-[#ecfccb] [html[data-workspace-theme=light]_&]:!text-[#365314]",
@@ -133,7 +135,7 @@ export function CompanyRubrics() {
       </div>
 
       <div className="flex items-center justify-between rounded-2xl border border-slate-800 bg-slate-900/60 p-3.5 backdrop-blur-xl">
-        <select
+        <FormSelect
           value={selectedRole}
           onChange={(e) => setSelectedRole(e.target.value)}
           aria-label="Lọc theo vị trí"
@@ -141,7 +143,7 @@ export function CompanyRubrics() {
         >
           <option value="">Tất cả vị trí</option>
           {roles.options.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
-        </select>
+        </FormSelect>
         <button onClick={fetchRubrics} title="Làm mới" aria-label="Làm mới" className="rounded-xl border border-slate-800 bg-slate-950 p-2 text-slate-400 transition hover:text-white">
           <RefreshCw className="size-4" />
         </button>
@@ -276,7 +278,8 @@ function RubricEditorModal({ rubric, framework, onClose, onSaved }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+    <WorkspaceModal>
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
       <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="rubric-editor-title">
         <h3 id="rubric-editor-title" className="flex items-center gap-2 text-lg font-bold text-white">
           <Sliders className="size-5 text-violet-400" />
@@ -296,7 +299,7 @@ function RubricEditorModal({ rubric, framework, onClose, onSaved }) {
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
               Vị trí ứng tuyển *
-              <select
+              <FormSelect
                 className={`${inputCls} mt-1.5 w-full py-2 normal-case tracking-normal disabled:opacity-60`}
                 value={form.roleCategory}
                 disabled={!isNew}
@@ -304,7 +307,7 @@ function RubricEditorModal({ rubric, framework, onClose, onSaved }) {
                 onChange={(e) => setForm((f) => ({ ...f, roleCategory: e.target.value, criteria: f.criteria.map((c) => ({ ...c, questionIds: [] })) }))}
               >
                 {roles.options.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
-              </select>
+              </FormSelect>
             </label>
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
               Mô tả ngắn
@@ -357,7 +360,7 @@ function RubricEditorModal({ rubric, framework, onClose, onSaved }) {
 
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-[11px] text-slate-400">Năng lực SHRM/DDI:</span>
-                      <select
+                      <FormSelect
                         className={`${inputCls} w-auto min-w-[14rem]`}
                         aria-label={`Năng lực của tiêu chí ${idx + 1}`}
                         value={c.shrmKey}
@@ -366,7 +369,7 @@ function RubricEditorModal({ rubric, framework, onClose, onSaved }) {
                         <option value="">{framework ? "Chọn năng lực…" : "Đang tải bộ tiêu chí…"}</option>
                         {stale && <option value={c.shrmKey}>{shrmLabel(c.shrmKey, framework)} (không còn dùng)</option>}
                         {options.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
-                      </select>
+                      </FormSelect>
                       {stale && <span className="text-[11px] text-rose-400">Năng lực này đã ngừng dùng, chọn năng lực khác.</span>}
                     </div>
 
@@ -473,13 +476,15 @@ function RubricEditorModal({ rubric, framework, onClose, onSaved }) {
         </div>
       </div>
     </div>
+    </WorkspaceModal>
   );
 }
 
 function RubricDetailModal({ rubric, framework, onClose }) {
   const roles = useRubricRoles();
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+    <WorkspaceModal>
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
       <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-2xl" role="dialog" aria-modal="true">
         <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-4">
           <div>
@@ -524,5 +529,6 @@ function RubricDetailModal({ rubric, framework, onClose }) {
         </div>
       </div>
     </div>
+    </WorkspaceModal>
   );
 }

@@ -25,14 +25,25 @@ export const CUSTOMER_NOTIFICATION_PREF_KEYS = [
   "interview_feedback_ready",
 ];
 
-/** Platform Moderator: đề xuất cải tiến AI do job miner tạo (AI-03). */
-export const MODERATOR_NOTIFICATION_PREF_KEYS = ["ai_improvement_proposed"];
+/** Platform Moderator: việc mới chờ duyệt (`moderatorNotifyService`) và đề xuất cải tiến AI do job miner tạo (AI-03). */
+export const MODERATOR_NOTIFICATION_PREF_KEYS = [
+  "company_content_submitted",
+  "session_review_pending",
+  "user_report_submitted",
+  "course_submitted",
+  "interview_script_submitted",
+  "ai_improvement_proposed",
+];
 
-/** Company Moderator: đơn ứng tuyển mới, ứng viên rút đơn, tin bị ẩn / hiển thị lại. */
+/**
+ * Company Moderator: đơn ứng tuyển mới, ứng viên rút đơn, tin bị ẩn / hiển thị lại, hoạt động gói luyện.
+ * Kết quả duyệt câu hỏi / rubric luôn gửi (không có khóa).
+ */
 export const COMPANY_NOTIFICATION_PREF_KEYS = [
   "application_submitted",
   "application_withdrawn",
   "job_post_visibility",
+  "practice_activity",
 ];
 
 /** Admin: hồ sơ mentor chờ duyệt, yêu cầu rút tiền, buổi hẹn đã trả tiền quá giờ chưa có kết quả, báo cáo mentor mới. */

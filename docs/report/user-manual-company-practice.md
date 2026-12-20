@@ -9,7 +9,7 @@ Doanh nghiệp đối tác mở bán quy trình phỏng vấn thật của một
 ### 1.1 Mở bán quy trình cho một tin tuyển dụng
 1. Vào **Tin tuyển dụng**, bấm **Quy trình luyện** ở dòng của tin.
 2. Bấm **Thêm vòng**, nhập tên vòng, thời lượng (15–240 phút), mô tả; chọn rubric đã duyệt nếu muốn chấm theo rubric. Đổi thứ tự bằng nút lên / xuống (tối đa 10 vòng).
-3. Nhập **giá trọn gói**. Nền tảng giữ phí theo từng vòng (mặc định 30%), phần còn lại vào số dư công ty.
+3. Nhập **giá trọn gói**. Nền tảng không thu phí gói luyện: công ty nhận đủ giá gói, chia theo từng vòng. Tiền của mỗi vòng vào số dư công ty sau khi vòng có kết quả và rút được sau 3 ngày.
 4. Mở **lịch**: thêm giờ cho từng thứ trong tuần, thêm khung giờ theo ngày cụ thể hoặc ngày nghỉ. Mỗi khung giờ chỉ một ứng viên đặt.
 5. Bấm **Lưu và mở bán**. Có thể **Chép quy trình từ tin khác** rồi chỉnh lại (bản chép luôn chưa mở bán).
 

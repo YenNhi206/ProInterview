@@ -62,11 +62,13 @@ export async function getCvById(userId, cvId) {
 export async function createCv(userId, data = {}, file = null) {
   if (!userId) throw httpError(401, "Yêu cầu đăng nhập.");
 
-  let fileUrl = data.fileUrl || "";
+  // `fileUrl` / `fileKey` chỉ lấy từ tệp server vừa lưu, không lấy từ body: link do client gửi thì best-fit
+  // tải link đó từ server (SSRF), và công ty mở "CV" của đơn ứng tuyển ra trang bất kỳ.
+  let fileUrl = "";
   let fileName = data.fileName || "cv.pdf";
   let fileSize = Number(data.fileSize) || 0;
   let mimeType = data.mimeType || "application/pdf";
-  let fileKey = data.fileKey || "";
+  let fileKey = "";
 
   // Nếu có upload tệp vật lý qua Multer
   if (file) {

@@ -11,11 +11,21 @@ describe("notificationPrefs theo role", () => {
   it("mỗi role chỉ thấy nhánh của mình trong GET /me", () => {
     assert.deepEqual(Object.keys(publicNotificationPrefsForRole("customer", {})), ["customer"]);
     assert.deepEqual(Object.keys(publicNotificationPrefsForRole("mentor", {})), ["mentor"]);
-    assert.deepEqual(publicNotificationPrefsForRole("moderator", {}), { moderator: { ai_improvement_proposed: true } });
+    assert.deepEqual(publicNotificationPrefsForRole("moderator", {}), {
+      moderator: {
+        company_content_submitted: true,
+        session_review_pending: true,
+        user_report_submitted: true,
+        course_submitted: true,
+        interview_script_submitted: true,
+        ai_improvement_proposed: true,
+      },
+    });
     assert.deepEqual(Object.keys(publicNotificationPrefsForRole("company_moderator", {}).company), [
       "application_submitted",
       "application_withdrawn",
       "job_post_visibility",
+      "practice_activity",
     ]);
     assert.deepEqual(publicNotificationPrefsForRole("admin", {}), {
       admin: { mentor_application_submitted: true, payout_requested: true, booking_stale: true, mentor_report_submitted: true },
@@ -48,6 +58,6 @@ describe("notificationPrefs theo role", () => {
       company: { application_withdrawn: false, foo: false },
       customer: { streak_reminder: false },
     });
-    assert.deepEqual(merged, { application_submitted: true, application_withdrawn: false, job_post_visibility: true });
+    assert.deepEqual(merged, { application_submitted: true, application_withdrawn: false, job_post_visibility: true, practice_activity: true });
   });
 });

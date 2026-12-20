@@ -481,13 +481,7 @@ export function AppSidebar() {
                     <DropdownMenuItem asChild>
                       <Link to="/cvs" className="flex items-center gap-2.5 cursor-pointer">
                         <FileText className="size-4 text-violet-400" />
-                        Kho CV của tôi
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link to="/cv-analysis/history" className="flex items-center gap-2.5 cursor-pointer">
-                        <FileText className="size-4 text-violet-400" />
-                        Lịch sử phân tích CV
+                        CV của tôi
                       </Link>
                     </DropdownMenuItem>
 

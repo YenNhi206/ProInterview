@@ -40,6 +40,15 @@ export const NOTIFICATION_TYPE_GROUPS = {
   jobPost: ["job_post_hidden"],
   /** Job đào đề xuất cải tiến AI cho Platform Mod. */
   aiImprovement: ["ai_improvement_proposed"],
+  /** Việc mới chờ Platform Moderator (`services/moderatorNotifyService.js`). */
+  moderatorWork: [
+    "moderation_company_question",
+    "moderation_rubric",
+    "moderation_course",
+    "moderation_session_review",
+    "moderation_report",
+    "moderation_interview_script",
+  ],
   /** Admin nhận khi có người gửi (hoặc gửi lại) hồ sơ đăng ký mentor. */
   mentorApplication: ["mentor_application_submitted"],
   /** Admin nhận khi mentor gửi yêu cầu rút tiền. */
@@ -96,6 +105,8 @@ const notificationSchema = new Schema(
       companyPracticeId: { type: Schema.Types.ObjectId, ref: "CompanyPractice" },
       companyPracticeRoundId: { type: Schema.Types.ObjectId, ref: "CompanyPracticeRound" },
       actionUrl: { type: String },
+      /** Khóa gộp thông báo việc của moderator (vd. id công ty), xem `moderatorNotifyService`. */
+      groupKey: { type: String },
     },
   },
   { collection: "notifications", timestamps: true }
