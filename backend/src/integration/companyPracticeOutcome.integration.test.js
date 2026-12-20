@@ -91,6 +91,25 @@ describe("CP-08 ghi kết quả vòng", () => {
     assert.equal((await call(s.mod, url(s, s.rounds[0]._id, "outcome"), "PATCH", { outcome: "passed", interviewerName: "X", feedback: FEEDBACK })).status, 409);
   });
 
+  it("ứng viên xóa CV khỏi kho: công ty vẫn xem được CV của gói; gói đã huỷ và gói của người khác không bị chụp", async () => {
+    const s = await setup();
+    const other = await setup();
+    const fileUrl = "/uploads/cv_goi_luyen.pdf";
+    await M.CVDocument.updateOne({ _id: s.cv._id }, { $set: { title: "CV Backend", targetRole: "Backend", fileName: "cv.pdf", fileUrl } });
+    const open = async () => (await call(s.mod, `/api/company/practices/${s.practiceId}`)).body.practice.cv;
+    const beforeDelete = await open();
+    assert.equal(beforeDelete.title, "CV Backend");
+
+    const { _id, ...copy } = await M.CompanyPractice.findById(s.practiceId).lean();
+    const cancelled = await M.CompanyPractice.create({ ...copy, status: "cancelled", paymentRef: "" });
+
+    assert.equal((await call(s.user, `/api/cvs/${s.cv._id}`, "DELETE")).status, 200);
+    assert.equal(await M.CVDocument.countDocuments({ _id: s.cv._id }), 0);
+    assert.deepEqual(await open(), beforeDelete);
+    assert.equal((await M.CompanyPractice.findById(cancelled._id).lean()).cvSnapshot, undefined);
+    assert.equal((await M.CompanyPractice.findById(other.practiceId).lean()).cvSnapshot, undefined);
+  });
+
   it("chưa tới giờ / thiếu kết quả / thiếu nhận xét / thiếu người phỏng vấn → 409/400", async () => {
     const s = await setup();
     const bad = [

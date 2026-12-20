@@ -160,8 +160,9 @@ export async function getCompanyPractice(companyId, practiceId) {
   ]);
   const rubricIds = [...new Set(rounds.map((r) => r.rubricId).filter(Boolean).map(String))];
   const rubrics = rubricIds.length ? await CompanyRubric.find({ _id: { $in: rubricIds } }).select("title criteria").lean() : [];
-  const cv = cvDoc
-    ? { id: String(cvDoc._id), title: cvDoc.title || "", fileName: cvDoc.fileName || "", fileUrl: cvVaultFileUrl(cvDoc.fileUrl || ""), targetRole: cvDoc.targetRole || "" }
+  const source = cvDoc ?? practice.cvSnapshot; // ứng viên đã xóa CV khỏi kho: dùng bản chụp lúc xóa
+  const cv = source
+    ? { id: String(practice.cvId), title: source.title || "", fileName: source.fileName || "", fileUrl: cvVaultFileUrl(source.fileUrl || ""), targetRole: source.targetRole || "" }
     : null;
   return companyPracticeDTO(practice, rounds, candidate, { cv, rubrics });
 }
