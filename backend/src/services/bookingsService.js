@@ -22,6 +22,7 @@ import { EARNINGS_HOLD_DAYS, tryCreditMentorForCompletedBooking, tryCreditMentor
 import { deliverNotification } from "./notificationDeliveryService.js";
 import { runInTransaction } from "../helpers/dbHelper.js";
 import { isMeetingCheckInImageUrl, resolveStoredUploadUrl } from "../utils/resolveStoredUploadUrl.js";
+import { cvAttachmentFileUrl } from "../utils/cloudinaryRawFile.js";
 import {
   isBookingAtOrPastStart,
   isBookingInLiveWindow,
@@ -1194,8 +1195,8 @@ export function toPublicBooking(doc, mentorLean) {
     notes: b.notes,
     cvFileName: b.cvFileName ?? "",
     jdFileName: b.jdFileName ?? "",
-    cvFileUrl: resolveStoredUploadUrl(b.cvFileUrl ?? ""),
-    jdFileUrl: resolveStoredUploadUrl(b.jdFileUrl ?? ""),
+    cvFileUrl: cvAttachmentFileUrl(b.cvFileUrl ?? ""),
+    jdFileUrl: cvAttachmentFileUrl(b.jdFileUrl ?? ""),
     mentorNotes: b.mentorNotes ?? "",
     mentorPrepNote: b.mentorPrepNote ?? "",
     mentorPrepNoteUpdatedAt: b.mentorPrepNoteUpdatedAt || null,

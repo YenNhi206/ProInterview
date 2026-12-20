@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { CVDocument } from "../models/CVDocument.js";
 import { CandidateProfile } from "../models/CandidateProfile.js";
-import { resolveStoredUploadUrl } from "../utils/resolveStoredUploadUrl.js";
+import { cvVaultFileUrl } from "../utils/cloudinaryRawFile.js";
 import { validateCvFile } from "./cvValidator.js";
 import { httpError } from "../utils/apiErrors.js";
 import { uploadToCloudinary } from "../utils/cloudinaryUpload.js";
@@ -25,7 +25,7 @@ function formatCvResponse(doc) {
   return {
     ...raw,
     id: String(raw._id),
-    fileUrl: raw.fileUrl ? resolveStoredUploadUrl(raw.fileUrl) : "",
+    fileUrl: raw.fileUrl ? cvVaultFileUrl(raw.fileUrl) : "",
     rawUrl: raw.fileUrl || "",
   };
 }

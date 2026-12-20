@@ -14,6 +14,7 @@ import { CVDocument } from "../models/CVDocument.js";
 import { findPublicJob } from "./publicJobsService.js";
 import { requiredCompetencyRows } from "./jobPostsService.js";
 import { httpError } from "../utils/apiErrors.js";
+import { signedRawFileUrl, CV_VAULT_FOLDERS } from "../utils/cloudinaryRawFile.js";
 import { logger } from "../config/logger.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -22,6 +23,7 @@ const UPLOAD_ROOT = path.resolve(__dirname, "../../public/uploads");
 export const BEST_FIT_LIMITS = Object.freeze({ minCvs: 2, maxCvs: 5, minJd: 30, maxJd: 20_000 });
 const PYTHON_TIMEOUT_MS = 60_000;
 const REMOTE_FILE_TIMEOUT_MS = 15_000;
+const FILE_MISSING_MESSAGE = "Không tải được tệp CV gốc. Vui lòng thử lại, hoặc tải lại tệp lên kho CV.";
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
 const objectId = Joi.string().hex().length(24);
@@ -57,8 +59,13 @@ export async function readCvFile(cv) {
   if (!url) return null;
   try {
     if (/^https?:\/\//i.test(url)) {
-      const res = await fetch(url, { signal: AbortSignal.timeout(REMOTE_FILE_TIMEOUT_MS) });
-      if (!res.ok) return null;
+      const res = await fetch(signedRawFileUrl(url, CV_VAULT_FOLDERS), { signal: AbortSignal.timeout(REMOTE_FILE_TIMEOUT_MS) });
+      if (!res.ok) {
+        logger.warn("cv_best_fit_file_unreadable", {
+          cvId: String(cv._id), status: res.status, error: res.headers.get("x-cld-error") || undefined,
+        });
+        return null;
+      }
       const buf = Buffer.from(await res.arrayBuffer());
       return buf.length && buf.length <= MAX_FILE_BYTES ? buf : null;
     }
@@ -144,6 +151,7 @@ export async function bestFitCvs(userId, body) {
 
   const items = [];
   const files = [];
+  const fileMissing = new Set(); // có tệp gốc nhưng không tải được, cũng không có nội dung soạn trên web
   for (const id of value.cvIds) {
     const cv = byId.get(id);
     const item = { id, title: cv.title || "" };
@@ -153,6 +161,7 @@ export async function bestFitCvs(userId, body) {
       files.push({ buffer, name: cv.fileName || "cv.pdf", mimeType: cv.mimeType });
     } else {
       item.text = cvContentText(cv.content);
+      if (cv.fileUrl && !item.text) fileMissing.add(id);
     }
     items.push(item);
   }
@@ -170,7 +179,7 @@ export async function bestFitCvs(userId, body) {
     gaps: r.gaps ?? [],
     matchingSkills: r.matching_skills ?? [],
     missingSkills: r.missing_skills ?? [],
-    error: r.error || null,
+    error: (r.error && fileMissing.has(String(r.id)) ? FILE_MISSING_MESSAGE : r.error) || null,
   }));
   return {
     ranking,
