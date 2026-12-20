@@ -24,6 +24,9 @@ test("toEditorState: rubric từ API (levels, questionIds) → form; null → fo
   assert.equal(s.criteria[0].levels["5"], "");
   assert.deepEqual(s.criteria[0].questionIds, ["q1"]);
   assert.equal(toEditorState(null).criteria.length, 1);
+  assert.equal(toEditorState(null).roleCategory, "", "không chọn sẵn vị trí");
+  assert.equal(toEditorState(null, "mobile").roleCategory, "mobile");
+  assert.ok(saveErrors(toEditorState(null)).includes("Chọn vị trí ứng tuyển."));
 });
 
 test("toPayload: trim chữ, ép trọng số về số, đủ 6 mức", () => {

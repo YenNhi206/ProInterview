@@ -39,6 +39,7 @@ import {
   addSkills,
   addSuggestedCompetencies,
   attachableRubrics,
+  rubricHint,
   employmentLabel,
   formatJobDate,
   jobActions,
@@ -309,7 +310,7 @@ export function CompanyJobs() {
         <JobEditorModal
           job={editing.job}
           framework={framework}
-          defaultRole={roleFilter || roles.options[0]?.id || ""}
+          defaultRole={roleFilter}
           onClose={() => setEditing(null)}
           onSaved={() => { setEditing(null); fetchJobs(); }}
         />
@@ -341,10 +342,6 @@ function JobEditorModal({ job, framework, defaultRole, onClose, onSaved }) {
   const roleChoices = roleOptionsWithCurrent(roles.options, form.roleCategory, job?.roleCategoryName);
   const staleRole = roleChoices.find((r) => r.id === form.roleCategory)?.stale;
   const staleRubric = form.rubricId && !rubricChoices.some((r) => String(r._id) === form.rubricId);
-
-  useEffect(() => {
-    if (!form.roleCategory && roles.options[0]) setForm((f) => ({ ...f, roleCategory: roles.options[0].id }));
-  }, [roles.options, form.roleCategory]);
 
   // Rubric đã duyệt của công ty — chỉ gắn được rubric cùng nhóm vị trí.
   useEffect(() => {
@@ -414,6 +411,8 @@ function JobEditorModal({ job, framework, defaultRole, onClose, onSaved }) {
             <label className={labelCls}>
               Nhóm vị trí *
               <FormSelect className={fieldCls} value={form.roleCategory} onChange={(e) => changeRole(e.target.value)}>
+                {/* Không chọn sẵn vị trí: lưu nhầm vị trí thì rubric của vị trí đúng không gắn được. */}
+                {!form.roleCategory && <option value="">Chọn nhóm vị trí</option>}
                 {roleChoices.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
               </FormSelect>
               {staleRole && (
@@ -554,7 +553,7 @@ function JobEditorModal({ job, framework, defaultRole, onClose, onSaved }) {
                 {rubricChoices.map((r) => <option key={r._id} value={String(r._id)}>{r.title} · v{r.version}</option>)}
               </FormSelect>
               <span className="mt-1 block normal-case tracking-normal text-[11px] font-normal text-slate-500">
-                {rubricChoices.length ? "Chỉ rubric đã duyệt cùng nhóm vị trí." : "Chưa có rubric đã duyệt cho vị trí này (soạn ở trang Rubric)."}
+                {rubricHint(rubrics, form.roleCategory, roles.label)}
               </span>
             </label>
             <label className={labelCls}>
