@@ -63,42 +63,31 @@ async def add_prompt_version_header(request, call_next):
 PDF_PARSE_CACHE = "pdf_parse_v2"
 
 
+_UPLOAD_LABELS = {"resume": "CV", "jd": "JD", "file": "tải lên"}
+
+
 # ── Helper ────────────────────────────────────────────────────────────────────
 
 async def _process_upload(label: str, upload: UploadFile) -> dict:
-    if not upload.filename.lower().endswith(".pdf"):
-        raise HTTPException(400, f"File '{label}' phải là PDF")
-
+    """CV hoặc JD tải lên: PDF, DOCX, TXT (JD dán chữ ở trang So sánh CV gửi sang dạng jd.txt)."""
+    name = _UPLOAD_LABELS.get(label, label)
     file_bytes = await upload.read()
     if len(file_bytes) == 0:
-        raise HTTPException(400, f"File '{label}' rỗng")
-
-    # Cache by MD5 — cùng file không parse lại
-    file_hash = md5_of_bytes(file_bytes)
-    cached = cv_cache.get(PDF_PARSE_CACHE, file_hash)
-    if cached:
-        return cached
-
-    with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as tmp:
-        tmp.write(file_bytes)
-        tmp_path = tmp.name
+        raise HTTPException(400, f"Tệp {name} rỗng.")
 
     try:
-        parsed = parse_pdf(tmp_path)
-    finally:
-        os.unlink(tmp_path)
+        text = _file_text(upload.filename, file_bytes)
+    except ValueError as e:
+        raise HTTPException(400, f"Tệp {name}: {e}")
+    if not text.strip():
+        raise HTTPException(400, f"Tệp {name} không có chữ đọc được.")
 
-    if parsed["error"]:
-        raise HTTPException(400, f"Lỗi parse '{label}': {parsed['error']}")
-
-    skills = extract_skills(parsed["text"])
-    result = {
-        "text":       parsed["text"],
-        "page_count": parsed["page_count"],
-        "skills":     skills,
-    }
-    cv_cache.set(result, PDF_PARSE_CACHE, file_hash)
-    return result
+    # _file_text đã cache PDF kèm kỹ năng và số trang
+    if (upload.filename or "").lower().endswith(".pdf"):
+        cached = cv_cache.get(PDF_PARSE_CACHE, md5_of_bytes(file_bytes))
+        if cached:
+            return cached
+    return {"text": text, "page_count": 1, "skills": extract_skills(text)}
 
 
 # ── Endpoints ─────────────────────────────────────────────────────────────────
@@ -389,7 +378,7 @@ def _file_text(upload_name: str, data: bytes) -> str:
         except Exception as e:  # zip hỏng, thiếu document.xml
             raise ValueError("Không đọc được file DOCX.") from e
     if name.endswith(".txt"):
-        return data.decode("utf-8", errors="ignore")
+        return data.decode("utf-8-sig", errors="ignore").replace("\r\n", "\n")
     raise ValueError("Định dạng file chưa hỗ trợ so khớp (chỉ PDF, DOCX, TXT).")
 
 

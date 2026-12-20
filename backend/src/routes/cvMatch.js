@@ -7,6 +7,7 @@ import { requireCvAnalysisQuota } from "../utils/planGuard.js";
 import { createStepTimer } from "../utils/stepTimer.js";
 import { startAnalysisRun, finishAnalysisRun, logAnalysisTiming } from "../services/cvAnalysisRunService.js";
 import { bestFitCvs } from "../services/cvBestFitService.js";
+import { ensureAnalyzerAwake, markAnalyzerDown, ANALYZER_WAKING_MESSAGE } from "../services/cvAnalyzerWake.js";
 
 export const cvMatchRouter = Router();
 
@@ -21,17 +22,22 @@ const CV_ANALYZER_URL = process.env.CV_ANALYZER_URL || "http://localhost:8000";
 async function callAnalyzer(path, files, extraFields) {
   const form = new FormData();
   for (const [field, file] of Object.entries(files)) {
-    const blob = new Blob([file.buffer], { type: "application/pdf" });
+    const blob = new Blob([file.buffer], { type: file.mimetype || "application/octet-stream" });
     form.append(field, blob, file.originalname);
   }
   for (const [key, value] of Object.entries(extraFields)) {
     if (value != null && value !== "") form.append(key, String(value));
   }
 
+  if (!(await ensureAnalyzerAwake())) {
+    return { status: 503, error: ANALYZER_WAKING_MESSAGE, logError: "analyzer_wake_timeout" };
+  }
+
   let response;
   try {
     response = await fetch(`${CV_ANALYZER_URL}${path}`, { method: "POST", body: form });
   } catch (err) {
+    markAnalyzerDown();
     console.error("[cvMatch] fetch failed:", CV_ANALYZER_URL, err?.message);
     return {
       status: 503,
@@ -47,6 +53,7 @@ async function callAnalyzer(path, files, extraFields) {
   try {
     return { status: response.status, data: text ? JSON.parse(text) : {}, promptVersion };
   } catch (parseErr) {
+    markAnalyzerDown();
     console.error("[cvMatch] analyzer non-JSON body:", CV_ANALYZER_URL, response.status, text?.slice(0, 400), parseErr?.message);
     const isGatewayHtml = response.status >= 500 || text?.trimStart().startsWith("<!");
     const deployHint = isGatewayHtml
@@ -143,7 +150,7 @@ cvMatchRouter.post(
   asyncHandler(async (req, res) => {
     const resume = req.files?.["resume"]?.[0];
     const jd = req.files?.["jd"]?.[0];
-    if (!resume || !jd) return res.status(400).json({ success: false, error: "Cần upload cả resume và jd (PDF)" });
+    if (!resume || !jd) return res.status(400).json({ success: false, error: "Cần tải lên cả CV và JD (PDF, DOCX hoặc TXT)" });
     await proxyToAnalyzer("/analyze", { resume, jd }, req, res);
   }),
 );
@@ -158,7 +165,7 @@ cvMatchRouter.post(
   asyncHandler(async (req, res) => {
     const resume = req.files?.["resume"]?.[0];
     const jd = req.files?.["jd"]?.[0];
-    if (!resume || !jd) return res.status(400).json({ success: false, error: "Cần upload cả resume và jd (PDF)" });
+    if (!resume || !jd) return res.status(400).json({ success: false, error: "Cần tải lên cả CV và JD (PDF, DOCX hoặc TXT)" });
     await proxyToAnalyzer("/analyze/full", { resume, jd }, req, res);
   }),
 );
@@ -173,7 +180,7 @@ cvMatchRouter.post(
   asyncHandler(async (req, res) => {
     const resume = req.files?.["resume"]?.[0];
     const jd = req.files?.["jd"]?.[0];
-    if (!resume || !jd) return res.status(400).json({ success: false, error: "Cần upload cả resume và jd (PDF)" });
+    if (!resume || !jd) return res.status(400).json({ success: false, error: "Cần tải lên cả CV và JD (PDF, DOCX hoặc TXT)" });
     await proxyToAnalyzer("/analyze/suggestions", { resume, jd }, req, res);
   }),
 );
@@ -188,7 +195,7 @@ cvMatchRouter.post(
   asyncHandler(async (req, res) => {
     const resume = req.files?.["resume"]?.[0];
     const field = req.body?.field || "IT / Công nghệ";
-    if (!resume) return res.status(400).json({ success: false, error: "Cần upload CV (PDF)" });
+    if (!resume) return res.status(400).json({ success: false, error: "Cần tải lên CV (PDF, DOCX hoặc TXT)" });
     await proxyToAnalyzer("/analyze/field", { resume }, req, res, { field });
   }),
 );

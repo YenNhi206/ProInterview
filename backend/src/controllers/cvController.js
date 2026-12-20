@@ -3,6 +3,7 @@ import { User } from "../models/User.js";
 import { validateSaveAnalysis, formatValidationError } from "../dto/cvAnalysis.dto.js";
 import { logger } from "../config/logger.js";
 import { enforceExpiry } from "../utils/planGuard.js";
+import { warmAnalyzer } from "../services/cvAnalyzerWake.js";
 import { cvAttachmentFileUrl } from "../utils/cloudinaryRawFile.js";
 
 /**
@@ -107,6 +108,7 @@ function transformToDb(value) {
 export const CVController = {
   /** Lấy quota còn lại */
   getQuota: async (req, res) => {
+    warmAnalyzer(); // trang phân tích CV gọi quota lúc mở
     try {
       let user = await User.findById(req.userId).select("quota plan planExpiresAt");
       if (!user) return res.status(404).json({ success: false, error: "Người dùng không tồn tại" });
