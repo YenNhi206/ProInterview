@@ -1,6 +1,7 @@
 import { Router } from "express";
 import path from "node:path";
 import multer from "multer";
+import { UPLOAD_MULTER_CHARSET } from "../utils/uploadFileName.js";
 import { authJwt } from "../middleware/authJwt.js";
 import { httpError } from "../utils/apiErrors.js";
 import { asyncHandler } from "../middleware/asyncHandler.js";
@@ -20,6 +21,7 @@ const FILE_EXTS = new Set([".pdf", ".docx", ".txt"]);
 
 const upload = multer({
   storage: multer.memoryStorage(),
+  ...UPLOAD_MULTER_CHARSET,
   limits: { fileSize: MAX_FILE_MB * 1024 * 1024, files: 2 },
   fileFilter: (_req, file, cb) =>
     FILE_EXTS.has(path.extname(file.originalname || "").toLowerCase())

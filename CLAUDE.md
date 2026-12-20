@@ -52,6 +52,8 @@ npm run admin:grant:dry                 # A-04: xem trước cấp quyền admin
 npm run admin:grant                     # A-04: cấp role admin cho tài khoản có sẵn (ADMIN_EMAIL), thu hồi phiên, ghi SecurityLog; production không cho đăng ký admin qua web
 npm run db:mark-google-verified:dry     # N-01 (BR-01): đếm tài khoản Google chưa đánh dấu `isEmailVerified` (không ghi DB)
 npm run db:mark-google-verified         # ghi `isEmailVerified: true` cho tài khoản có `googleId`; chạy 1 lần trên production sau khi merge
+npm run db:repair-upload-filenames:dry  # đếm tên tệp có dấu bị vỡ ("LeÌ Phuì…") do multer đọc latin1: CV trong kho, bản chụp CV của đơn ứng tuyển, CV/JD gửi mentor (không ghi DB)
+npm run db:repair-upload-filenames      # sửa các tên đó; chạy lại được; chạy 1 lần trên production sau khi merge (TARGET_MONGO_URI). Tạo `multer({...})` mới thì trải `UPLOAD_MULTER_CHARSET` (`utils/uploadFileName.js`)
 npm run db:sync-prompt-versions:dry  # xem trước đồng bộ bảng PromptVersion (AI-02, không ghi DB)
 npm run db:sync-prompt-versions      # tạo eval-v1/followup-v1/companyq-v1/prescreen-v1/rubric-v1/rubricreview-v1/anchor-v1 + chuỗi cũ legacy; chạy lại được (chạy lại sau khi merge CO-04, AI-08, JB-07, CO-09, AI-18, IV-15 `probe-v1`, IV-03 `bankq-v1`)
 npm run db:sync-interview-skills:dry  # IV-01, IV-02, IV-04: kiểm và xem trước đồng bộ Skill/RoleSkillProfile + 78 câu seed QuestionBank + 3 InterviewScript từ data/interview/fresher/ (không ghi DB)

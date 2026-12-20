@@ -6,10 +6,11 @@ import { requireVerifiedEmail } from "../middleware/requireVerifiedEmail.js";
 import { asyncHandler } from "../middleware/asyncHandler.js";
 import { listOwnedDocuments } from "../services/mentorshipDocumentsService.js";
 import * as service from "../services/mentorshipRequestsService.js";
+import { UPLOAD_MULTER_CHARSET } from "../utils/uploadFileName.js";
 
 export const mentorshipRequestsRouter = Router();
 mentorshipRequestsRouter.use(authJwt, asyncHandler(async (req, res, next) => { req.requestActor = await service.requestActor(req.userId); next(); }));
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 2, fields: 8, fieldSize: 16000 }, fileFilter: (req, file, cb) => {
+const upload = multer({ storage: multer.memoryStorage(), ...UPLOAD_MULTER_CHARSET, limits: { fileSize: 5 * 1024 * 1024, files: 2, fields: 8, fieldSize: 16000 }, fileFilter: (req, file, cb) => {
   if (!/\.(pdf|doc|docx|txt)$/i.test(file.originalname)) return cb(new Error("Chỉ hỗ trợ PDF, DOC, DOCX, TXT."));
   cb(null, true);
 } }).fields([{ name: "cv", maxCount: 1 }, { name: "jd", maxCount: 1 }]);

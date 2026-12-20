@@ -38,6 +38,15 @@ export function candidateNextStep(practice) {
   return "Chờ doanh nghiệp ghi kết quả vòng vừa xong.";
 }
 
+/** Gói còn chạy (chặn mua gói mới cho cùng tin, khớp index `candidate_job_open_unique` ở backend). */
+export const OPEN_PRACTICE_STATUSES = ["pending_payment", "active"];
+
+/** Gói đang chạy của ứng viên cho tin `jobId` (từ `GET /api/company-practices/me`), không có thì `null`. */
+export function openPracticeForJob(practices, jobId) {
+  if (!Array.isArray(practices) || !jobId) return null;
+  return practices.find((p) => String(p?.job?.id) === String(jobId) && OPEN_PRACTICE_STATUSES.includes(p?.status)) ?? null;
+}
+
 /** Tiến độ: số vòng đã có kết quả / tổng số vòng chưa huỷ. */
 export function practiceProgress(rounds = []) {
   const live = rounds.filter((r) => r.status !== "cancelled");
