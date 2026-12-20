@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { ChevronUp, Copy, ExternalLink, FileText, PencilLine, Loader2, Plus, RefreshCw, Star, Trash2, Upload } from "lucide-react";
 import { cvsApi } from "../../api/cvsApi.js";
 import { tryApi } from "../../utils/shared/apiToast.js";
-import { CV_ACCEPT_ATTR, cvFileError, defaultCvTitle, formatFileSize, sortCvs } from "../../utils/cv/cvVault.js";
+import { CV_ACCEPT_ATTR, cvFileError, defaultCvTitle, findDuplicateCv, formatFileSize, sortCvs } from "../../utils/cv/cvVault.js";
 import "../../../styles/mentorship-requests.css";
 import "../../../styles/cv-vault.css";
 import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
@@ -92,7 +92,7 @@ export function CvVault() {
         <p className="cv-vault-hint">Thêm ít nhất 2 CV để dùng tab <strong>So sánh CV</strong>: hệ thống chọn ra CV hợp với tin tuyển dụng nhất.</p>
       )}
 
-      {showUpload && <UploadPanel onUploaded={() => setReload((v) => v + 1)} />}
+      {showUpload && <UploadPanel cvs={cvs} onUploaded={() => setReload((v) => v + 1)} />}
 
       {error && (
         <div className="mr-error" role="alert">
@@ -161,7 +161,7 @@ export function CvVault() {
   );
 }
 
-function UploadPanel({ onUploaded }) {
+function UploadPanel({ cvs, onUploaded }) {
   const inputRef = useRef(null);
   const [file, setFile] = useState(null);
   const [title, setTitle] = useState("");
@@ -186,6 +186,14 @@ function UploadPanel({ onUploaded }) {
     e.preventDefault();
     const err = cvFileError(file);
     if (err) { setFileError(err); return; }
+    const duplicate = findDuplicateCv(file, cvs);
+    if (duplicate && !(await confirmDialog({
+      title: "Tệp này đã có trong kho CV",
+      message: `"${file.name}" trùng với CV "${duplicate.title}" bạn đã tải lên. Tải lên nữa thì kho sẽ có hai CV từ cùng một tệp.`,
+      confirmLabel: "Vẫn tải lên",
+      cancelLabel: "Không tải",
+      tone: "primary",
+    }))) return;
     setUploading(true);
     const res = await tryApi(() => cvsApi.upload({ file, title, targetRole }), {
       fallback: "Không tải lên được CV.",
