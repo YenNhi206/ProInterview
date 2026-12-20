@@ -10,7 +10,7 @@ LLM đọc nguyên văn CV + JD, hiểu:
 
 from __future__ import annotations
 import json
-from llm_client import call_llm, extract_json
+from llm_client import call_llm_json
 
 _SYSTEM = """Bạn là chuyên gia phân tích CV và tuyển dụng tại thị trường Việt Nam.
 Nhiệm vụ: Phân tích THỰC CHẤT sự phù hợp giữa CV và JD — không chỉ so từ khóa.
@@ -90,8 +90,7 @@ def semantic_match(cv_text: str, jd_text: str, model: str = None) -> dict:
         "_semantic_error": True,
     }
 
-    raw = call_llm(_SYSTEM, prompt, max_tokens=4096, temperature=0.15, ollama_model=model)
-    result = extract_json(raw, _FALLBACK)
+    result = call_llm_json(_SYSTEM, prompt, _FALLBACK, max_tokens=4096, temperature=0.15, ollama_model=model)
 
     if result.get("_semantic_error") or result.get("_parse_error"):
         # Không trả về _FALLBACK (match_score=0) như một kết quả hợp lệ — điều này khiến

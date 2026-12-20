@@ -31,6 +31,16 @@ export function defaultCvTitle(fileName = "") {
   return String(fileName).replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim() || "CV mới";
 }
 
+/**
+ * CV trong kho có cùng tệp gốc với tệp sắp tải lên (trùng tên và dung lượng); null = chưa có.
+ * So ở FE vì CV cũ không lưu mã băm nội dung; chỉ dùng để cảnh báo, không chặn.
+ */
+export function findDuplicateCv(file, cvs = []) {
+  if (!file?.name || !file.size) return null;
+  const key = (name) => String(name || "").normalize("NFC").trim().toLowerCase();
+  return cvs.find((cv) => cv.fileSize === file.size && key(cv.fileName) === key(file.name)) || null;
+}
+
 /** CV mặc định lên đầu, còn lại mới cập nhật trước (khớp thứ tự backend, dùng khi cập nhật lạc quan). */
 export function sortCvs(cvs = []) {
   return [...cvs].sort((a, b) => Number(b.isDefault) - Number(a.isDefault) || new Date(b.updatedAt) - new Date(a.updatedAt));

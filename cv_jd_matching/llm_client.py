@@ -179,7 +179,7 @@ def _call_cloud_messages(
 
     for attempt, delay in enumerate([0] + _RETRY_DELAYS):
         if delay:
-            print(f"  [llm] 429 — chờ {delay}s rồi retry (lần {attempt})...")
+            print(f"  [llm] provider busy or failing, retry {attempt} in {delay}s...")
             time.sleep(delay)
         try:
             r = httpx.post(url, json=payload, headers=headers, timeout=timeout)
@@ -196,10 +196,11 @@ def _call_cloud_messages(
                     "file này vẫn vượt ngưỡng. Thử upload file CV/JD ngắn hơn (< 3 trang)."
                 )
 
-            if r.status_code in (429, 503):
+            # 500 / 502 / 504 của nhà cung cấp cũng là lỗi nhất thời, gọi lại thường được
+            if r.status_code in (429, 500, 502, 503, 504):
                 if attempt < len(_RETRY_DELAYS):
                     continue
-                raise RuntimeError("Gemini đang quá tải (503). Vui lòng thử lại sau ít phút.")
+                raise RuntimeError("AI đang quá tải. Vui lòng thử lại sau ít phút.")
 
             if r.status_code in (401, 403):
                 provider = _detect_provider(cfg["base_url"])
@@ -220,6 +221,10 @@ def _call_cloud_messages(
             )
         except httpx.TimeoutException:
             raise TimeoutError(f"Cloud LLM timeout sau {timeout}s.")
+        except httpx.TransportError as e:  # đứt kết nối giữa chừng
+            if attempt < len(_RETRY_DELAYS):
+                continue
+            raise RuntimeError(f"Cloud LLM error: {e}")
         except httpx.HTTPStatusError as e:
             raise RuntimeError(f"Cloud LLM HTTP {e.response.status_code}: {e}")
         except RuntimeError:
@@ -267,17 +272,32 @@ def _call_ollama(
         )
 
 
+def call_llm_json(system_prompt: str, user_prompt: str, fallback: dict, **kwargs) -> dict:
+    """
+    Gọi LLM và đọc JSON. Model thỉnh thoảng trả JSON hỏng hoặc rỗng: gọi lại đúng một lần trước khi chịu thua.
+    Vẫn hỏng thì trả `fallback` kèm `_parse_error=True` như `extract_json`.
+    """
+    result = extract_json(call_llm(system_prompt, user_prompt, **kwargs), fallback)
+    if result.get("_parse_error"):
+        print("  [llm] invalid JSON, retrying once...")
+        result = extract_json(call_llm(system_prompt, user_prompt, **kwargs), fallback)
+    return result
+
+
 def extract_json(raw: str, fallback: dict) -> dict:
     """
     Parse JSON từ LLM output. Robust với markdown fences và text thừa.
     Trả về fallback dict (kèm _parse_error=True) nếu thất bại hoàn toàn.
     """
+    def _only_dict(value):
+        return value if isinstance(value, dict) else {**fallback, "_parse_error": True}
+
     # Strip markdown code fences nếu có
     cleaned = re.sub(r"```(?:json)?", "", raw).strip()
 
     # Thử parse thẳng
     try:
-        return json.loads(cleaned)
+        return _only_dict(json.loads(cleaned))
     except json.JSONDecodeError:
         pass
 

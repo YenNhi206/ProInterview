@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 from typing import Optional
 
-from llm_client import call_llm, extract_json, check_llm_health
+from llm_client import call_llm_json, check_llm_health
 
 
 # ── Prompt builder ───────────────────────────────────────────────────────────
@@ -112,9 +112,8 @@ def score_resume(
     # 1500 không đủ cho gemini-2.5-flash: "thinking tokens" tính chung vào max_tokens,
     # thường ngốn hết budget trước khi model kịp xuất JSON → finish_reason="length",
     # content bị cắt cụt, extract_json luôn fail. 4096 khớp mức đang chạy ổn ở semantic_match.
-    raw      = call_llm(_SYSTEM_PROMPT, prompt, max_tokens=4096, temperature=0.1,
-                        ollama_model=model)
-    scores   = extract_json(raw, _SCORE_FALLBACK)
+    scores   = call_llm_json(_SYSTEM_PROMPT, prompt, _SCORE_FALLBACK, max_tokens=4096, temperature=0.1,
+                             ollama_model=model)
 
     if scores.get("_parse_error"):
         # Không trả về _SCORE_FALLBACK (toàn bộ 4 dimension = 0) như kết quả hợp lệ —

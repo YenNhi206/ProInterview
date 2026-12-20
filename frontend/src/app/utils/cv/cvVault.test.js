@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CV_MAX_BYTES, cvFileError, defaultCvTitle, formatFileSize, sortCvs } from "./cvVault.js";
+import { CV_MAX_BYTES, cvFileError, defaultCvTitle, findDuplicateCv, formatFileSize, sortCvs } from "./cvVault.js";
 
 test("cvFileError: đúng đuôi và dưới 5 MB thì hợp lệ", () => {
   assert.equal(cvFileError({ name: "CV_Nhi.PDF", size: 1000 }), null);
@@ -26,4 +26,16 @@ test("sortCvs: CV mặc định đứng đầu, còn lại mới cập nhật tr
     { id: "c", isDefault: false, updatedAt: "2026-11-10" },
   ]);
   assert.deepEqual(out.map((c) => c.id), ["b", "c", "a"]);
+});
+
+test("findDuplicateCv: trùng khi cùng tên tệp và dung lượng", () => {
+  const cvs = [
+    { id: "web", fileName: "cv.pdf", fileSize: 0 },
+    { id: "a", fileName: "CV_Lê Anh.pdf".normalize("NFD"), fileSize: 1200 },
+  ];
+  assert.equal(findDuplicateCv({ name: "cv_Lê Anh.PDF", size: 1200 }, cvs)?.id, "a");
+  assert.equal(findDuplicateCv({ name: "CV_Lê Anh.pdf", size: 1201 }, cvs), null);
+  assert.equal(findDuplicateCv({ name: "khac.pdf", size: 1200 }, cvs), null);
+  assert.equal(findDuplicateCv({ name: "cv.pdf", size: 0 }, cvs), null);
+  assert.equal(findDuplicateCv(null, cvs), null);
 });
