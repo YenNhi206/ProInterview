@@ -221,6 +221,7 @@ export function CompanyRubrics() {
       {editing && (
         <RubricEditorModal
           rubric={editing.rubric}
+          defaultRole={selectedRole}
           framework={framework}
           onClose={() => setEditing(null)}
           onSaved={() => { setEditing(null); fetchRubrics(); }}
@@ -231,9 +232,9 @@ export function CompanyRubrics() {
   );
 }
 
-function RubricEditorModal({ rubric, framework, onClose, onSaved }) {
+function RubricEditorModal({ rubric, defaultRole, framework, onClose, onSaved }) {
   const roles = useRubricRoles();
-  const [form, setForm] = useState(() => toEditorState(rubric));
+  const [form, setForm] = useState(() => toEditorState(rubric, defaultRole));
   const [openLevels, setOpenLevels] = useState(() => new Set([0]));
   const [questions, setQuestions] = useState([]);
   const [saving, setSaving] = useState(false);
@@ -247,6 +248,7 @@ function RubricEditorModal({ rubric, framework, onClose, onSaved }) {
 
   // Câu đã duyệt của công ty cho vị trí đang chọn — để gắn vào từng tiêu chí.
   useEffect(() => {
+    if (!form.roleCategory) { setQuestions([]); return undefined; }
     let active = true;
     companyApi.listQuestions({ status: "approved", roleCategory: form.roleCategory, limit: 100 }).then((res) => {
       if (active) setQuestions(res.success ? res.questions || res.items || [] : []);
@@ -306,8 +308,14 @@ function RubricEditorModal({ rubric, framework, onClose, onSaved }) {
                 title={isNew ? undefined : "Vị trí cố định theo phiên bản rubric"}
                 onChange={(e) => setForm((f) => ({ ...f, roleCategory: e.target.value, criteria: f.criteria.map((c) => ({ ...c, questionIds: [] })) }))}
               >
+                {!form.roleCategory && <option value="">Chọn vị trí ứng tuyển</option>}
                 {roles.options.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
               </FormSelect>
+              {isNew && (
+                <span className="mt-1 block normal-case tracking-normal text-[11px] font-normal text-slate-500">
+                  Chọn đúng nhóm vị trí của tin tuyển dụng sẽ gắn rubric này. Không đổi được sau khi lưu.
+                </span>
+              )}
             </label>
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
               Mô tả ngắn
@@ -417,7 +425,11 @@ function RubricEditorModal({ rubric, framework, onClose, onSaved }) {
                       </summary>
                       <div className="max-h-48 space-y-1 overflow-y-auto border-t border-slate-800 p-3">
                         {questions.length === 0 ? (
-                          <p className="text-[11px] text-slate-500">Chưa có câu hỏi đã duyệt cho vị trí {roles.label(form.roleCategory)}. Duyệt câu ở trang Câu hỏi phỏng vấn trước.</p>
+                          <p className="text-[11px] text-slate-500">
+                            {form.roleCategory
+                              ? `Chưa có câu hỏi đã duyệt cho vị trí ${roles.label(form.roleCategory)}. Duyệt câu ở trang Câu hỏi phỏng vấn trước.`
+                              : "Chọn vị trí ứng tuyển trước để xem câu hỏi gắn được."}
+                          </p>
                         ) : (
                           questions.map((q) => {
                             const qid = String(q._id);

@@ -151,6 +151,37 @@ describe("Rubric bản mới thay bản cũ ở tin tuyển dụng", () => {
   });
 });
 
+describe("Duyệt rubric: nhắc tin cùng vị trí chưa gắn rubric", () => {
+  it("chỉ nhắc tin nháp / đang đăng, cùng vị trí, cùng công ty, chưa gắn; không tự gắn; không có tin thì không nhắc", async () => {
+    const company = await Company.create({ name: "Cty Nhắc", slug: `cty-nhac-${Date.now()}` });
+    const other = await Company.create({ name: "Cty Khác", slug: `cty-nhac-khac-${Date.now()}` });
+    const mod = await makeUser("company_moderator", { companyId: company._id });
+    const pending = (roleCategory) => CompanyRubric.create({
+      companyId: company._id, roleCategory, title: `R ${roleCategory}`, status: "pending_review",
+      criteria: [{ name: "Giao tiếp", shrmKey: "communication", weight: 100, levels: LEVELS }],
+    });
+    const job = (title, status, roleCategory = "mobile", companyId = company._id) =>
+      JobPost.create({ companyId, title, roleCategory, level: "junior", status });
+    const open = await job("Tin Mobile", "published");
+    await job("Tin đã đóng", "closed");
+    await job("Tin Backend", "published", "backend");
+    await job("Tin công ty khác", "published", "mobile", other._id);
+
+    const mobile = await pending("mobile");
+    assert.equal((await api(moderator, "POST", `/rubrics/${mobile._id}/approve`, {})).status, 200);
+    const note = await Notification.findOne({ userId: mod._id, "metadata.rubricId": mobile._id }).lean();
+    assert.match(note.body, /Có 1 tin cùng vị trí chưa gắn rubric: "Tin Mobile"\./);
+    assert.equal(note.metadata.actionUrl, "/company/jobs");
+    assert.equal((await JobPost.findById(open._id).lean()).rubricId, null);
+
+    const devops = await pending("devops");
+    assert.equal((await api(moderator, "POST", `/rubrics/${devops._id}/approve`, {})).status, 200);
+    const quiet = await Notification.findOne({ userId: mod._id, "metadata.rubricId": devops._id }).lean();
+    assert.doesNotMatch(quiet.body, /chưa gắn rubric/);
+    assert.equal(quiet.metadata.actionUrl, "/company/rubrics");
+  });
+});
+
 describe("Khóa học: chỉ duyệt khóa đang chờ duyệt", () => {
   it("bản nháp, khóa đã gỡ không duyệt được; duyệt khóa chờ duyệt thì báo mentor", async () => {
     const mentorUser = await makeUser("mentor");

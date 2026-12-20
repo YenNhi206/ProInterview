@@ -37,15 +37,18 @@ export function emptyCriterion(shrmKey = "") {
   return { name: "", weight: 0, shrmKey, levels: emptyLevels(), questionIds: [] };
 }
 
-/** Rubric từ API (hoặc null = tạo mới) → state của form. `levels` từ Mongoose Map trả về dạng object. */
-export function toEditorState(rubric) {
+/**
+ * Rubric từ API (hoặc null = tạo mới) → state của form. `levels` từ Mongoose Map trả về dạng object.
+ * Tạo mới không chọn sẵn vị trí: vị trí không đổi được sau khi lưu, và tin tuyển dụng chỉ gắn được rubric cùng vị trí.
+ */
+export function toEditorState(rubric, defaultRole = "") {
   if (!rubric) {
-    return { id: "", title: "", roleCategory: ROLE_CATEGORIES[0].id, description: "", criteria: [emptyCriterion()] };
+    return { id: "", title: "", roleCategory: defaultRole, description: "", criteria: [emptyCriterion()] };
   }
   return {
     id: String(rubric._id),
     title: rubric.title || "",
-    roleCategory: rubric.roleCategory || ROLE_CATEGORIES[0].id,
+    roleCategory: rubric.roleCategory || "",
     description: rubric.description || "",
     criteria: (rubric.criteria?.length ? rubric.criteria : [emptyCriterion()]).map((c) => ({
       name: c.name || "",
@@ -97,6 +100,7 @@ export const missingLevels = (criterion) => RUBRIC_LEVELS.filter((l) => !(criter
 export function saveErrors(state, selectableKeys = null) {
   const errors = [];
   if (!state.title.trim()) errors.push("Nhập tên rubric.");
+  if (!state.roleCategory) errors.push("Chọn vị trí ứng tuyển.");
   if (!state.criteria.length) errors.push("Thêm ít nhất 1 tiêu chí.");
   if (state.criteria.length > RUBRIC_MAX_CRITERIA) errors.push(`Tối đa ${RUBRIC_MAX_CRITERIA} tiêu chí.`);
   state.criteria.forEach((c, i) => {

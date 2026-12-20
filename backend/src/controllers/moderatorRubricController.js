@@ -21,14 +21,14 @@ async function notReviewable(res, id) {
 }
 
 /** Báo kết quả duyệt cho mọi Company Moderator của công ty (không tắt được: kết quả công ty cần biết). */
-async function notifyCompany(rubric, { type, title, body }) {
+async function notifyCompany(rubric, { type, title, body, actionUrl = "/company/rubrics" }) {
   const mods = await User.find({ role: "company_moderator", companyId: rubric.companyId }).select("_id").lean();
   for (const m of mods) {
     await deliverNotification(m._id, {
       type,
       title,
       body,
-      metadata: { rubricId: rubric._id, companyId: rubric.companyId, actionUrl: "/company/rubrics" },
+      metadata: { rubricId: rubric._id, companyId: rubric.companyId, actionUrl },
     }).catch((err) => logger.warn("rubric_review_notify_failed", { rubricId: String(rubric._id), error: err?.message }));
   }
 }
@@ -48,6 +48,19 @@ async function repointJobsToRubric(rubric, previousIds) {
     { arrayFilters: [{ "r.rubricId": { $in: previousIds } }] },
   );
   return jobs.modifiedCount ?? 0;
+}
+
+/**
+ * Câu nhắc gắn rubric: tin còn sửa được, cùng vị trí, chưa gắn rubric nào. Chỉ nhắc, không tự gắn: gắn rubric đổi
+ * cách chấm của tin đang đăng nên để công ty quyết định. Không có tin nào → "".
+ */
+async function unattachedJobsReminder(rubric) {
+  const jobs = await JobPost.find({
+    companyId: rubric.companyId, roleCategory: rubric.roleCategory, status: { $in: ["draft", "published"] }, rubricId: null,
+  }).select("title").sort({ updatedAt: -1 }).lean();
+  if (!jobs.length) return "";
+  const names = jobs.slice(0, 3).map((j) => `"${j.title}"`).join(", ");
+  return ` Có ${jobs.length} tin cùng vị trí chưa gắn rubric: ${names}${jobs.length > 3 ? "…" : ""}. Bấm Sửa ở tin để gắn.`;
 }
 
 export const ModeratorRubricController = {
@@ -119,10 +132,12 @@ export const ModeratorRubricController = {
     await CompanyRubric.updateMany({ _id: { $in: previousIds }, status: "approved" }, { $set: { status: "archived" } });
     const movedJobs = await repointJobsToRubric(rubric, previousIds);
 
+    const reminder = await unattachedJobsReminder(rubric);
     await notifyCompany(rubric, {
       type: "rubric_approved",
+      actionUrl: reminder ? "/company/jobs" : undefined,
       title: "Rubric đã được duyệt",
-      body: `Rubric "${rubric.title}" đã được Platform Moderator duyệt và được dùng để chấm điểm.${movedJobs ? ` ${movedJobs} tin tuyển dụng đang gắn bản cũ đã chuyển sang bản này.` : ""}`,
+      body: `Rubric "${rubric.title}" đã được Platform Moderator duyệt và được dùng để chấm điểm.${movedJobs ? ` ${movedJobs} tin tuyển dụng đang gắn bản cũ đã chuyển sang bản này.` : ""}${reminder}`,
     });
     return res.json({ success: true, message: "Đã phê duyệt rubric thành công.", rubric });
   },
