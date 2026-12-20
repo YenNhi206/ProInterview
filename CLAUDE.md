@@ -121,6 +121,7 @@ REFRESH_TOKEN_DAYS=30
 GOOGLE_CLIENT_ID=<từ GCP>
 LLM_MODEL=gpt-4o-mini
 CV_ANALYZER_URL=http://localhost:8000
+CV_ANALYZER_KEY=<chuỗi ngẫu nhiên>         # đặt giống nhau ở backend và dịch vụ Python; thiếu ở dịch vụ Python → ai cũng gọi được
 # Tùy chọn — thiếu thì tính năng degrade
 ELEVENLABS_API_KEY=<sk_...>  ELEVENLABS_VOICE_ID_MALE=<id>  ELEVENLABS_VOICE_ID_FEMALE=<id>
 D_ID_API_KEY=<key>
@@ -266,7 +267,9 @@ Các trang admin `/admin/analytics`, `/admin/users`, `/admin/users/:id` và `Use
 
 - Lịch sử/quota: `api/cvApi.js` → `GET/POST/DELETE /api/cv/analyses`, `GET /api/cv/quota`.
 - Phân tích: `POST /api/cv/analyze`, `/analyze/full`, `/analyze/suggestions`, `/analyze/field` (`cvMatch.js` proxy sang Python qua `CV_ANALYZER_URL`). Thiếu/sai → `503`.
-- Chế độ "theo lĩnh vực" tự rơi về `data/cvFieldAnalysisMock.js` khi API lỗi (ghi `fallbackTriggered`).
+- Chế độ "theo lĩnh vực" không còn dữ liệu mẫu: dịch vụ hoặc LLM lỗi (`fallback: true`) → 503, không trừ lượt, không lưu kết quả.
+- Gọi Python qua `analyzerFetch` (`services/cvAnalyzerWake.js`), không `fetch` thẳng: hàm này gắn khóa `X-Analyzer-Key`.
+- So sánh CV và phân tích chi tiết dùng bản sửa trên web khi đã đủ mục, ngược lại dùng tệp gốc (`utils/cvAnalysisSource.js`).
 - Prompt Python chưa có bảng phiên bản: `cv_jd_matching/prompt_versions.py` băm các module có gọi LLM thành `cvp-<hex>`, gửi trong header `X-Prompt-Version`; backend ghi `CVAnalysis.meta.promptVersion`. Thêm module Python gọi LLM thì thêm tên vào `PROMPT_MODULES`. Ứng viên báo sai kết quả → Report `cv_analysis` → ModerationItem `cv_analysis_report` (`services/cvAnalysisReportService.js`).
 - Một lần phân tích = một bản ghi `CVAnalysis` (N-11): `/api/cv/analyze*` mở bản ghi `processing` trước khi gọi Python, ghi `completed` (trừ 1 lượt, `quotaCharged`) hoặc `failed`, trả `analysisId`; FE gửi lại `analysisId` ở bậc thử sau và khi `POST /api/cv/analyses`. Đếm hoặc liệt kê phân tích thì trải `CV_ANALYSIS_DONE_FILTER` (`models/CVAnalysis.js`) để bỏ bản ghi đang chạy hoặc lỗi.
 

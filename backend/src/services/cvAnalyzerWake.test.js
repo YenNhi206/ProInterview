@@ -1,6 +1,6 @@
 import { describe, it, beforeEach, after } from "node:test";
 import assert from "node:assert/strict";
-import { analyzerUnavailable, ensureAnalyzerAwake, markAnalyzerDown } from "./cvAnalyzerWake.js";
+import { analyzerFetch, analyzerUnavailable, ensureAnalyzerAwake, markAnalyzerDown } from "./cvAnalyzerWake.js";
 import { formatApiError } from "../utils/apiErrors.js";
 
 const realFetch = globalThis.fetch;
@@ -43,6 +43,20 @@ describe("đánh thức dịch vụ phân tích CV", () => {
     process.env.CV_ANALYZER_URL = "http://localhost:8000";
     assert.equal(await ensureAnalyzerAwake(), true);
     assert.equal(calls.length, 0);
+  });
+
+  it("gửi kèm khóa CV_ANALYZER_KEY; Python trả 401 thì ném lỗi, không để 401 lọt về FE", async () => {
+    process.env.CV_ANALYZER_KEY = "khoa-bi-mat";
+    try {
+      let headers;
+      globalThis.fetch = async (_url, init) => { headers = init.headers; return json({}); };
+      await analyzerFetch("/best-fit", { method: "POST" });
+      assert.equal(headers["X-Analyzer-Key"], "khoa-bi-mat");
+      globalThis.fetch = async () => new Response("{}", { status: 401 });
+      await assert.rejects(analyzerFetch("/best-fit"), /analyzer_key_mismatch/);
+    } finally {
+      delete process.env.CV_ANALYZER_KEY;
+    }
   });
 
   it("production vẫn giữ thông báo lỗi cho người dùng", () => {

@@ -157,6 +157,9 @@ export const CVController = {
       if (run.mode !== value.mode) {
         return res.status(400).json({ success: false, error: "Chế độ phân tích không khớp với bản ghi đang cập nhật." });
       }
+      if (run.status === "failed") {
+        return res.status(409).json({ success: false, error: "Lần phân tích này bị lỗi nên không có kết quả để lưu. Vui lòng phân tích lại." });
+      }
     }
 
     // ── Step 3: Kiểm tra quota (với auto-downgrade nếu plan hết hạn) ─────

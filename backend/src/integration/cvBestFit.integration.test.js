@@ -114,6 +114,7 @@ describe("POST /api/cv/best-fit (PR-05)", () => {
     const { bestFit } = res;
     assert.equal(bestFit.mode, "ai");
     assert.equal(bestFit.ranking.length, 3);
+    assert.deepEqual(bestFit.ranking.map((r) => r.source), ["file", "web", "web"]);
     assert.equal(bestFit.bestCvId, String(uploaded._id));
     assert.deepEqual(bestFit.jdSource, { type: "text" });
     for (const r of bestFit.ranking) {
@@ -162,6 +163,19 @@ describe("POST /api/cv/best-fit (PR-05)", () => {
         else process.env[k] = saved[k];
       }
     }
+  });
+
+  it("CV tải lên rồi sửa trên web: chấm bản đã sửa, không chấm tệp gốc", async () => {
+    const user = await candidate();
+    const [uploaded, edited] = await threeCvs(user);
+    await models.CVDocument.updateOne({ _id: uploaded._id }, {
+      $set: { content: { experiences: [{ position: "Backend", company: "Mới", bullets: ["Dựng Kafka"] }], skills: ["Kafka"] } },
+    });
+    const res = await post(user, { cvIds: [String(uploaded._id), String(edited._id)], jdText: JD });
+    assert.equal(res.status, 200);
+    assert.equal(pyCalls[0].files.length, 0);
+    assert.match(pyCalls[0].items[0].text, /Dựng Kafka/);
+    assert.equal(res.bestFit.ranking[0].source, "web");
   });
 
   it("JD lấy từ job đang mở", async () => {

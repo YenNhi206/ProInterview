@@ -43,6 +43,8 @@ services:
         sync: false
       - key: CV_ANALYZER_URL
         sync: false
+      - key: CV_ANALYZER_KEY
+        sync: false
       - key: JAAS_APP_ID
         sync: false
       - key: JAAS_API_KEY_ID

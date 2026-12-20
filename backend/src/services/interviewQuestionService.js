@@ -21,6 +21,7 @@ import {
   isValidCompetencyKey,
 } from "./competencyFramework.js";
 import { sanitizeUserInput } from "../utils/promptSafety.js";
+import { analyzerFetch } from "./cvAnalyzerWake.js";
 import { validateQuestionSet } from "../utils/outputValidator.js";
 import { logger } from "../config/logger.js";
 import { SecurityLog } from "../models/SecurityLog.js";
@@ -51,7 +52,6 @@ function cfg() {
     baseUrl:        process.env.LLM_BASE_URL        ?? "https://api.openai.com/v1",
     apiKey:         process.env.LLM_API_KEY          ?? "",
     model:          process.env.LLM_MODEL            ?? "gpt-4o-mini",
-    cvUrl:          process.env.CV_ANALYZER_URL      ?? "http://localhost:8000",
     // Anthropic override (khi set thì dùng Claude thay vì OpenAI-compat provider)
     anthropicKey:   process.env.ANTHROPIC_API_KEY    ?? "",
     anthropicQgen:  process.env.ANTHROPIC_QGEN_MODEL ?? "claude-sonnet-4-5",
@@ -796,12 +796,11 @@ export function computeCoverage(questions, combinedText) {
  * Extract text từ PDF CV qua Python service.
  */
 export async function extractPDFText(fileBuffer, filename, mimetype = "application/pdf") {
-  const { cvUrl } = cfg();
   const formData = new FormData();
   const blob = new Blob([fileBuffer], { type: mimetype });
   formData.append("file", blob, filename);
 
-  const res = await fetch(`${cvUrl}/extract-text`, {
+  const res = await analyzerFetch("/extract-text", {
     method: "POST",
     body: formData,
     signal: AbortSignal.timeout(60_000),
