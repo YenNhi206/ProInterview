@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Download, FileText, Loader2, Plus, RefreshCw, Save, Sparkles, Trash2, Wand2 } from "lucide-react";
 import { cvsApi } from "../../api/cvsApi.js";
+import { saveBlob } from "../../utils/shared/saveBlob.js";
 import { tryApi, toastApiError, toastApiSuccess } from "../../utils/shared/apiToast.js";
 import {
   appendBullet,
@@ -13,11 +14,13 @@ import {
   emptyProject,
   extractBulletSuggestions,
   extractedSectionsLabel,
-  findBulletMatches,
+  findSuggestionTarget,
   isContentChanged,
   isContentEmpty,
+  isSuggestionUsed,
   normalizeCvContent,
   pdfFileName,
+  replaceInProject,
   splitList,
   toSavePayload,
 } from "../../utils/cv/cvEditor.js";
@@ -46,7 +49,8 @@ export function CvEditor() {
   const [extracting, setExtracting] = useState(false);
   const [suggestionGroups, setSuggestionGroups] = useState([]);
   const [groupId, setGroupId] = useState("");
-  // key gợi ý → { expIndex, bulletIndex, previous } (previous = null khi gợi ý được thêm thành câu mới).
+  // key gợi ý → { expIndex, bulletIndex, previous } (previous = null khi gợi ý được thêm thành câu mới)
+  // hoặc { projIndex, previous } khi câu nằm trong mô tả dự án. Mở lại trang thì nhận ra bằng `usedKeys`.
   const [applied, setApplied] = useState(() => new Map());
   const [dismissed, setDismissed] = useState(() => new Set());
   // Mục kinh nghiệm đang mở (mặc định mục đầu); các mục khác gập lại cho trang ngắn.
@@ -147,14 +151,7 @@ export function CvEditor() {
     const res = await tryApi(() => cvsApi.downloadPdf(id), { fallback: "Không tải được PDF." });
     setDownloading(false);
     if (!res.success) return;
-    const url = URL.createObjectURL(res.blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = pdfFileName(meta.title);
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    saveBlob(res.blob, pdfFileName(meta.title));
   };
 
   const update = (patch) => setDraft((d) => ({ ...d, ...patch }));
@@ -208,6 +205,12 @@ export function CvEditor() {
   };
 
   const applySuggestion = (item, key, target) => {
+    if (target.projIndex != null) {
+      setDraft((d) => replaceInProject(d, target.projIndex, target.previous, item.rewritten));
+      setApplied((m) => new Map(m).set(key, { projIndex: target.projIndex, previous: target.previous, rewritten: item.rewritten }));
+      flash(`cv-project-${target.projIndex}`);
+      return;
+    }
     const exp = draft.experiences[target.expIndex];
     if (!exp) return;
     const bulletIndex = target.bulletIndex ?? exp.bullets.length;
@@ -220,7 +223,8 @@ export function CvEditor() {
   const undoSuggestion = (key) => {
     const entry = applied.get(key);
     if (!entry) return;
-    if (entry.previous == null) removeBullet(entry.expIndex, entry.bulletIndex);
+    if (entry.projIndex != null) setDraft((d) => replaceInProject(d, entry.projIndex, entry.rewritten, entry.previous));
+    else if (entry.previous == null) removeBullet(entry.expIndex, entry.bulletIndex);
     else setBullet(entry.expIndex, entry.bulletIndex, entry.previous);
     setApplied((m) => {
       const next = new Map(m);
@@ -237,18 +241,28 @@ export function CvEditor() {
       return next;
     });
 
+  // Gợi ý mà câu đề xuất đã có trong CV, kể cả áp từ lần sửa trước: coi như đã xử lý.
+  const usedKeys = useMemo(() => {
+    const keys = new Set();
+    if (!group || !draft) return keys;
+    group.items.forEach((item, idx) => {
+      if (isSuggestionUsed(draft, item.rewritten)) keys.add(`${group.analysisId}-${idx}`);
+    });
+    return keys;
+  }, [group, draft]);
+
   // Câu trong CV còn gợi ý chưa xử lý: "expIndex-bulletIndex" → key gợi ý (để gắn nhãn cạnh câu).
   const pendingByBullet = useMemo(() => {
     const map = new Map();
     if (!group || !draft) return map;
     group.items.forEach((item, idx) => {
       const key = `${group.analysisId}-${idx}`;
-      if (applied.has(key) || dismissed.has(key)) return;
-      const m = findBulletMatches(draft, item.original)[0];
-      if (m && !map.has(`${m.expIndex}-${m.bulletIndex}`)) map.set(`${m.expIndex}-${m.bulletIndex}`, key);
+      if (applied.has(key) || usedKeys.has(key) || dismissed.has(key)) return;
+      const m = findSuggestionTarget(draft, item.original);
+      if (m && m.projIndex == null && !map.has(`${m.expIndex}-${m.bulletIndex}`)) map.set(`${m.expIndex}-${m.bulletIndex}`, key);
     });
     return map;
-  }, [group, draft, applied, dismissed]);
+  }, [group, draft, applied, usedKeys, dismissed]);
 
   if (loading) {
     return (
@@ -472,7 +486,7 @@ export function CvEditor() {
                 <ListInput value={p.technologies} onChange={(v) => projs.set(i, "technologies", v)} placeholder="React, Express" label="Công nghệ" />
                 <label className="cv-editor-full">
                   Mô tả
-                  <textarea rows={3} maxLength={1500} value={p.description} onChange={(e) => projs.set(i, "description", e.target.value)} />
+                  <textarea id={`cv-project-${i}`} rows={3} maxLength={1500} value={p.description} onChange={(e) => projs.set(i, "description", e.target.value)} />
                 </label>
               </div>
             ))}
@@ -502,6 +516,7 @@ export function CvEditor() {
             group={group}
             draft={draft}
             applied={applied}
+            usedKeys={usedKeys}
             dismissed={dismissed}
             needsContent={isContentEmpty(draft)}
             canExtract={Boolean(cv?.fileUrl)}
@@ -585,6 +600,7 @@ function SuggestionPanel({
   group,
   draft,
   applied,
+  usedKeys,
   dismissed,
   needsContent,
   canExtract,
@@ -597,7 +613,7 @@ function SuggestionPanel({
 }) {
   const [view, setView] = useState("todo");
   const items = (group?.items || []).map((item, idx) => ({ item, key: `${group.analysisId}-${idx}` }));
-  const isDone = ({ key }) => applied.has(key) || dismissed.has(key);
+  const isDone = ({ key }) => applied.has(key) || usedKeys.has(key) || dismissed.has(key);
   const todo = items.filter((x) => !isDone(x));
   const done = items.filter(isDone);
   const shown = view === "todo" ? todo : done;
@@ -683,6 +699,7 @@ function SuggestionPanel({
                   item={item}
                   draft={draft}
                   appliedEntry={applied.get(key)}
+                  isUsed={usedKeys.has(key)}
                   isDismissed={dismissed.has(key)}
                   needsContent={needsContent}
                   onApply={(target) => onApply(item, key, target)}
@@ -700,18 +717,19 @@ function SuggestionPanel({
   );
 }
 
-function SuggestionCard({ cardKey, item, draft, appliedEntry, isDismissed, needsContent, onApply, onUndo, onDismiss, onLocate }) {
-  const matches = useMemo(() => findBulletMatches(draft, item.original), [draft, item.original]);
+function SuggestionCard({ cardKey, item, draft, appliedEntry, isUsed, isDismissed, needsContent, onApply, onUndo, onDismiss, onLocate }) {
+  const match = useMemo(() => findSuggestionTarget(draft, item.original), [draft, item.original]);
   const [expIndex, setExpIndex] = useState(0);
-  const match = matches[0];
   const expName = (i) => draft.experiences[i]?.position || draft.experiences[i]?.company || `Kinh nghiệm ${i + 1}`;
+  const elementId = (t) => (t.projIndex != null ? `cv-project-${t.projIndex}` : `cv-bullet-${t.expIndex}-${t.bulletIndex}`);
+  const targetName = (t) => (t.projIndex != null ? draft.projects[t.projIndex]?.name || `Dự án ${t.projIndex + 1}` : expName(t.expIndex));
 
   return (
-    <article id={`cv-sug-${cardKey}`} className={`cv-sug-card${appliedEntry ? " is-applied" : ""}${isDismissed ? " is-dismissed" : ""}`}>
+    <article id={`cv-sug-${cardKey}`} className={`cv-sug-card${appliedEntry || isUsed ? " is-applied" : ""}${isDismissed ? " is-dismissed" : ""}`}>
       <div className="cv-sug-label">
         <span>Câu hiện tại</span>
-        {match && !appliedEntry ? (
-          <button type="button" data-button-surface="none" className="cv-sug-link" onClick={() => onLocate(`cv-bullet-${match.expIndex}-${match.bulletIndex}`)}>
+        {match && !appliedEntry && !isUsed ? (
+          <button type="button" data-button-surface="none" className="cv-sug-link" onClick={() => onLocate(elementId(match))}>
             Xem trong CV
           </button>
         ) : null}
@@ -731,10 +749,12 @@ function SuggestionCard({ cardKey, item, draft, appliedEntry, isDismissed, needs
       <div className="cv-sug-actions">
         {appliedEntry ? (
           <>
-            <span className="cv-sug-status">✓ Đã đưa vào “{expName(appliedEntry.expIndex)}”</span>
-            <button type="button" data-button-surface="none" className="cv-sug-link" onClick={() => onLocate(`cv-bullet-${appliedEntry.expIndex}-${appliedEntry.bulletIndex}`)}>Xem</button>
+            <span className="cv-sug-status">✓ Đã đưa vào “{targetName(appliedEntry)}”</span>
+            <button type="button" data-button-surface="none" className="cv-sug-link" onClick={() => onLocate(elementId(appliedEntry))}>Xem</button>
             <button type="button" data-button-surface="none" className="cv-sug-link" onClick={onUndo}>Hoàn tác</button>
           </>
+        ) : isUsed ? (
+          <span className="cv-sug-status">✓ Câu này đã có trong CV</span>
         ) : isDismissed ? (
           <>
             <span className="cv-sug-status is-muted">Đã bỏ qua</span>
