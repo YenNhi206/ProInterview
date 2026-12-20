@@ -8,6 +8,9 @@ import {
   normalizeBulletText,
   extractBulletSuggestions,
   findBulletMatches,
+  findSuggestionTarget,
+  isSuggestionUsed,
+  replaceInProject,
   applyBulletSuggestion,
   appendBullet,
   pdfFileName,
@@ -87,6 +90,33 @@ describe("gợi ý AI viết lại bullet", () => {
     assert.deepEqual(groups[0].items, [{ original: "m", rewritten: "n", reasoning: "r" }]);
     assert.equal(groups[0].label, "Phân tích CV với JD");
     assert.equal(groups[1].label, "Frontend");
+  });
+
+  it("gợi ý đã áp rồi mở lại CV thì nhận ra, không gợi ý lại", () => {
+    const content = normalizeCvContent({
+      experiences: [{ bullets: ["Tối ưu tải trang từ 4,2 giây xuống 1,8 giây."] }],
+      projects: [{ name: "Kanban", description: "Dùng React. Phát triển bảng Kanban\nkéo thả linh hoạt." }],
+    });
+    assert.equal(isSuggestionUsed(content, "Tối ưu tải trang từ 4,2 giây xuống 1,8 giây"), true);
+    assert.equal(isSuggestionUsed(content, "Phát triển bảng Kanban kéo thả linh hoạt."), true);
+    assert.equal(isSuggestionUsed(content, "Tối ưu tải trang"), false);
+    assert.equal(isSuggestionUsed(content, ""), false);
+  });
+
+  it("câu thuộc dự án: thay trong mô tả dự án, hoàn tác được, không đưa sang kinh nghiệm", () => {
+    const description = "Tìm kiếm (SSR) và giỏ hàng. Đạt điểm Lighthouse Performance 95/100. Có kiểm thử.";
+    const content = normalizeCvContent({
+      experiences: [{ bullets: ["Tối ưu web, đạt điểm Lighthouse Performance 95/100 nhờ code splitting"] }],
+      projects: [{ name: "Shop", description }],
+    });
+    const original = "Đạt điểm Lighthouse Performance 95/100.";
+    const target = findSuggestionTarget(content, original);
+    assert.deepEqual(target, { projIndex: 0, previous: original });
+    const next = replaceInProject(content, 0, target.previous, "Nâng điểm Lighthouse lên 95/100 ($&).");
+    assert.equal(next.projects[0].description, "Tìm kiếm (SSR) và giỏ hàng. Nâng điểm Lighthouse lên 95/100 ($&). Có kiểm thử.");
+    assert.deepEqual(next.experiences, content.experiences);
+    assert.equal(replaceInProject(next, 0, "Nâng điểm Lighthouse lên 95/100 ($&).", target.previous).projects[0].description, description);
+    assert.equal(findSuggestionTarget(content, "Một câu hoàn toàn không có trong CV"), null);
   });
 
   it("findBulletMatches: khớp đúng trước, rồi khớp chứa nhau khi câu đủ dài", () => {

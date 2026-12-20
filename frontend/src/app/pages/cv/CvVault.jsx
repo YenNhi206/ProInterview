@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { ChevronUp, Copy, ExternalLink, FileText, PencilLine, Loader2, Plus, RefreshCw, Star, Trash2, Upload } from "lucide-react";
+import { ChevronUp, Copy, Download, ExternalLink, FileText, PencilLine, Loader2, Plus, RefreshCw, Star, Trash2, Upload } from "lucide-react";
 import { cvsApi } from "../../api/cvsApi.js";
 import { tryApi } from "../../utils/shared/apiToast.js";
 import { CV_ACCEPT_ATTR, cvFileError, defaultCvTitle, findDuplicateCv, formatFileSize, sortCvs } from "../../utils/cv/cvVault.js";
+import { isContentEmpty, pdfFileName } from "../../utils/cv/cvEditor.js";
+import { saveBlob } from "../../utils/shared/saveBlob.js";
 import "../../../styles/mentorship-requests.css";
 import "../../../styles/cv-vault.css";
 import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
@@ -51,6 +53,14 @@ export function CvVault() {
     setBusyId("");
     if (res.success) setReload((v) => v + 1);
     return res;
+  };
+
+  /** PDF xuất từ nội dung đã sửa trên web; tệp gốc lúc tải lên không đổi. */
+  const downloadEdited = async (cv) => {
+    setBusyId(cv.id);
+    const res = await tryApi(() => cvsApi.downloadPdf(cv.id), { fallback: "Không tải được PDF." });
+    setBusyId("");
+    if (res.success) saveBlob(res.blob, pdfFileName(cv.title));
   };
 
   const remove = async (cv) => {
@@ -124,9 +134,14 @@ export function CvVault() {
                   <Link className="mr-secondary" to={`/cvs/${cv.id}/edit`}>
                     <PencilLine size={14} /> Sửa nội dung
                   </Link>
+                  {!isContentEmpty(cv.content) && (
+                    <button type="button" data-button-surface="none" className="mr-secondary" disabled={busy} onClick={() => downloadEdited(cv)}>
+                      <Download size={14} /> {cv.fileUrl ? "Tải PDF bản đã sửa" : "Tải PDF"}
+                    </button>
+                  )}
                   {cv.fileUrl && (
-                    <a className="mr-secondary" href={cv.fileUrl} target="_blank" rel="noreferrer">
-                      <ExternalLink size={14} /> Xem tệp
+                    <a className="mr-secondary" href={cv.fileUrl} target="_blank" rel="noreferrer" title="Tệp lúc tải lên, không gồm phần bạn sửa trên web">
+                      <ExternalLink size={14} /> Xem tệp gốc
                     </a>
                   )}
                   {!cv.isDefault && (
