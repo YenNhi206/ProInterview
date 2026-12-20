@@ -3,7 +3,7 @@
  * phải chờ khởi động lại nên dễ quá giờ hoặc nhận trang lỗi HTML. Trước khi gọi Python thì đánh thức qua `/health`.
  */
 import { logger } from "../config/logger.js";
-import { httpError } from "../utils/apiErrors.js";
+import { publicHttpError } from "../utils/apiErrors.js";
 
 /** Vừa phản hồi trong khoảng này thì coi như đang thức (ngắn hơn 15 phút ngủ của Render). */
 const AWAKE_MS = 10 * 60 * 1000;
@@ -92,5 +92,5 @@ export function markAnalyzerDown() {
  * 502/504: proxy phía trước có thể thay nội dung hai mã đó bằng trang lỗi riêng, FE không đọc được lý do.
  */
 export function analyzerUnavailable(message) {
-  return Object.assign(httpError(503, message), { error: message });
+  return publicHttpError(503, message);
 }

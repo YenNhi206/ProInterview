@@ -2,7 +2,7 @@ import sharp from "sharp";
 import { uploadToCloudinary, deleteLocalFile, generateUploadSignature, isCloudinaryConfigured } from "../utils/cloudinaryUpload.js";
 import { getPublicBaseUrl } from "../utils/publicBaseUrl.js";
 import { logger } from "../config/logger.js";
-import { httpError } from "../utils/apiErrors.js";
+import { publicHttpError } from "../utils/apiErrors.js";
 import { validateCvFile } from "../services/cvValidator.js";
 
 const isProd = () => process.env.NODE_ENV === "production";
@@ -43,7 +43,7 @@ async function resolveUrl(req, file, cloudinaryOptions) {
     logger.warn("upload_cloudinary_failed", { error: err.message, folder: cloudinaryOptions.folder });
     if (isProd()) {
       deleteLocalFile(file.path);
-      throw httpError(503, "Lưu file lên Cloudinary thất bại, vui lòng thử lại.");
+      throw publicHttpError(503, "Chưa lưu được tệp, vui lòng thử lại sau ít phút.");
     }
   }
 
@@ -54,7 +54,9 @@ async function resolveUrl(req, file, cloudinaryOptions) {
   }
 
   if (isProd()) {
-    throw httpError(503, "Cloudinary chưa được cấu hình trên server. Không thể lưu file.");
+    logger.error("upload_cloudinary_not_configured", { folder: cloudinaryOptions.folder });
+    deleteLocalFile(file.path);
+    throw publicHttpError(503, "Hệ thống lưu tệp đang gặp sự cố, vui lòng thử lại sau.");
   }
 
   // Fallback: local static file — chỉ dùng ở dev.
