@@ -88,6 +88,7 @@ LLM_MODEL=gpt-4o-mini
 
 # ── Tùy chọn — thiếu thì tính năng degrade, server vẫn chạy ──────────────────
 CV_ANALYZER_URL=http://localhost:8000     # Python CV service
+CV_ANALYZER_KEY=                          # khóa chung, đặt giống nhau ở backend và Python CV service
 D_ID_API_KEY=<key D-ID>                   # avatar lipsync
 ELEVENLABS_API_KEY=<sk_...>               # giọng nói avatar
 ELEVENLABS_VOICE_ID_MALE=<voice id>
@@ -710,7 +711,7 @@ Map riêng, mất khi restart → cache hit rate tụt không ai biết, đốt 
 backend Render (tránh CORS). Chỉ set `VITE_GOOGLE_CLIENT_ID`.
 
 **Backend trên Render** — set: `NODE_ENV=production`, `MONGO_URI`, `JWT_SECRET`, `CORS_ORIGIN`,
-`GOOGLE_CLIENT_ID`, `LLM_API_KEY`, `LLM_BASE_URL`, `CV_ANALYZER_URL`, `UPSTASH_REDIS_REST_URL`,
+`GOOGLE_CLIENT_ID`, `LLM_API_KEY`, `LLM_BASE_URL`, `CV_ANALYZER_URL`, `CV_ANALYZER_KEY`, `UPSTASH_REDIS_REST_URL`,
 `UPSTASH_REDIS_REST_TOKEN`, `REFRESH_TOKEN_PEPPER`, `D_ID_API_KEY`, `ELEVENLABS_API_KEY` + voice IDs, `JAAS_*`.
 
 Sau khi merge thay đổi liên quan, nhớ chạy migration một lần trên production

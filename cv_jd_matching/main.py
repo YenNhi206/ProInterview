@@ -8,6 +8,7 @@ Cách chạy:
 Docs: http://localhost:8000/docs
 """
 
+import hmac
 import sys
 import tempfile
 import os
@@ -25,6 +26,7 @@ from typing import List, Optional
 
 from fastapi import FastAPI, UploadFile, File, HTTPException, Query, Form
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from pdf_parser import parse_pdf
 from skill_extractor import extract_skills
@@ -49,6 +51,23 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+_PUBLIC_PATHS = {"/", "/health"}  # Render và backend gọi để kiểm tra / đánh thức
+
+if not os.getenv("CV_ANALYZER_KEY", "").strip():
+    print("[security] CV_ANALYZER_KEY is not set: anyone who knows this URL can call the service.")
+
+
+@app.middleware("http")
+async def require_key(request, call_next):
+    """Chỉ backend Node được gọi: header X-Analyzer-Key phải khớp CV_ANALYZER_KEY. Chưa đặt biến thì không chặn (dev)."""
+    expected = os.getenv("CV_ANALYZER_KEY", "").strip()
+    if expected and request.url.path not in _PUBLIC_PATHS:
+        sent = request.headers.get("x-analyzer-key", "")
+        if not hmac.compare_digest(sent.encode("utf-8"), expected.encode("utf-8")):
+            return JSONResponse({"detail": "Không có quyền gọi dịch vụ phân tích CV."}, status_code=401)
+    return await call_next(request)
 
 
 @app.middleware("http")

@@ -256,10 +256,11 @@ Trả về JSON đúng schema:
     try:
         # 2000 đôi khi không đủ cho gemini-2.5-flash (thinking tokens tính chung max_tokens) —
         # khớp mức 4096 đã xác nhận ổn định ở semantic_matcher.py / scorer.py.
-        raw = call_llm(_SYSTEM, user_prompt, max_tokens=4096, temperature=0.2, ollama_model=model)
-        parsed = extract_json(raw, {})
-        if parsed and not parsed.get("_parse_error"):
-            return _llm_to_pipeline(parsed, cv_text, field, cv_skills)
+        for _ in range(2):  # JSON hỏng thì hỏi lại một lần: backend coi kết quả heuristic là lỗi
+            raw = call_llm(_SYSTEM, user_prompt, max_tokens=4096, temperature=0.2, ollama_model=model)
+            parsed = extract_json(raw, {})
+            if parsed and not parsed.get("_parse_error"):
+                return _llm_to_pipeline(parsed, cv_text, field, cv_skills)
     except (ConnectionError, TimeoutError):
         # Không có Ollama/cloud → vẫn trả kết quả heuristic (giống /analyze fallback)
         return _heuristic_pipeline(cv_text, cv_skills, field)

@@ -10,13 +10,11 @@ import mongoose from "mongoose";
 import { CVDocument } from "../models/CVDocument.js";
 import { readCvFile } from "./cvBestFitService.js";
 import { httpError } from "../utils/apiErrors.js";
-import { analyzerUnavailable, ensureAnalyzerAwake, markAnalyzerDown, ANALYZER_WAKING_MESSAGE } from "./cvAnalyzerWake.js";
+import { analyzerFetch, analyzerUnavailable, ensureAnalyzerAwake, markAnalyzerDown, ANALYZER_WAKING_MESSAGE } from "./cvAnalyzerWake.js";
 import { logger } from "../config/logger.js";
 
 const PYTHON_TIMEOUT_MS = 55_000; // cộng 60 giây chờ dịch vụ thức vẫn dưới 120 giây của Vercel
 const EXTRACTABLE = /\.(pdf|docx|txt)$/i;
-
-const analyzerUrl = () => process.env.CV_ANALYZER_URL || "http://localhost:8000";
 
 async function callPython(buffer, fileName, mimeType) {
   const form = new FormData();
@@ -25,7 +23,7 @@ async function callPython(buffer, fileName, mimeType) {
   if (!(await ensureAnalyzerAwake())) throw analyzerUnavailable(ANALYZER_WAKING_MESSAGE);
   let res;
   try {
-    res = await fetch(`${analyzerUrl()}/extract-content`, {
+    res = await analyzerFetch("/extract-content", {
       method: "POST",
       body: form,
       signal: AbortSignal.timeout(PYTHON_TIMEOUT_MS),

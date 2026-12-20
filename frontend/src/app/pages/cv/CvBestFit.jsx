@@ -24,9 +24,9 @@ import {
   CUSTOMER_PAGE_TITLE_ACCENT,
 } from "../../components/layout/CustomerPageHeader.jsx";
 
-/** Dựng File của CV để đưa sang trang phân tích chi tiết: tệp đã tải lên, hoặc .txt từ CV soạn trên web. */
-async function cvToFile(cv) {
-  if (cv.fileUrl) {
+/** Dựng File của CV để đưa sang trang phân tích chi tiết: bản mà bảng xếp hạng đã dùng (`source` trong kết quả). */
+async function cvToFile(cv, source) {
+  if (cv.fileUrl && source !== "web") {
     const res = await fetch(cv.fileUrl);
     if (!res.ok) throw new Error("Không tải được tệp CV.");
     const blob = await res.blob();
@@ -62,6 +62,9 @@ function RankCard({ r, cv, best, opening, onOpen }) {
           </div>
           {(cv?.targetRole || cv?.fileName) && (
             <span className="cv-bf-rank-sub">{[cv?.targetRole, cv?.fileName].filter(Boolean).join(" · ")}</span>
+          )}
+          {cv?.fileUrl && !r.error && r.source === "web" && (
+            <span className="cv-bf-rank-sub">Chấm theo bản bạn đã sửa trên web, không phải tệp gốc.</span>
           )}
           <div className="cv-bf-bar" aria-hidden><span style={{ width: `${score ?? 0}%` }} /></div>
         </div>
@@ -185,7 +188,7 @@ export function CvBestFit() {
     setOpening(cvId);
     setError("");
     try {
-      const cvFile = await cvToFile(cv);
+      const cvFile = await cvToFile(cv, result?.ranking.find((r) => r.cvId === cvId)?.source);
       const jdFile = new File([jdText.trim()], "jd.txt", { type: "text/plain" });
       setBestFitHandoff({ cvFile, jdFile, cvTitle: cv.title });
       navigate("/cv-analysis/jd?from=best-fit");

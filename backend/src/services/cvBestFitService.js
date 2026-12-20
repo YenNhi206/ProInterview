@@ -14,8 +14,9 @@ import { CVDocument } from "../models/CVDocument.js";
 import { findPublicJob } from "./publicJobsService.js";
 import { requiredCompetencyRows } from "./jobPostsService.js";
 import { httpError } from "../utils/apiErrors.js";
-import { analyzerUnavailable, ensureAnalyzerAwake, markAnalyzerDown, ANALYZER_WAKING_MESSAGE } from "./cvAnalyzerWake.js";
+import { analyzerFetch, analyzerUnavailable, ensureAnalyzerAwake, markAnalyzerDown, ANALYZER_WAKING_MESSAGE } from "./cvAnalyzerWake.js";
 import { signedRawFileUrl, CV_VAULT_FOLDERS } from "../utils/cloudinaryRawFile.js";
+import { cvAnalysisSource } from "../utils/cvAnalysisSource.js";
 import { logger } from "../config/logger.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -33,8 +34,6 @@ const input = Joi.object({
   jdText: Joi.string().trim().min(BEST_FIT_LIMITS.minJd).max(BEST_FIT_LIMITS.maxJd).allow(""),
   jobPostId: objectId.allow("", null),
 });
-
-const analyzerUrl = () => process.env.CV_ANALYZER_URL || "http://localhost:8000";
 
 /** Chữ của CV soạn trong editor (`content`). Rỗng nếu chưa soạn gì. */
 export function cvContentText(content = {}) {
@@ -101,7 +100,7 @@ async function callPython(jdText, items, files) {
   if (!(await ensureAnalyzerAwake())) throw analyzerUnavailable(ANALYZER_WAKING_MESSAGE);
   let res;
   try {
-    res = await fetch(`${analyzerUrl()}/best-fit`, { method: "POST", body: form, signal: AbortSignal.timeout(PYTHON_TIMEOUT_MS) });
+    res = await analyzerFetch("/best-fit", { method: "POST", body: form, signal: AbortSignal.timeout(PYTHON_TIMEOUT_MS) });
   } catch (err) {
     logger.error("cv_best_fit_python_unreachable", { error: err?.message });
     markAnalyzerDown();
@@ -161,12 +160,14 @@ export async function bestFitCvs(userId, body) {
 
   const items = [];
   const files = [];
+  const usedFile = new Set();
   const fileMissing = new Set(); // có tệp gốc nhưng không tải được, cũng không có nội dung soạn trên web
   for (const id of value.cvIds) {
     const cv = byId.get(id);
     const item = { id, title: cv.title || "" };
-    const buffer = await readCvFile(cv);
+    const buffer = cvAnalysisSource(cv) === "file" ? await readCvFile(cv) : null;
     if (buffer) {
+      usedFile.add(id);
       item.file_index = files.length;
       files.push({ buffer, name: cv.fileName || "cv.pdf", mimeType: cv.mimeType });
     } else {
@@ -180,6 +181,7 @@ export async function bestFitCvs(userId, body) {
   const ranking = data.ranking.map((r) => ({
     cvId: String(r.id),
     title: byId.get(String(r.id))?.title ?? r.title ?? "",
+    source: usedFile.has(String(r.id)) ? "file" : "web",
     rank: r.rank,
     score: r.score ?? null,
     skillScore: r.skill_score ?? null,

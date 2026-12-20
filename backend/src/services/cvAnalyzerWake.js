@@ -63,6 +63,20 @@ export function ensureAnalyzerAwake({ budgetMs = WAKE_BUDGET_MS, retryDelayMs = 
   return pending;
 }
 
+/**
+ * Gọi dịch vụ phân tích kèm khóa chung (`CV_ANALYZER_KEY`, đặt giống nhau ở backend và dịch vụ Python). Sai khóa là lỗi
+ * cấu hình: ném lỗi để nơi gọi trả 503, không trả 401 về FE (FE hiểu 401 là hết phiên đăng nhập).
+ */
+export async function analyzerFetch(path, init = {}) {
+  const key = String(process.env.CV_ANALYZER_KEY || "").trim();
+  const res = await fetch(`${process.env.CV_ANALYZER_URL || "http://localhost:8000"}${path}`, {
+    ...init,
+    headers: { ...init.headers, ...(key ? { "X-Analyzer-Key": key } : {}) },
+  });
+  if (res.status === 401) throw new Error("analyzer_key_mismatch: CV_ANALYZER_KEY của backend và dịch vụ Python không khớp");
+  return res;
+}
+
 /** Đánh thức sớm khi người dùng mở trang CV (không chờ kết quả, không ném lỗi). */
 export function warmAnalyzer() {
   void ensureAnalyzerAwake();
