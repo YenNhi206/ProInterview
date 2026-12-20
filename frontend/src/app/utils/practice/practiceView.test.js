@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { canJoinRound, candidateNextStep, formatPracticeDay, practiceProgress, programFormError, slotStartMs } from "./practiceView.js";
+import { canJoinRound, candidateNextStep, formatPracticeDay, openPracticeForJob, practiceProgress, programFormError, slotStartMs } from "./practiceView.js";
 
 const pad = (n) => String(n).padStart(2, "0");
 const at = (offsetMin) => {
@@ -41,4 +41,20 @@ test("programFormError: bật bán cần giá, vòng (lịch do HR tự xếp, k
   assert.equal(programFormError({ ...base, recurringSchedule: [] }), "");
   assert.match(programFormError({ ...base, rounds: [{ name: "HR", durationMinutes: 10 }] }), /15 đến 240/);
   assert.equal(programFormError({ enabled: false, rounds: [] }), "");
+});
+
+test("openPracticeForJob: chỉ gói chờ thanh toán / đang luyện của đúng tin", () => {
+  const list = [
+    { id: "c1", status: "cancelled", job: { id: "job-a" } },
+    { id: "d1", status: "completed", job: { id: "job-a" } },
+    { id: "b1", status: "active", job: { id: "job-b" } },
+    { id: "a1", status: "pending_payment", job: { id: "job-a" } },
+  ];
+  assert.equal(openPracticeForJob(list, "job-a")?.id, "a1");
+  assert.equal(openPracticeForJob(list, "job-b")?.id, "b1");
+  // Gói đã xong hoặc đã huỷ thì mua lại được.
+  assert.equal(openPracticeForJob(list.slice(0, 2), "job-a"), null);
+  assert.equal(openPracticeForJob(list, "job-x"), null);
+  assert.equal(openPracticeForJob(null, "job-a"), null);
+  assert.equal(openPracticeForJob(list, ""), null);
 });

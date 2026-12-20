@@ -45,6 +45,8 @@
     "admin:grant:dry": "node src/scripts/grantAdmin.js --dry-run",
     "db:mark-google-verified": "node src/scripts/markGoogleEmailsVerified.js",
     "db:mark-google-verified:dry": "node src/scripts/markGoogleEmailsVerified.js --dry-run",
+    "db:repair-upload-filenames:dry": "node src/scripts/repairUploadFileNames.js --dry-run",
+    "db:repair-upload-filenames": "node src/scripts/repairUploadFileNames.js",
     "db:audit-past-bookings": "node src/scripts/auditPastBookings.js",
     "db:sync-moderation-indexes": "node src/scripts/syncModerationIndexes.js",
     "db:sync-booking-indexes": "node src/scripts/syncBookingIndexes.js",
