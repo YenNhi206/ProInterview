@@ -141,6 +141,7 @@ COST_ALERT_COURSE_PRESCREEN_DAILY_USD=  COST_ALERT_COURSE_PRESCREEN_DAILY_COUNT=
 LLM_PRESCREEN_MODEL=  ANTHROPIC_PRESCREEN_MODEL=   # model rẻ cho AI sàng lọc khóa học (AI-08); trống → LLM_MODEL / claude-haiku-4-5
 AI_IMPROVEMENT_MIN_EVIDENCE=   # số lượt kiểm duyệt cùng nhóm để miner tạo đề xuất cải tiến AI (AI-03), mặc định 5
 INTERVIEW_PROBES_ENABLED=      # IV-15: `false` tắt câu đào sâu đã duyệt cho buổi Pro mới (mặc định bật)
+GUEST_LINK_SECRET=             # khoá mã hoá token link khách vòng luyện công ty (`utils/secretBox.js`); trống → dùng JWT_SECRET. Đổi khoá thì HR phải tạo lại link
 ```
 
 Lời gọi LLM cho chấm rubric (JB-07) hoặc sàng lọc khóa (AI-08) truyền `costKind: COST_EVENT_KIND.RUBRIC_SCORING` / `COURSE_PRESCREEN` vào `logGeneration()` (`constants/costEventKinds.js`). Kind không có trong danh sách bị ledger bỏ qua (log `cost_ledger_unknown_kind`).
