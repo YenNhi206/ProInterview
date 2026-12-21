@@ -5,7 +5,7 @@ import {
 } from "lucide-react";
 import { candidatePracticeApi } from "../../api/companyPracticesApi.js";
 import {
-  PRACTICE_STATUS, ROUND_OUTCOME, ROUND_STATUS, canJoinRound, candidateNextStep, formatPracticeDay, practiceProgress,
+  PRACTICE_STATUS, ROUND_OUTCOME, ROUND_STATUS, canJoinRound, candidateNextStep, formatPracticeDay, practiceProgress, slotStartMs,
 } from "../../utils/practice/practiceView.js";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
 import { PageBreadcrumb } from "../../components/shared/PageBreadcrumb.jsx";
@@ -14,6 +14,37 @@ import { getUser } from "../../utils/auth/auth.js";
 import { RoundHistory } from "../../components/practice/RoundHistory.jsx";
 import "../../../styles/mentorship-requests.css";
 import "../../../styles/learning-paths.css";
+
+/**
+ * Nút vào phòng luôn hiện cho vòng đã chốt lịch: trước giờ thì mờ kèm giờ mở, tới giờ tự bật (không cần tải lại trang).
+ * Khung giờ khớp backend `assertJoinable`: từ 15 phút trước giờ bắt đầu tới 60 phút sau giờ kết thúc.
+ */
+function JoinRoundButton({ round, onJoin }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 15_000);
+    return () => clearInterval(t);
+  }, []);
+  const open = canJoinRound(round, now);
+  const start = slotStartMs(round.date, round.timeSlot);
+  const opensAt = Number.isFinite(start) ? new Date(start - 15 * 60_000) : null;
+  const ended = !open && opensAt && now > opensAt.getTime();
+  const opensLabel = opensAt
+    ? `${String(opensAt.getHours()).padStart(2, "0")}:${String(opensAt.getMinutes()).padStart(2, "0")} ngày ${String(opensAt.getDate()).padStart(2, "0")}/${String(opensAt.getMonth() + 1).padStart(2, "0")}`
+    : "";
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-3">
+      <button type="button" data-button-surface="none" className="mr-primary" disabled={!open} onClick={onJoin}>
+        <Video size={15} />Vào phòng phỏng vấn
+      </button>
+      {!open && (
+        <span className="lp-field-hint">
+          {ended ? "Đã quá giờ vào phòng của vòng này." : `Phòng mở lúc ${opensLabel} (15 phút trước giờ bắt đầu).`}
+        </span>
+      )}
+    </div>
+  );
+}
 
 /** CP-13b: chọn khung giờ cho vòng đang mở (lịch doanh nghiệp, đã bỏ giờ người khác đặt). */
 /**
@@ -293,9 +324,7 @@ export function PracticeDetail() {
                 </p>
               )}
               {r.status === "scheduled" && (
-                canJoinRound(r) ? (
-                  <button type="button" data-button-surface="none" className="mr-primary mt-3" onClick={() => navigate(`/practice-meeting/${practice.id}/${r.id}`)}><Video size={15} />Vào phòng phỏng vấn</button>
-                ) : <p className="lp-field-hint mt-2">Nút vào phòng mở từ 15 phút trước giờ bắt đầu.</p>
+                <JoinRoundButton round={r} onJoin={() => navigate(`/practice-meeting/${practice.id}/${r.id}`)} />
               )}
               <RoundResult round={r} />
               <RoundHistory events={r.events} />
