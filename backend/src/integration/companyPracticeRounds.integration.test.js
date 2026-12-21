@@ -296,6 +296,29 @@ describe("CP-07 vào phòng và link khách", () => {
     assert.equal((await call(otherMod, linkUrl(p), "POST")).status, 404);
   });
 
+  it("HR xem lại được link khách hiện tại sau khi tải lại trang; DB chỉ có hash + bản mã; công ty khác không thấy", async () => {
+    const p = await liveRound();
+    const detail = () => call(mod, `/api/company/practices/${p.practiceId}`);
+    const roundOf = (res) => res.body.practice.rounds.find((r) => r.id === String(p.rounds[0]._id));
+    assert.equal(roundOf(await detail()).guestLink, null, "chưa tạo thì null");
+
+    const first = await call(mod, `/api/company/practices/${p.practiceId}/rounds/${p.rounds[0]._id}/guest-link`, "POST");
+    const shown = roundOf(await detail()).guestLink;
+    assert.equal(shown.url, first.body.guestLink.url);
+    assert.equal(new Date(shown.expiresAt).getTime(), new Date(first.body.guestLink.expiresAt).getTime());
+
+    const saved = await M.CompanyPracticeRound.findById(p.rounds[0]._id).lean();
+    assert.ok(saved.guestLink.tokenEnc.startsWith("v1."));
+    assert.ok(!JSON.stringify(saved).includes(first.body.guestLink.token), "không lưu token bản rõ");
+
+    const second = await call(mod, `/api/company/practices/${p.practiceId}/rounds/${p.rounds[0]._id}/guest-link`, "POST");
+    assert.equal(roundOf(await detail()).guestLink.url, second.body.guestLink.url, "hiện link mới nhất");
+    assert.equal((await call(otherMod, `/api/company/practices/${p.practiceId}`)).status, 404);
+
+    await M.CompanyPracticeRound.updateOne({ _id: p.rounds[0]._id }, { $set: { "guestLink.expiresAt": new Date(Date.now() - 1000) } });
+    assert.equal(roundOf(await detail()).guestLink, null, "hết hạn thì không hiện");
+  });
+
   it("link khách hết hạn 2 giờ sau giờ kết thúc vòng", async () => {
     const p = await liveRound();
     const res = await call(mod, `/api/company/practices/${p.practiceId}/rounds/${p.rounds[0]._id}/guest-link`, "POST");

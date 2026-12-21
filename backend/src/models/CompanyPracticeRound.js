@@ -51,6 +51,8 @@ const feedbackSchema = new Schema(
 const guestLinkSchema = new Schema(
   {
     tokenHash: { type: String, default: "" },
+    /** Token gốc mã hoá AES-256-GCM (`utils/secretBox.js`) để HR xem lại link sau khi tải lại trang; không lưu bản rõ. */
+    tokenEnc: { type: String, default: "" },
     /** 2 giờ sau giờ kết thúc vòng. */
     expiresAt: { type: Date, default: null },
     issuedAt: { type: Date, default: null },

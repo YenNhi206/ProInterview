@@ -31,6 +31,8 @@ import { loadPracticeForCandidate, roundDTO } from "./companyPracticeService.js"
 import { notifyCompanyPractice } from "./companyPracticeNotify.js";
 import { actorNameOf, logRoundEvent } from "./companyPracticeRoundEvents.js";
 import { proposalForfeitsIfUnanswered } from "../utils/practiceProposal.js";
+import { sealSecret } from "../utils/secretBox.js";
+import { guestLinkUrl } from "../utils/practiceGuestLink.js";
 
 /** Xếp lịch trước ít nhất 60 phút để ứng viên kịp trả lời. */
 export const PRACTICE_MIN_LEAD_MINUTES = 60;
@@ -289,10 +291,6 @@ export async function companyRoundMeeting(companyId, user, practiceId, roundId) 
   return { round: meetingInfo(practice, round), meeting: meetingLaunch(round, { id: user._id, name: user.name, email: user.email, avatar: user.avatar }, { asModerator: true }) };
 }
 
-function frontendBase() {
-  return (process.env.FRONTEND_URL || "http://localhost:5173").replace(/\/$/, "");
-}
-
 /** Tạo / tạo lại link khách của vòng; link cũ hết hiệu lực vì hash bị ghi đè. Trả token gốc đúng một lần. */
 export async function issueGuestLink(companyId, userId, practiceId, roundId) {
   const { round } = await loadRoundForCompany(companyId, practiceId, roundId);
@@ -305,12 +303,12 @@ export async function issueGuestLink(companyId, userId, practiceId, roundId) {
   const issuedAt = new Date();
   const res = await CompanyPracticeRound.updateOne(
     { _id: round._id, status: "scheduled" },
-    { $set: { guestLink: { tokenHash: hashToken(token), expiresAt, issuedAt, issuedBy: userId } } },
+    { $set: { guestLink: { tokenHash: hashToken(token), tokenEnc: sealSecret(token), expiresAt, issuedAt, issuedBy: userId } } },
   );
   if (res.modifiedCount !== 1) throw httpError(409, "Vòng vừa đổi trạng thái. Vui lòng tải lại trang.");
   await logRoundEvent(round._id, { type: "guest_link_issued", actorRole: "company", actorId: userId, actorName: await actorNameOf(userId), date: round.date, timeSlot: round.timeSlot });
   return {
-    url: `${frontendBase()}/practice-meeting/guest?token=${encodeURIComponent(token)}`,
+    url: guestLinkUrl(token),
     token,
     expiresAt,
     issuedAt,

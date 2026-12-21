@@ -227,6 +227,13 @@ export function CompanyPracticeDetail() {
   const done = (next, notice) => { setPractice(next); setGrading(null); setState((s) => ({ ...s, error: "" })); if (notice) toastApiSuccess(notice); };
   const afterSchedule = (notice) => { setScheduling(null); setState((s) => ({ ...s, error: "" })); if (notice) toastApiSuccess(notice); load(); };
 
+  const [copied, setCopied] = useState(null);
+  async function copyLink(roundId, url) {
+    await navigator.clipboard?.writeText(url);
+    setCopied(roundId);
+    setTimeout(() => setCopied((c) => (c === roundId ? null : c)), 1500);
+  }
+
   async function guestLink(round) {
     setBusy(true);
     const res = await companyPracticeApi.guestLink(id, round.id);
@@ -307,7 +314,7 @@ export function CompanyPracticeDetail() {
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button type="button" className={primary} disabled={!canJoinRound(r)} title={canJoinRound(r) ? "" : "Mở từ 15 phút trước giờ bắt đầu"}
                     onClick={() => navigate(`/company/practices/${practice.id}/rounds/${r.id}/meeting`)}><Video className="size-3" />Vào phòng</button>
-                  <button type="button" className={btn} disabled={busy} onClick={() => guestLink(r)}><Link2 className="size-3" />{links[r.id] || r.guestLinkExpiresAt ? "Tạo lại link khách" : "Tạo link khách"}</button>
+                  <button type="button" className={btn} disabled={busy} onClick={() => guestLink(r)}><Link2 className="size-3" />{links[r.id] || r.guestLink || r.guestLinkExpiresAt ? "Tạo lại link khách" : "Tạo link khách"}</button>
                   {roundStarted(r) && <button type="button" className={btn} onClick={() => setGrading(grading === r.id ? null : r.id)}><ClipboardCheck className="size-3" />Ghi kết quả</button>}
                   {!roundStarted(r) && <button type="button" className={btn} onClick={() => setScheduling(scheduling === r.id ? null : r.id)}><CalendarClock className="size-3" />Dời lịch</button>}
                   {roundStarted(r) && <button type="button" className={btn} disabled={busy} onClick={() => noShow(r, "company")}><UserX className="size-3" />Công ty vắng</button>}
@@ -317,15 +324,18 @@ export function CompanyPracticeDetail() {
               {r.status === "scheduled" && scheduling === r.id && !roundStarted(r) && (
                 <ScheduleForm practiceId={practice.id} round={r} onSaved={afterSchedule} onCancel={() => setScheduling(null)} />
               )}
-              {links[r.id] && (
-                <div className="mt-2 rounded-lg border border-violet-500/30 bg-violet-500/10 p-2 text-xs">
-                  <p className="text-violet-200">Gửi link này cho người phỏng vấn nội bộ (hết hạn {new Date(links[r.id].expiresAt).toLocaleString("vi-VN")}; tạo lại thì link cũ mất hiệu lực):</p>
-                  <div className="mt-1 flex items-center gap-2">
-                    <code className="min-w-0 flex-1 truncate text-slate-200">{links[r.id].url}</code>
-                    <button type="button" className={btn} onClick={() => navigator.clipboard?.writeText(links[r.id].url)}><Copy className="size-3" />Chép</button>
+              {r.status === "scheduled" && (links[r.id] || r.guestLink) && (() => {
+                const link = links[r.id] || r.guestLink;
+                return (
+                  <div className="mt-2 rounded-lg border border-violet-500/30 bg-violet-500/10 p-2 text-xs">
+                    <p className="text-violet-200">Gửi link này cho người phỏng vấn của công ty:</p>
+                    <div className="mt-1 flex items-center gap-2">
+                      <code className="min-w-0 flex-1 truncate text-slate-200">{link.url}</code>
+                      <button type="button" className={btn} onClick={() => copyLink(r.id, link.url)}><Copy className="size-3" />{copied === r.id ? "Đã chép" : "Chép"}</button>
+                    </div>
                   </div>
-                </div>
-              )}
+                );
+              })()}
               {grading === r.id && <OutcomeForm practiceId={practice.id} round={r} onSaved={done} />}
               <RoundHistory events={r.events} />
               {r.status === "done" && r.feedback?.summary && (

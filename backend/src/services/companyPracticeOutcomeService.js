@@ -29,6 +29,7 @@ import { cvVaultFileUrl } from "../utils/cloudinaryRawFile.js";
 import { companyNetFromRound, tryCreditCompanyForRound } from "./companyPracticeEarningsService.js";
 import { notifyCompanyPractice } from "./companyPracticeNotify.js";
 import { actorNameOf, formatEventTime, joinedCurrentSlot, logRoundEvent } from "./companyPracticeRoundEvents.js";
+import { currentGuestLink } from "../utils/practiceGuestLink.js";
 import { PRACTICE_STATUS_LABEL, roundDTO } from "./companyPracticeService.js";
 import { logger } from "../config/logger.js";
 import { scheduleCompetencyRecompute } from "./competencyProfileService.js";
@@ -64,6 +65,8 @@ function companyRoundDTO(round) {
     noShowBy: round.noShowBy ?? null,
     companyNoShowCount: round.companyNoShowCount ?? 0,
     guestLinkExpiresAt: round.guestLink?.expiresAt ?? null,
+    /** Link khách hiện tại (chỉ trả cho Company Moderator của công ty); null khi chưa có / hết hạn. */
+    guestLink: currentGuestLink(round),
     earningsCreditedAt: round.companyEarningsCreditedAt ?? null,
     earningsClearAt: round.earningsClearAt ?? null,
     earningsClearedAt: round.earningsClearedAt ?? null,

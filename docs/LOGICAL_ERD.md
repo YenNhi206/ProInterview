@@ -490,7 +490,7 @@ erDiagram
         int shareAmount "LP-09"
         int platformFee
         date staleFlaggedAt "Q17"
-        object guestLink "tokenHash, expiresAt, issuedAt, issuedBy (Q19)"
+        object guestLink "tokenHash, tokenEnc, expiresAt, issuedAt, issuedBy (Q19)"
         date companyEarningsCreditedAt
         date earningsClearAt
         date earningsClearedAt
