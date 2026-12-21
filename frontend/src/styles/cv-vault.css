@@ -32,7 +32,7 @@
 .cv-editor-extract { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .cv-editor-extract > div { flex: 1 1 260px; min-width: 0; }
 .cv-editor-extract p { margin: 6px 0 0; }
-.cv-editor-aside { position: sticky; top: 88px; min-width: 0; }
+.cv-editor-aside { position: sticky; top: 96px; min-width: 0; max-height: calc(100vh - 112px); overflow-y: auto; }
 .cv-editor-aside h3 { display: flex; align-items: center; gap: 6px; }
 .cv-editor-aside label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; margin-bottom: 12px; }
 .cv-editor-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
@@ -41,7 +41,7 @@
 .cv-editor-item-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
 .cv-editor-item-toolbar > div { display: flex; gap: 4px; }
 .cv-editor-full { display: flex; flex-direction: column; gap: 6px; font-size: 12px; width: 100%; }
-.cv-editor-check { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; }
+.mr-page .cv-editor-check { display: inline-flex; flex-direction: row; align-self: flex-start; align-items: center; gap: 8px; font-size: 12px; }
 .cv-editor-check input { width: auto; }
 .cv-editor-label { font-size: 12px; font-weight: 600; }
 .cv-editor-bullets { display: flex; flex-direction: column; gap: 8px; }
@@ -50,14 +50,107 @@
 .cv-icon-button { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 8px; border: 1px solid #ffffff1f; background: transparent; color: inherit; cursor: pointer; }
 .cv-icon-button:disabled { opacity: 0.35; cursor: not-allowed; }
 .cv-icon-button.cv-danger:hover:not(:disabled) { border-color: #fda4af80; color: #fecdd3; }
-.cv-suggestions { display: flex; flex-direction: column; gap: 10px; max-height: 60vh; overflow-y: auto; margin-bottom: 10px; }
-.cv-suggestion { border: 1px solid #ffffff1a; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
-.cv-suggestion.is-applied { border-color: #93f72b55; }
-.cv-suggestion-before { text-decoration: line-through; opacity: 0.6; margin: 0; }
-.cv-suggestion-after { font-weight: 600; margin: 0; }
-.cv-suggestion-append { display: flex; flex-direction: column; gap: 6px; }
-.cv-suggestion .mr-secondary { align-self: flex-start; padding: 7px 11px; font-size: 11px; }
 @media (max-width: 1024px) {
   .cv-editor-layout { grid-template-columns: minmax(0, 1fr); }
-  .cv-editor-aside { position: static; }
+  .cv-editor-aside { position: static; max-height: none; overflow: visible; }
 }
+
+/* Khung Gợi ý AI (trang sửa CV) */
+.cv-sug-panel { display: flex; flex-direction: column; gap: 12px; }
+.cv-sug-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cv-sug-head h3 { margin: 0; }
+.cv-sug-progress-text { font-size: 12px; font-weight: 700; color: #b9f26b; white-space: nowrap; }
+.cv-sug-progress { height: 6px; border-radius: 999px; background: #ffffff14; overflow: hidden; }
+.cv-sug-progress span { display: block; height: 100%; background: linear-gradient(90deg, #8037f4, #93f72b); transition: width .3s; }
+.cv-sug-source { margin-bottom: 0 !important; }
+.cv-sug-source-text { margin: 0; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cv-sug-step { border: 1px dashed #8037f499; background: #8037f414; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+.cv-sug-step p { margin: 0; line-height: 1.5; }
+.cv-sug-step .mr-primary { align-self: flex-start; }
+.cv-sug-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: #ffffff0d; }
+.cv-sug-tabs button { flex: 1; border: 0; border-radius: 9px; padding: 7px 8px; background: transparent; color: inherit; font-size: 12px; font-weight: 700; cursor: pointer; opacity: .75; }
+.cv-sug-tabs button span { margin-left: 4px; padding: 1px 7px; border-radius: 999px; background: #ffffff1a; font-size: 11px; }
+.cv-sug-tabs button.is-active { background: #8037f4; color: #fff; opacity: 1; }
+.cv-sug-list { display: flex; flex-direction: column; gap: 10px; }
+.cv-sug-none { text-align: center; padding: 16px 0; margin: 0; }
+.cv-sug-card { border: 1px solid #ffffff1a; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; scroll-margin: 110px; }
+.cv-sug-card.is-applied { border-color: #93f72b66; background: #93f72b0d; }
+.cv-sug-card.is-dismissed { opacity: .65; }
+.cv-sug-label { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; opacity: .7; }
+.cv-sug-label.is-ai { justify-content: flex-start; color: #c8a5ff; opacity: 1; margin-top: 4px; }
+.cv-sug-before { margin: 0; line-height: 1.5; opacity: .75; }
+.cv-sug-after { margin: 0; line-height: 1.55; font-weight: 600; padding: 8px 10px; border-left: 3px solid #8037f4; border-radius: 0 10px 10px 0; background: #8037f41f; }
+.cv-sug-why summary { cursor: pointer; font-size: 12px; font-weight: 700; opacity: .8; }
+.cv-sug-why p { margin: 6px 0 0; font-size: 12px; line-height: 1.5; opacity: .8; }
+.cv-sug-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 4px; }
+.cv-sug-actions .mr-primary, .cv-sug-actions .mr-secondary { padding: 7px 12px; font-size: 12px; }
+.cv-sug-link { border: 0; background: none; padding: 0; color: #c8a5ff; font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-transform: none; letter-spacing: 0; }
+.cv-sug-status { font-size: 12px; font-weight: 700; color: #b9f26b; }
+.cv-sug-status.is-muted { color: inherit; opacity: .7; }
+.cv-sug-append { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.cv-sug-append > div { display: flex; gap: 6px; }
+.cv-sug-append select { flex: 1; min-width: 0; }
+.cv-sug-foot { margin: 0; font-size: 12px; }
+.cv-editor-bullet.has-suggestion textarea { border-color: #8037f4aa !important; }
+@keyframes cv-flash-kf { 0%, 100% { box-shadow: 0 0 0 0 #93f72b00; } 30% { box-shadow: 0 0 0 4px #93f72b88; } }
+.cv-flash { animation: cv-flash-kf 1.6s ease-out; }
+:root[data-workspace-theme="light"] .cv-sug-progress-text, :root[data-workspace-theme="light"] .cv-sug-status { color: #3f6212; }
+:root[data-workspace-theme="light"] .cv-sug-progress, :root[data-workspace-theme="light"] .cv-sug-tabs { background: #ede7fb; }
+:root[data-workspace-theme="light"] .cv-sug-card { border-color: #e4dcf5; }
+:root[data-workspace-theme="light"] .cv-sug-label.is-ai, :root[data-workspace-theme="light"] .cv-sug-link { color: #6d28d9; }
+:root[data-workspace-theme="light"] .cv-sug-tabs button span { background: #ffffff; }
+
+/* Kinh nghiệm gập / mở, ô câu tự co theo chữ */
+.cv-editor-item.is-collapsed { gap: 0; }
+.cv-item-toggle { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 4px 0; color: inherit; text-align: left; cursor: pointer; }
+.cv-item-toggle > span { display: flex; flex-direction: column; min-width: 0; }
+.cv-item-toggle strong { font-size: 14px; }
+.cv-item-toggle small { font-size: 12px; opacity: .65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cv-item-badge { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-style: normal; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: #8037f42e; color: #d9c4ff; white-space: nowrap; }
+.cv-autosize { field-sizing: content; min-height: 40px; resize: none; line-height: 1.5; }
+.cv-editor-bullet { grid-template-columns: 12px minmax(0, 1fr) auto; }
+.cv-editor-bullet-tools { display: flex; gap: 4px; padding-top: 4px; }
+.cv-ai-dot { border-color: #8037f4aa; background: #8037f42e; color: #d9c4ff; }
+:root[data-workspace-theme="light"] .cv-item-badge, :root[data-workspace-theme="light"] .cv-ai-dot { background: #ede7fb; color: #5b21b6; }
+
+/* Kho CV dùng cùng khung với trang Lịch sử phân tích: bỏ khung .mr-page, bo góc thẻ 24px */
+.mr-page.cv-vault-shell { max-width: 80rem; padding: 0; }
+.cv-vault-shell .cv-vault-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.cv-vault-shell .mr-panel,
+.cv-vault-shell .mr-list-item { border-radius: 24px; }
+.cv-vault-shell .mr-list { gap: 16px; }
+@media (min-width: 1100px) { .cv-vault-shell .mr-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 720px) { .cv-vault-shell .mr-list { grid-template-columns: 1fr; } }
+
+/* Ô chọn tệp */
+.cv-drop-wrap { display: flex; flex-direction: column; gap: 6px; }
+.cv-drop-label { font-size: 12px; font-weight: 600; color: #cfc3e4; }
+.mr-page .cv-drop { display: flex; flex-direction: row; align-items: center; gap: 12px; min-height: 64px; padding: 12px 16px; border: 1.5px dashed rgba(196, 172, 232, 0.4); border-radius: 16px; background: rgba(255, 255, 255, 0.03); color: #c4ace8; cursor: pointer; transition: border-color .2s, background .2s; }
+.mr-page .cv-drop:hover, .mr-page .cv-drop.is-drag { border-color: #93f72b; background: rgba(147, 247, 43, 0.06); }
+.mr-page .cv-drop.has-file { border-style: solid; border-color: rgba(147, 247, 43, 0.55); color: #93f72b; }
+.mr-page .cv-drop.has-error { border-color: #fda4af; }
+.cv-drop > span { display: flex; flex-direction: column; min-width: 0; }
+.cv-drop strong { overflow: hidden; color: #f5f0fc; font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.cv-drop small { color: #a89cc0; font-size: 11.5px; }
+:root[data-workspace-theme="light"] .cv-drop-label { color: #5b5772; }
+:root[data-workspace-theme="light"] .mr-page .cv-drop { border-color: #cbbef0; background: #faf8ff; color: #6e35e8; }
+:root[data-workspace-theme="light"] .mr-page .cv-drop:hover,
+:root[data-workspace-theme="light"] .mr-page .cv-drop.is-drag { border-color: #6e35e8; background: #f3eeff; }
+:root[data-workspace-theme="light"] .mr-page .cv-drop.has-file { border-color: #6e35e8; color: #6e35e8; }
+:root[data-workspace-theme="light"] .cv-drop strong { color: #1f1b33; }
+:root[data-workspace-theme="light"] .cv-drop small { color: #6b6684; }
+
+/* .mr-page h1/h2 (không nằm trong layer) đè cỡ chữ Tailwind của tiêu đề: trả về đúng kiểu tiêu đề chung như trang Lịch sử */
+.mr-page.cv-vault-shell .cv-vault-header h1 { font-size: revert-layer; font-weight: revert-layer; line-height: revert-layer; letter-spacing: revert-layer; }
+.cv-vault-shell .cv-vault-header { align-items: center; flex-wrap: wrap; }
+.cv-vault-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.cv-vault-actions .mr-secondary { display: inline-flex; align-items: center; gap: 7px; }
+.cv-vault-compare { display: inline-flex; align-items: center; gap: 7px; }
+.cv-vault-compare.is-disabled { opacity: .45; cursor: not-allowed; }
+.cv-vault-hint { margin: -8px 0 20px; color: #b9b4cd; font-size: 13px; }
+.cv-vault-hint strong { color: #e4d7f2; font-weight: 600; }
+:root[data-workspace-theme="light"] .cv-vault-hint { color: #5b5772; }
+:root[data-workspace-theme="light"] .cv-vault-hint strong { color: #442268; }
+/* Nhãn "Tệp CV" cùng màu, cỡ chữ với các nhãn khác của form */
+.cv-drop-label { font-weight: 550; color: #e4d7f2; }
+:root[data-workspace-theme="light"] .cv-drop-label { color: #442268; }

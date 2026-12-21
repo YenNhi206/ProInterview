@@ -52,6 +52,8 @@ npm run admin:grant:dry                 # A-04: xem trước cấp quyền admin
 npm run admin:grant                     # A-04: cấp role admin cho tài khoản có sẵn (ADMIN_EMAIL), thu hồi phiên, ghi SecurityLog; production không cho đăng ký admin qua web
 npm run db:mark-google-verified:dry     # N-01 (BR-01): đếm tài khoản Google chưa đánh dấu `isEmailVerified` (không ghi DB)
 npm run db:mark-google-verified         # ghi `isEmailVerified: true` cho tài khoản có `googleId`; chạy 1 lần trên production sau khi merge
+npm run db:repair-upload-filenames:dry  # đếm tên tệp có dấu bị vỡ ("LeÌ Phuì…") do multer đọc latin1: CV trong kho, bản chụp CV của đơn ứng tuyển, CV/JD gửi mentor (không ghi DB)
+npm run db:repair-upload-filenames      # sửa các tên đó; chạy lại được; chạy 1 lần trên production sau khi merge (TARGET_MONGO_URI). Tạo `multer({...})` mới thì trải `UPLOAD_MULTER_CHARSET` (`utils/uploadFileName.js`)
 npm run db:sync-prompt-versions:dry  # xem trước đồng bộ bảng PromptVersion (AI-02, không ghi DB)
 npm run db:sync-prompt-versions      # tạo eval-v1/followup-v1/companyq-v1/prescreen-v1/rubric-v1/rubricreview-v1/anchor-v1 + chuỗi cũ legacy; chạy lại được (chạy lại sau khi merge CO-04, AI-08, JB-07, CO-09, AI-18, IV-15 `probe-v1`, IV-03 `bankq-v1`)
 npm run db:sync-interview-skills:dry  # IV-01, IV-02, IV-04: kiểm và xem trước đồng bộ Skill/RoleSkillProfile + 78 câu seed QuestionBank + 3 InterviewScript từ data/interview/fresher/ (không ghi DB)
@@ -121,6 +123,7 @@ REFRESH_TOKEN_DAYS=30
 GOOGLE_CLIENT_ID=<từ GCP>
 LLM_MODEL=gpt-4o-mini
 CV_ANALYZER_URL=http://localhost:8000
+CV_ANALYZER_KEY=<chuỗi ngẫu nhiên>         # đặt giống nhau ở backend và dịch vụ Python; thiếu ở dịch vụ Python → ai cũng gọi được
 # Tùy chọn — thiếu thì tính năng degrade
 ELEVENLABS_API_KEY=<sk_...>  ELEVENLABS_VOICE_ID_MALE=<id>  ELEVENLABS_VOICE_ID_FEMALE=<id>
 D_ID_API_KEY=<key>
@@ -199,7 +202,7 @@ Plan và quota lưu trên `User` (`plan`, `planExpiresAt`, quota `cvAnalysisUsed
 
 ### Jobs (`jobs/`)
 
-`bookingReminderJob` (nhắc lịch) · `bookingStaleSweepJob` (20 phút: hủy booking `pending` chưa trả đã qua giờ bắt đầu; gắn `staleFlaggedAt` booking đã trả quá giờ kết thúc + 60 phút; đóng job quá hạn (JB-02); đánh `abandoned` buổi phỏng vấn AI `in_progress` quá 24h (N-07)) · `earningsClearanceJob` (`clearingBalance` → `availableBalance`) · `ttsCleanupJob` · `aiImprovementMinerJob` (mỗi ngày: gom ModerationItem đã xử lý thành đề xuất cải tiến AI + PromptVersion chưa bật, AI-03; ví dụ neo từ rubric ≥ 3 công ty đã đồng ý CO-02 cùng `shrmKey`, AI-18; rồi backtest đề xuất chưa có kết quả trên bộ AI-01, AI-04).
+`bookingReminderJob` (nhắc lịch) · `bookingStaleSweepJob` (20 phút: hủy booking `pending` chưa trả đã qua giờ bắt đầu; gắn `staleFlaggedAt` booking đã trả quá giờ kết thúc + 60 phút; tự chốt `completed` booking đã trả, mentor đã check-in, không tranh chấp, quá giờ kết thúc 24 giờ (A-03); đóng job quá hạn (JB-02); đánh `abandoned` buổi phỏng vấn AI `in_progress` quá 24h (N-07)) · `earningsClearanceJob` (`clearingBalance` → `availableBalance`) · `ttsCleanupJob` · `aiImprovementMinerJob` (mỗi ngày: gom ModerationItem đã xử lý thành đề xuất cải tiến AI + PromptVersion chưa bật, AI-03; ví dụ neo từ rubric ≥ 3 công ty đã đồng ý CO-02 cùng `shrmKey`, AI-18; rồi backtest đề xuất chưa có kết quả trên bộ AI-01, AI-04).
 
 ### Middleware
 
@@ -267,7 +270,9 @@ Các trang admin `/admin/analytics`, `/admin/users`, `/admin/users/:id` và `Use
 
 - Lịch sử/quota: `api/cvApi.js` → `GET/POST/DELETE /api/cv/analyses`, `GET /api/cv/quota`.
 - Phân tích: `POST /api/cv/analyze`, `/analyze/full`, `/analyze/suggestions`, `/analyze/field` (`cvMatch.js` proxy sang Python qua `CV_ANALYZER_URL`). Thiếu/sai → `503`.
-- Chế độ "theo lĩnh vực" tự rơi về `data/cvFieldAnalysisMock.js` khi API lỗi (ghi `fallbackTriggered`).
+- Chế độ "theo lĩnh vực" không còn dữ liệu mẫu: dịch vụ hoặc LLM lỗi (`fallback: true`) → 503, không trừ lượt, không lưu kết quả.
+- Gọi Python qua `analyzerFetch` (`services/cvAnalyzerWake.js`), không `fetch` thẳng: hàm này gắn khóa `X-Analyzer-Key`.
+- So sánh CV và phân tích chi tiết dùng bản sửa trên web khi đã đủ mục, ngược lại dùng tệp gốc (`utils/cvAnalysisSource.js`).
 - Prompt Python chưa có bảng phiên bản: `cv_jd_matching/prompt_versions.py` băm các module có gọi LLM thành `cvp-<hex>`, gửi trong header `X-Prompt-Version`; backend ghi `CVAnalysis.meta.promptVersion`. Thêm module Python gọi LLM thì thêm tên vào `PROMPT_MODULES`. Ứng viên báo sai kết quả → Report `cv_analysis` → ModerationItem `cv_analysis_report` (`services/cvAnalysisReportService.js`).
 - Một lần phân tích = một bản ghi `CVAnalysis` (N-11): `/api/cv/analyze*` mở bản ghi `processing` trước khi gọi Python, ghi `completed` (trừ 1 lượt, `quotaCharged`) hoặc `failed`, trả `analysisId`; FE gửi lại `analysisId` ở bậc thử sau và khi `POST /api/cv/analyses`. Đếm hoặc liệt kê phân tích thì trải `CV_ANALYSIS_DONE_FILTER` (`models/CVAnalysis.js`) để bỏ bản ghi đang chạy hoặc lỗi.
 
@@ -384,6 +389,7 @@ Công việc hiện tại bám theo đơn đăng ký capstone V4 (`docs/plan/REG
 | `backend/src/prompts/*.js` (AI-02) | Sửa thẳng chữ prompt trong code: production vẫn chạy bản trong DB, Quality Dashboard không tách được version | Tạo `PromptVersion` mới rồi `activate`; `db:sync-prompt-versions` cảnh báo khi template trong DB khác code ở cùng version. Loader lỗi thì dùng bản mặc định, `promptVersion` ghi theo bản thực sự chạy |
 | `Skill.aliases` / `RoleSkillProfile` (IV-01) | Cùng một alias (`api`, `sql`, `rest`, `express`) thuộc nhiều skill ở nhiều vai trò; tra alias trên toàn bảng `skills` thì CV Backend khớp cả skill QA/Frontend. Sửa skill trực tiếp trong DB thì lần đồng bộ sau ghi đè | Khớp CV/JD cho buổi phỏng vấn qua `matchSkillsForInterview` / `matchCvJdSkills` (`services/interviewSkillMatchingService.js`, IV-06: ưu tiên A/B/C kèm bằng chứng), dựng trên `buildRoleAliasIndex(profile, skills)` (`utils/skillAliasMatcher.js`), chỉ trong kỹ năng của hồ sơ vai trò. Sửa dữ liệu ở `data/interview/fresher/*.json` rồi chạy `db:sync-interview-skills`; đổi alias thì chạy lại `interview:skill-coverage`. Chọn câu cho buổi qua `planInterviewSession` / `buildInterviewPlan` (`services/interviewPlanService.js`, IV-07): hàm thuần nhận `rng` (`utils/seededRng.js`), chỉ câu `approved`, thiếu câu thì ghi `questionGaps`, không tự chọn câu ở nơi khác |
 | `InterviewSession.feedback` / `aiDraftEvaluation` / `finalEvaluation` (IV-11) | Buổi theo kịch bản (`evaluationStatus` khác null) không có `feedback`; AI chấm nháp vào `aiDraftEvaluation` (chỉ moderator xem), kết quả hiện cho ứng viên / mentor / doanh nghiệp là `finalEvaluation` sau khi moderator chốt. Đọc thẳng `feedback.perQuestion` thì bỏ sót buổi mới, đọc `aiDraftEvaluation` thì lộ bản nháp | Đọc kết quả qua `visibleEvaluation(session)` / `VISIBLE_EVALUATION_FILTER` (`utils/sessionEvaluation.js`); trả buổi cho ứng viên qua `candidateSessionView`. Chấm nháp qua `runDraftEvaluation` / `startDraftEvaluation` (`services/interviewEvaluationService.js`); test đợi bằng `settleDraftEvaluations` |
+| `CVDocument.fileUrl`, `cvFileUrl` / `jdFileUrl` (Booking, CVAnalysis) | Cloudinary chặn giao PDF qua link công khai (401 "deny or ACL failure"): tải hoặc trả thẳng link trong DB thì CV không đọc / không mở được | Đọc hoặc trả FE qua `utils/cloudinaryRawFile.js` (`cvVaultFileUrl`, `cvAttachmentFileUrl`, `signedRawFileUrl`): link có chữ ký, hạn 6 giờ. DB chỉ lưu link gốc. Link do client gửi không được ký thư mục kho CV `prointerview/cv` |
 | Script trong `src/scripts/` được test import | `import "../config/loadEnv.js"` ở đầu file nạp `.env` với `override: true`, ghi đè `JWT_SECRET` và biến của môi trường test → test HTTP lỗi 401 | Nạp `loadEnv` trong `main()` (xem `syncPromptVersions.js`) |
 
 ---

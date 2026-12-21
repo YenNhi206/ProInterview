@@ -299,6 +299,17 @@ describe("CO-05 — sửa câu", () => {
     assert.equal(long.status, 400);
   });
 
+  it("lưu câu đã duyệt mà không đổi gì → giữ approved, không ghi thêm lịch sử", async () => {
+    const q = await seedQuestion("Câu không đổi?", { status: "approved" });
+    const before = (await QuestionBank.findById(q._id).lean()).history.length;
+    const res = await call("PATCH", `/questions/${q._id}`, { text: "Câu không đổi?", roleCategory: q.roleCategory, jobPostId: null });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.unchanged, true);
+    const after = await QuestionBank.findById(q._id).lean();
+    assert.equal(after.status, "approved");
+    assert.equal(after.history.length, before);
+  });
+
   it("đổi chữ trùng câu khác của công ty → 409, không lưu", async () => {
     await seedQuestion("Câu đã tồn tại?");
     const q = await seedQuestion("Câu sẽ bị sửa?");

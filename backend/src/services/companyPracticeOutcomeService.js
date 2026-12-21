@@ -25,7 +25,7 @@ import { isBookingAtOrPastStart, parseBookingEndMs, parseBookingStartMs } from "
 /** Chờ sau giờ bắt đầu trước khi công ty ghi ứng viên vắng (03/12/2026: 5 phút như phỏng vấn thật; booking mentor vẫn 15 phút). */
 export const CANDIDATE_NO_SHOW_GRACE_MINUTES = 5;
 export const CANDIDATE_NO_SHOW_GRACE_MS = CANDIDATE_NO_SHOW_GRACE_MINUTES * 60 * 1000;
-import { resolveStoredUploadUrl } from "../utils/resolveStoredUploadUrl.js";
+import { cvVaultFileUrl } from "../utils/cloudinaryRawFile.js";
 import { companyNetFromRound, tryCreditCompanyForRound } from "./companyPracticeEarningsService.js";
 import { notifyCompanyPractice } from "./companyPracticeNotify.js";
 import { actorNameOf, formatEventTime, joinedCurrentSlot, logRoundEvent } from "./companyPracticeRoundEvents.js";
@@ -153,19 +153,35 @@ export async function listCompanyPractices(companyId, query = {}) {
   };
 }
 
+/**
+ * CV công ty xem trong gói: link tệp gốc và nội dung soạn trên web (CV không có tệp thì chỉ có phần này).
+ * Không trả `personalInfo` (số điện thoại, địa chỉ): ứng viên chỉ đồng ý chia sẻ tên, email và CV (Q11).
+ */
+function companyCvDTO(cvId, cv) {
+  const { personalInfo: _contact, ...content } = cv.content ?? {};
+  return {
+    id: String(cvId),
+    title: cv.title || "",
+    targetRole: cv.targetRole || "",
+    fileName: cv.fileName || "",
+    fileUrl: cvVaultFileUrl(cv.fileUrl || ""),
+    skills: cv.skills ?? [],
+    content,
+  };
+}
+
 /** Chi tiết gói: ứng viên + CV đã chọn khi mua (Q11) + rubric để chấm. */
 export async function getCompanyPractice(companyId, practiceId) {
   const practice = await loadCompanyPractice(companyId, practiceId);
   const [rounds, candidate, cvDoc] = await Promise.all([
     CompanyPracticeRound.find({ practiceId: practice._id }).lean(),
     User.findById(practice.candidateId).select("name email").lean(),
-    CVDocument.findById(practice.cvId).select("title fileName fileUrl mimeType targetRole").lean(),
+    CVDocument.findById(practice.cvId).select("title fileName fileUrl targetRole skills content").lean(),
   ]);
   const rubricIds = [...new Set(rounds.map((r) => r.rubricId).filter(Boolean).map(String))];
   const rubrics = rubricIds.length ? await CompanyRubric.find({ _id: { $in: rubricIds } }).select("title criteria").lean() : [];
-  const cv = cvDoc
-    ? { id: String(cvDoc._id), title: cvDoc.title || "", fileName: cvDoc.fileName || "", fileUrl: resolveStoredUploadUrl(cvDoc.fileUrl || ""), targetRole: cvDoc.targetRole || "" }
-    : null;
+  const source = cvDoc ?? practice.cvSnapshot; // ứng viên đã xóa CV khỏi kho: dùng bản chụp lúc xóa
+  const cv = source ? companyCvDTO(practice.cvId, source) : null;
   return companyPracticeDTO(practice, rounds, candidate, { cv, rubrics });
 }
 

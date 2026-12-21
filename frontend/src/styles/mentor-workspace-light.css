@@ -451,6 +451,56 @@
    display: none;
  }
 
+ /* Đặt lịch mentor (/booking/:id): ô "Đã chọn n/5 buổi" và banner "Tự động điền" dùng gradient violet-950 / #0e0924,
+   luật chung không bắt được nên nền vẫn tối trong khi chữ đã thành tối → thẻ tím nhạt. */
+ :root[data-workspace-theme="light"] .booking-light-panel {
+   background-image: none;
+   background-color: #f5f0ff;
+   border-color: #ddd6fe;
+   box-shadow: 0 8px 24px rgba(109, 40, 217, 0.08);
+   backdrop-filter: none;
+ }
+
+ :root[data-workspace-theme="light"] .booking-light-panel [class~="bg-violet-600/40"] {
+   background-color: #ede9fe;
+   border-color: #c4b5fd;
+   color: #4c1d95;
+ }
+
+ :root[data-workspace-theme="light"] .booking-light-panel [class~="bg-violet-500/20"] {
+   background-color: #ffffff;
+   border-color: #ddd6fe;
+ }
+
+ :root[data-workspace-theme="light"] .booking-light-panel .bg-violet-500 {
+   color: #ffffff;
+ }
+
+ /* Ô mũi tên trong nút "Tiếp tục" (nền tím): luật chung biến bg-white/20 thành nền trắng đặc, che mất mũi tên trắng. */
+ :root[data-workspace-theme="light"] .booking-cta-icon.bg-white\/20 {
+   background-color: rgb(255 255 255 / 0.2);
+   border-color: rgb(255 255 255 / 0.3);
+   color: #ffffff;
+ }
+
+ :root[data-workspace-theme="light"] button:disabled .booking-cta-icon.bg-white\/20 {
+   background-color: var(--mw-raised);
+   border-color: var(--mw-border);
+   color: #94a3b8;
+ }
+
+ /* Gợi ý khóa học sau phỏng vấn (CourseRecommendations): nền tím đậm đã thành thẻ sáng qua các luật chung;
+   chữ lime #B4F000 (nhãn "Được gợi ý", giá, icon) đổi sang tím đậm, viền thẻ khi rê chuột giữ tím. */
+ :root[data-workspace-theme="light"] .course-reco-panel [class~="text-[#B4F000]"],
+ :root[data-workspace-theme="light"] .course-reco-panel .group:hover [class~="group-hover:text-[#B4F000]"] {
+   color: var(--mw-accent);
+ }
+
+ :root[data-workspace-theme="light"] .course-reco-panel .course-reco-card:hover {
+   border-color: #c4b5fd;
+   box-shadow: 0 12px 32px rgba(109, 40, 217, 0.12);
+ }
+
  /* Chữ lime đọc không được trên nền trắng: đổi sang xanh lá đậm; nền lime vẫn giữ. */
  :root[data-workspace-theme="light"] :is([class*="text-[#93f72b]"], [class*="text-[#b8ff78]"], [class*="text-[#a8ff4e]"], .text-lime-300, .text-lime-400) {
    color: var(--mw-lime);

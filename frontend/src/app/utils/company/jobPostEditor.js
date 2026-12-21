@@ -260,3 +260,18 @@ export function jobPublishErrors(form, selectableKeys = null, now = new Date()) 
 export function attachableRubrics(rubrics, roleCategory) {
   return (rubrics || []).filter((r) => r.status === "approved" && r.roleCategory === roleCategory);
 }
+
+/**
+ * Dòng giải thích dưới ô "Rubric áp dụng". Rubric đã duyệt nhưng khác nhóm vị trí với tin thì nói rõ đang ở vị trí
+ * nào, để HR không tưởng rubric bị mất.
+ * @param {(key: string) => string} labelOf nhãn nhóm vị trí
+ */
+export function rubricHint(rubrics, roleCategory, labelOf = (key) => key) {
+  if (!roleCategory) return "Chọn nhóm vị trí trước để xem rubric gắn được.";
+  if (attachableRubrics(rubrics, roleCategory).length) return "Chỉ rubric đã duyệt cùng nhóm vị trí.";
+  const others = (rubrics || []).filter((r) => r.status === "approved");
+  if (!others.length) return "Chưa có rubric đã duyệt cho vị trí này (soạn ở trang Rubric).";
+  const roles = [...new Set(others.map((r) => labelOf(r.roleCategory)))];
+  const names = roles.slice(0, 3).join(", ") + (roles.length > 3 ? "…" : "");
+  return `Chưa có rubric đã duyệt cho vị trí ${labelOf(roleCategory)}. Công ty có ${others.length} rubric đã duyệt cho vị trí khác: ${names}. Muốn gắn thì tin phải cùng nhóm vị trí với rubric.`;
+}

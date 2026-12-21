@@ -40,7 +40,6 @@ import {
   formatCvSaveError,
   saveCvAnalysis,
 } from "../../api/cvApi.js";
-import { buildFieldAnalysisMockPipeline } from "../../data/cvFieldAnalysisMock.js";
 import {
   formatSkillSuggestionReason,
   mapPythonCvPipelineToAnalysis,
@@ -111,13 +110,12 @@ function formatCvAnalyzerHttpError(status, body) {
     (typeof e.error === "string" && e.error.trim()) ||
     "";
 
-  if (status === 503 || status === 502) {
-    return raw || "Dịch vụ phân tích tạm thời không khả dụng, thử lại sau ít phút.";
-  }
-  if (status === 504) return raw || "Phân tích mất quá nhiều thời gian, thử lại sau.";
-
   const isTechnical = /\.env|LLM_?|API.?KEY|localhost|127\.|uvicorn|cv_jd_matching|ollama|googleapis|generativelanguage|Cloud LLM/i.test(raw);
-  // Hide technical errors for normal bad requests, but we already returned raw for 502/503/504
+  if (status === 503 || status === 502) {
+    return (!isTechnical && raw) || "Dịch vụ phân tích tạm thời không khả dụng, thử lại sau ít phút.";
+  }
+  if (status === 504) return (!isTechnical && raw) || "Phân tích mất quá nhiều thời gian, thử lại sau.";
+
   if (isTechnical || !raw) return "Phân tích thất bại, vui lòng thử lại sau.";
 
   return raw;
@@ -139,7 +137,7 @@ const FIELD_OPTIONS = [
   { label: "Biên - Phiên dịch / Ngoại ngữ", available: true },
 ];
 
-const FILE_FORMAT_HINT = "Hỗ trợ .pdf, .doc, .docx, .txt · tối đa 10MB";
+const FILE_FORMAT_HINT = "Hỗ trợ .pdf, .docx, .txt · tối đa 10MB";
 
 const UPLOAD_PICK_BTN =
   "mt-2.5 inline-flex items-center justify-center rounded-lg border border-white/20 bg-[#332747] px-4 py-1.5 text-sm font-semibold text-[#e2d5ff] shadow-none transition hover:border-violet-400 hover:bg-[#41315c]";
@@ -738,49 +736,27 @@ export function CVAnalysis() {
           };
         } else if (analyzeMode === "field") {
           const fieldName = selectedField || "IT / Công nghệ";
-          let raw = null;
-          let usedFieldFallback = true;
-          // N-11: id bản ghi server mở cho lần phân tích này (kể cả khi lỗi và FE rơi về dữ liệu mẫu).
-          let fieldAnalysisId = null;
+          if (!cvFile) throw new Error("Vui lòng tải lại tệp CV để phân tích.");
 
-          if (USE_EXPRESS_CV && cvFile) {
-            const formField = new FormData();
-            formField.append("resume", cvFile);
-            formField.append("field", fieldName);
-            let quotaBlockedError = null;
-            try {
-              const pyRes = await fetch(expressApiUrl("/api/cv/analyze/field"), {
-                method: "POST",
-                headers: { Authorization: `Bearer ${token}` },
-                body: formField,
-              });
-              const pyBody = await pyRes.json().catch(() => null);
-              if (pyBody?.analysisId) fieldAnalysisId = String(pyBody.analysisId);
-              if (pyRes.ok && pyBody) {
-                raw = pyBody;
-                usedFieldFallback = Boolean(raw._fallback ?? raw._mock);
-              } else if (pyRes.status === 403) {
-                // Hết quota — KHÔNG fallback mock (mock sẽ che mất việc bị chặn thật sự).
-                quotaBlockedError = new Error(formatCvAnalyzerHttpError(pyRes.status, pyBody ?? {}));
-              }
-            } catch (err) {
-              console.warn("[CV field] API unavailable, using mock", err);
-            }
-            if (quotaBlockedError) throw quotaBlockedError;
-          }
-
-          if (!raw) {
-            raw = buildFieldAnalysisMockPipeline(fieldName);
-            usedFieldFallback = true;
-          }
+          const formField = new FormData();
+          formField.append("resume", cvFile);
+          formField.append("field", fieldName);
+          const pyRes = await fetch(expressApiUrl("/api/cv/analyze/field"), {
+            method: "POST",
+            headers: { Authorization: `Bearer ${token}` },
+            body: formField,
+          }).catch(() => {
+            throw new Error("Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.");
+          });
+          const raw = await pyRes.json().catch(() => null);
+          if (!pyRes.ok || !raw) throw new Error(formatCvAnalyzerHttpError(pyRes.status, raw ?? {}));
+          // N-11: id bản ghi server mở cho lần phân tích này.
+          const fieldAnalysisId = raw.analysisId ? String(raw.analysisId) : null;
 
           clearInterval(timer);
           setProgress(95);
 
-          const analysisPayload = mapPythonCvPipelineToAnalysis(raw, {
-            usedFallback: usedFieldFallback,
-            field: fieldName,
-          });
+          const analysisPayload = mapPythonCvPipelineToAnalysis(raw, { field: fieldName });
 
           const planFlags = getPlans();
           const planAtTime = planFlags.elitePro ? "enterprise" : planFlags.starterPro ? "pro" : "free";
@@ -794,11 +770,7 @@ export function CVAnalysis() {
             analyzeMode: "field",
             tier: "suggestions",
             planAtTime,
-            meta: {
-              pythonEndpoint: "/analyze/field",
-              fallbackTriggered: usedFieldFallback,
-              llmProvider: raw._mock ? "mock" : "unknown",
-            },
+            meta: { pythonEndpoint: "/analyze/field" },
             analysisId: fieldAnalysisId,
           });
           const saveRes = await saveCvAnalysis(savePayload);
@@ -1114,8 +1086,8 @@ export function CVAnalysis() {
               )}
 
               {/* Hidden inputs */}
-              <input ref={cvInputRef} type="file" accept=".pdf,.doc,.docx,.txt" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) handleCVFile(f); }} />
-              <input ref={jdInputRef} type="file" accept=".pdf,.doc,.docx,.txt" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) handleJDFile(f); }} />
+              <input ref={cvInputRef} type="file" accept=".pdf,.docx,.txt" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) handleCVFile(f); }} />
+              <input ref={jdInputRef} type="file" accept=".pdf,.docx,.txt" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) handleJDFile(f); }} />
 
               <div
                 className={

@@ -6,6 +6,7 @@ import {
   addSkills,
   addSuggestedCompetencies,
   attachableRubrics,
+  rubricHint,
   dateInputToIso,
   emptyJobForm,
   formatJobDate,
@@ -141,6 +142,21 @@ describe("kiểm tra trước khi lưu / đăng (khớp backend JB-01)", () => {
   });
   it("hạn đúng hôm nay vẫn đăng được (hết hạn lúc 23:59 giờ VN)", () => {
     assert.deepEqual(jobPublishErrors(filled({ closesAt: "2026-11-23" }), null, NOW), []);
+  });
+});
+
+describe("rubricHint", () => {
+  const label = (k) => ({ mobile: "Lập trình viên Mobile", software_engineer: "Kỹ sư phần mềm" })[k] || k;
+  const mobile = { _id: "m", status: "approved", roleCategory: "mobile" };
+  it("rubric đã duyệt ở vị trí khác → nói rõ vị trí của rubric và của tin", () => {
+    const hint = rubricHint([mobile], "software_engineer", label);
+    assert.match(hint, /cho vị trí Kỹ sư phần mềm/);
+    assert.match(hint, /1 rubric đã duyệt cho vị trí khác: Lập trình viên Mobile/);
+  });
+  it("chưa chọn vị trí, có rubric gắn được, chưa có rubric nào", () => {
+    assert.match(rubricHint([mobile], "", label), /Chọn nhóm vị trí trước/);
+    assert.equal(rubricHint([mobile], "mobile", label), "Chỉ rubric đã duyệt cùng nhóm vị trí.");
+    assert.match(rubricHint([{ ...mobile, status: "archived" }], "backend", label), /soạn ở trang Rubric/);
   });
 });
 

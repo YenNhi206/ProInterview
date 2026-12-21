@@ -4,9 +4,11 @@ import { authJwt } from "../middleware/authJwt.js";
 import { asyncHandler } from "../middleware/asyncHandler.js";
 import { baselineTrialLimiter } from "../middleware/rateLimiters.js";
 import { AIProvidersController } from "../controllers/aiProvidersController.js";
+import { UPLOAD_MULTER_CHARSET } from "../utils/uploadFileName.js";
 
 const upload = multer({
   storage: multer.memoryStorage(),
+  ...UPLOAD_MULTER_CHARSET,
   limits:  { fileSize: 25 * 1024 * 1024 }, // 25MB cho audio files
 });
 

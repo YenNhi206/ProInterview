@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { RefreshCw } from "lucide-react";
 import { moderatorApi } from "../../api/moderatorApi.js";
 import { tryApi } from "../../utils/shared/apiToast.js";
@@ -22,6 +22,17 @@ const STATUS_OPTIONS = [
 const DEFAULT_FILTERS = { type: "all", status: "all" };
 const PAGE_SIZE = 20;
 
+/** Nội dung một dòng: câu hỏi bị báo, hoặc file CV / JD với báo cáo phân tích CV (không có câu hỏi). */
+function itemSummary(it) {
+  if (it.snapshot?.questionText) return it.snapshot.questionText;
+  const cv = it.snapshot?.cvAnalysis;
+  if (cv) {
+    const extra = cv.jdFileName ? ` · JD ${cv.jdFileName}` : cv.field ? ` · ${cv.field}` : "";
+    return `Phân tích CV: ${cv.cvFileName || "CV"}${extra}`;
+  }
+  return "(Không có nội dung)";
+}
+
 const card =
   "rounded-[20px] border border-white/10 bg-[#18113c]/80 backdrop-blur-xl [html[data-workspace-theme=light]_&]:!border-[#ddd3f5] [html[data-workspace-theme=light]_&]:!bg-white [html[data-workspace-theme=light]_&]:shadow-sm";
 const btnGhost =
@@ -38,6 +49,7 @@ const QUEUE_STATUS_CLASS = {
 };
 
 export function ModeratorQueue() {
+  const navigate = useNavigate();
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [page, setPage] = useState(1);
   const [items, setItems] = useState([]);
@@ -67,7 +79,7 @@ export function ModeratorQueue() {
     <div className="space-y-6">
       <ModeratorPageHeader
         title="Hàng đợi kiểm định"
-        subtitle="Xử lý báo cáo về câu hỏi và điểm chấm theo thứ tự chờ lâu nhất."
+        subtitle="Ứng viên báo câu hỏi lỗi, điểm chấm sai hoặc phân tích CV sai. Xử lý theo thứ tự chờ lâu nhất; bấm vào dòng để mở."
         actions={
           <button
             type="button"
@@ -104,7 +116,7 @@ export function ModeratorQueue() {
               <tr>
                 <th className="px-4 py-3">#</th>
                 <th className="px-4 py-3">Loại</th>
-                <th className="px-4 py-3">Câu hỏi</th>
+                <th className="px-4 py-3">Nội dung</th>
                 <th className="px-4 py-3">Trạng thái</th>
                 <th className="px-4 py-3">Tạo lúc</th>
               </tr>
@@ -113,12 +125,12 @@ export function ModeratorQueue() {
               {loading && items.length === 0 ? <tr><td colSpan={5} className="px-4 py-10 text-center text-slate-400 [html[data-workspace-theme=light]_&]:!text-[#5b5772]">Đang tải…</td></tr> : null}
               {!loading && items.length === 0 ? <tr><td colSpan={5} className="px-4 py-10 text-center text-slate-400 [html[data-workspace-theme=light]_&]:!text-[#5b5772]">Chưa có mục nào cần kiểm định.</td></tr> : null}
               {items.map((it, index) => (
-                <tr key={it._id} className="hover:bg-white/[0.04] [html[data-workspace-theme=light]_&]:hover:!bg-[#faf8ff]">
+                <tr key={it._id} onClick={() => navigate(`/moderator/queue/${it._id}`)} className="cursor-pointer hover:bg-white/[0.04] [html[data-workspace-theme=light]_&]:hover:!bg-[#faf8ff]">
                   <td className="px-4 py-3.5 text-xs font-bold tabular-nums text-slate-400 [html[data-workspace-theme=light]_&]:!text-[#5b5772]">{(page - 1) * PAGE_SIZE + index + 1}</td>
                   <td className="px-4 py-3.5 text-slate-200 [html[data-workspace-theme=light]_&]:!text-[#23252f]">{QUEUE_TYPE[it.type] ?? it.type}</td>
                   <td className="px-4 py-3.5">
-                    <Link to={`/moderator/queue/${it._id}`} className="line-clamp-2 font-semibold text-[#c4b5fd] hover:text-[#93f72b] hover:underline [html[data-workspace-theme=light]_&]:!text-[#6d28d9]">
-                      {it.snapshot?.questionText || "(Không có nội dung câu hỏi)"}
+                    <Link to={`/moderator/queue/${it._id}`} onClick={(e) => e.stopPropagation()} className="line-clamp-2 font-semibold text-[#c4b5fd] hover:text-[#93f72b] hover:underline [html[data-workspace-theme=light]_&]:!text-[#6d28d9]">
+                      {itemSummary(it)}
                     </Link>
                   </td>
                   <td className="px-4 py-3.5">

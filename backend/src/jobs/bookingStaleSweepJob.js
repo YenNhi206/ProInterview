@@ -4,7 +4,8 @@ import { Booking } from "../models/Booking.js";
 import { Payment } from "../models/Payment.js";
 import { User } from "../models/User.js";
 import { deliverNotification } from "../services/notificationDeliveryService.js";
-import { parseBookingStartMs } from "../utils/bookingSchedule.js";
+import { AUTO_COMPLETE_GRACE_MINUTES, parseBookingStartMs } from "../utils/bookingSchedule.js";
+import { isLearningPathOrAssessmentBooking } from "../utils/learningPathBookingMoney.js";
 import { closeExpiredJobPosts } from "../services/jobPostsService.js";
 import { flagStalePracticeRounds } from "../services/companyPracticeOutcomeService.js";
 import { expireUnansweredProposals } from "../services/companyPracticeRoundsService.js";
@@ -21,8 +22,9 @@ let timer;
 let stopped = true;
 
 export async function runStaleSweep(now = new Date()) {
-  if (mongoose.connection.readyState !== 1) return { cancelled: 0, flagged: 0 };
-  const result = { cancelled: 0, flagged: 0 };
+  if (mongoose.connection.readyState !== 1) return { cancelled: 0, flagged: 0, completed: 0 };
+  const result = { cancelled: 0, flagged: 0, completed: 0 };
+  const { autoCompleteOverdueBooking } = await import("../services/bookingsService.js");
   const candidates = await Booking.find({ status: { $in: ["pending", "confirmed", "in_progress"] } })
     .populate("mentorId", "userId name").populate("userId", "name").lean();
   const admins = await User.find({ role: "admin", isActive: { $ne: false } }).select("_id").lean();
@@ -44,6 +46,26 @@ export async function runStaleSweep(now = new Date()) {
       continue;
     }
     const endMs = startMs + (Number(booking.durationMinutes) || 60) * 60_000;
+    // A-03: quá giờ kết thúc 24 giờ, đã trả, cố vấn đã check-in, không có báo vắng đang mở → tự chốt hoàn thành
+    // (ghi tiền cho cố vấn, vẫn giữ 7 ngày). Thiếu check-in thì để admin xử lý như cũ.
+    if (booking.paymentStatus === "paid" && booking.mentorCheckInAt && ["confirmed", "in_progress"].includes(booking.status)
+      && !isLearningPathOrAssessmentBooking(booking) && now.getTime() >= endMs + AUTO_COMPLETE_GRACE_MINUTES * 60_000) {
+      if (await autoCompleteOverdueBooking(booking._id)) {
+        result.completed++;
+        const slot = `${booking.date} ${booking.timeSlot}`;
+        if (booking.mentorId?.userId) await deliverNotification(booking.mentorId.userId, {
+          type: "system", title: "Buổi hẹn đã tự ghi hoàn thành", mentorPrefKey: "session_reminder",
+          body: `Buổi ${slot} với ${booking.userId?.name || "học viên"} đã được hệ thống ghi hoàn thành sau 24 giờ. Thu nhập được giữ 7 ngày trước khi rút.`,
+          metadata: { bookingId: booking._id, actionUrl: `/mentor/meeting-detail/${booking._id}` },
+        });
+        if (booking.userId?._id) await deliverNotification(booking.userId._id, {
+          type: "system", title: "Buổi hẹn đã ghi hoàn thành", customerPrefKey: "booking_change",
+          body: `Buổi ${slot} với ${booking.mentorId?.name || "mentor"} đã được ghi hoàn thành. Bạn có thể đánh giá buổi hẹn trên trang buổi hẹn.`,
+          metadata: { bookingId: booking._id, actionUrl: `/session/${booking._id}` },
+        });
+        continue;
+      }
+    }
     if (booking.paymentStatus !== "paid" || booking.staleFlaggedAt || now.getTime() < endMs + STALE_GRACE_MS) continue;
     const changed = await Booking.updateOne({ _id: booking._id, ...schedule, paymentStatus: "paid",
       status: { $in: ["pending", "confirmed", "in_progress"] }, staleFlaggedAt: null },
@@ -59,7 +81,9 @@ export async function runStaleSweep(now = new Date()) {
     });
     if (booking.userId?._id) await deliverNotification(booking.userId._id, {
       ...common, customerPrefKey: "booking_change",
-      body: `Buổi ${slotLabel} với ${booking.mentorId?.name || "mentor"} chưa ghi nhận hoàn thành. Nếu mentor không tham gia, bạn có thể báo vắng mặt trên trang buổi hẹn.`,
+      body: booking.mentorCheckInAt && !isLearningPathOrAssessmentBooking(booking)
+        ? `Buổi ${slotLabel} với ${booking.mentorId?.name || "mentor"} chưa ghi nhận hoàn thành. Nếu mentor không tham gia, hãy báo vắng mặt trên trang buổi hẹn; sau 24 giờ kể từ giờ kết thúc, buổi tự ghi hoàn thành.`
+        : `Buổi ${slotLabel} với ${booking.mentorId?.name || "mentor"} chưa ghi nhận hoàn thành. Nếu mentor không tham gia, bạn có thể báo vắng mặt trên trang buổi hẹn.`,
       metadata: { bookingId: booking._id, actionUrl: `/session/${booking._id}` },
     });
     for (const admin of admins) await deliverNotification(admin._id, {

@@ -3,15 +3,24 @@ import { User } from "../models/User.js";
 import { validateSaveAnalysis, formatValidationError } from "../dto/cvAnalysis.dto.js";
 import { logger } from "../config/logger.js";
 import { enforceExpiry } from "../utils/planGuard.js";
-import { resolveStoredUploadUrl } from "../utils/resolveStoredUploadUrl.js";
+import { warmAnalyzer } from "../services/cvAnalyzerWake.js";
+import { cvAttachmentFileUrl } from "../utils/cloudinaryRawFile.js";
 
-/** cvFileUrl/jdFileUrl lưu DB có thể là path tương đối (/uploads/...) — chuẩn hóa thành URL đầy đủ trước khi trả FE. */
+/**
+ * cvFileUrl/jdFileUrl lưu DB là path tương đối (/uploads/...) hoặc link Cloudinary không mở trực tiếp được —
+ * đổi thành URL đầy đủ, có chữ ký, trước khi trả FE. `result._ui` giữ bản sao mà FE ưu tiên đọc nên đổi cùng.
+ */
 function withResolvedFileUrls(analysis) {
   if (!analysis) return analysis;
   const doc = analysis.toObject ? analysis.toObject() : { ...analysis };
-  if (doc.cvFileUrl) doc.cvFileUrl = resolveStoredUploadUrl(doc.cvFileUrl);
-  if (doc.jdFileUrl) doc.jdFileUrl = resolveStoredUploadUrl(doc.jdFileUrl);
-  return doc;
+  const withUrls = (o) => ({
+    ...o,
+    ...(o.cvFileUrl ? { cvFileUrl: cvAttachmentFileUrl(o.cvFileUrl) } : {}),
+    ...(o.jdFileUrl ? { jdFileUrl: cvAttachmentFileUrl(o.jdFileUrl) } : {}),
+  });
+  const out = withUrls(doc);
+  if (out.result?._ui) out.result = { ...out.result, _ui: withUrls(out.result._ui) };
+  return out;
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -99,6 +108,7 @@ function transformToDb(value) {
 export const CVController = {
   /** Lấy quota còn lại */
   getQuota: async (req, res) => {
+    warmAnalyzer(); // trang phân tích CV gọi quota lúc mở
     try {
       let user = await User.findById(req.userId).select("quota plan planExpiresAt");
       if (!user) return res.status(404).json({ success: false, error: "Người dùng không tồn tại" });
@@ -146,6 +156,9 @@ export const CVController = {
       }
       if (run.mode !== value.mode) {
         return res.status(400).json({ success: false, error: "Chế độ phân tích không khớp với bản ghi đang cập nhật." });
+      }
+      if (run.status === "failed") {
+        return res.status(409).json({ success: false, error: "Lần phân tích này bị lỗi nên không có kết quả để lưu. Vui lòng phân tích lại." });
       }
     }
 
@@ -239,7 +252,7 @@ export const CVController = {
       const list = await CVAnalysis.find({ userId: req.userId, ...CV_ANALYSIS_DONE_FILTER })
         .sort({ createdAt: -1 })
         .select("-cvText -jdText"); // loại raw text để giảm payload
-      res.json({ success: true, list });
+      res.json({ success: true, list: list.map(withResolvedFileUrls) });
     } catch (error) {
       res.status(500).json({ success: false, error: error.message });
     }
@@ -250,7 +263,7 @@ export const CVController = {
     try {
       const analysis = await CVAnalysis.findOne({ _id: req.params.id, userId: req.userId });
       if (!analysis) return res.status(404).json({ success: false, error: "Không tìm thấy" });
-      res.json({ success: true, analysis });
+      res.json({ success: true, analysis: withResolvedFileUrls(analysis) });
     } catch (error) {
       res.status(500).json({ success: false, error: error.message });
     }

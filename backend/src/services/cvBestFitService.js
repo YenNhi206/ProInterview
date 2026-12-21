@@ -14,14 +14,18 @@ import { CVDocument } from "../models/CVDocument.js";
 import { findPublicJob } from "./publicJobsService.js";
 import { requiredCompetencyRows } from "./jobPostsService.js";
 import { httpError } from "../utils/apiErrors.js";
+import { analyzerFetch, analyzerUnavailable, ensureAnalyzerAwake, markAnalyzerDown, ANALYZER_WAKING_MESSAGE } from "./cvAnalyzerWake.js";
+import { signedRawFileUrl, CV_VAULT_FOLDERS } from "../utils/cloudinaryRawFile.js";
+import { cvAnalysisSource } from "../utils/cvAnalysisSource.js";
 import { logger } from "../config/logger.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const UPLOAD_ROOT = path.resolve(__dirname, "../../public/uploads");
 
 export const BEST_FIT_LIMITS = Object.freeze({ minCvs: 2, maxCvs: 5, minJd: 30, maxJd: 20_000 });
-const PYTHON_TIMEOUT_MS = 60_000;
+const PYTHON_TIMEOUT_MS = 55_000; // cộng 60 giây chờ dịch vụ thức vẫn dưới 120 giây của Vercel
 const REMOTE_FILE_TIMEOUT_MS = 15_000;
+const FILE_MISSING_MESSAGE = "Không tải được tệp CV gốc. Vui lòng thử lại, hoặc tải lại tệp lên kho CV.";
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
 const objectId = Joi.string().hex().length(24);
@@ -30,8 +34,6 @@ const input = Joi.object({
   jdText: Joi.string().trim().min(BEST_FIT_LIMITS.minJd).max(BEST_FIT_LIMITS.maxJd).allow(""),
   jobPostId: objectId.allow("", null),
 });
-
-const analyzerUrl = () => process.env.CV_ANALYZER_URL || "http://localhost:8000";
 
 /** Chữ của CV soạn trong editor (`content`). Rỗng nếu chưa soạn gì. */
 export function cvContentText(content = {}) {
@@ -57,8 +59,13 @@ export async function readCvFile(cv) {
   if (!url) return null;
   try {
     if (/^https?:\/\//i.test(url)) {
-      const res = await fetch(url, { signal: AbortSignal.timeout(REMOTE_FILE_TIMEOUT_MS) });
-      if (!res.ok) return null;
+      const res = await fetch(signedRawFileUrl(url, CV_VAULT_FOLDERS), { signal: AbortSignal.timeout(REMOTE_FILE_TIMEOUT_MS) });
+      if (!res.ok) {
+        logger.warn("cv_best_fit_file_unreadable", {
+          cvId: String(cv._id), status: res.status, error: res.headers.get("x-cld-error") || undefined,
+        });
+        return null;
+      }
       const buf = Buffer.from(await res.arrayBuffer());
       return buf.length && buf.length <= MAX_FILE_BYTES ? buf : null;
     }
@@ -90,24 +97,33 @@ async function callPython(jdText, items, files) {
   form.append("items", JSON.stringify(items));
   for (const f of files) form.append("files", new Blob([f.buffer], { type: f.mimeType || "application/octet-stream" }), f.name);
 
+  if (!(await ensureAnalyzerAwake())) throw analyzerUnavailable(ANALYZER_WAKING_MESSAGE);
   let res;
   try {
-    res = await fetch(`${analyzerUrl()}/best-fit`, { method: "POST", body: form, signal: AbortSignal.timeout(PYTHON_TIMEOUT_MS) });
+    res = await analyzerFetch("/best-fit", { method: "POST", body: form, signal: AbortSignal.timeout(PYTHON_TIMEOUT_MS) });
   } catch (err) {
     logger.error("cv_best_fit_python_unreachable", { error: err?.message });
-    if (err?.name === "TimeoutError") throw httpError(504, "Dịch vụ phân tích CV phản hồi quá lâu, vui lòng thử lại.");
-    throw httpError(503, "Không kết nối được dịch vụ phân tích CV, vui lòng thử lại sau.");
+    markAnalyzerDown();
+    if (err?.name === "TimeoutError") throw analyzerUnavailable("Dịch vụ phân tích CV phản hồi quá lâu, vui lòng thử lại.");
+    throw analyzerUnavailable("Không kết nối được dịch vụ phân tích CV, vui lòng thử lại sau.");
   }
   const text = await res.text();
   let data;
   try {
     data = text ? JSON.parse(text) : {};
   } catch {
-    throw httpError(502, "Dịch vụ phân tích CV trả về dữ liệu không hợp lệ.");
+    // Trang HTML của Render: dịch vụ đang khởi động lại hoặc vừa sập.
+    logger.error("cv_best_fit_python_non_json", { status: res.status, body: text.slice(0, 200) });
+    markAnalyzerDown();
+    throw analyzerUnavailable(ANALYZER_WAKING_MESSAGE);
   }
   if (!res.ok) {
     const detail = typeof data?.detail === "string" ? data.detail : "";
-    throw httpError(res.status >= 500 ? 502 : 400, detail || "Dịch vụ phân tích CV không xử lý được yêu cầu.");
+    if (res.status >= 500) {
+      logger.error("cv_best_fit_python_failed", { status: res.status, detail: detail.slice(0, 300) });
+      throw analyzerUnavailable("Dịch vụ phân tích CV gặp lỗi, vui lòng thử lại sau ít phút.");
+    }
+    throw httpError(400, detail || "Dịch vụ phân tích CV không xử lý được yêu cầu.");
   }
   if (!Array.isArray(data?.ranking)) throw httpError(502, "Dịch vụ phân tích CV trả về dữ liệu không hợp lệ.");
   return data;
@@ -144,15 +160,19 @@ export async function bestFitCvs(userId, body) {
 
   const items = [];
   const files = [];
+  const usedFile = new Set();
+  const fileMissing = new Set(); // có tệp gốc nhưng không tải được, cũng không có nội dung soạn trên web
   for (const id of value.cvIds) {
     const cv = byId.get(id);
     const item = { id, title: cv.title || "" };
-    const buffer = await readCvFile(cv);
+    const buffer = cvAnalysisSource(cv) === "file" ? await readCvFile(cv) : null;
     if (buffer) {
+      usedFile.add(id);
       item.file_index = files.length;
       files.push({ buffer, name: cv.fileName || "cv.pdf", mimeType: cv.mimeType });
     } else {
       item.text = cvContentText(cv.content);
+      if (cv.fileUrl && !item.text) fileMissing.add(id);
     }
     items.push(item);
   }
@@ -161,6 +181,7 @@ export async function bestFitCvs(userId, body) {
   const ranking = data.ranking.map((r) => ({
     cvId: String(r.id),
     title: byId.get(String(r.id))?.title ?? r.title ?? "",
+    source: usedFile.has(String(r.id)) ? "file" : "web",
     rank: r.rank,
     score: r.score ?? null,
     skillScore: r.skill_score ?? null,
@@ -170,7 +191,7 @@ export async function bestFitCvs(userId, body) {
     gaps: r.gaps ?? [],
     matchingSkills: r.matching_skills ?? [],
     missingSkills: r.missing_skills ?? [],
-    error: r.error || null,
+    error: (r.error && fileMissing.has(String(r.id)) ? FILE_MISSING_MESSAGE : r.error) || null,
   }));
   return {
     ranking,

@@ -10,6 +10,7 @@ export const REQUIRED_ENV = {
   JWT_SECRET:           { critical: true,  prodOnly: true, feature: "Ký access token (đăng nhập)" },
   REFRESH_TOKEN_PEPPER: { critical: true,  prodOnly: true, feature: "Hash refresh token" },
   CV_ANALYZER_URL:      { critical: false, feature: "CV text extraction (Python service)" },
+  CV_ANALYZER_KEY:      { critical: false, prodOnly: true, feature: "Khóa gọi dịch vụ phân tích CV (đặt giống nhau ở backend và dịch vụ Python)" },
   DID_API_KEY:          { critical: false, feature: "D-ID avatar (fallback Cloudinary)" },
 };
 

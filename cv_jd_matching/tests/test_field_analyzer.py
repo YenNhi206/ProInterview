@@ -106,6 +106,14 @@ class TestAnalyzeCvByField(unittest.TestCase):
         self.assertGreater(out["match"]["match_score"], 0)
         self.assertEqual(out["resume_text"], "Senior React developer")
 
+    def test_asks_again_once_when_json_is_broken(self):
+        good = '{"matchScore": 61, "matchedKeywords": ["react"], "missingKeywords": [], "scores": {}}'
+        with patch("field_analyzer.call_llm", side_effect=["không phải json", good]) as llm:
+            out = analyze_cv_by_field("React developer", ["react"], "IT / Công nghệ")
+        self.assertEqual(llm.call_count, 2)
+        self.assertFalse(out.get("_fallback"))
+        self.assertEqual(out["match"]["match_score"], 61)
+
 
 class TestIndustryCatalog(unittest.TestCase):
     def test_all_fe_fields_have_skill_list(self):

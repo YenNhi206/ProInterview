@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   Clock,
   Eye,
-  MoreHorizontal,
   RotateCcw,
   ShieldCheck,
   UserX,
@@ -86,7 +85,7 @@ function statusActions(b) {
 
 function Person({ name, email, fallback }) {
   return (
-    <div className="min-w-0 max-w-[11rem]">
+    <div className="min-w-0 max-w-[9.5rem]">
       <p className={`truncate font-semibold ${TEXT_STRONG}`} title={name || ""}>{name || fallback}</p>
       {email ? <p className={`truncate text-xs ${TEXT_MUTED}`} title={email}>{email}</p> : null}
     </div>
@@ -112,7 +111,6 @@ export function AdminBookings() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
-  const [menuId, setMenuId] = useState("");
   const [action, setAction] = useState(null);
 
   const load = useCallback(async () => {
@@ -122,13 +120,6 @@ export function AdminBookings() {
     setLoading(false);
   }, []);
   useEffect(() => { void load(); }, [load]);
-
-  useEffect(() => {
-    if (!menuId) return undefined;
-    const close = () => setMenuId("");
-    window.addEventListener("click", close);
-    return () => window.removeEventListener("click", close);
-  }, [menuId]);
 
   /** Lỗi hiện trong hộp thoại; thành công thì đóng, báo và tải lại. */
   const run = async (call, successMessage) => {
@@ -332,8 +323,12 @@ export function AdminBookings() {
                       {waitingTransfer && b.transferSubmittedAt ? <p className={`mt-1 text-xs font-semibold ${VIOLET_TEXT}`}>Đã báo chuyển {fmtDateTime(b.transferSubmittedAt)}</p> : null}
                     </td>
                     <td className={`${adminTdCell} align-top`}>
-                      <AdminBookingStatusStack bookingStatus={b.status} paymentStatus={p} paymentMethod={b.paymentMethod} mentorCancelResolution={b.mentorCancelResolution} />
-                      {isStale(b) ? <p className={`mt-1 text-center text-xs font-semibold ${ROSE_TEXT}`}>Quá giờ · cần rà soát</p> : null}
+                      <AdminBookingStatusStack bookingStatus={b.status} paymentStatus={p} paymentMethod={b.paymentMethod} mentorCancelResolution={b.mentorCancelResolution} overdue={isStale(b)} />
+                      {isStale(b) ? (
+                        <p className={`mt-1 text-center text-xs ${TEXT_MUTED}`} title="Hệ thống không tự chốt buổi: chốt hoàn thành sẽ ghi thu nhập cho cố vấn, cần admin xác minh">
+                          {b.status === "in_progress" ? "Hết giờ, chưa ai kết thúc buổi" : "Hết giờ, buổi chưa bắt đầu"}
+                        </p>
+                      ) : null}
                     </td>
                     <td className={`${adminTdCell} text-right`}>
                       <p className={`whitespace-nowrap font-extrabold tabular-nums ${TEXT_STRONG}`}>{formatVnd(amountOf(b))}</p>
@@ -347,51 +342,43 @@ export function AdminBookings() {
                       {p === "refund_pending" ? <p className={`whitespace-nowrap text-xs font-semibold ${ROSE_TEXT}`}>Hoàn {formatVnd(b.cancelRefundAmountVnd)}</p> : null}
                     </td>
                     <td className={`${adminTdCell} text-right`}>
-                      <div className="relative inline-flex items-center justify-end gap-1.5">
-                        {waitingTransfer ? (
-                          <button type="button" data-button-surface="none" onClick={() => openConfirmTransfer(b)} className={ROW_BTN} title="Sao kê có tiền mà SePay không tự khớp">
-                            <ShieldCheck size={14} aria-hidden /> Xác nhận tiền
-                          </button>
-                        ) : null}
-                        {canConfirm ? (
-                          <button type="button" data-button-surface="none" onClick={() => openConfirmBooking(b)} className={ROW_BTN}>
-                            <CheckCircle2 size={14} aria-hidden /> Xác nhận
-                          </button>
-                        ) : null}
-                        {p === "refund_pending" && Number(b.cancelRefundAmountVnd) > 0 ? (
-                          <button type="button" data-button-surface="none" onClick={() => openRefund(b)} className={ROW_BTN}>
-                            <Banknote size={14} aria-hidden /> Đã hoàn
-                          </button>
-                        ) : null}
-                        <Link to={`/admin/bookings/${b._id}`} title="Xem chi tiết" aria-label="Xem chi tiết" className={`inline-flex size-8 items-center justify-center rounded-xl border border-white/10 ${TEXT_MUTED} transition hover:bg-white/5 [html[data-workspace-theme=light]_&]:border-slate-300`}>
+                      {/* Thao tác hiện thẳng, xếp dọc cùng chiều rộng (giống trang Hỗ trợ); không giấu trong menu. */}
+                      <div className="flex items-start justify-end gap-1.5">
+                        <div className="flex w-32 flex-col gap-1.5 [&>button]:w-full [&>button]:justify-center">
+                          {waitingTransfer ? (
+                            <button type="button" data-button-surface="none" onClick={() => openConfirmTransfer(b)} className={ROW_BTN} title="Sao kê có tiền mà SePay không tự khớp">
+                              <ShieldCheck size={14} aria-hidden /> Xác nhận tiền
+                            </button>
+                          ) : null}
+                          {canConfirm ? (
+                            <button type="button" data-button-surface="none" onClick={() => openConfirmBooking(b)} className={ROW_BTN}>
+                              <CheckCircle2 size={14} aria-hidden /> Xác nhận
+                            </button>
+                          ) : null}
+                          {actions.includes("completed") ? (
+                            <button type="button" data-button-surface="none" onClick={() => openStatus(b, "completed")} className={ROW_BTN} title="Đã xác minh buổi diễn ra: chốt và ghi thu nhập cho cố vấn">
+                              <CheckCircle2 size={14} aria-hidden /> Chốt buổi
+                            </button>
+                          ) : null}
+                          {actions.includes("no_show") ? (
+                            <button type="button" data-button-surface="none" onClick={() => openStatus(b, "no_show")} className={ROW_BTN}>
+                              <UserX size={14} aria-hidden /> Cố vấn vắng
+                            </button>
+                          ) : null}
+                          {p === "refund_pending" && Number(b.cancelRefundAmountVnd) > 0 ? (
+                            <button type="button" data-button-surface="none" onClick={() => openRefund(b)} className={ROW_BTN}>
+                              <Banknote size={14} aria-hidden /> Đã hoàn
+                            </button>
+                          ) : null}
+                          {canCancel ? (
+                            <button type="button" data-button-surface="none" onClick={() => openStatus(b, "cancelled")} className={`${ROW_BTN} ${ROSE_TEXT}`}>
+                              <Ban size={14} aria-hidden /> Hủy buổi
+                            </button>
+                          ) : null}
+                        </div>
+                        <Link to={`/admin/bookings/${b._id}`} title="Xem chi tiết" aria-label="Xem chi tiết" className={`inline-flex size-8 shrink-0 items-center justify-center rounded-xl border border-white/10 ${TEXT_MUTED} transition hover:bg-white/5 [html[data-workspace-theme=light]_&]:border-slate-300`}>
                           <Eye size={15} aria-hidden />
                         </Link>
-                        {canCancel ? (
-                          <button
-                            type="button"
-                            data-button-surface="none"
-                            title="Thao tác khác"
-                            aria-label="Thao tác khác"
-                            onClick={(e) => { e.stopPropagation(); setMenuId((cur) => (cur === b._id ? "" : String(b._id))); }}
-                            className={`inline-flex size-8 items-center justify-center rounded-xl border border-white/10 ${TEXT_MUTED} transition hover:bg-white/5 [html[data-workspace-theme=light]_&]:border-slate-300`}
-                          >
-                            <MoreHorizontal size={15} aria-hidden />
-                          </button>
-                        ) : null}
-                        {menuId === String(b._id) ? (
-                          <div
-                            className="absolute right-0 top-full z-30 mt-1 min-w-[12rem] rounded-xl border border-white/10 bg-[#140b2a] py-1 text-left shadow-2xl [html[data-workspace-theme=light]_&]:border-slate-200 [html[data-workspace-theme=light]_&]:bg-white"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            {actions.includes("completed") ? (
-                              <MenuItem icon={CheckCircle2} label="Chốt hoàn thành" onClick={() => { setMenuId(""); openStatus(b, "completed"); }} />
-                            ) : null}
-                            {actions.includes("no_show") ? (
-                              <MenuItem icon={UserX} label="Cố vấn vắng mặt" onClick={() => { setMenuId(""); openStatus(b, "no_show"); }} />
-                            ) : null}
-                            <MenuItem icon={Ban} label="Hủy buổi" danger onClick={() => { setMenuId(""); openStatus(b, "cancelled"); }} />
-                          </div>
-                        ) : null}
                       </div>
                     </td>
                   </tr>
@@ -407,15 +394,3 @@ export function AdminBookings() {
   );
 }
 
-function MenuItem({ icon: Icon, label, onClick, danger = false }) {
-  return (
-    <button
-      type="button"
-      data-button-surface="none"
-      onClick={onClick}
-      className={`flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold transition hover:bg-violet-500/15 ${danger ? ROSE_TEXT : TEXT_STRONG}`}
-    >
-      <Icon size={14} aria-hidden /> {label}
-    </button>
-  );
-}

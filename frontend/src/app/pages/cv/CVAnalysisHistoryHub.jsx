@@ -15,6 +15,7 @@ import {
 } from "../../components/layout/CustomerPageHeader";
 import { CV_JD_ANALYSIS_PATH, CV_FIELD_ANALYSIS_PATH, cvAnalysisResultPath } from "../../components/cv/CvJdAnalysisTabs";
 import "../../../styles/cv-history.css";
+import { CvHubTabs } from "../../components/cv/CvHubTabs.jsx";
 
 const MODE_TABS = [
   { value: "all", label: "Tất cả" },
@@ -470,6 +471,7 @@ export function CVAnalysisHistoryHub() {
   return (
     <div className={"cv-history-page " + CUSTOMER_SHELL_GUTTER + " pb-24 pt-8 sm:pt-12"}>
       <div className={CUSTOMER_SHELL_MAX + " cv-history-frame"}>
+        <CvHubTabs active="history" className="mb-5" />
         <motion.header
           className="cv-history-header mb-6"
           initial={{ opacity: 0, y: -16 }}

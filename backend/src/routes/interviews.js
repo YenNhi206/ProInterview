@@ -4,8 +4,9 @@ import { authJwt } from "../middleware/authJwt.js";
 import { analyzeFaceLimiter } from "../middleware/rateLimiters.js";
 import { InterviewsController } from "../controllers/interviewsController.js";
 import { asyncHandler } from "../middleware/asyncHandler.js";
+import { UPLOAD_MULTER_CHARSET } from "../utils/uploadFileName.js";
 
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
+const upload = multer({ storage: multer.memoryStorage(), ...UPLOAD_MULTER_CHARSET, limits: { fileSize: 10 * 1024 * 1024 } });
 
 export const interviewsRouter = Router();
 

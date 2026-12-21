@@ -185,6 +185,53 @@ export function findBulletMatches(content, original) {
   return partial.sort((a, b) => b.closeness - a.closeness).map(({ expIndex, bulletIndex }) => ({ expIndex, bulletIndex }));
 }
 
+/** Vị trí một câu trong mô tả dự án (không phân biệt hoa thường, khoảng trắng, dấu câu cuối); null = không có. */
+function findInDescription(description, sentence) {
+  const words = normalizeBulletText(sentence).split(" ").filter(Boolean);
+  if (words.length < 3) return null;
+  const escaped = words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const m = new RegExp(`${escaped.join("\\s+")}[.;,!]*`, "i").exec(str(description));
+  return m ? { start: m.index, text: m[0] } : null;
+}
+
+/** Thay một câu trong mô tả dự án; không thấy câu đó thì trả nội dung cũ. */
+export function replaceInProject(content, projIndex, from, to) {
+  const c = normalizeCvContent(content);
+  const hit = findInDescription(c.projects[projIndex]?.description, from);
+  if (!hit) return c;
+  const projects = c.projects.map((p, i) =>
+    i === projIndex ? { ...p, description: p.description.slice(0, hit.start) + str(to).trim() + p.description.slice(hit.start + hit.text.length) } : p,
+  );
+  return { ...c, projects };
+}
+
+/**
+ * Chỗ áp gợi ý: bullet khớp đúng, rồi câu trong mô tả dự án, rồi bullet khớp chứa nhau; null = CV không có câu gốc.
+ * @returns {{ expIndex: number, bulletIndex: number } | { projIndex: number, previous: string } | null}
+ */
+export function findSuggestionTarget(content, original) {
+  const c = normalizeCvContent(content);
+  const bullet = findBulletMatches(c, original)[0] || null;
+  const isExact = bullet && normalizeBulletText(c.experiences[bullet.expIndex].bullets[bullet.bulletIndex]) === normalizeBulletText(original);
+  if (isExact) return bullet;
+  for (let projIndex = 0; projIndex < c.projects.length; projIndex += 1) {
+    const hit = findInDescription(c.projects[projIndex].description, original);
+    if (hit) return { projIndex, previous: hit.text };
+  }
+  return bullet;
+}
+
+/** Câu AI đề xuất đã nằm trong CV (đã áp ở lần sửa trước): không gợi ý lại, tránh thêm lặp. */
+export function isSuggestionUsed(content, rewritten) {
+  const target = normalizeBulletText(rewritten);
+  if (!target) return false;
+  const c = normalizeCvContent(content);
+  return (
+    c.experiences.some((e) => e.bullets.some((b) => normalizeBulletText(b) === target)) ||
+    c.projects.some((p) => findInDescription(p.description, rewritten))
+  );
+}
+
 /** Thay một bullet bằng câu AI gợi ý (trả nội dung mới, không sửa bản cũ). */
 export function applyBulletSuggestion(content, { expIndex, bulletIndex }, rewritten) {
   const c = normalizeCvContent(content);

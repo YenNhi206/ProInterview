@@ -326,7 +326,7 @@ export function ScriptBankView({ roles, roleCategory, onRoleChange, roleLabel, s
     <div className="space-y-4">
       <div className={`${card} space-y-4 p-4`}>
         <div className="flex flex-wrap items-center gap-2">
-          <span className={sectionTitle}>Vai trò</span>
+          {roles.length ? <span className={sectionTitle}>Vai trò</span> : null}
           {roles.map((r) => (
             <button
               key={r}
@@ -340,7 +340,15 @@ export function ScriptBankView({ roles, roleCategory, onRoleChange, roleLabel, s
           <button type="button" className={`${btnGhost} ml-auto`} onClick={load}><RefreshCw className={`size-3.5 ${loading ? "animate-spin" : ""}`} /> Làm mới</button>
         </div>
 
-        {!roleCategory ? <p className="text-sm text-slate-500">Chưa có vai trò nào có hồ sơ kỹ năng phỏng vấn.</p> : null}
+        {!roleCategory ? (
+          <div className="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-center">
+            <p className="text-sm font-semibold text-slate-700">Chưa có vai trò nào có hồ sơ kỹ năng phỏng vấn.</p>
+            <p className="mt-1 text-xs text-slate-500">
+              Kỹ năng, câu mẫu và kịch bản nằm ở <span className="font-mono">backend/data/interview/fresher/</span>; chạy{" "}
+              <span className="font-mono">npm run db:sync-interview-skills</span> trong thư mục backend để nạp vào cơ sở dữ liệu.
+            </p>
+          </div>
+        ) : null}
 
         {data && data.roleCategory === roleCategory ? (
           <>

@@ -114,6 +114,7 @@ describe("POST /api/cv/best-fit (PR-05)", () => {
     const { bestFit } = res;
     assert.equal(bestFit.mode, "ai");
     assert.equal(bestFit.ranking.length, 3);
+    assert.deepEqual(bestFit.ranking.map((r) => r.source), ["file", "web", "web"]);
     assert.equal(bestFit.bestCvId, String(uploaded._id));
     assert.deepEqual(bestFit.jdSource, { type: "text" });
     for (const r of bestFit.ranking) {
@@ -121,6 +122,60 @@ describe("POST /api/cv/best-fit (PR-05)", () => {
       assert.equal(typeof r.score, "number");
       assert.ok(r.title);
     }
+  });
+
+  it("CV lưu Cloudinary: tải tệp bằng link có chữ ký, link trả FE cũng đã ký; tải lỗi thì báo rõ lý do", async () => {
+    const saved = { ...process.env };
+    Object.assign(process.env, { CLOUDINARY_CLOUD_NAME: "pi-test", CLOUDINARY_API_KEY: "key", CLOUDINARY_API_SECRET: "secret" });
+    const stubbed = globalThis.fetch;
+    const fetched = [];
+    globalThis.fetch = async (url, init) => {
+      if (!String(url).startsWith("https://api.cloudinary.com/")) return stubbed(url, init);
+      fetched.push(new URL(url));
+      return String(url).includes("cv_hong")
+        ? new Response("", { status: 401, headers: { "x-cld-error": "deny or ACL failure" } })
+        : new Response("Backend: Python");
+    };
+    try {
+      const user = await candidate();
+      const base = "https://res.cloudinary.com/pi-test/raw/upload/v1/prointerview/cv/";
+      const mk = (name) => models.CVDocument.create({ userId: user._id, title: name, fileName: `${name}.pdf`, fileKey: `${name}.pdf`, fileUrl: `${base}${name}.pdf` });
+      const [ok, broken] = [await mk("cv_tot"), await mk("cv_hong")];
+      const row = (cv, rank, score, error) => ({ id: String(cv._id), rank, score, reason: "", error });
+      pyReply = { mode: "llm", ranking: [row(ok, 1, 80, null), row(broken, 2, null, "Không đọc được nội dung CV.")] };
+
+      const res = await post(user, { cvIds: [String(ok._id), String(broken._id)], jdText: JD });
+      assert.equal(res.status, 200, JSON.stringify(res));
+      assert.equal(pyCalls[0].files[0].text, "Backend: Python");
+      assert.equal(fetched[0].searchParams.get("public_id"), "prointerview/cv/cv_tot.pdf");
+      assert.ok(fetched[0].searchParams.get("signature"));
+      assert.equal(res.bestFit.ranking[0].error, null);
+      assert.match(res.bestFit.ranking[1].error, /Không tải được tệp CV gốc/);
+
+      const list = await fetch(`${http.baseUrl}/api/cvs`, { headers: { Authorization: `Bearer ${mintAccessToken(user._id)}` } }).then((r) => r.json());
+      assert.ok(list.cvs.every((c) => c.fileUrl.startsWith("https://api.cloudinary.com/v1_1/pi-test/raw/download?")));
+      const stored = await models.CVDocument.findById(ok._id).lean();
+      assert.equal(stored.fileUrl, `${base}cv_tot.pdf`, "DB giữ link gốc, không lưu link có hạn");
+    } finally {
+      globalThis.fetch = stubbed;
+      for (const k of ["CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET"]) {
+        if (saved[k] === undefined) delete process.env[k];
+        else process.env[k] = saved[k];
+      }
+    }
+  });
+
+  it("CV tải lên rồi sửa trên web: chấm bản đã sửa, không chấm tệp gốc", async () => {
+    const user = await candidate();
+    const [uploaded, edited] = await threeCvs(user);
+    await models.CVDocument.updateOne({ _id: uploaded._id }, {
+      $set: { content: { experiences: [{ position: "Backend", company: "Mới", bullets: ["Dựng Kafka"] }], skills: ["Kafka"] } },
+    });
+    const res = await post(user, { cvIds: [String(uploaded._id), String(edited._id)], jdText: JD });
+    assert.equal(res.status, 200);
+    assert.equal(pyCalls[0].files.length, 0);
+    assert.match(pyCalls[0].items[0].text, /Dựng Kafka/);
+    assert.equal(res.bestFit.ranking[0].source, "web");
   });
 
   it("JD lấy từ job đang mở", async () => {

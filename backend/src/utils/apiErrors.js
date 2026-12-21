@@ -67,3 +67,11 @@ export function httpError(status, message) {
   err.status = status;
   return err;
 }
+
+/**
+ * Lỗi ≥ 500 mà người dùng cần đọc được lý do (vd. "vui lòng thử lại"): production giữ nguyên chữ, còn `httpError`
+ * thì bị thay bằng câu chung. Chỉ truyền câu tiếng Việt viết sẵn, không truyền `err.message`.
+ */
+export function publicHttpError(status, message) {
+  return Object.assign(httpError(status, message), { error: message });
+}

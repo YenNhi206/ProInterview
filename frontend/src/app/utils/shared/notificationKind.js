@@ -1,4 +1,4 @@
-import { Banknote, Bell, BookOpen, Briefcase, Building2, CalendarDays, CalendarX2, CreditCard, EyeOff, MessageSquare, Presentation, Route, ShieldCheck, Sparkles, UserPlus } from "lucide-react";
+import { Banknote, Bell, BookOpen, ClipboardCheck, Flag, Briefcase, Building2, CalendarDays, CalendarX2, CreditCard, EyeOff, MessageSquare, Presentation, Route, ShieldCheck, Sparkles, UserPlus } from "lucide-react";
 
 /**
  * Icon, nhãn và tông màu cho một loại thông báo (`Notification.type` ở backend).
@@ -19,6 +19,8 @@ export function notificationKind(type = "") {
   if (type.startsWith("company")) return { icon: Building2, label: "Công ty", tone: "teal" };
   if (type === "rubric_rejected") return { icon: ShieldCheck, label: "Rubric", tone: "coral" };
   if (type.startsWith("rubric")) return { icon: ShieldCheck, label: "Rubric", tone: "green" };
+  if (type === "moderation_report") return { icon: Flag, label: "Báo cáo", tone: "coral" };
+  if (type.startsWith("moderation_")) return { icon: ClipboardCheck, label: "Chờ duyệt", tone: "violet" };
   if (type.startsWith("ai_improvement")) return { icon: Sparkles, label: "Cải tiến AI", tone: "amber" };
   if (type === "mentor_application_submitted") return { icon: UserPlus, label: "Duyệt mentor", tone: "violet" };
   if (type === "payout_requested") return { icon: Banknote, label: "Rút tiền", tone: "amber" };

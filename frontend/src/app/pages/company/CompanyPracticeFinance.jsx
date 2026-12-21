@@ -4,6 +4,7 @@ import { Banknote, Loader2, Save, Wallet } from "lucide-react";
 import { companyPracticeApi } from "../../api/companyPracticesApi.js";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
 import MoneyInput from "../../components/shared/MoneyInput.jsx";
+import { toastApiSuccess } from "../../utils/shared/apiToast.js";
 
 const card = "rounded-2xl border border-slate-800 bg-[#120c22]/60 p-5 backdrop-blur-xl";
 const inputCls = "w-full rounded-lg border border-slate-800 bg-[#120c22] px-3 py-2 text-sm text-white focus:border-violet-500 focus:outline-none";
@@ -15,7 +16,7 @@ export function CompanyPracticeFinance() {
   const [fin, setFin] = useState(null);
   const [account, setAccount] = useState({ bankName: "", accountNumber: "", accountName: "" });
   const [amount, setAmount] = useState("");
-  const [state, setState] = useState({ loading: true, busy: false, error: "", notice: "" });
+  const [state, setState] = useState({ loading: true, busy: false, error: "" });
 
   const apply = (finance) => { setFin(finance); setAccount(finance.payoutAccount); };
   useEffect(() => {
@@ -26,12 +27,13 @@ export function CompanyPracticeFinance() {
   }, []);
 
   async function run(fn, notice) {
-    setState((s) => ({ ...s, busy: true, error: "", notice: "" }));
+    setState((s) => ({ ...s, busy: true, error: "" }));
     const res = await fn();
     if (!res.success) return setState((s) => ({ ...s, busy: false, error: res.error }));
     const fresh = res.finance ? res : await companyPracticeApi.finance();
     if (fresh.success) apply(fresh.finance);
-    setState((s) => ({ ...s, busy: false, notice }));
+    setState((s) => ({ ...s, busy: false }));
+    if (notice) toastApiSuccess(notice);
     return true;
   }
 
@@ -46,7 +48,6 @@ export function CompanyPracticeFinance() {
         <p className="text-sm text-slate-400">Mỗi vòng có kết quả, công ty nhận toàn bộ tiền của vòng (nền tảng không thu phí gói luyện), chờ {fin.holdDays} ngày rồi vào số dư khả dụng.</p>
       </div>
       {state.error && <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200" role="alert">{state.error}</div>}
-      {state.notice && <div className="rounded-xl border border-[#93f72b]/40 bg-[#93f72b]/15 p-3 text-sm text-[#93f72b] [html[data-workspace-theme=light]_&]:!border-[#7fd925]/60 [html[data-workspace-theme=light]_&]:!bg-[#ecfccb] [html[data-workspace-theme=light]_&]:!text-[#365314]" role="status">{state.notice}</div>}
 
       <div className="grid gap-3 sm:grid-cols-4">
         {[["Khả dụng", b.availableBalance], ["Đang chờ 3 ngày", b.clearingBalance], ["Đang rút", b.pendingBalance], ["Tổng đã nhận", b.totalEarned]].map(([label, v]) => (

@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router";
 import { Clock, FileText, Presentation, ShoppingBag, X } from "lucide-react";
 import { candidatePracticeApi } from "../../api/companyPracticesApi.js";
 import { cvsApi } from "../../api/cvsApi.js";
 import { defaultCvId } from "../../utils/jobs/applications.js";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
+import { PRACTICE_STATUS, openPracticeForJob } from "../../utils/practice/practiceView.js";
 
 const PANEL = "rounded-3xl border border-white/10 bg-[#18113c]/80 p-5 backdrop-blur-xl sm:p-6";
 const PRIMARY_BTN =
@@ -53,8 +55,10 @@ function BuyPracticeDialog({ job, onClose }) {
     navigate(`/checkout?type=company_practice&practiceId=${encodeURIComponent(res.practice.id)}`);
   }
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="presentation" onClick={() => !sending && onClose()}>
+  // Portal ra body: khung "Luyện quy trình" có backdrop-blur nên `fixed` bên trong bị neo vào khung đó
+  // (hộp thoại kẹt trong khung, nửa dưới bị khối kế tiếp đè, không thấy nút mua). z trên thanh điều hướng.
+  return createPortal(
+    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 p-4" role="presentation" onClick={() => !sending && onClose()}>
       <form role="dialog" aria-modal="true" aria-labelledby="practice-buy-title" onClick={(e) => e.stopPropagation()} onSubmit={submit}
         className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-white/10 bg-[#18113c] p-5 shadow-2xl sm:p-6">
         <div className="mb-1 flex items-start justify-between gap-3">
@@ -111,7 +115,8 @@ function BuyPracticeDialog({ job, onClose }) {
           </button>
         </div>
       </form>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -121,8 +126,29 @@ function BuyPracticeDialog({ job, onClose }) {
  */
 export function JobPracticePanel({ job, audience, loginUrl }) {
   const [buying, setBuying] = useState(false);
+  // Gói đang chạy của ứng viên cho tin này: có thì không cho mua tiếp (backend cũng chặn 409, Q14),
+  // đưa thẳng tới gói thay vì để ứng viên điền form rồi mới báo lỗi.
+  const [mine, setMine] = useState({ loading: audience === "candidate", practice: null });
   const practice = job?.practice;
+  const jobId = job?.id;
+
+  useEffect(() => {
+    if (audience !== "candidate" || !jobId || !practice?.enabled) {
+      setMine({ loading: false, practice: null });
+      return undefined;
+    }
+    let active = true;
+    setMine({ loading: true, practice: null });
+    candidatePracticeApi.listMine().then((res) => {
+      if (!active) return;
+      // Không tải được danh sách thì vẫn cho bấm mua: backend kiểm lại và báo lỗi nếu trùng.
+      setMine({ loading: false, practice: res.success ? openPracticeForJob(res.practices, jobId) : null });
+    });
+    return () => { active = false; };
+  }, [audience, jobId, practice?.enabled]);
+
   if (!practice?.enabled) return null;
+  const owned = mine.practice;
   return (
     <section className={PANEL} aria-labelledby="job-practice-title">
       <h2 id="job-practice-title" className="mb-1 flex items-center gap-2 font-headline text-base font-black text-white">
@@ -147,9 +173,20 @@ export function JobPracticePanel({ job, audience, loginUrl }) {
         {audience === "guest" ? (
           <Link to={loginUrl} className={PRIMARY_BTN}>Đăng nhập để mua gói</Link>
         ) : audience === "candidate" ? (
-          <button type="button" onClick={() => setBuying(true)} className={PRIMARY_BTN}><ShoppingBag className="size-4" aria-hidden />Mua gói luyện</button>
+          owned ? (
+            <Link to={`/company-practices/${encodeURIComponent(owned.id)}`} className={PRIMARY_BTN}>
+              <Presentation className="size-4" aria-hidden />{owned.status === "pending_payment" ? "Thanh toán gói của tôi" : "Xem gói của tôi"}
+            </Link>
+          ) : (
+            <button type="button" onClick={() => setBuying(true)} disabled={mine.loading} className={PRIMARY_BTN}><ShoppingBag className="size-4" aria-hidden />Mua gói luyện</button>
+          )
         ) : null}
       </div>
+      {audience === "candidate" && owned ? (
+        <p className="mt-3 text-xs text-slate-300" role="status">
+          Bạn đang có gói luyện cho tin này ({PRACTICE_STATUS[owned.status] ?? owned.status}). Mỗi tin chỉ mua được một gói tại một thời điểm; gói xong hoặc đã huỷ thì mua lại được.
+        </p>
+      ) : null}
       {audience === "candidate" && <Link to="/company-practices" className="mt-3 inline-block text-xs font-bold text-violet-300 hover:text-white">Gói luyện của tôi</Link>}
       {buying ? <BuyPracticeDialog job={job} onClose={() => setBuying(false)} /> : null}
     </section>

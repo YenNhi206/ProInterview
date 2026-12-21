@@ -1,12 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { Copy, ExternalLink, FileText, PencilLine, Loader2, RefreshCw, Star, Trash2, Upload } from "lucide-react";
+import { ChevronUp, Copy, Download, ExternalLink, FileText, PencilLine, Loader2, Plus, RefreshCw, Star, Trash2, Upload } from "lucide-react";
 import { cvsApi } from "../../api/cvsApi.js";
 import { tryApi } from "../../utils/shared/apiToast.js";
-import { CV_ACCEPT_ATTR, cvFileError, defaultCvTitle, formatFileSize, sortCvs } from "../../utils/cv/cvVault.js";
+import { CV_ACCEPT_ATTR, cvFileError, defaultCvTitle, findDuplicateCv, formatFileSize, sortCvs } from "../../utils/cv/cvVault.js";
+import { isContentEmpty, pdfFileName } from "../../utils/cv/cvEditor.js";
+import { saveBlob } from "../../utils/shared/saveBlob.js";
 import "../../../styles/mentorship-requests.css";
 import "../../../styles/cv-vault.css";
 import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
+import { CvHubTabs } from "../../components/cv/CvHubTabs.jsx";
+import { CUSTOMER_SHELL_GUTTER, CUSTOMER_SHELL_MAX } from "../../components/layout/customerShellLayout";
+import {
+  CUSTOMER_PAGE_TITLE_CLASS,
+  CUSTOMER_PAGE_TITLE_BASE,
+  CUSTOMER_PAGE_TITLE_ACCENT,
+} from "../../components/layout/CustomerPageHeader.jsx";
 
 const date = (value) => (value ? new Date(value).toLocaleDateString("vi-VN") : "");
 
@@ -20,6 +29,10 @@ export function CvVault() {
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState("");
   const [reload, setReload] = useState(0);
+  // Khung tải lên mở sẵn khi kho chưa đủ 2 CV (so sánh CV cần ít nhất 2); người dùng bấm thì theo lựa chọn của họ.
+  const [uploadOpen, setUploadOpen] = useState(null);
+  const showUpload = uploadOpen ?? (!loading && cvs.length < 2);
+  const canCompare = cvs.length >= 2;
 
   useEffect(() => {
     let active = true;
@@ -42,11 +55,19 @@ export function CvVault() {
     return res;
   };
 
+  /** PDF xuất từ nội dung đã sửa trên web; tệp gốc lúc tải lên không đổi. */
+  const downloadEdited = async (cv) => {
+    setBusyId(cv.id);
+    const res = await tryApi(() => cvsApi.downloadPdf(cv.id), { fallback: "Không tải được PDF." });
+    setBusyId("");
+    if (res.success) saveBlob(res.blob, pdfFileName(cv.title));
+  };
+
   const remove = async (cv) => {
     const extra = cv.isDefault && cvs.length > 1 ? " CV mới cập nhật gần nhất sẽ thành CV mặc định." : "";
     if (!(await confirmDialog({
       title: "Xóa CV?",
-      message: `"${cv.title}" sẽ bị xóa khỏi kho CV, không khôi phục được.${extra}`,
+      message: `"${cv.title}" sẽ bị xóa khỏi kho CV, không khôi phục được.${extra} Doanh nghiệp bạn đã nộp đơn hoặc mua gói luyện vẫn xem được CV này.`,
       confirmLabel: "Xóa CV",
       tone: "danger",
     }))) return;
@@ -54,18 +75,34 @@ export function CvVault() {
   };
 
   return (
-    <div className="mr-page cv-vault">
-      <header className="mr-heading">
+    <div className={`${CUSTOMER_SHELL_GUTTER} pb-24 pt-8 sm:pt-12`}>
+    <div className={`${CUSTOMER_SHELL_MAX} mr-page cv-vault cv-vault-shell`}>
+      <CvHubTabs active="vault" className="mb-5" />
+      <header className="cv-vault-header mb-6">
         <div>
-          <h1>Kho CV của tôi</h1>
-          <p>Lưu nhiều phiên bản CV cho từng vị trí. CV mặc định được dùng khi ứng tuyển và hiển thị trên hồ sơ.</p>
+          <h1 className={`font-headline ${CUSTOMER_PAGE_TITLE_CLASS} tracking-tight`}>
+            <span className={CUSTOMER_PAGE_TITLE_BASE}>Kho</span>{" "}
+            <span className={CUSTOMER_PAGE_TITLE_ACCENT}>CV của tôi</span>
+          </h1>
+          <p className="mt-2 text-sm sm:text-base font-medium text-slate-300 [html[data-workspace-theme=light]_&]:text-[#5b5772]">
+            Lưu nhiều bản CV cho từng vị trí. CV mặc định được dùng khi ứng tuyển.
+          </p>
         </div>
-        <button type="button" data-button-surface="none" className="pi-refresh-icon-btn group" disabled={loading} onClick={() => setReload((v) => v + 1)} aria-label="Làm mới kho CV" title="Làm mới">
-          <RefreshCw size={17} strokeWidth={1.85} className={`transition-transform duration-500 ${loading ? "animate-spin" : "group-hover:rotate-180"}`} aria-hidden="true" />
-        </button>
+        <div className="cv-vault-actions">
+          <button type="button" data-button-surface="none" className="mr-secondary" onClick={() => setUploadOpen(!showUpload)} aria-expanded={showUpload}>
+            {showUpload ? <ChevronUp size={15} aria-hidden /> : <Plus size={15} aria-hidden />}
+            {showUpload ? "Thu gọn" : "Tải CV mới"}
+          </button>
+          <button type="button" data-button-surface="none" className="pi-refresh-icon-btn group" disabled={loading} onClick={() => setReload((v) => v + 1)} aria-label="Làm mới kho CV" title="Làm mới">
+            <RefreshCw size={17} strokeWidth={1.85} className={`transition-transform duration-500 ${loading ? "animate-spin" : "group-hover:rotate-180"}`} aria-hidden="true" />
+          </button>
+        </div>
       </header>
+      {!loading && !canCompare && (
+        <p className="cv-vault-hint">Thêm ít nhất 2 CV để dùng tab <strong>So sánh CV</strong>: hệ thống chọn ra CV hợp với tin tuyển dụng nhất.</p>
+      )}
 
-      <UploadPanel onUploaded={() => setReload((v) => v + 1)} />
+      {showUpload && <UploadPanel cvs={cvs} onUploaded={() => setReload((v) => v + 1)} />}
 
       {error && (
         <div className="mr-error" role="alert">
@@ -97,9 +134,14 @@ export function CvVault() {
                   <Link className="mr-secondary" to={`/cvs/${cv.id}/edit`}>
                     <PencilLine size={14} /> Sửa nội dung
                   </Link>
+                  {!isContentEmpty(cv.content) && (
+                    <button type="button" data-button-surface="none" className="mr-secondary" disabled={busy} onClick={() => downloadEdited(cv)}>
+                      <Download size={14} /> {cv.fileUrl ? "Tải PDF bản đã sửa" : "Tải PDF"}
+                    </button>
+                  )}
                   {cv.fileUrl && (
-                    <a className="mr-secondary" href={cv.fileUrl} target="_blank" rel="noreferrer">
-                      <ExternalLink size={14} /> Xem tệp
+                    <a className="mr-secondary" href={cv.fileUrl} target="_blank" rel="noreferrer" title="Tệp lúc tải lên, không gồm phần bạn sửa trên web">
+                      <ExternalLink size={14} /> Xem tệp gốc
                     </a>
                   )}
                   {!cv.isDefault && (
@@ -130,10 +172,11 @@ export function CvVault() {
         )
       )}
     </div>
+    </div>
   );
 }
 
-function UploadPanel({ onUploaded }) {
+function UploadPanel({ cvs, onUploaded }) {
   const inputRef = useRef(null);
   const [file, setFile] = useState(null);
   const [title, setTitle] = useState("");
@@ -143,6 +186,7 @@ function UploadPanel({ onUploaded }) {
   const [fileError, setFileError] = useState("");
   const [uploading, setUploading] = useState(false);
 
+  const [dragging, setDragging] = useState(false);
   const pick = (f) => {
     setFile(f || null);
     setFileError(f ? cvFileError(f) || "" : "");
@@ -157,6 +201,14 @@ function UploadPanel({ onUploaded }) {
     e.preventDefault();
     const err = cvFileError(file);
     if (err) { setFileError(err); return; }
+    const duplicate = findDuplicateCv(file, cvs);
+    if (duplicate && !(await confirmDialog({
+      title: "Tệp này đã có trong kho CV",
+      message: `"${file.name}" trùng với CV "${duplicate.title}" bạn đã tải lên. Tải lên nữa thì kho sẽ có hai CV từ cùng một tệp.`,
+      confirmLabel: "Vẫn tải lên",
+      cancelLabel: "Không tải",
+      tone: "primary",
+    }))) return;
     setUploading(true);
     const res = await tryApi(() => cvsApi.upload({ file, title, targetRole }), {
       fallback: "Không tải lên được CV.",
@@ -173,11 +225,23 @@ function UploadPanel({ onUploaded }) {
   return (
     <form className="mr-panel cv-upload" onSubmit={submit}>
       <div className="mr-form-grid">
-        <label>
-          Tệp CV (PDF, DOCX, DOC, TXT · tối đa 5 MB)
-          <input ref={inputRef} type="file" accept={CV_ACCEPT_ATTR} onChange={(e) => pick(e.target.files?.[0])} aria-invalid={Boolean(fileError)} />
+        <div className="cv-drop-wrap">
+          <span className="cv-drop-label">Tệp CV</span>
+          <label
+            className={`cv-drop${dragging ? " is-drag" : ""}${file ? " has-file" : ""}${fileError ? " has-error" : ""}`}
+            onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(e) => { e.preventDefault(); setDragging(false); pick(e.dataTransfer.files?.[0]); }}
+          >
+            <input ref={inputRef} type="file" className="sr-only" accept={CV_ACCEPT_ATTR} onChange={(e) => pick(e.target.files?.[0])} aria-invalid={Boolean(fileError)} />
+            {file ? <FileText size={20} aria-hidden /> : <Upload size={20} aria-hidden />}
+            <span>
+              <strong>{file ? file.name : "Chọn tệp hoặc kéo thả vào đây"}</strong>
+              <small>{file ? `${formatFileSize(file.size)} · bấm để chọn tệp khác` : "PDF, DOCX, DOC, TXT · tối đa 5 MB"}</small>
+            </span>
+          </label>
           {fileError && <span className="cv-field-error" role="alert">{fileError}</span>}
-        </label>
+        </div>
         <label>
           Tên CV
           <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="Ví dụ: CV Frontend – bản tiếng Anh" />

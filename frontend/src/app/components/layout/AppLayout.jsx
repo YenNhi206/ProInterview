@@ -64,7 +64,7 @@ export function AppLayout() {
 
   const shellClass =
     `pi-typography-shell app-user-shell relative min-h-svh w-full max-w-full min-w-0 antialiased selection:bg-violet-100 selection:text-violet-900 ${
-      isHome ? "overflow-x-clip" : "overflow-x-hidden"
+      "overflow-x-clip"
     } ${shellThemeClass}`;
 
   const shellStyle = {
@@ -108,7 +108,7 @@ export function AppLayout() {
             <main
               className={`relative z-[1] min-h-0 flex-1 ${hideNavbar
                 ? "flex min-h-svh flex-col pt-0"
-                : `pt-[3.75rem] sm:pt-[4.25rem] md:pt-[4.75rem] ${isHome ? "overflow-x-clip" : "overflow-x-hidden"}`
+                : `pt-[3.75rem] sm:pt-[4.25rem] md:pt-[4.75rem] overflow-x-clip`
                 }`}
             >
               <Outlet />

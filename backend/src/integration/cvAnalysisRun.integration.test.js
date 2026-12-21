@@ -226,21 +226,42 @@ describe("Một lần phân tích = một bản ghi (N-11)", () => {
     assert.equal(doc.field, "Marketing");
   });
 
-  it("theo ngành: Python lỗi, FE rơi về dữ liệu mẫu và lưu đè vào bản ghi failed → completed, trừ 1 lượt", async () => {
-    pythonResponses["/analyze/field"] = { status: 500, body: { detail: "boom" } };
-    const user = await newUser();
-    const res = await analyze(user, "/analyze/field", { withJd: false, field: "IT / Công nghệ" });
-    assert.equal(res.status, 500);
-    assert.equal(await used(user), 0);
+  it("theo ngành: dịch vụ lỗi hoặc AI lỗi (fallback) → báo lỗi, không trừ lượt, không lưu được dữ liệu mẫu", async () => {
+    for (const [reply, status] of [
+      [{ status: 500, body: { detail: "boom" } }, 500],
+      [{ status: 200, body: { ...PYTHON_OK, fallback: true } }, 503],
+    ]) {
+      pythonResponses["/analyze/field"] = reply;
+      const user = await newUser();
+      const res = await analyze(user, "/analyze/field", { withJd: false, field: "IT / Công nghệ" });
+      assert.equal(res.status, status);
+      assert.equal(res.body.match, undefined);
 
-    const saved = await save(user, { ...FIELD_SAVE_BODY, analysisId: res.body.analysisId });
-    assert.equal(saved.status, 200, JSON.stringify(saved.body));
-    const docs = await runs(user);
-    assert.equal(docs.length, 1);
-    assert.equal(docs[0].status, "completed");
-    assert.equal(docs[0].meta.fallbackTriggered, true);
-    assert.equal(docs[0].error, undefined);
-    assert.equal(await used(user), 1);
+      const saved = await save(user, { ...FIELD_SAVE_BODY, analysisId: res.body.analysisId });
+      assert.equal(saved.status, 409, JSON.stringify(saved.body));
+      assert.equal((await runs(user))[0].status, "failed");
+      assert.equal(await used(user), 0);
+      assert.equal((await list(user)).length, 0);
+    }
+  });
+
+  it("tệp quá 10MB hoặc sai định dạng: 400, không gọi Python, không mở bản ghi", async () => {
+    const user = await newUser();
+    const send = async (blob, name) => {
+      const form = new FormData();
+      form.append("resume", blob, name);
+      const res = await fetch(`${http.baseUrl}/api/cv/analyze/field`, {
+        method: "POST", headers: { Authorization: `Bearer ${mintAccessToken(user._id)}` }, body: form,
+      });
+      return { status: res.status, body: await res.json() };
+    };
+    const big = await send(new Blob([Buffer.alloc(10 * 1024 * 1024 + 1)]), "cv.pdf");
+    assert.equal(big.status, 400);
+    assert.match(big.body.error, /tối đa 10MB/);
+    const exe = await send(new Blob(["x"]), "cv.exe");
+    assert.equal(exe.status, 400);
+    assert.match(exe.body.error, /PDF, DOCX hoặc TXT/);
+    assert.equal((await runs(user)).length, 0);
   });
 
   it("hết lượt giữa chừng (đa tab): Python xong nhưng không trừ được lượt → 403 và bản ghi failed", async () => {

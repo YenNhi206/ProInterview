@@ -125,7 +125,7 @@ describe("1. Học viên báo mentor vắng mặt", () => {
   it("đang tranh chấp thì mentor không chốt hoàn thành được, buổi cũng không tự hoàn thành", async () => {
     const user = await makeUser();
     const mentor = await freshMentor();
-    const b = await paidBooking(user, mentor, slotAt(-150 * MIN), { mentorCheckInAt: new Date(Date.now() - 150 * MIN) });
+    const b = await paidBooking(user, mentor, slotAt(-26 * 60 * MIN), { mentorCheckInAt: new Date(Date.now() - 26 * 60 * MIN) });
     await bookings.processBookingNoShow(String(b._id), {}, { markedBy: "user", actorUserId: String(user._id) });
     const done = await bookings.completeMentorBooking(String(mentor.user._id), String(b._id));
     assert.equal(done.ok, false);
@@ -146,9 +146,16 @@ describe("5. Tự hoàn thành buổi và check-in", () => {
     assert.equal(fresh.mentorEarningsCreditedAt ?? null, null);
   });
 
-  it("quá giờ kết thúc và mentor đã check-in: tự hoàn thành, ghi tiền như cũ", async () => {
+  it("quá giờ kết thúc dưới 24 giờ dù mentor đã check-in: chưa tự hoàn thành (học viên còn thời gian báo vắng)", async () => {
     const user = await makeUser();
     const b = await paidBooking(user, await freshMentor(), slotAt(-150 * MIN), { mentorCheckInAt: new Date(Date.now() - 150 * MIN) });
+    await bookings.getMyBooking(String(user._id), String(b._id));
+    assert.equal((await models.Booking.findById(b._id).lean()).status, "confirmed");
+  });
+
+  it("quá giờ kết thúc 24 giờ và mentor đã check-in: tự hoàn thành, ghi tiền như cũ", async () => {
+    const user = await makeUser();
+    const b = await paidBooking(user, await freshMentor(), slotAt(-26 * 60 * MIN), { mentorCheckInAt: new Date(Date.now() - 26 * 60 * MIN) });
     await bookings.getMyBooking(String(user._id), String(b._id));
     const fresh = await models.Booking.findById(b._id).lean();
     assert.equal(fresh.status, "completed");
@@ -325,5 +332,38 @@ describe("7. Mentor hủy ≥ 24h: phương án và credit không dùng hai lầ
     await models.Booking.updateOne({ _id: b._id }, { $set: { mentorCancelResolution: "change_mentor", rebookCreditStatus: "available", rebookCreditVnd: 200000, paymentStatus: "refund_pending" } });
     const res = await book(user, mentorB, futureSlot("15:00"), { applyRebookCreditFromBookingId: String(b._id) });
     assert.equal(res.ok, false);
+  });
+});
+
+describe("8. Job quét tự chốt buổi quá giờ 24 giờ (A-03)", () => {
+  it("chỉ tự chốt buổi đã trả, cố vấn đã check-in, không tranh chấp, quá 24 giờ, không phải lộ trình", async () => {
+    const { runStaleSweep } = await import("../jobs/bookingStaleSweepJob.js");
+    const user = await makeUser();
+    const ago = (h) => ({ mentorCheckInAt: new Date(Date.now() - h * 60 * MIN) });
+    const ok = await paidBooking(user, await freshMentor(), slotAt(-26 * 60 * MIN), ago(26));
+    const inProgress = await paidBooking(user, await freshMentor(), slotAt(-30 * 60 * MIN), { ...ago(30), status: "in_progress" });
+    const noCheckIn = await paidBooking(user, await freshMentor(), slotAt(-26 * 60 * MIN));
+    const early = await paidBooking(user, await freshMentor(), slotAt(-20 * 60 * MIN), ago(20));
+    const disputed = await paidBooking(user, await freshMentor(), slotAt(-26 * 60 * MIN), ago(26));
+    await bookings.processBookingNoShow(String(disputed._id), {}, { markedBy: "user", actorUserId: String(user._id) });
+    const lp = await paidBooking(user, await freshMentor(), slotAt(-26 * 60 * MIN), { ...ago(26), sessionType: "assessment", paymentMethod: "learning_path", totalAmount: 0, price: 0, platformFee: 0 });
+
+    const res = await runStaleSweep(new Date());
+    assert.ok(res.completed >= 2);
+    const status = async (b) => (await models.Booking.findById(b._id).lean());
+    for (const b of [ok, inProgress]) {
+      const fresh = await status(b);
+      assert.equal(fresh.status, "completed");
+      assert.ok(fresh.mentorEarningsCreditedAt);
+    }
+    for (const b of [noCheckIn, early, disputed, lp]) {
+      const fresh = await status(b);
+      assert.notEqual(fresh.status, "completed", String(b._id));
+      assert.equal(fresh.mentorEarningsCreditedAt ?? null, null);
+    }
+    // Buổi không check-in vẫn được gắn cờ quá giờ cho admin như cũ.
+    assert.ok((await status(noCheckIn)).staleFlaggedAt);
+    const notes = await models.Notification.find({ "metadata.bookingId": ok._id, title: /hoàn thành/ }).lean();
+    assert.equal(notes.length, 2);
   });
 });

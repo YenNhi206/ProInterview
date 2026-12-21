@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import {
-  AlertTriangle, CalendarClock, CheckCircle2, ClipboardCheck, Copy, FileText, Link2, Loader2, Presentation, RefreshCw, Send, UserX, Video,
+  AlertTriangle, CalendarClock, CheckCircle2, ClipboardCheck, Copy, Link2, Loader2, Presentation, RefreshCw, Send, UserX, Video,
 } from "lucide-react";
 import { companyPracticeApi } from "../../api/companyPracticesApi.js";
+import { toastApiSuccess } from "../../utils/shared/apiToast.js";
 import { PRACTICE_STATUS, ROUND_OUTCOME, ROUND_STATUS, candidateNoShowAllowed, canJoinRound, formatPracticeDay, roundStarted } from "../../utils/practice/practiceView.js";
+import { CvSection } from "../../components/company/CvSection.jsx";
 import { PageBreadcrumb } from "../../components/shared/PageBreadcrumb.jsx";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
 import { confirmDialog } from "../../components/shared/ConfirmDialog.jsx";
@@ -209,7 +211,7 @@ export function CompanyPracticeDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [practice, setPractice] = useState(null);
-  const [state, setState] = useState({ loading: true, error: "", notice: "" });
+  const [state, setState] = useState({ loading: true, error: "" });
   const [grading, setGrading] = useState(null);
   const [scheduling, setScheduling] = useState(null);
   const [links, setLinks] = useState({});
@@ -222,8 +224,8 @@ export function CompanyPracticeDetail() {
   }, [id]);
   useEffect(() => { load(); }, [load]);
 
-  const done = (next, notice) => { setPractice(next); setGrading(null); setState((s) => ({ ...s, notice, error: "" })); };
-  const afterSchedule = (notice) => { setScheduling(null); setState((s) => ({ ...s, notice, error: "" })); load(); };
+  const done = (next, notice) => { setPractice(next); setGrading(null); setState((s) => ({ ...s, error: "" })); if (notice) toastApiSuccess(notice); };
+  const afterSchedule = (notice) => { setScheduling(null); setState((s) => ({ ...s, error: "" })); if (notice) toastApiSuccess(notice); load(); };
 
   const [copied, setCopied] = useState(null);
   async function copyLink(roundId, url) {
@@ -268,19 +270,14 @@ export function CompanyPracticeDetail() {
         <p className="text-sm text-slate-400">{PRACTICE_STATUS[practice.status]} · {formatVnd(practice.totalAmount)} trọn gói · Công ty nhận {formatVnd(practice.companyNetTotal)}</p>
       </div>
       {state.error && <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200" role="alert">{state.error}</div>}
-      {state.notice && <div className="rounded-xl border border-[#93f72b]/40 bg-[#93f72b]/15 p-3 text-sm text-[#93f72b] [html[data-workspace-theme=light]_&]:!border-[#7fd925]/60 [html[data-workspace-theme=light]_&]:!bg-[#ecfccb] [html[data-workspace-theme=light]_&]:!text-[#365314]" role="status"><CheckCircle2 className="mr-1 inline size-4" />{state.notice}</div>}
 
       <section className={card}>
         <h2 className="mb-2 font-bold text-white">Ứng viên đã đồng ý chia sẻ</h2>
         <p className="text-sm">{practice.candidate?.name} · {practice.candidate?.email}</p>
-        {practice.cv && (
-          <p className="mt-1 flex items-center gap-1.5 text-sm"><FileText className="size-4 text-violet-300" />
-            {practice.cv.fileUrl ? <a href={practice.cv.fileUrl} target="_blank" rel="noopener noreferrer" className="text-violet-300 underline">{practice.cv.title || "CV"}</a> : (practice.cv.title || "CV")}
-            {practice.cv.targetRole ? <span className="text-slate-400"> · {practice.cv.targetRole}</span> : null}
-          </p>
-        )}
         <p className="mt-2 text-xs text-slate-500">Đây là buổi luyện tập, không phải đơn ứng tuyển. Kết quả chỉ hiện trong đơn khi ứng viên ứng tuyển và đồng ý.</p>
       </section>
+
+      <CvSection cv={practice.cv} emptyText="Ứng viên đã xóa CV này khỏi kho, không xem lại được." />
 
       <section className={card}>
         <div className="mb-3 flex items-center justify-between"><h2 className="font-bold text-white">Các vòng</h2><button type="button" className={btn} onClick={load}><RefreshCw className="size-3" />Làm mới</button></div>

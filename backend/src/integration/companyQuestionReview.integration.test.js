@@ -88,7 +88,7 @@ async function call(user, method, path, body) {
 
 const mod = (method, path, body) => call(platformMod, method, `/moderator${path}`, body);
 
-function seedQuestion(text, { orgId = companyA._id, status = "pending_platform_review", jobPostId = null } = {}) {
+function seedQuestion(text, { orgId = companyA._id, status = "pending_platform_review", jobPostId = null, competencyId = "teamwork" } = {}) {
   return QuestionBank.create({
     text,
     originalText: text,
@@ -97,7 +97,7 @@ function seedQuestion(text, { orgId = companyA._id, status = "pending_platform_r
     jobPostId,
     source: orgId ? "org_template" : "moderator",
     roleCategory: "frontend",
-    competencyId: "teamwork",
+    competencyId,
     status,
   });
 }
@@ -142,6 +142,18 @@ describe("CO-16 — danh sách câu doanh nghiệp chờ Platform Mod", () => {
 
     assert.equal((await mod("GET", "/company-questions?status=draft")).status, 400);
     assert.equal((await mod("GET", "/company-questions?companyId=abc")).status, 400);
+  });
+
+  it("lọc theo năng lực; trả danh sách công ty có câu doanh nghiệp cho ô lọc", async () => {
+    await seedQuestion("Câu A teamwork?");
+    await seedQuestion("Câu B giao tiếp?", { orgId: companyB._id, competencyId: "communication" });
+    await seedQuestion("Câu pool chung?", { orgId: null, status: "pending_review" });
+
+    const byCompetency = await mod("GET", "/company-questions?competencyId=communication");
+    assert.deepEqual(byCompetency.body.questions.map((q) => q.text), ["Câu B giao tiếp?"]);
+    assert.equal(byCompetency.body.counts.pending_platform_review, 1);
+    // Danh sách công ty không phụ thuộc bộ lọc đang chọn.
+    assert.deepEqual(byCompetency.body.companies.map((c) => c.name).sort(), ["Công ty A", "Công ty B"]);
   });
 
   it("tab Bị từ chối chỉ có câu Platform Mod từ chối, không lẫn câu công ty tự ngừng dùng", async () => {

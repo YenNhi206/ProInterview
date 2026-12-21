@@ -7,6 +7,8 @@ import { programFormError } from "../../utils/practice/practiceView.js";
 import { PageBreadcrumb } from "../../components/shared/PageBreadcrumb.jsx";
 import { formatVnd } from "../../utils/shared/formatVnd.js";
 import MoneyInput from "../../components/shared/MoneyInput.jsx";
+import { FormSelect } from "../../components/ui/FormSelect.jsx";
+import { toastApiSuccess } from "../../utils/shared/apiToast.js";
 
 const card = "rounded-2xl border border-slate-800 bg-[#120c22]/60 p-5 backdrop-blur-xl";
 const inputCls = "w-full rounded-lg border border-slate-800 bg-[#120c22] px-3 py-2 text-sm text-white focus:border-violet-500 focus:outline-none";
@@ -28,7 +30,7 @@ export function CompanyPracticeProgram() {
   const [rubrics, setRubrics] = useState([]);
   const [otherJobs, setOtherJobs] = useState([]);
   const [copyFrom, setCopyFrom] = useState("");
-  const [state, setState] = useState({ loading: true, saving: false, error: "", notice: "" });
+  const [state, setState] = useState({ loading: true, saving: false, error: "" });
 
   const fromProgram = (p) => ({
     enabled: p.enabled,
@@ -84,21 +86,23 @@ export function CompanyPracticeProgram() {
       blockedDates: form.blockedDates,
     };
     const err = programFormError(payload);
-    if (err) return setState((s) => ({ ...s, error: err, notice: "" }));
-    setState((s) => ({ ...s, saving: true, error: "", notice: "" }));
+    if (err) return setState((s) => ({ ...s, error: err }));
+    setState((s) => ({ ...s, saving: true, error: "" }));
     const res = await companyPracticeApi.saveProgram(id, payload);
     if (!res.success) return setState((s) => ({ ...s, saving: false, error: res.error }));
     setForm(fromProgram(res.program));
-    setState((s) => ({ ...s, saving: false, notice: res.program.enabled ? "Đã lưu và đang mở bán gói luyện." : "Đã lưu (chưa mở bán)." }));
+    setState((s) => ({ ...s, saving: false }));
+    toastApiSuccess(res.program.enabled ? "Đã lưu và đang mở bán gói luyện." : "Đã lưu (chưa mở bán).");
   }
 
   async function copy() {
     if (!copyFrom) return;
-    setState((s) => ({ ...s, saving: true, error: "", notice: "" }));
+    setState((s) => ({ ...s, saving: true, error: "" }));
     const res = await companyPracticeApi.copyProgram(id, copyFrom);
     if (!res.success) return setState((s) => ({ ...s, saving: false, error: res.error }));
     setForm(fromProgram(res.program));
-    setState((s) => ({ ...s, saving: false, notice: "Đã chép quy trình. Bản chép đang tắt bán, xem lại rồi bật." }));
+    setState((s) => ({ ...s, saving: false }));
+    toastApiSuccess("Đã chép quy trình. Bản chép đang tắt bán, xem lại rồi bật.");
   }
 
   return (
@@ -110,7 +114,6 @@ export function CompanyPracticeProgram() {
       </div>
 
       {state.error && <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200" role="alert">{state.error}</div>}
-      {state.notice && <div className="rounded-xl border border-[#93f72b]/40 bg-[#93f72b]/15 p-3 text-sm text-[#93f72b] [html[data-workspace-theme=light]_&]:!border-[#7fd925]/60 [html[data-workspace-theme=light]_&]:!bg-[#ecfccb] [html[data-workspace-theme=light]_&]:!text-[#365314]" role="status">{state.notice}</div>}
 
       <section className={card}>
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -121,10 +124,10 @@ export function CompanyPracticeProgram() {
           <div className="flex flex-wrap gap-2">
             {otherJobs.length > 0 && (
               <div className="flex items-center gap-2">
-                <select value={copyFrom} onChange={(e) => setCopyFrom(e.target.value)} className={`${inputCls} w-56 py-1.5 text-xs`} aria-label="Chép quy trình từ tin khác">
+                <FormSelect value={copyFrom} onChange={(e) => setCopyFrom(e.target.value)} className={`${inputCls} w-56 py-1.5 text-xs`} aria-label="Chép quy trình từ tin khác">
                   <option value="">Chép quy trình từ tin khác…</option>
                   {otherJobs.map((j) => <option key={j.id} value={j.id}>{j.title}</option>)}
-                </select>
+                </FormSelect>
                 <button type="button" className={btn} disabled={!copyFrom || state.saving} onClick={copy}><Copy className="size-3" />Chép</button>
               </div>
             )}
@@ -133,7 +136,7 @@ export function CompanyPracticeProgram() {
         <label className={`${labelCls} mt-4`}>Giá trọn gói
           <MoneyInput min={0} value={String(form.price ?? "")} onValueChange={(digits) => set({ price: digits })} className="mt-1.5 max-w-xs" inputClassName={inputCls} />
         </label>
-        <p className="mt-1 text-xs text-slate-500">Hiện cho ứng viên: {formatVnd(Number(form.price) || 0)}. Nền tảng giữ phí theo từng vòng; phần còn lại vào số dư công ty sau khi vòng có kết quả.</p>
+        <p className="mt-1 text-xs text-slate-500">Hiện cho ứng viên: {formatVnd(Number(form.price) || 0)}. Nền tảng không thu phí: công ty nhận đủ giá gói, chia theo từng vòng. Tiền của mỗi vòng vào số dư công ty sau khi vòng có kết quả và rút được sau 3 ngày.</p>
       </section>
 
       <section className={card}>
@@ -158,10 +161,10 @@ export function CompanyPracticeProgram() {
                 <input type="number" min={15} max={240} step={5} value={r.durationMinutes} onChange={(e) => setRound(i, { durationMinutes: e.target.value })} className={inputCls} aria-label="Thời lượng (phút)" />
               </div>
               <textarea rows={2} maxLength={2000} value={r.description} onChange={(e) => setRound(i, { description: e.target.value })} placeholder="Nội dung vòng, ứng viên cần chuẩn bị gì" className={`${inputCls} mt-2`} />
-              <select value={r.rubricId} onChange={(e) => setRound(i, { rubricId: e.target.value })} className={`${inputCls} mt-2`} aria-label="Rubric chấm vòng">
+              <FormSelect value={r.rubricId} onChange={(e) => setRound(i, { rubricId: e.target.value })} className={`${inputCls} mt-2`} aria-label="Rubric chấm vòng">
                 <option value="">Không chấm theo rubric</option>
                 {rubrics.map((x) => <option key={String(x._id)} value={String(x._id)}>{x.title} (v{x.version})</option>)}
-              </select>
+              </FormSelect>
             </li>
           ))}
         </ol>

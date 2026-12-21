@@ -456,6 +456,7 @@ erDiagram
         ObjectId companyId FK "→ COMPANY"
         ObjectId jobPostId FK "→ JOB_POST"
         ObjectId cvId FK "→ CV_DOCUMENT, bắt buộc"
+        object cvSnapshot "chỉ có khi CV đã bị xóa khỏi kho"
         object consent "given, at, scope, version"
         string jobTitle
         array roundsSnapshot "{order, name, durationMinutes, description, rubricId}, ≥ 1 vòng"

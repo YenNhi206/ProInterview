@@ -1,42 +1,73 @@
 import { Router } from "express";
+import path from "node:path";
 import multer from "multer";
+import { UPLOAD_MULTER_CHARSET } from "../utils/uploadFileName.js";
 import { authJwt } from "../middleware/authJwt.js";
+import { httpError } from "../utils/apiErrors.js";
 import { asyncHandler } from "../middleware/asyncHandler.js";
 import { cvAnalyzeLimiter } from "../middleware/rateLimiters.js";
 import { requireCvAnalysisQuota } from "../utils/planGuard.js";
 import { createStepTimer } from "../utils/stepTimer.js";
 import { startAnalysisRun, finishAnalysisRun, logAnalysisTiming } from "../services/cvAnalysisRunService.js";
 import { bestFitCvs } from "../services/cvBestFitService.js";
+import { logger } from "../config/logger.js";
+import { analyzerFetch, ensureAnalyzerAwake, markAnalyzerDown, ANALYZER_WAKING_MESSAGE } from "../services/cvAnalyzerWake.js";
 
 export const cvMatchRouter = Router();
 
-const upload = multer({ storage: multer.memoryStorage() });
+/** Khớp chữ "tối đa 10MB" ở trang phân tích. Tệp nằm trong RAM nên phải chặn, nếu không một tệp lớn làm sập server. */
+const MAX_FILE_MB = 10;
+const FILE_EXTS = new Set([".pdf", ".docx", ".txt"]);
 
-const CV_ANALYZER_URL = process.env.CV_ANALYZER_URL || "http://localhost:8000";
+const upload = multer({
+  storage: multer.memoryStorage(),
+  ...UPLOAD_MULTER_CHARSET,
+  limits: { fileSize: MAX_FILE_MB * 1024 * 1024, files: 2 },
+  fileFilter: (_req, file, cb) =>
+    FILE_EXTS.has(path.extname(file.originalname || "").toLowerCase())
+      ? cb(null, true)
+      : cb(httpError(400, "Chỉ nhận tệp PDF, DOCX hoặc TXT.")),
+});
+
+/** Nhận tệp cho các route phân tích; lỗi tệp trả 400 tiếng Việt. */
+const uploadFiles = (...names) => {
+  const handler = upload.fields(names.map((name) => ({ name, maxCount: 1 })));
+  return (req, res, next) =>
+    handler(req, res, (err) => {
+      if (!(err instanceof multer.MulterError)) return next(err);
+      return next(httpError(400, err.code === "LIMIT_FILE_SIZE" ? `Tệp quá lớn, tối đa ${MAX_FILE_MB}MB mỗi tệp.` : "Tệp tải lên không hợp lệ."));
+    });
+};
+
+const FIELD_AI_DOWN_MESSAGE = "AI đang bận nên chưa chấm được CV. Bạn chưa bị trừ lượt, vui lòng thử lại sau ít phút.";
 
 /**
  * Gọi Python. Trả `{ status, data }` khi Python phản hồi JSON, hoặc `{ status, error, logError }` khi không gọi
  * được / phản hồi không phải JSON (`status` là mã Express trả cho FE).
  */
-async function callAnalyzer(path, files, extraFields) {
+async function callAnalyzer(endpoint, files, extraFields) {
   const form = new FormData();
   for (const [field, file] of Object.entries(files)) {
-    const blob = new Blob([file.buffer], { type: "application/pdf" });
+    const blob = new Blob([file.buffer], { type: file.mimetype || "application/octet-stream" });
     form.append(field, blob, file.originalname);
   }
   for (const [key, value] of Object.entries(extraFields)) {
     if (value != null && value !== "") form.append(key, String(value));
   }
 
+  if (!(await ensureAnalyzerAwake())) {
+    return { status: 503, error: ANALYZER_WAKING_MESSAGE, logError: "analyzer_wake_timeout" };
+  }
+
   let response;
   try {
-    response = await fetch(`${CV_ANALYZER_URL}${path}`, { method: "POST", body: form });
+    response = await analyzerFetch(endpoint, { method: "POST", body: form });
   } catch (err) {
-    console.error("[cvMatch] fetch failed:", CV_ANALYZER_URL, err?.message);
+    markAnalyzerDown();
+    logger.error("cv_analyze_python_unreachable", { endpoint, error: err?.message });
     return {
       status: 503,
-      error:
-        "Không kết nối được service phân tích CV (Python). Trong thư mục cv_jd_matching chạy: python -m uvicorn main:app --reload --port 8000 (hoặc cài uvicorn vào PATH). Kiểm tra biến CV_ANALYZER_URL trong backend/.env.",
+      error: "Không kết nối được dịch vụ phân tích CV. Vui lòng thử lại sau ít phút.",
       logError: `fetch_failed: ${err?.message || err}`,
     };
   }
@@ -47,14 +78,11 @@ async function callAnalyzer(path, files, extraFields) {
   try {
     return { status: response.status, data: text ? JSON.parse(text) : {}, promptVersion };
   } catch (parseErr) {
-    console.error("[cvMatch] analyzer non-JSON body:", CV_ANALYZER_URL, response.status, text?.slice(0, 400), parseErr?.message);
-    const isGatewayHtml = response.status >= 500 || text?.trimStart().startsWith("<!");
-    const deployHint = isGatewayHtml
-      ? ` Service Python tại CV_ANALYZER_URL (${CV_ANALYZER_URL}) không phản hồi JSON (HTTP ${response.status}). Trên Render: deploy thư mục cv_jd_matching riêng, Health Check Path = /health, set LLM_API_KEY (+ LLM_BASE_URL, LLM_MODEL), rồi gán URL service vào CV_ANALYZER_URL của backend. Free tier có thể sleep — thử mở URL /health trước khi phân tích.`
-      : " Xem log FastAPI (cv_jd_matching) — thường do lỗi PDF, thiếu LLM_API_KEY, hoặc exception Python.";
+    markAnalyzerDown();
+    logger.error("cv_analyze_python_non_json", { endpoint, status: response.status, body: text?.slice(0, 200), error: parseErr?.message });
     return {
-      status: 502,
-      error: `Service phân tích CV trả về dữ liệu không hợp lệ.${deployHint}`,
+      status: 503,
+      error: ANALYZER_WAKING_MESSAGE,
       logError: `non_json_http_${response.status}`,
       promptVersion,
     };
@@ -73,20 +101,24 @@ function pythonErrorText(data, status) {
  * `meta.processingTimeMs` sau, log `cv_analysis_timing`. Phản hồi luôn kèm `analysisId` để FE ghi kết quả
  * đầy đủ vào đúng bản ghi này (`POST /api/cv/analyses { analysisId }`) hoặc gửi lại khi thử bậc thấp hơn.
  */
-async function proxyToAnalyzer(path, files, req, res, extraFields = {}) {
+async function proxyToAnalyzer(endpoint, files, req, res, extraFields = {}) {
   const timing = createStepTimer();
   const analysisId = await timing.step("dbStartMs", () =>
     startAnalysisRun({
       userId: req.userId,
       analysisId: req.body?.analysisId,
-      endpoint: path,
+      endpoint,
       cvFileName: files.resume?.originalname,
       jdFileName: files.jd?.originalname,
       field: extraFields.field,
     }),
   );
 
-  const result = await timing.step("pythonMs", () => callAnalyzer(path, files, extraFields));
+  let result = await timing.step("pythonMs", () => callAnalyzer(endpoint, files, extraFields));
+  // Theo ngành mà LLM lỗi: Python trả điểm suy ra từ số kỹ năng, không phải AI đọc CV. Báo lỗi, không trừ lượt.
+  if (endpoint === "/analyze/field" && result.data?.fallback === true) {
+    result = { status: 503, error: FIELD_AI_DOWN_MESSAGE, logError: "llm_fallback", promptVersion: result.promptVersion };
+  }
   const ok = !result.error && result.status >= 200 && result.status < 300;
   const errorText = result.error ? result.logError || result.error : ok ? "" : pythonErrorText(result.data, result.status);
   const finished = await timing.step("dbFinishMs", () =>
@@ -106,7 +138,7 @@ async function proxyToAnalyzer(path, files, req, res, extraFields = {}) {
       ok: succeeded,
       analysisId,
       userId: String(req.userId),
-      endpoint: path,
+      endpoint,
       httpStatus: result.status,
       ...(succeeded ? {} : { error: finished.quotaExceeded ? "quota_exceeded" : errorText.slice(0, 200) }),
       cvBytes: files.resume?.buffer?.length ?? 0,
@@ -139,11 +171,11 @@ cvMatchRouter.post(
   authJwt,
   cvAnalyzeLimiter,
   requireCvAnalysisQuota,
-  upload.fields([{ name: "resume", maxCount: 1 }, { name: "jd", maxCount: 1 }]),
+  uploadFiles("resume", "jd"),
   asyncHandler(async (req, res) => {
     const resume = req.files?.["resume"]?.[0];
     const jd = req.files?.["jd"]?.[0];
-    if (!resume || !jd) return res.status(400).json({ success: false, error: "Cần upload cả resume và jd (PDF)" });
+    if (!resume || !jd) return res.status(400).json({ success: false, error: "Cần tải lên cả CV và JD (PDF, DOCX hoặc TXT)" });
     await proxyToAnalyzer("/analyze", { resume, jd }, req, res);
   }),
 );
@@ -154,11 +186,11 @@ cvMatchRouter.post(
   authJwt,
   cvAnalyzeLimiter,
   requireCvAnalysisQuota,
-  upload.fields([{ name: "resume", maxCount: 1 }, { name: "jd", maxCount: 1 }]),
+  uploadFiles("resume", "jd"),
   asyncHandler(async (req, res) => {
     const resume = req.files?.["resume"]?.[0];
     const jd = req.files?.["jd"]?.[0];
-    if (!resume || !jd) return res.status(400).json({ success: false, error: "Cần upload cả resume và jd (PDF)" });
+    if (!resume || !jd) return res.status(400).json({ success: false, error: "Cần tải lên cả CV và JD (PDF, DOCX hoặc TXT)" });
     await proxyToAnalyzer("/analyze/full", { resume, jd }, req, res);
   }),
 );
@@ -169,11 +201,11 @@ cvMatchRouter.post(
   authJwt,
   cvAnalyzeLimiter,
   requireCvAnalysisQuota,
-  upload.fields([{ name: "resume", maxCount: 1 }, { name: "jd", maxCount: 1 }]),
+  uploadFiles("resume", "jd"),
   asyncHandler(async (req, res) => {
     const resume = req.files?.["resume"]?.[0];
     const jd = req.files?.["jd"]?.[0];
-    if (!resume || !jd) return res.status(400).json({ success: false, error: "Cần upload cả resume và jd (PDF)" });
+    if (!resume || !jd) return res.status(400).json({ success: false, error: "Cần tải lên cả CV và JD (PDF, DOCX hoặc TXT)" });
     await proxyToAnalyzer("/analyze/suggestions", { resume, jd }, req, res);
   }),
 );
@@ -184,11 +216,11 @@ cvMatchRouter.post(
   authJwt,
   cvAnalyzeLimiter,
   requireCvAnalysisQuota,
-  upload.fields([{ name: "resume", maxCount: 1 }]),
+  uploadFiles("resume"),
   asyncHandler(async (req, res) => {
     const resume = req.files?.["resume"]?.[0];
     const field = req.body?.field || "IT / Công nghệ";
-    if (!resume) return res.status(400).json({ success: false, error: "Cần upload CV (PDF)" });
+    if (!resume) return res.status(400).json({ success: false, error: "Cần tải lên CV (PDF, DOCX hoặc TXT)" });
     await proxyToAnalyzer("/analyze/field", { resume }, req, res, { field });
   }),
 );

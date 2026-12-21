@@ -12,6 +12,7 @@ import {
   adminTdCell,
   adminThCell,
 } from "../../components/admin/AdminPageShell.jsx";
+import { WorkspaceModal } from "../../components/layout/WorkspaceModal.jsx";
 import { AdminListFilterBar } from "../../components/admin/AdminListFilters.jsx";
 import { adminApi } from "../../api/adminApi.js";
 import { tryApi } from "../../utils/shared/apiToast.js";
@@ -183,6 +184,7 @@ export function AdminBookingCheckIns() {
       ) : null}
 
       {preview ? (
+        <WorkspaceModal>
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true" onClick={() => setPreview(null)}>
           <div className="relative grid max-h-[90vh] w-full max-w-5xl grid-cols-1 gap-3 sm:grid-cols-[1fr_14rem]" onClick={(e) => e.stopPropagation()}>
             <button type="button" data-button-surface="none" onClick={() => setPreview(null)} aria-label="Đóng" className="absolute -top-3 right-0 z-10 flex size-9 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80 sm:-right-3">
@@ -197,6 +199,7 @@ export function AdminBookingCheckIns() {
             </div>
           </div>
         </div>
+        </WorkspaceModal>
       ) : null}
     </div>
   );

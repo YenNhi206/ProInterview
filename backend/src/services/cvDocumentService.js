@@ -2,11 +2,13 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { CVDocument } from "../models/CVDocument.js";
+import { CompanyPractice } from "../models/CompanyPractice.js";
 import { CandidateProfile } from "../models/CandidateProfile.js";
-import { resolveStoredUploadUrl } from "../utils/resolveStoredUploadUrl.js";
+import { cvVaultFileUrl } from "../utils/cloudinaryRawFile.js";
 import { validateCvFile } from "./cvValidator.js";
-import { httpError } from "../utils/apiErrors.js";
+import { httpError, publicHttpError } from "../utils/apiErrors.js";
 import { uploadToCloudinary } from "../utils/cloudinaryUpload.js";
+import { isProduction } from "../utils/prodGuard.js";
 import { logger } from "../config/logger.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -19,13 +21,39 @@ async function ensureUploadDir() {
   } catch {}
 }
 
+/**
+ * Đưa file CV lên Cloudinary, lỗi thì thử lại một lần. Trả "" khi nơi gọi được ghi đĩa (chỉ dev).
+ * Production không ghi đĩa: ổ đĩa Render bị xóa mỗi lần deploy, CV báo "đã lưu" rồi mất, công ty mở đơn ứng tuyển
+ * không thấy. Thà báo lỗi để người dùng tải lại.
+ */
+async function saveCvToCloudinary(buffer, publicId, userId) {
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    try {
+      const cdn = await uploadToCloudinary(buffer, {
+        folder: "prointerview/cv",
+        resource_type: "raw",
+        public_id: publicId,
+        use_filename: false,
+        overwrite: false,
+      });
+      if (cdn?.url) return cdn.url;
+      if (isProduction()) logger.error("cv_upload_cloudinary_not_configured", { userId: String(userId) });
+      break;
+    } catch (err) {
+      logger.error("cv_upload_cloudinary_failed", { userId: String(userId), attempt, error: err?.message });
+    }
+  }
+  if (isProduction()) throw publicHttpError(503, "Chưa lưu được tệp CV, vui lòng thử lại sau ít phút.");
+  return "";
+}
+
 function formatCvResponse(doc) {
   if (!doc) return null;
   const raw = doc.toObject ? doc.toObject() : doc;
   return {
     ...raw,
     id: String(raw._id),
-    fileUrl: raw.fileUrl ? resolveStoredUploadUrl(raw.fileUrl) : "",
+    fileUrl: raw.fileUrl ? cvVaultFileUrl(raw.fileUrl) : "",
     rawUrl: raw.fileUrl || "",
   };
 }
@@ -62,11 +90,13 @@ export async function getCvById(userId, cvId) {
 export async function createCv(userId, data = {}, file = null) {
   if (!userId) throw httpError(401, "Yêu cầu đăng nhập.");
 
-  let fileUrl = data.fileUrl || "";
+  // `fileUrl` / `fileKey` chỉ lấy từ tệp server vừa lưu, không lấy từ body: link do client gửi thì best-fit
+  // tải link đó từ server (SSRF), và công ty mở "CV" của đơn ứng tuyển ra trang bất kỳ.
+  let fileUrl = "";
   let fileName = data.fileName || "cv.pdf";
   let fileSize = Number(data.fileSize) || 0;
   let mimeType = data.mimeType || "application/pdf";
-  let fileKey = data.fileKey || "";
+  let fileKey = "";
 
   // Nếu có upload tệp vật lý qua Multer
   if (file) {
@@ -80,25 +110,9 @@ export async function createCv(userId, data = {}, file = null) {
     const safeName = file.originalname.replace(/[^a-zA-Z0-9._-]/g, "_");
     const uniqueKey = `cv_${Date.now()}_${safeName}`;
 
-    // Ổ đĩa Render bị xóa mỗi lần khởi động lại / deploy → file CV phải lên Cloudinary để công ty
-    // (đơn ứng tuyển), best-fit và tách nội dung còn đọc được. Chưa cấu hình (dev) thì ghi đĩa như cũ.
-    let cdn = null;
-    if (file.buffer) {
-      try {
-        cdn = await uploadToCloudinary(file.buffer, {
-          folder: "prointerview/cv",
-          resource_type: "raw",
-          public_id: uniqueKey,
-          use_filename: false,
-          overwrite: false,
-        });
-      } catch (err) {
-        logger.error("cv_upload_cloudinary_failed", { userId: String(userId), error: err?.message });
-      }
-    }
-
-    if (cdn?.url) {
-      fileUrl = cdn.url;
+    const cdnUrl = file.buffer ? await saveCvToCloudinary(file.buffer, uniqueKey, userId) : "";
+    if (cdnUrl) {
+      fileUrl = cdnUrl;
     } else {
       await ensureUploadDir();
       if (file.buffer) await fs.writeFile(path.join(UPLOAD_ROOT, uniqueKey), file.buffer);
@@ -240,6 +254,16 @@ export async function deleteCv(userId, cvId) {
 
   const cv = await CVDocument.findOne({ _id: cvId, userId });
   if (!cv) throw httpError(404, "Không tìm thấy CV.");
+
+  // Gói luyện đọc CV theo `cvId`: chụp lại trước khi xóa, nếu không công ty mất CV ứng viên đã đồng ý chia sẻ khi mua.
+  // (Đơn ứng tuyển đã có `snapshot` riêng từ lúc nộp.) Không xóa tệp trên Cloudinary vì hai nơi này còn dùng.
+  await CompanyPractice.updateMany(
+    { candidateId: userId, cvId: cv._id, status: { $ne: "cancelled" } },
+    { $set: { cvSnapshot: {
+      title: cv.title, targetRole: cv.targetRole, fileName: cv.fileName, fileUrl: cv.fileUrl,
+      skills: cv.skills, content: cv.toObject().content ?? null,
+    } } },
+  );
 
   const wasDefault = Boolean(cv.isDefault);
   await CVDocument.deleteOne({ _id: cv._id });

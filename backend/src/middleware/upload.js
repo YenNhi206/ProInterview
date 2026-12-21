@@ -4,6 +4,7 @@ import fs from "fs";
 import crypto from "crypto";
 import { fileURLToPath } from "url";
 import { isUploadSizeAllowed } from "../utils/securityGuards.js";
+import { UPLOAD_MULTER_CHARSET } from "../utils/uploadFileName.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const uploadDir = path.join(__dirname, "../../public/uploads");
@@ -26,13 +27,14 @@ const storage = multer.diskStorage({
   },
 });
 
-const ALLOWED_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp", ".pdf", ".doc", ".docx", ".mp4", ".mov", ".webm"]);
+const ALLOWED_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp", ".pdf", ".doc", ".docx", ".txt", ".mp4", ".mov", ".webm"]);
 const ALLOWED_MIMES = new Set([
   "image/jpeg",
   "image/png",
   "image/webp",
   "application/pdf",
   "application/msword",
+  "text/plain", // JD dán chữ ở So sánh CV được đóng thành jd.txt
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   "video/mp4",
   "video/quicktime",
@@ -44,6 +46,7 @@ export const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024;
 
 export const upload = multer({
   storage: storage,
+  ...UPLOAD_MULTER_CHARSET,
   limits: {
     fileSize: MAX_UPLOAD_BYTES,
   },

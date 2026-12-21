@@ -27,8 +27,10 @@ import {
   BookOpen,
   LayoutList,
   Flag,
+  PencilLine,
 } from "lucide-react";
 import { submitCvFeedback } from "../../api/cvApi.js";
+import { cvsApi } from "../../api/cvsApi.js";
 import { ReportCvAnalysisDialog } from "./ReportCvAnalysisDialog.jsx";
 import { canReportCvAnalysis } from "../../utils/cv/cvReport.js";
 import { fetchCourses, mapApiCourseToCard } from "../../api/courseApi.js";
@@ -197,6 +199,27 @@ export function CVAnalysisResultContent({
   analysisId = null,
 }) {
   const navigate = useNavigate();
+  // CV phân tích là tệp tải lên riêng; tìm bản cùng tên tệp trong Kho CV để mở trình sửa.
+  const [vaultCvId, setVaultCvId] = useState(null);
+  const analyzedFileName = cvFile?.name ?? cvFileName ?? "";
+  useEffect(() => {
+    if (!analyzedFileName) return undefined;
+    let cancelled = false;
+    cvsApi
+      .list()
+      .then((res) => {
+        if (cancelled || !res?.success) return;
+        const name = analyzedFileName.trim().toLowerCase();
+        const hit = (res.cvs || res.items || []).find((c) => String(c.fileName || "").trim().toLowerCase() === name);
+        setVaultCvId(hit ? hit.id || hit._id : null);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [analyzedFileName]);
+  const editCv = () =>
+    navigate(vaultCvId ? `/cvs/${vaultCvId}/edit${analysisId ? `?analysisId=${encodeURIComponent(analysisId)}` : ""}` : "/cvs");
   const [feedbackState, setFeedbackState] = useState(null);
   const [feedbackSent, setFeedbackSent] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
@@ -362,11 +385,12 @@ export function CVAnalysisResultContent({
 
           <button
             data-button-surface="none" type="button"
-            onClick={() => navigate("/interview")}
+            onClick={editCv}
+            title={vaultCvId ? "Mở CV này trong trình sửa của Kho CV" : "CV này chưa có trong Kho CV: tải vào kho để sửa"}
             className="relative overflow-hidden inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-violet-600 via-indigo-600 to-violet-500 text-white shadow-[0_4px_16px_rgba(124,58,237,0.35)] hover:shadow-[0_6px_24px_rgba(124,58,237,0.55)] hover:brightness-110 text-xs sm:text-sm font-bold transition-all active:scale-95 group before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent before:transition-transform before:duration-700"
           >
-            <Mic className="w-4 h-4 relative z-10" />
-            <span className="relative z-10">Luyện phỏng vấn</span>
+            <PencilLine className="w-4 h-4 relative z-10" />
+            <span className="relative z-10">{vaultCvId ? "Sửa CV này" : "Đưa CV vào kho để sửa"}</span>
           </button>
         </div>
       </div>
@@ -398,10 +422,6 @@ export function CVAnalysisResultContent({
           <div className="min-w-0">
             <h1 id="cv-result-heading" className="text-xl font-semibold text-white">Kết quả phân tích CV</h1>
             {cleanSummary && <p className="mt-3 max-w-3xl text-sm leading-7 text-[#d1c8df]">{cleanSummary}</p>}
-            <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 border-t border-white/10 pt-4 text-sm">
-              <span className="text-emerald-300">{cvDisplayKWs.length} yêu cầu đã khớp</span>
-              <span className="text-rose-300">{missingKws.length} yêu cầu chưa thể hiện</span>
-            </div>
           </div>
         </div>
         <div className="border-t border-white/10 bg-white/[0.03] px-6 py-4 sm:px-8">
@@ -409,7 +429,7 @@ export function CVAnalysisResultContent({
           <p className="mt-1 text-sm leading-relaxed text-[#c6bbd7]">
             {matchScore < 30
               ? "Kiểm tra lại CV và mô tả công việc có đúng vị trí muốn ứng tuyển không. Nếu đã đúng, xem từng yêu cầu bên dưới; chỉ bổ sung kinh nghiệm hoặc kỹ năng bạn thực sự có."
-              : "Xem các gợi ý bên dưới, ưu tiên kinh nghiệm liên quan và chỉ đưa vào CV những thông tin đúng với bạn. Sau khi chỉnh sửa, tải CV mới lên để kiểm tra lại."}
+              : "Xem các gợi ý bên dưới, ưu tiên kinh nghiệm liên quan và chỉ đưa vào CV những thông tin đúng với bạn. Sau khi chỉnh sửa, phân tích lại để kiểm tra."}
           </p>
         </div>
       </section>
@@ -975,6 +995,8 @@ export function CVAnalysisResultContent({
             jdFileUrl={jdFileUrl}
             cvFileName={cvFile?.name ?? cvFileName}
             jdFileName={jdFile?.name ?? jdFileName}
+            cvText={analysisResult?.cvText}
+            jdText={analysisResult?.jdText}
             matchedKws={cvDisplayKWs}
             missingKws={missingKws}
           />

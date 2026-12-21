@@ -740,7 +740,7 @@ export function Booking() {
                   ))}
 
                   {selectedSlots.length > 0 && (
-                    <div className="mt-5 rounded-2xl border border-violet-400/30 bg-gradient-to-b from-violet-950/60 via-purple-950/40 to-[#0e0924]/80 p-5 shadow-[0_12px_36px_rgba(124,58,237,0.25)] backdrop-blur-xl">
+                    <div className="booking-light-panel mt-5 rounded-2xl border border-violet-400/30 bg-gradient-to-b from-violet-950/60 via-purple-950/40 to-[#0e0924]/80 p-5 shadow-[0_12px_36px_rgba(124,58,237,0.25)] backdrop-blur-xl">
                       <div className="mb-3.5 flex items-center justify-between gap-2">
                         <p className="text-sm font-bold text-white flex items-center gap-2">
                           <Check className="size-4 text-emerald-400" />
@@ -821,7 +821,7 @@ export function Booking() {
               {selectedSlots.length > 0 ? (
                 <>
                   <span>Tiếp tục · {selectedSlots.length} buổi · {formatVnd(totalPrice - perkDiscountAmount)}</span>
-                  <div className="size-7 rounded-lg bg-white/20 flex items-center justify-center shrink-0 border border-white/30 group-hover:translate-x-0.5 transition-transform">
+                  <div className="booking-cta-icon size-7 rounded-lg bg-white/20 flex items-center justify-center shrink-0 border border-white/30 group-hover:translate-x-0.5 transition-transform">
                     <CaretRight className="size-4" />
                   </div>
                 </>
@@ -835,7 +835,7 @@ export function Booking() {
         {step === 2 && (
           <div className="space-y-6">
             {showSmartBanner && suggestedData && (
-              <div className="flex items-start gap-4 rounded-3xl border border-violet-400/30 bg-gradient-to-r from-violet-950/70 via-purple-950/50 to-black/70 p-5 backdrop-blur-2xl shadow-[0_16px_40px_rgba(124,58,237,0.2)]">
+              <div className="booking-light-panel flex items-start gap-4 rounded-3xl border border-violet-400/30 bg-gradient-to-r from-violet-950/70 via-purple-950/50 to-black/70 p-5 backdrop-blur-2xl shadow-[0_16px_40px_rgba(124,58,237,0.2)]">
                 <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-violet-600/30 border border-violet-500/40 text-violet-300 shadow-[0_0_16px_rgba(124,58,237,0.4)]">
                   <Sparkle className="size-5 text-amber-300" />
                 </div>
@@ -1148,7 +1148,7 @@ export function Booking() {
                 }`}
               >
                 <span>Tiếp tục thanh toán · {selectedSlots.length} buổi · {formatVnd(totalPrice - perkDiscountAmount)}</span>
-                <div className="size-7 rounded-lg bg-white/20 flex items-center justify-center shrink-0 border border-white/30 group-hover:translate-x-0.5 transition-transform">
+                <div className="booking-cta-icon size-7 rounded-lg bg-white/20 flex items-center justify-center shrink-0 border border-white/30 group-hover:translate-x-0.5 transition-transform">
                   <CaretRight className="size-4" />
                 </div>
               </motion.button>

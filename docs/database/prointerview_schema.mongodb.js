@@ -268,6 +268,7 @@ ensureCollection("company_practices", {
     companyId: oid,
     jobPostId: oid,
     cvId: oid,
+    cvSnapshot: { bsonType: "object" },
     consent: { bsonType: "object" },
     roundsSnapshot: { bsonType: "array", minItems: 1, maxItems: 10 },
     totalAmount: num,
@@ -752,6 +753,9 @@ ensureCollection("notifications", {
       "mentor_application_submitted", "payout_requested",
       // IV-12: kết quả phỏng vấn AI đã được chuyên gia chốt
       "interview_feedback_ready",
+      // Việc mới chờ Platform Moderator (moderatorNotifyService)
+      "moderation_company_question", "moderation_rubric", "moderation_course",
+      "moderation_session_review", "moderation_report", "moderation_interview_script",
     ),
     isRead: bool,
   },

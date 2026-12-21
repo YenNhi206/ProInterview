@@ -8,6 +8,7 @@ Cách chạy:
 Docs: http://localhost:8000/docs
 """
 
+import hmac
 import sys
 import tempfile
 import os
@@ -25,6 +26,7 @@ from typing import List, Optional
 
 from fastapi import FastAPI, UploadFile, File, HTTPException, Query, Form
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from pdf_parser import parse_pdf
 from skill_extractor import extract_skills
@@ -51,6 +53,23 @@ app.add_middleware(
 )
 
 
+_PUBLIC_PATHS = {"/", "/health"}  # Render và backend gọi để kiểm tra / đánh thức
+
+if not os.getenv("CV_ANALYZER_KEY", "").strip():
+    print("[security] CV_ANALYZER_KEY is not set: anyone who knows this URL can call the service.")
+
+
+@app.middleware("http")
+async def require_key(request, call_next):
+    """Chỉ backend Node được gọi: header X-Analyzer-Key phải khớp CV_ANALYZER_KEY. Chưa đặt biến thì không chặn (dev)."""
+    expected = os.getenv("CV_ANALYZER_KEY", "").strip()
+    if expected and request.url.path not in _PUBLIC_PATHS:
+        sent = request.headers.get("x-analyzer-key", "")
+        if not hmac.compare_digest(sent.encode("utf-8"), expected.encode("utf-8")):
+            return JSONResponse({"detail": "Không có quyền gọi dịch vụ phân tích CV."}, status_code=401)
+    return await call_next(request)
+
+
 @app.middleware("http")
 async def add_prompt_version_header(request, call_next):
     """Đề xuất bd: mọi phản hồi kèm dấu vân tay prompt; backend Node ghi vào `CVAnalysis.meta.promptVersion`."""
@@ -63,42 +82,31 @@ async def add_prompt_version_header(request, call_next):
 PDF_PARSE_CACHE = "pdf_parse_v2"
 
 
+_UPLOAD_LABELS = {"resume": "CV", "jd": "JD", "file": "tải lên"}
+
+
 # ── Helper ────────────────────────────────────────────────────────────────────
 
 async def _process_upload(label: str, upload: UploadFile) -> dict:
-    if not upload.filename.lower().endswith(".pdf"):
-        raise HTTPException(400, f"File '{label}' phải là PDF")
-
+    """CV hoặc JD tải lên: PDF, DOCX, TXT (JD dán chữ ở trang So sánh CV gửi sang dạng jd.txt)."""
+    name = _UPLOAD_LABELS.get(label, label)
     file_bytes = await upload.read()
     if len(file_bytes) == 0:
-        raise HTTPException(400, f"File '{label}' rỗng")
-
-    # Cache by MD5 — cùng file không parse lại
-    file_hash = md5_of_bytes(file_bytes)
-    cached = cv_cache.get(PDF_PARSE_CACHE, file_hash)
-    if cached:
-        return cached
-
-    with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as tmp:
-        tmp.write(file_bytes)
-        tmp_path = tmp.name
+        raise HTTPException(400, f"Tệp {name} rỗng.")
 
     try:
-        parsed = parse_pdf(tmp_path)
-    finally:
-        os.unlink(tmp_path)
+        text = _file_text(upload.filename, file_bytes)
+    except ValueError as e:
+        raise HTTPException(400, f"Tệp {name}: {e}")
+    if not text.strip():
+        raise HTTPException(400, f"Tệp {name} không có chữ đọc được.")
 
-    if parsed["error"]:
-        raise HTTPException(400, f"Lỗi parse '{label}': {parsed['error']}")
-
-    skills = extract_skills(parsed["text"])
-    result = {
-        "text":       parsed["text"],
-        "page_count": parsed["page_count"],
-        "skills":     skills,
-    }
-    cv_cache.set(result, PDF_PARSE_CACHE, file_hash)
-    return result
+    # _file_text đã cache PDF kèm kỹ năng và số trang
+    if (upload.filename or "").lower().endswith(".pdf"):
+        cached = cv_cache.get(PDF_PARSE_CACHE, md5_of_bytes(file_bytes))
+        if cached:
+            return cached
+    return {"text": text, "page_count": 1, "skills": extract_skills(text)}
 
 
 # ── Endpoints ─────────────────────────────────────────────────────────────────
@@ -389,7 +397,7 @@ def _file_text(upload_name: str, data: bytes) -> str:
         except Exception as e:  # zip hỏng, thiếu document.xml
             raise ValueError("Không đọc được file DOCX.") from e
     if name.endswith(".txt"):
-        return data.decode("utf-8", errors="ignore")
+        return data.decode("utf-8-sig", errors="ignore").replace("\r\n", "\n")
     raise ValueError("Định dạng file chưa hỗ trợ so khớp (chỉ PDF, DOCX, TXT).")
 
 

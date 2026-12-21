@@ -90,6 +90,34 @@ class TestExtractBullets(unittest.TestCase):
             self.assertIn(" ", text.splitlines()[0], p.name)  # khoảng trắng \xa0 không bị xóa dính chữ
 
 
+class TestNoBulletGlyphs(unittest.TestCase):
+    """PDF vẽ chấm đầu dòng bằng đồ họa: chữ đọc ra không có ký hiệu, trước đây ra 0 gợi ý viết lại."""
+
+    TEXT = (
+        "Giới thiệu\nFrontend Developer với 3 năm kinh nghiệm xây dựng ứng dụng web bằng React.\n\n"
+        "Kỹ năng\nFramework\nReact, Next.js, Redux Toolkit, TanStack Query, Vite, Jest, Sass, Git\n\n"
+        "Kinh nghiệm làm việc\n\nFrontend Developer Công ty ABC\n07/2023 - Hiện tại\n\n"
+        "Phát triển các màn hình quản lý đơn hàng bằng React, phục vụ 20.000 người dùng\nmỗi tháng.\n\n"
+        "Xây dựng bộ component dùng chung, áp dụng cho 3 dự án.\n\n"
+        "Dự án\n\nWebsite thương mại điện tử\ngithub.com/ten/shop\n\nNext.js, TypeScript, Tailwind CSS, Stripe (test mode)\n\n"
+        "Đạt điểm Lighthouse Performance 95/100.\n\n"
+        "Học vấn\nTốt nghiệp loại giỏi ngành Công nghệ thông tin năm 2023.\n"
+    )
+
+    def test_sentences_in_experience_and_projects_become_bullets(self):
+        got = [(b["section"], b["original"]) for b in extract_bullets_from_text(self.TEXT)]
+        self.assertEqual(got, [
+            ("Experience", "Phát triển các màn hình quản lý đơn hàng bằng React, phục vụ 20.000 người dùng mỗi tháng."),
+            ("Experience", "Xây dựng bộ component dùng chung, áp dụng cho 3 dự án."),
+            ("Projects", "Đạt điểm Lighthouse Performance 95/100."),
+        ])
+
+    def test_marked_bullets_still_win(self):
+        text = self.TEXT.replace("Xây dựng bộ", "- Xây dựng bộ")
+        got = [b["original"] for b in extract_bullets_from_text(text)]
+        self.assertEqual(got, ["Xây dựng bộ component dùng chung, áp dụng cho 3 dự án."])
+
+
 class TestSections(unittest.TestCase):
     def test_vietnamese_headers_set_section(self):
         text = (
@@ -149,6 +177,13 @@ class TestRewriteBullets(unittest.TestCase):
         with mock.patch.object(suggester, "call_llm", side_effect=fake):
             out = rewrite_bullets(self.bullets(4), [], {}, "JD")["rewritten_bullets"]
         self.assertEqual([b["id"] for b in out], ["b000", "b003"])
+
+    def test_empty_reply_is_retried_once(self):
+        fake, _ = _fake_llm()
+        with mock.patch.object(suggester, "call_llm") as llm:
+            llm.side_effect = lambda *a, **k: "" if llm.call_count == 1 else fake(*a, **k)
+            out = rewrite_bullets(self.bullets(2), [], {}, "JD")["rewritten_bullets"]
+        self.assertEqual((len(out), llm.call_count), (2, 2))
 
     def test_only_experience_and_project_bullets_are_rewritten(self):
         fake, calls = _fake_llm()

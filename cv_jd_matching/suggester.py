@@ -99,6 +99,12 @@ _BULLETS_PER_CALL = 6
 
 
 def _rewrite_chunk(chunk, missing_skills, scores, jd_text, model):
+    """JSON hỏng hoặc không có câu nào dùng được thì gọi lại một lần, nếu không người dùng mất hết gợi ý của nhóm này."""
+    return (_rewrite_chunk_once(chunk, missing_skills, scores, jd_text, model)
+            or _rewrite_chunk_once(chunk, missing_skills, scores, jd_text, model))
+
+
+def _rewrite_chunk_once(chunk, missing_skills, scores, jd_text, model):
     prompt = _build_bullet_prompt(chunk, missing_skills, scores, jd_text)
     raw    = call_llm(_SYSTEM_PROMPT, prompt, max_tokens=4096, temperature=0.3,
                       ollama_model=model)
@@ -359,14 +365,44 @@ def generate_suggestions(
 # UTILITY — tự extract bullets nếu parser chưa trả về structured bullets
 # ══════════════════════════════════════════════════════════════════════════════
 
+_LINE_NOT_SENTENCE = re.compile(r"https?://|www\.|@|\w\.(?:com|vn|net|io|dev|org)\b|\b\d{1,2}/\d{4}\b|\b(?:19|20)\d{2}\s*[-–]", re.I)
+
+
+def _is_sentence(text: str) -> bool:
+    """Câu mô tả công việc, không phải chức danh, mốc thời gian, liên kết hay danh sách công nghệ."""
+    words = text.split()
+    if len(words) < 5 or not text[0].isalpha() or _LINE_NOT_SENTENCE.search(text):
+        return False
+    return text.endswith((".", ";", "!")) or (len(words) >= 8 and text.count(",") * 3 < len(words))
+
+
+def _sentences_as_bullets(lines: list[tuple[int, str, str]]) -> list[dict]:
+    """CV không có ký hiệu đầu dòng (PDF vẽ chấm bằng đồ họa): lấy câu văn trong mục Kinh nghiệm / Dự án."""
+    joined: list[list] = []
+    for i, section, text in lines:
+        # Dòng bắt đầu bằng chữ thường là phần còn lại của câu bị PDF ngắt dòng
+        if joined and joined[-1][1] == section and text[0].islower() and not joined[-1][2].endswith("."):
+            joined[-1][2] += f" {text}"
+        else:
+            joined.append([i, section, text])
+    return [
+        {"id": f"b{str(i).zfill(3)}", "original": text, "section": section, "company": "", "matched_skills": []}
+        for i, section, text in joined
+        if _is_sentence(text)
+    ]
+
+
 def extract_bullets_from_text(cv_text: str) -> list[dict]:
     """
-    Heuristic: tách các dòng bắt đầu bằng bullet char hoặc dash.
+    Heuristic: tách các dòng bắt đầu bằng bullet char hoặc dash; không có dòng nào như vậy ở Kinh nghiệm / Dự án
+    thì lấy các câu văn trong hai mục đó.
     Format trả về tương thích với rewrite_bullets().
     """
     bullets = []
     current_section = "Experience"
     prev_was_bullet = False
+    seen_header = False
+    plain_lines: list[tuple[int, str, str]] = []
 
     section_keywords = {
         "kinh nghiệm": "Experience",
@@ -403,8 +439,9 @@ def extract_bullets_from_text(cv_text: str) -> list[dict]:
         lower = line_stripped.lower()
         is_header = len(line_stripped) < 40 and not line_stripped.startswith(("•", "-", "–", "▪", "*", "◦"))
         for kw, section in section_keywords.items():
-            if is_header and kw in lower:
+            if is_header and re.search(rf"\b{kw}", lower):  # đầu từ: "Framework" không phải "work"
                 current_section = section
+                seen_header = True
                 break
 
         is_bullet = (
@@ -422,6 +459,9 @@ def extract_bullets_from_text(cv_text: str) -> list[dict]:
             continue
         prev_was_bullet = False
 
+        if not is_bullet and seen_header and current_section in _REWRITE_SECTIONS:
+            plain_lines.append((i, current_section, line_stripped))
+
         if is_bullet and len(line_stripped) > 15:
             text = re.sub(r'^[•\-–▪\*◦]\s*', '', line_stripped)
             if text:
@@ -434,6 +474,8 @@ def extract_bullets_from_text(cv_text: str) -> list[dict]:
                     "matched_skills": [],
                 })
 
+    if not any(b["section"] in _REWRITE_SECTIONS for b in bullets):
+        bullets += _sentences_as_bullets(plain_lines)
     return bullets
 
 

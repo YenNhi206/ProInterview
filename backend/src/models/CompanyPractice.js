@@ -65,6 +65,20 @@ const consentSchema = new Schema(
   { _id: false },
 );
 
+/** Thông tin CV công ty xem được, giữ lại khi ứng viên xóa CV khỏi kho (`deleteCv`). `fileUrl` là link gốc, ký khi trả ra. */
+const cvSnapshotSchema = new Schema(
+  {
+    title: { type: String, default: "" },
+    targetRole: { type: String, default: "" },
+    fileName: { type: String, default: "" },
+    fileUrl: { type: String, default: "" },
+    skills: { type: [String], default: [] },
+    /** Nội dung soạn trên web, cùng shape `CVDocument.content`. */
+    content: { type: Schema.Types.Mixed, default: null },
+  },
+  { _id: false },
+);
+
 const companyPracticeSchema = new Schema(
   {
     candidateId: { type: Schema.Types.ObjectId, ref: "User", required: true },
@@ -72,6 +86,8 @@ const companyPracticeSchema = new Schema(
     jobPostId: { type: Schema.Types.ObjectId, ref: "JobPost", required: true },
     /** CV ứng viên chọn gửi công ty khi mua (Q11). */
     cvId: { type: Schema.Types.ObjectId, ref: "CVDocument", required: true },
+    /** Chỉ có khi CV đã bị xóa khỏi kho; CV còn thì đọc theo `cvId`. */
+    cvSnapshot: { type: cvSnapshotSchema, default: undefined },
     consent: { type: consentSchema, required: true },
     /** Tên job lúc mua (job có thể đổi tên / đóng sau đó). */
     jobTitle: { type: String, trim: true, default: "" },
