@@ -8,6 +8,13 @@ import { cartApi } from "../../api/cartApi.js";
 import { isLoggedIn } from "../../utils/auth/auth.js";
 import { requireLoginNavigate } from "../../utils/auth/authGate.js";
 
+/**
+ * Nền tím đậm viết bằng class (không dùng style inline) để chế độ sáng đổi được sang thẻ sáng:
+ * `mentor-workspace-light.css` bắt `from-[#1…]`, `bg-white/[…]`, `border-white/…`, `text-white`.
+ */
+const PANEL_CLASS =
+  "course-reco-panel rounded-3xl overflow-hidden border border-white/10 bg-gradient-to-br from-[#1a0a3e] to-[#2d1060]";
+
 export function CourseRecommendations({
   courses: propCourses,
   tags,
@@ -76,19 +83,7 @@ export function CourseRecommendations({
       <div
         key={course.id}
         onClick={() => navigate(`/courses/${course.id}`)}
-        className="rounded-2xl overflow-hidden cursor-pointer group transition-all duration-300 hover:-translate-y-1"
-        style={{
-          background: "rgba(255,255,255,0.04)",
-          border: "1px solid rgba(255,255,255,0.08)",
-        }}
-        onMouseEnter={(e) => {
-          (e.currentTarget).style.border = "1px solid rgba(128, 55, 244, 0.4)";
-          (e.currentTarget).style.boxShadow = "0 20px 60px rgba(128, 55, 244, 0.15)";
-        }}
-        onMouseLeave={(e) => {
-          (e.currentTarget).style.border = "1px solid rgba(255,255,255,0.08)";
-          (e.currentTarget).style.boxShadow = "none";
-        }}
+        className="course-reco-card rounded-2xl overflow-hidden cursor-pointer group transition-all duration-300 hover:-translate-y-1 border border-white/[0.08] bg-white/[0.04] hover:border-[#8037f4]/40 hover:shadow-[0_20px_60px_rgba(128,55,244,0.15)]"
       >
         {/* Thumbnail */}
         <div className={`relative ${compact ? "h-32" : "h-40"} overflow-hidden`}>
@@ -176,7 +171,7 @@ export function CourseRecommendations({
               alt={course.mentorName}
               className="w-6 h-6 rounded-full object-cover"
             />
-            <span style={{ color: "rgba(255,255,255,0.5)", fontSize: "0.8rem" }}>
+            <span className="text-white/50" style={{ fontSize: "0.8rem" }}>
               {course.mentorName}
             </span>
             <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-[#B4F000]" aria-hidden />
@@ -197,23 +192,20 @@ export function CourseRecommendations({
           )}
 
           {/* Stats + Price */}
-          <div
-            className="flex items-center justify-between pt-3"
-            style={{ borderTop: "1px solid rgba(255,255,255,0.06)" }}
-          >
+          <div className="flex items-center justify-between pt-3 border-t border-white/[0.06]">
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-1">
                 <Star className="w-3.5 h-3.5" style={{ color: "#FFD600" }} />
-                <span style={{ fontSize: "0.875rem", fontWeight: 700, color: "#fff" }}>
+                <span className="text-white" style={{ fontSize: "0.875rem", fontWeight: 700 }}>
                   {course.rating ?? "—"}
                 </span>
               </div>
-              <div className="flex items-center gap-1" style={{ color: "rgba(255,255,255,0.4)", fontSize: "0.75rem" }}>
+              <div className="flex items-center gap-1 text-white/40" style={{ fontSize: "0.75rem" }}>
                 <Users className="w-3.5 h-3.5" />
                 <span>{course.studentsCount} học viên</span>
               </div>
             </div>
-            <span style={{ fontWeight: 800, color: "#B4F000", fontSize: "1.05rem" }}>
+            <span className="text-[#B4F000]" style={{ fontWeight: 800, fontSize: "1.05rem" }}>
               {course.price === 0 ? "Miễn phí" : formatVnd(course.price)}
             </span>
           </div>
@@ -265,10 +257,7 @@ export function CourseRecommendations({
 
   if (variant === "full-section") {
     return (
-      <div
-        className="rounded-3xl overflow-hidden"
-        style={{ background: "linear-gradient(135deg, #1a0a3e 0%, #2d1060 100%)" }}
-      >
+      <div className={PANEL_CLASS}>
         <div className="p-6">
           {/* Header */}
           <div className="flex items-center justify-between mb-5">
@@ -331,10 +320,7 @@ export function CourseRecommendations({
       avg >= 4 ? "Tốt" : avg >= 3 ? "Cần cải thiện" : "Yếu — ưu tiên";
 
     return (
-      <div
-        className="rounded-3xl overflow-hidden"
-        style={{ background: "linear-gradient(135deg, #1a0a3e 0%, #2d1060 100%)" }}
-      >
+      <div className={PANEL_CLASS}>
         <div className="p-6">
 
           {/* ── Diagnosis header ── */}

@@ -451,6 +451,18 @@
    display: none;
  }
 
+ /* Gợi ý khóa học sau phỏng vấn (CourseRecommendations): nền tím đậm đã thành thẻ sáng qua các luật chung;
+   chữ lime #B4F000 (nhãn "Được gợi ý", giá, icon) đổi sang tím đậm, viền thẻ khi rê chuột giữ tím. */
+ :root[data-workspace-theme="light"] .course-reco-panel [class~="text-[#B4F000]"],
+ :root[data-workspace-theme="light"] .course-reco-panel .group:hover [class~="group-hover:text-[#B4F000]"] {
+   color: var(--mw-accent);
+ }
+
+ :root[data-workspace-theme="light"] .course-reco-panel .course-reco-card:hover {
+   border-color: #c4b5fd;
+   box-shadow: 0 12px 32px rgba(109, 40, 217, 0.12);
+ }
+
  /* Chữ lime đọc không được trên nền trắng: đổi sang xanh lá đậm; nền lime vẫn giữ. */
  :root[data-workspace-theme="light"] :is([class*="text-[#93f72b]"], [class*="text-[#b8ff78]"], [class*="text-[#a8ff4e]"], .text-lime-300, .text-lime-400) {
    color: var(--mw-lime);
