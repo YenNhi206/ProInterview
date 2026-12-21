@@ -15,9 +15,11 @@ import { resolvePlanPerkDiscountRate } from "../constants/planCatalog.js";
 import { validateCoupon, reserveCouponUsage, releaseCouponReservation } from "../services/couponService.js";
 import { scheduleCompetencyRecompute } from "../services/competencyProfileService.js";
 import { hasVerifiedEmail, emailNotVerifiedBody } from "../middleware/requireVerifiedEmail.js";
+import { generatePiOrderRef } from "../utils/orderRef.js";
 
+/** Mã đơn CK mua lẻ khóa học: `PI` + 12 chữ số, cùng dạng mọi loại thanh toán khác. */
 function genOrderRef() {
-  return `PI${Math.floor(Math.random() * 900000 + 100000)}`;
+  return generatePiOrderRef();
 }
 
 function extractOrderPart(value) {
