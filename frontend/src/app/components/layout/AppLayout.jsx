@@ -45,7 +45,6 @@ export function AppLayout() {
 
   useEffect(() => {
     document.title = resolveDocumentTitle(location.pathname);
-    window.scrollTo(0, 0);
   }, [location.pathname]);
 
   useEffect(() => {
