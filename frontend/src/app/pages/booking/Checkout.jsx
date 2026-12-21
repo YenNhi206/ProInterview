@@ -1,4 +1,5 @@
 import { BANK_TRANSFER, displayBankName, inferVietQrBankId, buildVietQrImageUrl } from "../../utils/shared/bankTransfer.js";
+import { generatePiOrderRef } from "../../utils/shared/orderRef.js";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useSearchParams, useNavigate } from "react-router";
 import {
@@ -1302,7 +1303,7 @@ export function Checkout() {
   const [transferOrderNum, setTransferOrderNum] = useState(() => {
     const saved = readSavedPlanCheckoutFromParams(searchParams);
     if (saved?.orderNum) return saved.orderNum;
-    return `PI${Math.floor(Math.random() * 900000 + 100000)}`;
+    return generatePiOrderRef();
   });
 
   /* ── Read all booking params from URL ── */
@@ -1930,7 +1931,7 @@ export function Checkout() {
   /** Đơn CK hết hạn / user bấm "Thử lại" → LUÔN quay về bước "Xác nhận đơn hàng" (không tự
    *  tạo đơn ngầm) — mã đơn mới chỉ sinh khi user bấm "Tiếp tục" ở bước đó. */
   const handleRetryTransferOrder = () => {
-    const nextOrderNum = `PI${Math.floor(Math.random() * 900000 + 100000)}`;
+    const nextOrderNum = generatePiOrderRef();
     autoOrderStartedRef.current = false;
     pollErrorShownRef.current = false;
     setPaymentExpired(false);
